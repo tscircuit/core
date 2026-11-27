@@ -56,8 +56,8 @@ export class VoltageSource extends NormalComponent<
   initPorts() {
     super.initPorts({
       additionalAliases: {
-        pin1: ["terminal1"],
-        pin2: ["terminal2"],
+        pin1: ["terminal1", "pos"],
+        pin2: ["terminal2", "neg"],
       },
     })
   }
