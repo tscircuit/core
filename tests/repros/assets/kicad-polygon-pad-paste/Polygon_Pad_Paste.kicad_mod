@@ -1,0 +1,14 @@
+(footprint "Polygon_Pad_Paste"
+  (version 20240108)
+  (generator "pcbnew")
+  (layer "F.Cu")
+  (attr smd)
+  (pad "1" smd roundrect (at -1.5 0) (size 1 1.5) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.25))
+  (pad "2" smd roundrect (at 0 0) (size 1 1.5) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.25) (chamfer_ratio 0.25) (chamfer top_left))
+  (pad "3" smd custom (at 1.5 0) (size 0.5 0.5) (layers "F.Cu" "F.Paste" "F.Mask")
+    (options (clearance outline) (anchor rect))
+    (primitives
+      (gr_poly (pts (xy -0.5 -0.75) (xy 0.5 -0.75) (xy 0.5 0.75) (xy -0.5 0.75)) (width 0) (fill yes))
+    )
+  )
+)
