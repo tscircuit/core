@@ -470,7 +470,10 @@ export const createComponentsFromCircuitJson = (
           paste.shape === "polygon" &&
           paste.pcb_smtpad_id === elm.pcb_smtpad_id,
       )
-      if (preserveAuthoredSolderPaste || polygonPaste.length > 0) {
+      // Footprint converters emit no polygon paste (e.g. KiCad chamfered or
+      // custom pads), so a missing record only suppresses paste when the
+      // caller explicitly preserves rendered paste.
+      if (preserveSolderPaste || polygonPaste.length > 0) {
         smtpad._inflatedPcbSolderPaste = polygonPaste
       }
       addImportedSmtPad(elm, smtpad)
