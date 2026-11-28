@@ -27,6 +27,7 @@ import type {
 import { getCacheProviderForLocalCacheEngine } from "./LocalCacheEngineCacheProvider"
 import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
 import type { AutorouterVersion } from "./autorouter-version"
+import { prepareSolverSimpleRouteJson } from "./prepareSolverSimpleRouteJson"
 import {
   runThreadedAutorouter,
   type ThreadedAutoroutingRun,
@@ -167,7 +168,8 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
   private threadedRun?: ThreadedAutoroutingRun
 
   constructor(input: SimpleRouteJson, options: AutorouterOptions = {}) {
-    this.input = input
+    const rawInput = input
+    this.input = rawInput
     const {
       capacityDepth,
       targetMinCapacity,
@@ -182,7 +184,6 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       onSolverStarted,
     } = options
 
-    // Initialize the solver with input and optional configuration
     const solverName = getAutorouterSolverName({
       useAssignableSolver,
       useAutoJumperSolver,
@@ -210,6 +211,7 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       cacheProvider: solverCacheProvider,
       effort,
     }
+    input = prepareSolverSimpleRouteJson(input, solverName)
     this.solver =
       solverName === "AutoroutingPipelineSolver9_Networked"
         ? new AutoroutingPipelineSolver9_Networked(input as any, {
@@ -221,7 +223,7 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     onSolverStarted?.({
       solverName,
       solverParams: {
-        input,
+        input: this.input,
         options: {
           capacityDepth,
           targetMinCapacity,
@@ -253,7 +255,6 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       return
     }
 
-    // Start the routing process with steps
     void this.runCycleAndQueueNextCycle()
   }
 
