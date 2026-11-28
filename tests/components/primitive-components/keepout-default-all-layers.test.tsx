@@ -34,6 +34,19 @@ test("keepout without layers prop defaults to all copper layers of the board", a
   )
   await circuit1.renderUntilSettled()
   expect(circuit1.db.pcb_keepout.list()[0]?.layers).toEqual(["top"])
+
+  const { circuit: circuitOverride } = getTestFixture()
+  circuitOverride.add(
+    <board width="20mm" height="10mm" layers={4} routingDisabled>
+      <keepout shape="rect" width="4mm" height="2mm" layer="top" />
+      <keepout shape="circle" radius="1mm" layers={["bottom"]} />
+    </board>,
+  )
+  await circuitOverride.renderUntilSettled()
+  expect(circuitOverride.db.pcb_keepout.list().map((k) => k.layers)).toEqual([
+    ["top"],
+    ["bottom"],
+  ])
 })
 
 test("default keepout blocks autorouter obstacles on bottom layer as well as top", async () => {
