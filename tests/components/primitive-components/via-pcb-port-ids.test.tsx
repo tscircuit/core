@@ -32,7 +32,7 @@ test("manual vias reference only their own layer ports", async () => {
   expect(vias).toMatchInlineSnapshot(`
     [
       {
-        "from_layer": "bottom",
+        "from_layer": "top",
         "hole_diameter": 0.2,
         "layers": [
           "top",
@@ -51,13 +51,13 @@ test("manual vias reference only their own layer ports", async () => {
         "subcircuit_id": "subcircuit_source_group_0",
         "tented_on_bottom": undefined,
         "tented_on_top": undefined,
-        "to_layer": "top",
+        "to_layer": "bottom",
         "type": "pcb_via",
         "x": -2,
         "y": 1,
       },
       {
-        "from_layer": "bottom",
+        "from_layer": "top",
         "hole_diameter": 0.2,
         "layers": [
           "top",
@@ -76,7 +76,7 @@ test("manual vias reference only their own layer ports", async () => {
         "subcircuit_id": "subcircuit_source_group_0",
         "tented_on_bottom": undefined,
         "tented_on_top": undefined,
-        "to_layer": "top",
+        "to_layer": "bottom",
         "type": "pcb_via",
         "x": 2,
         "y": 1,
