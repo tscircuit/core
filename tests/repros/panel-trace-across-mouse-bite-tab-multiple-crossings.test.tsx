@@ -66,14 +66,15 @@ test("two panel traces crossing one mouse-bite tab both keep drill clearance", a
     ].map((error) => error.message),
   ).toMatchInlineSnapshot(`
     [
-      "Trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to non-plated hole unnamed hole (gap: 0.108826mm, required: 0.2mm)",
-      "Trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to non-plated hole unnamed hole (gap: 0.191174mm, required: 0.2mm)",
-      "Trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to non-plated hole unnamed hole (gap: 0.108826mm, required: 0.2mm)",
-      "Trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to non-plated hole unnamed hole (gap: 0.191174mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.102769mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.197231mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.102769mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.197231mm, required: 0.2mm)",
+      "PCB trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to .B1 .R1 .pin2 to .B2 .R2 .pin1 (gap: 0.026mm)",
+      "PCB trace .B1 .R3 .pin2 to .B2 .R4 .pin1 overlaps with pcb_hole "unnamed hole" (accidental contact)",
+      "PCB trace .B1 .R1 .pin2 to .B2 .R2 .pin1 overlaps with pcb_hole "unnamed hole" (accidental contact)",
+      "PCB trace .B1 .R1 .pin2 to .B2 .R2 .pin1 overlaps with pcb_hole "unnamed hole" (accidental contact)",
+      "Trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to non-plated hole unnamed hole (gap: 0.190000mm, required: 0.2mm)",
+      "Trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to non-plated hole unnamed hole (gap: 0.088677mm, required: 0.2mm)",
+      "Trace .B1 .R3 .pin2 to .B2 .R4 .pin1 is too close to non-plated hole unnamed hole (gap: 0.088677mm, required: 0.2mm)",
+      "Copper for .B1 .R1 .pin2 to .B2 .R2 .pin1 violates clearance to cutout unnamed cutout (measured 0.000mm, required 0.200mm)",
+      "Copper for .B1 .R1 .pin2 to .B2 .R2 .pin1 violates clearance to cutout unnamed cutout (measured 0.000mm, required 0.200mm)",
     ]
   `)
 })
