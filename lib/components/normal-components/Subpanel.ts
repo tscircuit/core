@@ -2,6 +2,9 @@ import { PanelTab } from "../primitive-components/PanelTab"
 import { PanelTabKeepout } from "../primitive-components/PanelTabKeepout"
 import { generateControlledPanelTabs } from "lib/utils/panels/generate-controlled-panel-tabs"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
+
+/** Width (mm) Group routes a trace at when nothing sets one. */
+const DEFAULT_PANEL_TRACE_WIDTH = 0.15
 import { subpanelProps } from "@tscircuit/props"
 import { distance } from "circuit-json"
 import type { Matrix } from "transformation-matrix"
@@ -390,6 +393,20 @@ export class Subpanel extends Group<typeof subpanelProps> {
   }
 
   /**
+   * Width (mm) the autorouter gives this panel's traces that set no
+   * thickness: the panel's nominal width, else its minimum, else 0.15 mm
+   * (the same fallback Group uses for routing).
+   */
+  _getPanelTraceWidth(): number {
+    const props = this._parsedProps
+    return Number(
+      props.nominalTraceWidth ??
+        props.minTraceWidth ??
+        DEFAULT_PANEL_TRACE_WIDTH,
+    )
+  }
+
+  /**
    * Generate routed cutouts and optional mouse bites for panelization.
    */
   protected _generatePanelizationFeatures() {
@@ -494,6 +511,26 @@ export class Subpanel extends Group<typeof subpanelProps> {
               tabLength: props.tabLength ?? DEFAULT_TAB_LENGTH,
               mouseBites: props.mouseBites ?? true,
               vScore: props.vScore ?? false,
+              // Traces between boards cross tabs, which keep a drill-free
+              // corridor along each trace's straight path between its pads.
+              panelTraceSegments: db.source_trace
+                .list()
+                .filter((trace) => trace.subcircuit_id === this.subcircuit_id)
+                .map((trace) => ({
+                  ports: trace.connected_source_port_ids.map((sourcePortId) =>
+                    db.pcb_port.getWhere({ source_port_id: sourcePortId }),
+                  ),
+                  width:
+                    trace.min_trace_thickness ?? this._getPanelTraceWidth(),
+                }))
+                .filter(
+                  ({ ports }) => ports.length === 2 && ports.every(Boolean),
+                )
+                .map(({ ports: [start, end], width }) => ({
+                  start: { x: start!.x, y: start!.y },
+                  end: { x: end!.x, y: end!.y },
+                  width,
+                })),
             })
 
         for (const tabCutout of tabCutouts) {

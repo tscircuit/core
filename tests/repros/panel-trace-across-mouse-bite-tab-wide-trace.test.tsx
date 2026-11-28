@@ -23,7 +23,7 @@ test("a wide panel trace across a mouse-bite tab keeps drill clearance", async (
   expect(getPanelTraceDrillClearances(circuit)).toMatchInlineSnapshot(`
     [
       {
-        "smallestDrillGap": -0.52,
+        "smallestDrillGap": 0.2,
         "trace": ".B1 .R1 .pin2 to .B2 .R2 .pin1",
       },
     ]
@@ -33,16 +33,5 @@ test("a wide panel trace across a mouse-bite tab keeps drill clearance", async (
       ...circuit.db.pcb_trace_error.list(),
       ...circuit.db.pcb_placement_error.list(),
     ].map((error) => error.message),
-  ).toMatchInlineSnapshot(`
-    [
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.131493mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.102383mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.170240mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.139228mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.188232mm, required: 0.2mm)",
-      "Trace .B1 .R1 .pin2 to .B2 .R2 .pin1 is too close to non-plated hole unnamed hole (gap: 0.190000mm, required: 0.2mm)",
-      "Copper for .B1 .R1 .pin2 to .B2 .R2 .pin1 violates clearance to cutout unnamed cutout (measured 0.050mm, required 0.200mm)",
-      "Copper for .B1 .R1 .pin2 to .B2 .R2 .pin1 violates clearance to cutout unnamed cutout (measured 0.050mm, required 0.200mm)",
-    ]
-  `)
+  ).toMatchInlineSnapshot(`[]`)
 })
