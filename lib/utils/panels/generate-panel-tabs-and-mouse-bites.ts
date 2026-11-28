@@ -1,7 +1,10 @@
 import * as Flatten from "@flatten-js/core"
 import { jlcPanelRules } from "@tscircuit/jlcpcb-manufacturing-specs"
 import { Polygon, point } from "@flatten-js/core"
-import { getSegmentIntersection } from "@tscircuit/math-utils"
+import {
+  getSegmentIntersection,
+  pointToSegmentDistance,
+} from "@tscircuit/math-utils"
 import type {
   PcbBoard,
   PcbCutout,
@@ -81,14 +84,35 @@ export function getMouseBiteSize({ tabWidth }: { tabWidth: number }) {
 
 /** Copper-to-drill clearance (mm) kept around a panel trace crossing a tab. */
 const PANEL_TRACE_MOUSE_BITE_CLEARANCE = 0.2
-/** Half the width (mm) of a default panel trace. */
-const PANEL_TRACE_HALF_WIDTH = 0.075
+/**
+ * Smallest crossing-angle sine used to size a corridor (about 11.5 degrees),
+ * so a trace nearly parallel to an edge cannot demand an unbounded corridor.
+ */
+const MIN_PANEL_TRACE_CROSSING_SINE = 0.2
 
 /** A panel trace's straight path between its two pads, in circuit-world mm. */
 export interface PanelTraceSegment {
   start: Point
   end: Point
+  /** Copper width (mm) the trace is routed at. */
+  width: number
 }
+
+/** Whether a drill at this circuit-world position keeps every panel trace's clearance. */
+export const isDrillClearOfPanelTraces = ({
+  position,
+  holeDiameter,
+  panelTraceSegments,
+}: {
+  position: Point
+  holeDiameter: number
+  panelTraceSegments: PanelTraceSegment[]
+}): boolean =>
+  panelTraceSegments.every(
+    ({ start, end, width }) =>
+      pointToSegmentDistance(position, start, end) >=
+      holeDiameter / 2 + width / 2 + PANEL_TRACE_MOUSE_BITE_CLEARANCE,
+  )
 
 interface PanelOptions {
   boardGap: number
@@ -131,29 +155,53 @@ const getMouseBiteDistancesAlongTab = ({
 }
 
 /**
- * Keeps a tab's drills but opens a corridor for a trace crossing it. Each side
- * of the corridor gets half the drills, rounded up so both sides match and no
- * drill is dropped; they move outward from the corridor at the drill pitch.
- * Distances are mm from the edge start.
+ * Keeps a tab's drills but opens a drill-free corridor for each trace crossing
+ * it. Drills fill the spaces between corridors at the drill pitch; the rest of
+ * the tab's drills go outward from the outermost corridors, half on each end,
+ * rounded up so both ends match and no drill is dropped. Corridors and
+ * distances are mm from the edge start; corridors bound drill centers.
  */
-const getMouseBiteDistancesAroundCrossing = ({
+const getMouseBiteDistancesAroundCorridors = ({
   biteCount,
-  crossingDist,
-  corridorHalfWidth,
+  corridors,
   holeAndSpacing,
 }: {
   biteCount: number
-  crossingDist: number
-  corridorHalfWidth: number
+  corridors: Array<{ start: number; end: number }>
   holeAndSpacing: number
 }): number[] => {
-  const countPerSide = Math.ceil(biteCount / 2)
-  return Array.from({ length: countPerSide }, (_, index) => [
-    crossingDist - corridorHalfWidth - index * holeAndSpacing,
-    crossingDist + corridorHalfWidth + index * holeAndSpacing,
-  ])
-    .flat()
-    .toSorted((a, b) => a - b)
+  const merged = corridors
+    .toSorted((a, b) => a.start - b.start)
+    .reduce<Array<{ start: number; end: number }>>((result, corridor) => {
+      const previous = result.at(-1)
+      if (previous && corridor.start <= previous.end) {
+        previous.end = Math.max(previous.end, corridor.end)
+        return result
+      }
+      return [...result, { ...corridor }]
+    }, [])
+  const innerDists = merged.slice(1).flatMap((corridor, index) => {
+    const spanStart = merged[index]!.end
+    const span = corridor.start - spanStart
+    const count = Math.floor(span / holeAndSpacing) + 1
+    const firstDist = spanStart + (span - (count - 1) * holeAndSpacing) / 2
+    return Array.from(
+      { length: count },
+      (_, dropIndex) => firstDist + dropIndex * holeAndSpacing,
+    )
+  })
+  const countPerEnd = Math.ceil(Math.max(biteCount - innerDists.length, 0) / 2)
+  return [
+    ...Array.from(
+      { length: countPerEnd },
+      (_, index) => merged[0]!.start - index * holeAndSpacing,
+    ),
+    ...innerDists,
+    ...Array.from(
+      { length: countPerEnd },
+      (_, index) => merged.at(-1)!.end + index * holeAndSpacing,
+    ),
+  ].toSorted((a, b) => a - b)
 }
 
 const generateCutoutsAndMousebitesForOutline = (
@@ -290,56 +338,64 @@ const generateCutoutsAndMousebitesForOutline = (
       holeAndSpacing,
     })
 
-    // A panel trace crossing the tab needs a drill-free corridor. The tab
-    // keeps its drills, spreads them to either side of the corridor and
-    // grows to cover them.
-    const corridorHalfWidth =
-      mouseBiteHoleDiameter / 2 +
-      PANEL_TRACE_HALF_WIDTH +
-      PANEL_TRACE_MOUSE_BITE_CLEARANCE
-    const crossingDist = panelTraceSegments
-      .flatMap(({ start, end }) => {
-        const crossing = getSegmentIntersection(start, end, p1_, p2_)
-        return crossing
-          ? [
-              Flatten.vector(p1, Flatten.point(crossing.x, crossing.y)).dot(
-                segmentDir,
-              ),
-            ]
-          : []
-      })
-      .find((dist) => dist >= baseGapStartDist && dist <= baseGapEndDist)
-    const biteDists =
-      crossingDist === undefined
-        ? baseBiteDists
-        : getMouseBiteDistancesAroundCrossing({
-            biteCount: baseBiteDists.length,
-            crossingDist,
-            corridorHalfWidth,
-            holeAndSpacing,
-          })
+    // Each panel trace crossing the tab needs a drill-free corridor, sized
+    // from its width and crossing angle so the drills keep their clearance
+    // perpendicular to the trace. The tab keeps its drills, spreads them
+    // around the corridors and grows to cover them.
+    const edgeDir = Flatten.vector(p1, p2).normalize()
+    const corridors = panelTraceSegments.flatMap(({ start, end, width }) => {
+      const crossing = getSegmentIntersection(start, end, p1_, p2_)
+      if (!crossing) return []
+      const traceDir = Flatten.vector(
+        Flatten.point(start.x, start.y),
+        Flatten.point(end.x, end.y),
+      ).normalize()
+      const crossingSine = Math.max(
+        Math.abs(traceDir.cross(edgeDir)),
+        MIN_PANEL_TRACE_CROSSING_SINE,
+      )
+      const halfWidth =
+        (mouseBiteHoleDiameter / 2 +
+          width / 2 +
+          PANEL_TRACE_MOUSE_BITE_CLEARANCE) /
+        crossingSine
+      const crossingDist = Flatten.vector(
+        p1,
+        Flatten.point(crossing.x, crossing.y),
+      ).dot(segmentDir)
+      return crossingDist + halfWidth >= baseGapStartDist &&
+        crossingDist - halfWidth <= baseGapEndDist
+        ? [{ start: crossingDist - halfWidth, end: crossingDist + halfWidth }]
+        : []
+    })
+    const isCrossed = corridors.length > 0
+    const biteDists = isCrossed
+      ? getMouseBiteDistancesAroundCorridors({
+          biteCount: baseBiteDists.length,
+          corridors,
+          holeAndSpacing,
+        })
+      : baseBiteDists
     // Only a crossed tab grows; others keep their original span.
     const biteMargin = mouseBiteHoleDiameter / 2 + mouseBiteHoleSpacing / 2
-    const gapStartDist =
-      crossingDist === undefined
-        ? baseGapStartDist
-        : Math.max(
-            Math.min(
-              baseGapStartDist,
-              ...biteDists.map((dist) => dist - biteMargin),
-            ),
-            segmentLength * 0.05,
-          )
-    const gapEndDist =
-      crossingDist === undefined
-        ? baseGapEndDist
-        : Math.min(
-            Math.max(
-              baseGapEndDist,
-              ...biteDists.map((dist) => dist + biteMargin),
-            ),
-            segmentLength * 0.95,
-          )
+    const gapStartDist = !isCrossed
+      ? baseGapStartDist
+      : Math.max(
+          Math.min(
+            baseGapStartDist,
+            ...biteDists.map((dist) => dist - biteMargin),
+          ),
+          segmentLength * 0.05,
+        )
+    const gapEndDist = !isCrossed
+      ? baseGapEndDist
+      : Math.min(
+          Math.max(
+            baseGapEndDist,
+            ...biteDists.map((dist) => dist + biteMargin),
+          ),
+          segmentLength * 0.95,
+        )
     const effectiveGapLength = gapEndDist - gapStartDist
 
     const extrusion = normalVec.multiply(cutoutWidth)
@@ -552,6 +608,12 @@ export function generatePanelTabsAndMouseBites(
         cutoutWidth: tabWidth,
       }),
       minimumDrillPitch: mouseBiteDiameter + mouseBiteSpacing,
+      isDrillPositionAllowed: (position) =>
+        isDrillClearOfPanelTraces({
+          position,
+          holeDiameter: mouseBiteDiameter,
+          panelTraceSegments: options.panelTraceSegments ?? [],
+        }),
     })
   }
   const mouseBiteHoles: PcbHoleCircle[] = mouseBitePositions.map(
