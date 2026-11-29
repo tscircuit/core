@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test.failing("missing via ports identify V1 and nested V2", async () => {
+test("missing via ports identify V1 and nested V2", async () => {
   const { circuit } = getTestFixture()
   circuit.schematicDisabled = true
   circuit.add(
