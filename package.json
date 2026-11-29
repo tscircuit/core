@@ -1,7 +1,7 @@
 {
   "name": "@tscircuit/core",
   "type": "module",
-  "version": "0.0.2491",
+  "version": "0.0.2492",
   "types": "dist/index.d.ts",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -39,7 +39,7 @@
     "@tsci/tscircuit.ti": "github:tscircuit/ti#57e314be4b2b06bc546d4def7453e619604d1157",
     "@tscircuit/alphabet": "0.0.25",
     "@tscircuit/bga-fanout-solver": "github:tscircuit/bga-fanout-solver#247c835cb8d69b65e53891dcf869731079415b39",
-    "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.68.tgz",
+    "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.69.tgz",
     "@tscircuit/cableprinter": "^0.0.6",
     "@tscircuit/capacity-autorouter": "0.0.1165",
     "@tscircuit/checks": "^0.0.283",
@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@720a923",
+    "@tscircuit/props": "^0.0.746",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.246.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -150,7 +150,7 @@
     "@tscircuit/manifold-2d": "*"
   },
   "dependencies": {
-    "@flatten-js/core": "^1.6.2",
+    "@flatten-js/core": "1.6.15",
     "@lume/kiwi": "^0.4.3",
     "calculate-cell-boundaries": "^0.0.25",
     "calculate-packing": "^0.0.90",
@@ -172,7 +172,7 @@
   "overrides": {
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@720a923",
+    "@tscircuit/props": "^0.0.746",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {
