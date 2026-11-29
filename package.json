@@ -45,7 +45,7 @@
     "@tscircuit/checks": "^0.0.283",
     "@tscircuit/circuit-json-util": "^0.0.135",
     "@tscircuit/common": "^0.0.20",
-    "@tscircuit/copper-pour-solver": "^0.0.74",
+    "@tscircuit/copper-pour-solver": "https://pkg.pr.new/@tscircuit/copper-pour-solver@ed4ae4f",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
     "@tscircuit/dogbone-solver": "https://jscdn.tscircuit.com/@tscircuit/dogbone-solver/0.0.4.tgz",
     "@tscircuit/fanout-solver": "0.0.104",
