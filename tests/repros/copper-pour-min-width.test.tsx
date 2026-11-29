@@ -21,6 +21,6 @@ test("minimum copper width between two slots", async () => {
   )
   await circuit.renderUntilSettled()
 
-  expect(circuit.db.pcb_copper_pour.list()).toHaveLength(1)
+  expect(circuit.db.pcb_copper_pour.list()).toHaveLength(2)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, { layer: "top" })
 })

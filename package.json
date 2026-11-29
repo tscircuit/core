@@ -45,7 +45,7 @@
     "@tscircuit/checks": "^0.0.283",
     "@tscircuit/circuit-json-util": "^0.0.135",
     "@tscircuit/common": "^0.0.20",
-    "@tscircuit/copper-pour-solver": "^0.0.74",
+    "@tscircuit/copper-pour-solver": "https://pkg.pr.new/@tscircuit/copper-pour-solver@ed4ae4f",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
     "@tscircuit/dogbone-solver": "https://jscdn.tscircuit.com/@tscircuit/dogbone-solver/0.0.4.tgz",
     "@tscircuit/fanout-solver": "0.0.104",
@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "^0.0.746",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@720a923",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.246.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -172,7 +172,7 @@
   "overrides": {
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "^0.0.746",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@720a923",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {

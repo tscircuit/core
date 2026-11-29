@@ -70,6 +70,7 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
       return {
         pcb_board_id: pcbBoard?.pcb_board_id,
         layer: props.layer,
+        minWidth: props.minWidth,
         crosshatch: props.crosshatch,
         crosshatchPitch: props.crosshatchPitch,
         crosshatchWidth: props.crosshatchWidth,
