@@ -5,7 +5,6 @@ import type {
 } from "@tscircuit/capacity-autorouter"
 import type { PcbGroup } from "circuit-json"
 import type { CircuitJsonMetadata, Obstacle } from "../obstacles/types"
-import type { RoutingPhaseDrcTolerances } from "lib/components/primitive-components/Group/GroupRoutingPhasePlan"
 
 export type { CircuitJsonMetadata, Obstacle } from "../obstacles/types"
 
@@ -152,6 +151,20 @@ export type SimpleRouteBus = {
   /** Additional preferred fanout layers for this bus, in priority order. */
   preferredLayers?: string[]
   termination?: SimpleRouteBusTermination
+}
+
+/** DRC rules an autorouting phase sets in place of the board's. */
+export interface RoutingPhaseDrcTolerances {
+  minTraceWidth?: number
+  minViaHoleEdgeToViaHoleEdgeClearance?: number
+  minPlatedHoleDrillEdgeToDrillEdgeClearance?: number
+  minTraceToPadEdgeClearance?: number
+  minTraceToHoleEdgeClearance?: number
+  minPadEdgeToPadEdgeClearance?: number
+  minBoardEdgeClearance?: number
+  minViaEdgeToPadEdgeClearance?: number
+  minViaHoleDiameter?: number
+  minViaPadDiameter?: number
 }
 
 export type SimpleRouteJson = Omit<

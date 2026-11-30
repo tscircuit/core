@@ -5,6 +5,7 @@ import type {
 import type { AutorouterProp, AutoroutingPhaseProps } from "@tscircuit/props"
 import type {
   PcbGroupId,
+  RoutingPhaseDrcTolerances,
   SimpleRouteJson,
   SimplifiedPcbTrace,
   SimpleRouteBounds,
@@ -12,19 +13,6 @@ import type {
 import type { AutoroutingPhase } from "../AutoroutingPhase"
 import type { Net } from "../Net"
 import type { Trace } from "../Trace/Trace"
-
-export interface RoutingPhaseDrcTolerances {
-  minTraceWidth?: number
-  minViaHoleEdgeToViaHoleEdgeClearance?: number
-  minPlatedHoleDrillEdgeToDrillEdgeClearance?: number
-  minTraceToPadEdgeClearance?: number
-  minTraceToHoleEdgeClearance?: number
-  minPadEdgeToPadEdgeClearance?: number
-  minBoardEdgeClearance?: number
-  minViaEdgeToPadEdgeClearance?: number
-  minViaHoleDiameter?: number
-  minViaPadDiameter?: number
-}
 
 export interface PrecomputedRoutingResult {
   traces: SimplifiedPcbTrace[]
