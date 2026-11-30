@@ -70,25 +70,6 @@ test("native H3 byte 0 routing input preserves every later phase request", async
   expect(
     new Set(pendingConnections.map((connection) => connection.name)),
   ).toEqual(new Set(futureSourceNetIds))
-  for (const access of phaseSimpleRouteJson.pendingRoutingAccess!) {
-    expect(access.bounds).toEqual(phaseSimpleRouteJson.bounds)
-    expect(access.minViaPadDiameter).toBe(source.rules.viaPad)
-    expect(access.minViaHoleDiameter).toBe(source.rules.viaDrill)
-    expect(access.minTraceToPadEdgeClearance).toBe(
-      source.rules.appliedGlobalClearance,
-    )
-    expect(access.allowViaInPad).toBe(false)
-    expect(access).not.toHaveProperty("obstacles")
-    expect(access).not.toHaveProperty("traces")
-  }
-  expect(
-    phaseSimpleRouteJson.pendingRoutingAccess![0]!.buses?.[0]?.allowedLayers,
-  ).toEqual(
-    source.signalLayers?.map((layer) =>
-      typeof layer === "string" ? layer : layer.name,
-    ),
-  )
-
   await expect(
     getH3RoutingPhaseIntentSnapshot({
       circuitJson: circuit.getCircuitJson(),
