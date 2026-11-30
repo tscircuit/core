@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test.failing("missing chip port identifies U1 and its pins", async () => {
+test("missing chip port identifies U1 and its pins", async () => {
   const { circuit } = getTestFixture()
   circuit.schematicDisabled = true
   circuit.add(

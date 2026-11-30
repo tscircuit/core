@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test.failing("missing component error omits child combinator", async () => {
+test("missing component error omits child combinator", async () => {
   const { circuit } = getTestFixture()
   circuit.schematicDisabled = true
   circuit.add(
