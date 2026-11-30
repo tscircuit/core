@@ -1572,7 +1572,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         phaseAutorouterConfig.allowViaInPad ?? simpleRouteJson.allowViaInPad
       const pendingRoutingAccess = getPendingRoutingAccess(
         baseSimpleRouteJson,
-        routingPhasePlans.slice(routingPhasePlans.indexOf(routingPhasePlan) + 1),
+        routingPhasePlans.slice(
+          routingPhasePlans.indexOf(routingPhasePlan) + 1,
+        ),
       )
       simpleRouteJson = {
         ...simpleRouteJson,
