@@ -150,7 +150,7 @@
     "@tscircuit/manifold-2d": "*"
   },
   "dependencies": {
-    "@flatten-js/core": "^1.6.2",
+    "@flatten-js/core": "1.6.15",
     "@lume/kiwi": "^0.4.3",
     "calculate-cell-boundaries": "^0.0.25",
     "calculate-packing": "^0.0.90",
