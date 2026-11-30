@@ -1,4 +1,5 @@
 import type {
+  SimpleRouteBus,
   SimpleRouteConnection,
   SimpleRouteDifferentialPair,
   SimpleRouteJson,
@@ -48,6 +49,47 @@ export function Group_hasPhasedAutorouting(
   return false
 }
 
+/**
+ * The buses a phase routes: each bus trimmed to the phase's connections, with
+ * breakout exit targets for members whose global half routes elsewhere.
+ */
+function getRoutingPhaseBuses(
+  simpleRouteJson: SimpleRouteJson,
+  includedConnectionNames: Set<string>,
+): SimpleRouteBus[] {
+  const srjConnectionByName = new Map(
+    simpleRouteJson.connections.map((connection) => [
+      connection.name,
+      connection,
+    ]),
+  )
+  return (simpleRouteJson.buses ?? [])
+    .map((bus) => {
+      const connectionNames = bus.connectionNames.filter((connectionName) =>
+        includedConnectionNames.has(connectionName),
+      )
+      const connectionExitTargets = Object.fromEntries(
+        connectionNames.flatMap((connectionName) => {
+          const connection = srjConnectionByName.get(connectionName)
+          if (!connection) return []
+          const pairedTarget = getPairedBreakoutExitTarget(
+            simpleRouteJson,
+            connection,
+          )
+          return pairedTarget ? [[connectionName, pairedTarget]] : []
+        }),
+      )
+      return {
+        ...bus,
+        connectionNames,
+        ...(Object.keys(connectionExitTargets).length > 0
+          ? { connectionExitTargets }
+          : {}),
+      }
+    })
+    .filter((bus) => bus.connectionNames.length > 0)
+}
+
 export function Group_filterSimpleRouteJsonForPhase(
   simpleRouteJson: SimpleRouteJson,
   phasePlan: RoutingPhasePlan,
@@ -87,48 +129,26 @@ export function Group_filterSimpleRouteJsonForPhase(
     ]),
   )
 
-  const buses = (simpleRouteJson.buses ?? [])
-    .map((bus) => {
-      const connectionNames = bus.connectionNames.filter((connectionName) =>
-        includedConnectionNames.has(connectionName),
+  // A breakout splits each member into local escapes and a global bridge.
+  // Compare within the same physical routing cohort, as differential-pair
+  // conversion does in getDifferentialPairSrjConnectionNamesByCohortOrThrow.
+  for (const bus of simpleRouteJson.buses ?? []) {
+    if (bus.maxLengthSkew === undefined) continue
+    const includedCount = bus.connectionNames.filter((connectionName) =>
+      includedConnectionNames.has(connectionName),
+    ).length
+    const cohortCount = bus.connectionNames.filter(
+      (connectionName) =>
+        srjConnectionByName.get(connectionName)?.routingPcbGroupId ===
+        phasePlan.routingPcbGroupId,
+    ).length
+    if (includedCount > 0 && includedCount !== cohortCount) {
+      throw new RoutingPhasePreparationError(
+        `Length-matched bus "${bus.name || "unnamed bus"}" cannot be split across autorouting phases. Assign the complete bus to one routingPhaseIndex.`,
       )
-      // A breakout splits each member into local escapes and a global bridge.
-      // Compare within the same physical routing cohort, as differential-pair
-      // conversion does in getDifferentialPairSrjConnectionNamesByCohortOrThrow.
-      const cohortConnectionNames = bus.connectionNames.filter(
-        (connectionName) =>
-          srjConnectionByName.get(connectionName)?.routingPcbGroupId ===
-          phasePlan.routingPcbGroupId,
-      )
-      if (
-        bus.maxLengthSkew !== undefined &&
-        connectionNames.length > 0 &&
-        connectionNames.length !== cohortConnectionNames.length
-      ) {
-        throw new RoutingPhasePreparationError(
-          `Length-matched bus "${bus.name || "unnamed bus"}" cannot be split across autorouting phases. Assign the complete bus to one routingPhaseIndex.`,
-        )
-      }
-      const connectionExitTargets = Object.fromEntries(
-        connectionNames.flatMap((connectionName) => {
-          const connection = srjConnectionByName.get(connectionName)
-          if (!connection) return []
-          const pairedTarget = getPairedBreakoutExitTarget(
-            simpleRouteJson,
-            connection,
-          )
-          return pairedTarget ? [[connectionName, pairedTarget]] : []
-        }),
-      )
-      return {
-        ...bus,
-        connectionNames,
-        ...(Object.keys(connectionExitTargets).length > 0
-          ? { connectionExitTargets }
-          : {}),
-      }
-    })
-    .filter((bus) => bus.connectionNames.length > 0)
+    }
+  }
+  const buses = getRoutingPhaseBuses(simpleRouteJson, includedConnectionNames)
 
   const bounds = expandSrjBoundsToIncludeConnectionPoints({
     bounds: phasePlan.routingBounds ?? simpleRouteJson.bounds,
@@ -226,9 +246,9 @@ export function Group_applyDrcTolerancesToSimpleRouteJson(
 
 /**
  * What later phases still need to reach, so the current router can leave them
- * room. Uses the same connection selection as each phase, without its checks:
- * a later phase reports its own errors when it starts. Copied because routers
- * may edit their input.
+ * room. Uses each phase's own connection, bus and DRC tolerance preparation,
+ * without its split checks: a later phase reports its own errors when it
+ * starts. Copied because routers may edit their input.
  */
 export function getPendingRoutingAccess(
   simpleRouteJson: SimpleRouteJson,
@@ -240,16 +260,21 @@ export function getPendingRoutingAccess(
       const connections = simpleRouteJson.connections.filter((connection) =>
         connectionIsInRoutingPhase(connection, plan),
       )
-      const names = new Set(connections.map((connection) => connection.name))
-      const buses = simpleRouteJson.buses
-        ?.map((bus) => ({
-          ...bus,
-          connectionNames: bus.connectionNames.filter((name) =>
-            names.has(name),
-          ),
-        }))
-        .filter((bus) => bus.connectionNames.length > 0)
-      return structuredClone({ connections, buses })
+      const buses = getRoutingPhaseBuses(
+        simpleRouteJson,
+        new Set(connections.map((connection) => connection.name)),
+      )
+      const phaseSimpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
+        { ...simpleRouteJson, connections },
+        plan.drcTolerances,
+      )
+      return structuredClone({
+        connections: phaseSimpleRouteJson.connections,
+        buses: buses.length > 0 ? buses : undefined,
+        ...(hasDrcTolerances(plan.drcTolerances)
+          ? { drcTolerances: plan.drcTolerances }
+          : {}),
+      })
     })
     .filter((access) => access.connections.length > 0)
 }

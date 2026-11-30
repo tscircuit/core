@@ -56,4 +56,5 @@ test("a router editing future intent does not move the next phase's endpoints", 
   expect(second!.connections[0]!.pointsToConnect).toEqual(
     promisedEndpoints as SimpleRouteJson["connections"][number]["pointsToConnect"],
   )
+  await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
