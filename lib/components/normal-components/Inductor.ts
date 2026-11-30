@@ -6,8 +6,59 @@ import {
   FTYPE,
   type PassivePorts,
 } from "lib/utils/constants"
+import { z } from "zod"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { Port } from "../primitive-components/Port"
+
+const NUMERIC_LITERAL_PATTERN =
+  /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
+const INDUCTANCE_UNIT_PATTERN =
+  /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*([fpnuµμmkKMGT]?[hH]?)$/
+
+const validatedInductanceProp = z
+  .union([z.string(), z.number()])
+  .transform((v, ctx) => {
+    if (typeof v === "number") {
+      if (Number.isFinite(v) && v > 0) {
+        return v
+      }
+    } else {
+      const trimmed = v.trim()
+      if (NUMERIC_LITERAL_PATTERN.test(trimmed)) {
+        const parsed = inductorProps.shape.inductance.safeParse(trimmed)
+        if (parsed.success && Number.isFinite(parsed.data) && parsed.data > 0) {
+          return parsed.data
+        }
+      } else {
+        const match = trimmed.match(INDUCTANCE_UNIT_PATTERN)
+        if (match) {
+          const normalizedUnit = match[2]!.endsWith("h")
+            ? `${match[2]!.slice(0, -1)}H`
+            : match[2]!
+          const parsed = inductorProps.shape.inductance.safeParse(
+            `${match[1]}${normalizedUnit}`,
+          )
+          if (
+            parsed.success &&
+            Number.isFinite(parsed.data) &&
+            parsed.data > 0
+          ) {
+            return parsed.data
+          }
+        }
+      }
+    }
+
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Invalid inductance "${v}". Expected a positive number or Henry value (e.g. "10uH", "100nH")`,
+    })
+    return z.NEVER
+  })
+
+const validatedInductorProps = inductorProps.extend({
+  inductance: validatedInductanceProp,
+})
 
 export class Inductor extends NormalComponent<
   typeof inductorProps,
@@ -20,13 +71,17 @@ export class Inductor extends NormalComponent<
       componentName: "Inductor",
       schematicSymbolName: (this.props.symbolName ??
         ("inductor" as BaseSymbolName)) as BaseSymbolName,
-      zodProps: inductorProps,
+      zodProps: validatedInductorProps,
       sourceFtype: FTYPE.simple_inductor,
     }
   }
 
   _getSchematicSymbolDisplayValue(): string | undefined {
-    return `${formatSiUnit(this._parsedProps.inductance)}H`
+    const inductance = this._parsedProps.inductance
+    if (typeof inductance !== "number" || !Number.isFinite(inductance)) {
+      return undefined
+    }
+    return `${formatSiUnit(inductance)}H`
   }
 
   initPorts() {
