@@ -47,7 +47,11 @@ test("no future work preserves request shape and removes stale inherited intent"
     },
   ]
   const replaced = withPendingRoutingAccessOnSrj(staleSrj, futureAccess)
-  expect(replaced.pendingRoutingAccess).toBe(futureAccess)
+  expect(replaced.pendingRoutingAccess).toEqual(futureAccess)
+  expect(replaced.pendingRoutingAccess).not.toBe(futureAccess)
+  expect(replaced.pendingRoutingAccess![0]!.connections).not.toBe(
+    futureAccess[0]!.connections,
+  )
   expect(JSON.parse(JSON.stringify(replaced)).pendingRoutingAccess).toEqual(
     futureAccess,
   )

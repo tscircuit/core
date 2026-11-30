@@ -23,7 +23,9 @@ export type PendingRoutingPhasePlan = RoutingPhaseSrjTargets &
     | "fanoutRoutingLayers"
   >
 
-/** Replace inherited intent on a derived SRJ; empty future work has no field. */
+/** Replace inherited intent on a derived SRJ; empty future work has no field.
+ * The payload is copied: routers receive this request directly and may edit
+ * it, but later phases build their own requests from the same base SRJ. */
 export function withPendingRoutingAccessOnSrj(
   simpleRouteJson: SimpleRouteJson,
   pendingRoutingAccess: PendingRoutingAccess[] | undefined,
@@ -31,7 +33,8 @@ export function withPendingRoutingAccessOnSrj(
   const phaseSimpleRouteJson = { ...simpleRouteJson }
   delete phaseSimpleRouteJson.pendingRoutingAccess
   if (pendingRoutingAccess?.length) {
-    phaseSimpleRouteJson.pendingRoutingAccess = pendingRoutingAccess
+    phaseSimpleRouteJson.pendingRoutingAccess =
+      structuredClone(pendingRoutingAccess)
   }
   return phaseSimpleRouteJson
 }
