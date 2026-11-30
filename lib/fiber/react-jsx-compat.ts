@@ -1,7 +1,11 @@
 import type * as Props from "@tscircuit/props"
+import type { Attributes } from "react"
 import type { TscircuitElements } from "./intrinsic-jsx"
 
-type TscircuitElementsWithoutReactConflicts = Omit<TscircuitElements, "switch">
+type TscircuitElementsWithoutReactConflicts = {
+  [Tag in Exclude<keyof TscircuitElements, "switch">]: TscircuitElements[Tag] &
+    Attributes
+}
 type SwitchSvgAttributeProps = Partial<
   Omit<Props.SwitchProps, "children" | "type">
 >
