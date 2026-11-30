@@ -244,7 +244,9 @@ export function getPendingRoutingAccess(
       const buses = simpleRouteJson.buses
         ?.map((bus) => ({
           ...bus,
-          connectionNames: bus.connectionNames.filter((name) => names.has(name)),
+          connectionNames: bus.connectionNames.filter((name) =>
+            names.has(name),
+          ),
         }))
         .filter((bus) => bus.connectionNames.length > 0)
       return structuredClone({ connections, buses })
