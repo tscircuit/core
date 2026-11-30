@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.29",
-    "@tscircuit/props": "^0.0.746",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@890f24a",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.246.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -124,7 +124,7 @@
     "dsn-converter": "^0.0.90",
     "easyeda": "^0.0.389",
     "circuit-json-to-pnp-csv": "^0.0.20",
-    "@tscircuit/core-ddr-benchmark": "github:ShiboSoftwareDev/core-ddr-benchmark#23b483d8fac39aa4828e414dd01ae20b2879ac82"
+    "@tscircuit/core-ddr-benchmark": "github:ShiboSoftwareDev/core-ddr-benchmark#e50be0de5d1cdc7b97c5f0e012f273900c85ac56"
   },
   "peerDependencies": {
     "@tscircuit/capacity-autorouter": "*",
@@ -172,7 +172,7 @@
   "overrides": {
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "^0.0.746",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@890f24a",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {
