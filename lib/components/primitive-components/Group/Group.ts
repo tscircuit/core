@@ -121,6 +121,7 @@ import {
 import {
   Group_applyDrcTolerancesToSimpleRouteJson,
   Group_filterSimpleRouteJsonForPhase,
+  getPendingRoutingAccess,
   Group_hasPhasedAutorouting,
   connectionIsInRoutingPhase,
 } from "./Group_phasedAutoroutingUtils"
@@ -1569,19 +1570,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       )
       simpleRouteJson.allowViaInPad =
         phaseAutorouterConfig.allowViaInPad ?? simpleRouteJson.allowViaInPad
-      // Tell the router what later phases still need to reach, so it can leave
-      // them room. Copied because routers may edit their input.
-      const pendingRoutingAccess = routingPhasePlans
-        .slice(routingPhasePlans.indexOf(routingPhasePlan) + 1)
-        .filter((plan) => !plan.reroute && !plan.testPointOptions)
-        .map((plan) => {
-          const { connections, buses } = Group_filterSimpleRouteJsonForPhase(
-            baseSimpleRouteJson,
-            plan,
-          )
-          return structuredClone({ connections, buses })
-        })
-        .filter((access) => access.connections.length > 0)
+      const pendingRoutingAccess = getPendingRoutingAccess(
+        baseSimpleRouteJson,
+        routingPhasePlans.slice(routingPhasePlans.indexOf(routingPhasePlan) + 1),
+      )
       simpleRouteJson = {
         ...simpleRouteJson,
         pendingRoutingAccess: pendingRoutingAccess.length
