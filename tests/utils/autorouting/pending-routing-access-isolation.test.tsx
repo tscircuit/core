@@ -32,7 +32,13 @@ test("a router editing future intent does not move the next phase's endpoints", 
     <board width={20} height={12} autorouter={{ algorithmFn }}>
       <resistor name="L0" resistance="1k" footprint="0402" pcbX={-6} pcbY={3} />
       <resistor name="R0" resistance="1k" footprint="0402" pcbX={6} pcbY={3} />
-      <resistor name="L1" resistance="1k" footprint="0402" pcbX={-6} pcbY={-3} />
+      <resistor
+        name="L1"
+        resistance="1k"
+        footprint="0402"
+        pcbX={-6}
+        pcbY={-3}
+      />
       <resistor name="R1" resistance="1k" footprint="0402" pcbX={6} pcbY={-3} />
       <trace from="L0.1" to="R0.1" routingPhaseIndex={0} />
       <trace from="L1.1" to="R1.1" routingPhaseIndex={1} />
