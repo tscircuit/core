@@ -223,3 +223,31 @@ export function Group_applyDrcTolerancesToSimpleRouteJson(
     minBoardEdgeClearance,
   }
 }
+
+/**
+ * What later phases still need to reach, so the current router can leave them
+ * room. Uses the same connection selection as each phase, without its checks:
+ * a later phase reports its own errors when it starts. Copied because routers
+ * may edit their input.
+ */
+export function getPendingRoutingAccess(
+  simpleRouteJson: SimpleRouteJson,
+  laterPhasePlans: RoutingPhasePlan[],
+): NonNullable<SimpleRouteJson["pendingRoutingAccess"]> {
+  return laterPhasePlans
+    .filter((plan) => !plan.reroute && !plan.testPointOptions)
+    .map((plan) => {
+      const connections = simpleRouteJson.connections.filter((connection) =>
+        connectionIsInRoutingPhase(connection, plan),
+      )
+      const names = new Set(connections.map((connection) => connection.name))
+      const buses = simpleRouteJson.buses
+        ?.map((bus) => ({
+          ...bus,
+          connectionNames: bus.connectionNames.filter((name) => names.has(name)),
+        }))
+        .filter((bus) => bus.connectionNames.length > 0)
+      return structuredClone({ connections, buses })
+    })
+    .filter((access) => access.connections.length > 0)
+}
