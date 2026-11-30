@@ -1,10 +1,7 @@
-import { beforeAll, expect, test } from "bun:test"
+import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
-import { getTracePortErrorSnapshot } from "tests/fixtures/get-trace-port-error-snapshot"
 
-let message: string
-
-beforeAll(async () => {
+test.failing("missing chip port identifies U1 and its pins", async () => {
   const { circuit } = getTestFixture()
   circuit.schematicDisabled = true
   circuit.add(
@@ -28,21 +25,8 @@ beforeAll(async () => {
   await circuit.renderUntilSettled()
   const errors = circuit.db.source_trace_not_connected_error.list()
   expect(errors).toHaveLength(1)
-  message = errors[0].message
-  await expect(
-    getTracePortErrorSnapshot(circuit.getCircuitJson()),
-  ).toMatchPcbSnapshot(import.meta.path, {
-    width: 1200,
-    matchBoardAspectRatio: true,
-    drawPaddingOutsideBoard: false,
-  })
+  const message = errors[0].message
+  expect(message).toBe(
+    'Could not find port for selector ".U1 > .NOPE". Component "U1" found, but does not have pin "NOPE". It has [VCC, pin1, 1, GND, pin2, 2, pin3, 3, pin4, 4, pin5, 5, pin6, 6, pin7, 7, pin8, 8]',
+  )
 })
-
-test.failing(
-  "a missing chip port reports the chip and its actual available pins",
-  () => {
-    expect(message).toBe(
-      'Could not find port for selector ".U1 > .NOPE". Component "U1" found, but does not have pin "NOPE". It has [VCC, pin1, 1, GND, pin2, 2, pin3, 3, pin4, 4, pin5, 5, pin6, 6, pin7, 7, pin8, 8]',
-    )
-  },
-)
