@@ -5,6 +5,7 @@ import type {
 } from "@tscircuit/capacity-autorouter"
 import type { PcbGroup } from "circuit-json"
 import type { CircuitJsonMetadata, Obstacle } from "../obstacles/types"
+import type { RoutingPhaseDrcTolerances } from "lib/components/primitive-components/Group/GroupRoutingPhasePlan"
 
 export type { CircuitJsonMetadata, Obstacle } from "../obstacles/types"
 
@@ -204,7 +205,12 @@ export type SimpleRouteJson = Omit<
   differentialPairs?: SimpleRouteDifferentialPair[]
   buses?: SimpleRouteBus[]
   /** Connections and buses that later routing phases will route, in phase order. */
-  pendingRoutingAccess?: Array<Pick<SimpleRouteJson, "connections" | "buses">>
+  pendingRoutingAccess?: Array<
+    Pick<SimpleRouteJson, "connections" | "buses"> & {
+      /** Set when that phase overrides the board's DRC rules. */
+      drcTolerances?: RoutingPhaseDrcTolerances
+    }
+  >
 }
 
 // declare module "autorouting-dataset" {
