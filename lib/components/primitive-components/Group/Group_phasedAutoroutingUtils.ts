@@ -263,17 +263,18 @@ export function getPendingRoutingAccess(
         !laterPhasePlan.reroute && !laterPhasePlan.testPointOptions,
     )
     .map((laterPhasePlan) => {
-      const laterPhaseConnections = simpleRouteJson.connections.filter((connection) =>
-        connectionIsInRoutingPhase(connection, laterPhasePlan),
+      const laterPhaseConnections = simpleRouteJson.connections.filter(
+        (connection) => connectionIsInRoutingPhase(connection, laterPhasePlan),
       )
       const laterPhaseBuses = getRoutingPhaseBuses(
         simpleRouteJson,
         new Set(laterPhaseConnections.map((connection) => connection.name)),
       )
-      const laterPhaseSimpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
-        { ...simpleRouteJson, connections: laterPhaseConnections },
-        laterPhasePlan.drcTolerances,
-      )
+      const laterPhaseSimpleRouteJson =
+        Group_applyDrcTolerancesToSimpleRouteJson(
+          { ...simpleRouteJson, connections: laterPhaseConnections },
+          laterPhasePlan.drcTolerances,
+        )
       return structuredClone({
         connections: laterPhaseSimpleRouteJson.connections,
         buses: laterPhaseBuses.length > 0 ? laterPhaseBuses : undefined,
