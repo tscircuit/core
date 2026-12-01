@@ -46,9 +46,12 @@ export interface SolverStartedDetails {
       targetMinCapacity?: number
       cacheProvider: CacheProvider | null
       effort?: number
+      strictFixedCopperClearance?: boolean
     }
   }
 }
+
+type SolverOptions = SolverStartedDetails["solverParams"]["options"]
 
 export interface AutorouterOptions {
   capacityDepth?: number
@@ -171,6 +174,8 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
   private solverName: AutorouterSolverName
   private threadedRun?: ThreadedAutoroutingRun
   private viaInPadTerminals: ViaInPadTerminal[] = []
+  private solverOptions: SolverOptions
+  private onSolverStarted?: (details: SolverStartedDetails) => void
 
   constructor(input: SimpleRouteJson, options: AutorouterOptions = {}) {
     const viaInPad = withViaInPadTerminals(input)
@@ -212,34 +217,59 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     const solverCacheProvider =
       getCapacityAutorouterCacheProvider(platformConfig)
 
-    const solverOptions = {
+    this.solverOptions = {
       capacityDepth,
       targetMinCapacity,
       cacheProvider: solverCacheProvider,
       effort,
     }
-    this.solver =
+    this.onSolverStarted = onSolverStarted
+    this.solver = this.createSolver()
+
+    this.stepDelay = stepDelay
+  }
+
+  private createSolver(): TscircuitAutorouter["solver"] {
+    const { solverName, solverOptions, input } = this
+    const solver =
       solverName === "AutoroutingPipelineSolver9_Networked"
-        ? new AutoroutingPipelineSolver9_Networked(this.input as any, {
+        ? new AutoroutingPipelineSolver9_Networked(input as any, {
             ...solverOptions,
             effort: 1,
           })
-        : new SOLVERS[solverName](this.input as any, solverOptions)
-
-    onSolverStarted?.({
+        : new SOLVERS[solverName](input as any, solverOptions)
+    this.onSolverStarted?.({
       solverName,
-      solverParams: {
-        input: this.input,
-        options: {
-          capacityDepth,
-          targetMinCapacity,
-          cacheProvider: solverCacheProvider,
-          effort,
-        },
-      },
+      solverParams: { input, options: solverOptions },
     })
+    return solver
+  }
 
-    this.stepDelay = stepDelay
+  /**
+   * The default pass keeps clear of fixed traces (manual and saved copper)
+   * only where its plan happens to leave room. True when that pass failed on
+   * a board that has them, so routing once more with that copper enforced
+   * from planning on may still succeed.
+   */
+  private shouldStartStrictFixedCopperPass(): boolean {
+    const isPipeline9 =
+      this.solverName === "AutoroutingPipelineSolver9_PreloadedTraceGraph" ||
+      this.solverName === "AutoroutingPipelineSolver9_Networked"
+    return (
+      isPipeline9 &&
+      this.solver.failed &&
+      !this.solverOptions.strictFixedCopperClearance &&
+      Boolean(this.input.traces?.some((trace) => trace.isFixed))
+    )
+  }
+
+  /** Replaces the failed solver with one that enforces fixed copper. */
+  private startStrictFixedCopperPass(): void {
+    this.solverOptions = {
+      ...this.solverOptions,
+      strictFixedCopperClearance: true,
+    }
+    this.solver = this.createSolver()
   }
 
   /**
@@ -269,22 +299,13 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     const run: ThreadedAutoroutingRun = { stopped: false }
     this.threadedRun = run
     try {
-      // The selected name excludes networked Pipeline9 and legacy pipelines.
-      const status = await runThreadedAutorouter(
-        this.solver as AutoroutingPipelineSolver9_PreloadedTraceGraph,
-        workerCount,
-        run,
-        (progress) => {
-          this.cycleCount++
-          const computeCostSummary = this.getComputeCostSummary()
-          this.emitEvent({
-            ...progress,
-            steps: this.cycleCount,
-            ...(computeCostSummary !== undefined ? { computeCostSummary } : {}),
-          })
-        },
-      )
+      let status = await this.runThreadedSolverPass({ workerCount, run })
       if (run.stopped) return
+      if (status !== "inline" && this.shouldStartStrictFixedCopperPass()) {
+        this.startStrictFixedCopperPass()
+        status = await this.runThreadedSolverPass({ workerCount, run })
+        if (run.stopped) return
+      }
       if (status === "inline") {
         // Browser hosts keep the existing stepped execution path.
         void this.runCycleAndQueueNextCycle()
@@ -315,6 +336,30 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     }
   }
 
+  private runThreadedSolverPass({
+    workerCount,
+    run,
+  }: {
+    workerCount: number
+    run: ThreadedAutoroutingRun
+  }): ReturnType<typeof runThreadedAutorouter> {
+    // The selected name excludes networked Pipeline9 and legacy pipelines.
+    return runThreadedAutorouter(
+      this.solver as AutoroutingPipelineSolver9_PreloadedTraceGraph,
+      workerCount,
+      run,
+      (progress) => {
+        this.cycleCount++
+        const computeCostSummary = this.getComputeCostSummary()
+        this.emitEvent({
+          ...progress,
+          steps: this.cycleCount,
+          ...(computeCostSummary !== undefined ? { computeCostSummary } : {}),
+        })
+      },
+    )
+  }
+
   private async stepSolver(): Promise<void> {
     if (
       "stepAsync" in this.solver &&
@@ -334,6 +379,9 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     if (!this.isRouting) return
 
     try {
+      if (this.shouldStartStrictFixedCopperPass()) {
+        this.startStrictFixedCopperPass()
+      }
       // If already solved or failed, complete the routing
       if (this.solver.solved || this.solver.failed) {
         if (this.solver.failed) {
@@ -495,6 +543,10 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       )
     }
     this.solver.solve()
+    if (this.shouldStartStrictFixedCopperPass()) {
+      this.startStrictFixedCopperPass()
+      this.solver.solve()
+    }
 
     if (this.solver.failed) {
       throw new AutorouterError(this.solver.error || "Routing failed")
