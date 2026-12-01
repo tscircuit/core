@@ -3,6 +3,7 @@ import type {
   SimpleRouteJson as BusLanesInput,
   Trace as BusLanesTrace,
 } from "@tscircuit/bus-lanes-solver"
+import { getBusLanesEscapeReservations } from "./get-bus-lanes-escape-reservations"
 import type { SimpleRouteJson } from "./SimpleRouteJson"
 
 /** Builds the bus solver's fixed-copper view in board-world millimetres
@@ -10,6 +11,8 @@ import type { SimpleRouteJson } from "./SimpleRouteJson"
  * layers through its supplied obstacle; it must not become a new drilled via.
  * Keep its planar projection on the entry layer and split at the layer change.
  * These fragments are input to the solver only, never replacement PCB traces.
+ * The obstacles also gain keepouts that reserve escape vias for pads a later
+ * phase still routes (getBusLanesEscapeReservations).
  */
 export function getBusLanesInputFromSrj(input: SimpleRouteJson): BusLanesInput {
   const traces: BusLanesTrace[] = []
@@ -67,7 +70,14 @@ export function getBusLanesInputFromSrj(input: SimpleRouteJson): BusLanesInput {
     }
     flushFragment()
   }
-  const routingInput = { ...input, traces }
+  const routingInput = {
+    ...input,
+    traces,
+    obstacles: [
+      ...input.obstacles,
+      ...getBusLanesEscapeReservations({ ...input, traces }),
+    ],
+  }
   return {
     ...routingInput,
     buses: input.buses?.flatMap((bus) =>
