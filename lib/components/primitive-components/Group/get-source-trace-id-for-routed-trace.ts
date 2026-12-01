@@ -342,9 +342,24 @@ export function getSourceTraceIdForRoutedTrace({
       : sourceTracesInEndpointNets
   if (candidates.length === 0) return undefined
 
+  // A branch that reaches one end of a multi-port trace is not that trace's
+  // route. A source trace with all of its ports on this piece (a pin-to-net
+  // tap, or a trunk whose both ends it reaches) owns the piece, so a tap does
+  // not inherit the trunk's length constraints.
+  const candidatesWithAllPortsOnPiece = candidates.filter(
+    (sourceTrace) =>
+      sourceTrace.connected_source_port_ids.length > 0 &&
+      sourceTrace.connected_source_port_ids.every((sourcePortId) =>
+        sourcePortIds.includes(sourcePortId),
+      ),
+  )
+  const owners =
+    candidatesWithAllPortsOnPiece.length > 0
+      ? candidatesWithAllPortsOnPiece
+      : candidates
+
   return (
-    candidates.find(
-      (sourceTrace) => sourceTrace.subcircuit_id === subcircuit_id,
-    ) ?? candidates[0]
+    owners.find((sourceTrace) => sourceTrace.subcircuit_id === subcircuit_id) ??
+    owners[0]
   )?.source_trace_id
 }
