@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
+import { source_invalid_component_property_error } from "circuit-json"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("internallyConnectedPins referencing a missing port throws an internal core error", async () => {
+test("internallyConnectedPins referencing a missing port reports a source error", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
@@ -17,7 +18,24 @@ test("internallyConnectedPins referencing a missing port throws an internal core
     </board>,
   )
 
-  await expect(circuit.renderUntilSettled()).rejects.toThrow(
-    'There was an issue finding the port "pin9" inside of a Chip component with name: "U1". This is a bug in @tscircuit/core',
+  await circuit.renderUntilSettled()
+
+  const errors = circuit.db.source_invalid_component_property_error.list()
+  expect(errors).toHaveLength(1)
+  expect(
+    source_invalid_component_property_error.safeParse(errors[0]).success,
+  ).toBe(true)
+  expect(errors[0].property_name).toBe("internallyConnectedPins")
+  expect(errors[0].message).toBe(
+    'internallyConnectedPins on chip "U1" references "pin9", but the component has no port with that name',
   )
+
+  const internalConnections =
+    circuit.db.source_component_internal_connection.list()
+  expect(internalConnections).toHaveLength(1)
+  expect(internalConnections[0].source_port_ids).toHaveLength(2)
+
+  await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
+    shouldDrawErrors: true,
+  })
 })
