@@ -33,22 +33,16 @@ export class SilkscreenText extends PrimitiveComponent<
     const { maybeFlipLayer, isFlipped } = this._getPcbPrimitiveFlippedHelpers()
     const subcircuit = this.getSubcircuit()
 
-    // Calculate rotation for silkscreen text
-    let rotation = 0
-
-    // If the component has an explicit rotation, use that
-    if (props.pcbRotation !== undefined && props.pcbRotation !== 0) {
-      rotation = props.pcbRotation
-    } else {
-      // Otherwise, check for parent group rotations
-      const globalTransform = this._computePcbGlobalTransformBeforeLayout()
-      const decomposedTransform = decomposeTSR(globalTransform)
-      rotation = (decomposedTransform.rotation.angle * 180) / Math.PI
-    }
-    // When text is on bottom layer, adjust rotation to keep text readable
-    if (isFlipped) {
-      rotation = (rotation + 180) % 360
-    }
+    const globalTransform = this._computePcbGlobalTransformBeforeLayout()
+    const rawRotation =
+      (decomposeTSR(globalTransform, false, isFlipped).rotation.angle * 180) /
+      Math.PI
+    const normalizedRotation = ((rawRotation % 360) + 360) % 360
+    const rotation =
+      Math.abs(normalizedRotation) < 1e-8 ||
+      Math.abs(normalizedRotation - 360) < 1e-8
+        ? 0
+        : normalizedRotation
 
     const uniqueLayers = new Set(props.layers)
     if (props.layer) uniqueLayers.add(props.layer)
