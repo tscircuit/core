@@ -23,6 +23,11 @@ export type SimplifiedPcbTrace = Omit<
   type: "pcb_trace"
   pcb_trace_id: string
   connection_name?: string
+  /**
+   * Source trace or net of the connection this copper routes. Only the
+   * bus-lanes solver reports it, copied from the routed connection.
+   */
+  source_trace_id?: string
   connectsTo?: string[]
   route: Array<
     | {
