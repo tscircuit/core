@@ -1,0 +1,7425 @@
+import type { ReactElement } from "react"
+
+/**
+ * Allwinner H616 with one DDR3 x16 memory on eight copper layers: 125 components,
+ * 123 connections to route, no routed copper. The DDR lanes are routed first on top and
+ * inner1 to inner5 with their timing limits, then the clock termination taps,
+ * then the remaining signals and power. Two-pad parts use footprinter strings
+ * that give the same pads as their imported footprints; the other parts keep
+ * their imported pads. Footprint-local points are in mm, +X right, +Y up.
+ */
+export default function H616EightLayerBoard(): ReactElement {
+  return (
+    <board
+      title="H616 reference board"
+      width={76.1321195159058}
+      height={92.5}
+      outline={[
+        { x: -44.23132034355964, y: -46.25 },
+        { x: 31.90079917234616, y: -46.25 },
+        { x: 31.90079917234616, y: 46.25 },
+        { x: -44.23132034355964, y: 46.25 },
+      ]}
+      layers={8}
+      schematicDisabled={true}
+      routeRemaining={false}
+      isViaInPadAllowed={true}
+      minTraceWidth={0.08}
+      minTraceToPadEdgeClearance={0.1}
+      minViaEdgeToPadEdgeClearance={0.1}
+      minPadEdgeToPadEdgeClearance={0.1}
+      minViaPadDiameter={0.35}
+      minViaHoleDiameter={0.15}
+    >
+      <chip
+        name="C1"
+        manufacturerPartNumber="100n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-11.490000000000009}
+        pcbY={5.597499999999997}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C10"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-8.842500000000001}
+        pcbY={17.859999999999985}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C11"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={1.6274999999999977}
+        pcbY={11.579999999999998}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C12"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={0.9625000000000057}
+        pcbY={10.709999999999994}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C13"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.277500000000003}
+        pcbY={18.519999999999996}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C14"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={5.6200000000000045}
+        pcbY={1.0874999999999915}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C15"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={1.509999999999991}
+        pcbY={-24.887500000000003}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C16"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={2.289999999999992}
+        pcbY={-19.760000000000005}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C17"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-6.670000000000016}
+        pcbY={-28.120000000000005}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C18"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-0.36000000000001364}
+        pcbY={-16.992500000000007}
+        footprint={
+          <footprint originalLayer="top">
+            <smtpad
+              pcbX={0}
+              pcbY={0.5675}
+              portHints={["pin1"]}
+              shape="rotated_rect"
+              width={0.735}
+              height={0.62}
+              cornerRadius={0.155}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={0}
+              pcbY={-0.5675}
+              portHints={["pin2"]}
+              shape="rotated_rect"
+              width={0.735}
+              height={0.62}
+              cornerRadius={0.155}
+              ccwRotation={270}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="C19"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-7.840000000000003}
+        pcbY={-28.129999999999995}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C2"
+        manufacturerPartNumber="100n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-10.060000000000002}
+        pcbY={12.579999999999998}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C20"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={1.289999999999992}
+        pcbY={-28.202500000000015}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C21"
+        manufacturerPartNumber="4.7u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={2.282499999999999}
+        pcbY={-20.970000000000013}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C22"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={1.8100000000000023}
+        pcbY={-17.012500000000003}
+        pcbRotation={180}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C23"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-1.539999999999992}
+        pcbY={-16.992500000000007}
+        pcbRotation={180}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C24"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-9}
+        pcbY={-28.097499999999997}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C25"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={2.147500000000008}
+        pcbY={-23.070000000000007}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C26"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-1.9475000000000193}
+        pcbY={-19.220000000000013}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C27"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.402500000000003}
+        pcbY={-25.77000000000001}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C28"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-6.760000000000019}
+        pcbY={-21.517500000000013}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C29"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-8.490000000000009}
+        pcbY={-24.997500000000002}
+        pcbRotation={180}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C3"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-3.607500000000016}
+        pcbY={8.11999999999999}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C30"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-8.450000000000017}
+        pcbY={-20.047500000000014}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C31"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-2.6100000000000136}
+        pcbY={-17.022500000000008}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C32"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={0.6899999999999977}
+        pcbY={-17.012500000000003}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C33"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.409999999999997}
+        pcbY={-27.360000000000014}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C34"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={0.12000000000000455}
+        pcbY={-24.627500000000012}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C35"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-7.052500000000009}
+        pcbY={-14.41000000000001}
+        pcbRotation={270}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C36"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.357500000000016}
+        pcbY={-14.38000000000001}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C37"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-10.090000000000003}
+        pcbY={-20.102500000000006}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C38"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-1.8199999999999932}
+        pcbY={-30.9075}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C39"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.117500000000007}
+        pcbY={-31.150000000000006}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C4"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-11.450000000000017}
+        pcbY={3.2524999999999977}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C40"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={5.552499999999981}
+        pcbY={8.719999999999999}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C41"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={5.849999999999994}
+        pcbY={13.837499999999991}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C42"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={5.602499999999992}
+        pcbY={9.959999999999994}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C43"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={4.8700000000000045}
+        pcbY={12.647499999999994}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C44"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.707499999999982}
+        pcbY={12.509999999999991}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C45"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={3.8899999999999864}
+        pcbY={12.647499999999994}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C46"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.632499999999993}
+        pcbY={13.58999999999999}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C47"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={4.212500000000006}
+        pcbY={10.989999999999995}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C48"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.652500000000003}
+        pcbY={9.139999999999986}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C49"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.66749999999999}
+        pcbY={10.129999999999995}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C5"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-8.237500000000011}
+        pcbY={16.879999999999995}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C50"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.66749999999999}
+        pcbY={11.33999999999999}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C51"
+        manufacturerPartNumber="10u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={11.680000000000007}
+        pcbY={31.68249999999999}
+        pcbRotation={180}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C52"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={7.489999999999981}
+        pcbY={15.452499999999986}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C53"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={10.430000000000007}
+        pcbY={14.349999999999994}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C54"
+        manufacturerPartNumber="470n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={4.319999999999993}
+        pcbY={4.262499999999989}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C55"
+        manufacturerPartNumber="470n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={6.560000000000002}
+        pcbY={3.802499999999995}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C56"
+        manufacturerPartNumber="2.2u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.469999999999999}
+        pcbY={1.7874999999999943}
+        pcbRotation={180}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C57"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={11}
+        pcbY={1.6624999999999943}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C58"
+        manufacturerPartNumber="100n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={4.539999999999992}
+        pcbY={1.0699999999999932}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C59"
+        manufacturerPartNumber="18p"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={10.949999999999989}
+        pcbY={6.852499999999992}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C6"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-11.469999999999999}
+        pcbY={12.692499999999995}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C60"
+        manufacturerPartNumber="18p"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={6.6699999999999875}
+        pcbY={6.839999999999989}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C61"
+        manufacturerPartNumber="100n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={11.400000000000006}
+        pcbY={12.312499999999986}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C62"
+        manufacturerPartNumber="100n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.639999999999986}
+        pcbY={15.427499999999995}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C63"
+        manufacturerPartNumber="220n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={11.180000000000007}
+        pcbY={10.009999999999991}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C64"
+        manufacturerPartNumber="1n"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={10.680000000000007}
+        pcbY={0.30749999999999034}
+        pcbRotation={180}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C65"
+        manufacturerPartNumber="4.7u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-7.1425000000000125}
+        pcbY={-12.725000000000009}
+        pcbRotation={270}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C66"
+        manufacturerPartNumber="47u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-8.252499999999998}
+        pcbY={-35.07000000000002}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p3.125_pw1.325_ph1.8_rounded0.25_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C67"
+        manufacturerPartNumber="47u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-8.247500000000002}
+        pcbY={-32.99000000000001}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="cap_p3.125_pw1.325_ph1.8_rounded0.25_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C68"
+        manufacturerPartNumber="4.7u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={6.6200000000000045}
+        pcbY={-9.150000000000006}
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C69"
+        manufacturerPartNumber="47u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-8.262500000000017}
+        pcbY={-33.42500000000001}
+        footprint="cap_p3.125_pw1.325_ph1.8_rounded0.25_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="C7"
+        manufacturerPartNumber="2.2p"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-0.6299999999999955}
+        pcbY={9.387499999999989}
+        layer="bottom"
+        footprint={
+          <footprint originalLayer="bottom">
+            <smtpad
+              pcbX={0}
+              pcbY={0.5675}
+              portHints={["pin1"]}
+              layer="bottom"
+              shape="rotated_rect"
+              width={0.735}
+              height={0.62}
+              cornerRadius={0.155}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={0}
+              pcbY={-0.5675}
+              portHints={["pin2"]}
+              layer="bottom"
+              shape="rotated_rect"
+              width={0.735}
+              height={0.62}
+              cornerRadius={0.155}
+              ccwRotation={270}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="C8"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-11.5}
+        pcbY={17.187499999999986}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="C9"
+        manufacturerPartNumber="1u"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-11.5}
+        pcbY={14.952499999999986}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="D1"
+        manufacturerPartNumber="LED"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={18.24638374460887}
+        pcbY={25.170980225850624}
+        footprint="led_p1.75_pw1.05_ph0.95_rounded0.2375_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="D2"
+        manufacturerPartNumber="LED"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={18.266383744608873}
+        pcbY={19.004999999999995}
+        footprint="led_p1.75_pw1.05_ph0.95_rounded0.2375_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="D3"
+        manufacturerPartNumber="SP0502BAHT"
+        pinLabels={{
+          pin1: ["NATIVE_1"],
+          pin2: ["NATIVE_2"],
+          pin3: ["NATIVE_3"],
+        }}
+        pcbX={9.017499999999984}
+        pcbY={-24.13000000000001}
+        footprint={
+          <footprint originalLayer="top">
+            <smtpad
+              pcbX={-0.9375}
+              pcbY={0.95}
+              portHints={["pin1"]}
+              shape="rotated_rect"
+              width={1.475}
+              height={0.6}
+              cornerRadius={0.15}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={-0.9375}
+              pcbY={-0.95}
+              portHints={["pin2"]}
+              shape="rotated_rect"
+              width={1.475}
+              height={0.6}
+              cornerRadius={0.15}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={0.9375}
+              pcbY={0}
+              portHints={["pin3"]}
+              shape="rotated_rect"
+              width={1.475}
+              height={0.6}
+              cornerRadius={0.15}
+              ccwRotation={0}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="D4"
+        manufacturerPartNumber="D_Schottky"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-10.150000000000006}
+        pcbY={-14.300000000000011}
+        pcbRotation={180}
+        footprint="diode_p2.5_pw1_ph1_rounded0.25_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="J1"
+        manufacturerPartNumber="Micro_SD_Card_Det2"
+        pinLabels={{
+          pin1: ["NATIVE_1"],
+          pin2: ["NATIVE_2"],
+          pin3: ["NATIVE_3"],
+          pin4: ["NATIVE_4"],
+          pin5: ["NATIVE_5"],
+          pin6: ["NATIVE_6"],
+          pin7: ["NATIVE_7"],
+          pin8: ["NATIVE_8"],
+          pin9: ["NATIVE_9"],
+          pin10: ["NATIVE_10"],
+          pin11: ["NATIVE_11"],
+        }}
+        pcbX={2.1999999999999886}
+        pcbY={27.75999999999999}
+        footprint={
+          <footprint originalLayer="top">
+            <smtpad
+              pcbX={7.725}
+              pcbY={-2.775}
+              portHints={["pin1"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={-1.675}
+              portHints={["pin2"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={-0.575}
+              portHints={["pin3"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={0.525}
+              portHints={["pin4"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={1.625}
+              portHints={["pin5"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={2.725}
+              portHints={["pin6"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={3.825}
+              portHints={["pin7"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={4.925}
+              portHints={["pin8"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={5.875}
+              portHints={["pin9"]}
+              shape="rotated_rect"
+              width={0.7}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={-2.775}
+              pcbY={6.825}
+              portHints={["pin10"]}
+              shape="rotated_rect"
+              width={1}
+              height={0.8}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={3.425}
+              pcbY={6.825}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={1}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={-6.925}
+              pcbY={6.825}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={1}
+              height={2.8}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={7.725}
+              pcbY={-4.325}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={1}
+              height={1.2}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={-7.375}
+              pcbY={-6.675}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={1.3}
+              height={1.9}
+              ccwRotation={270}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="J2"
+        manufacturerPartNumber="USB_C_Receptacle_USB2.0"
+        pinLabels={{
+          pin1: ["NATIVE_A1"],
+          pin2: ["NATIVE_A4"],
+          pin3: ["NATIVE_A5"],
+          pin4: ["NATIVE_A6"],
+          pin5: ["NATIVE_A7"],
+          pin6: ["NATIVE_A8"],
+          pin7: ["NATIVE_A9"],
+          pin8: ["NATIVE_A12"],
+          pin9: ["NATIVE_B1"],
+          pin10: ["NATIVE_B4"],
+          pin11: ["NATIVE_B5"],
+          pin12: ["NATIVE_B6"],
+          pin13: ["NATIVE_B7"],
+          pin14: ["NATIVE_B8"],
+          pin15: ["NATIVE_B9"],
+          pin16: ["NATIVE_B12"],
+          pin17: ["NATIVE_S1"],
+        }}
+        pcbX={7.939999999999998}
+        pcbY={-32.18000000000001}
+        footprint={
+          <footprint originalLayer="top">
+            <hole
+              name="pad0"
+              pcbX={-2.89}
+              pcbY={1.45}
+              shape="circle"
+              diameter={0.6}
+            />
+            <hole
+              name="pad1"
+              pcbX={2.89}
+              pcbY={1.45}
+              shape="circle"
+              diameter={0.6}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={2.51}
+              portHints={["pin1"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={2.51}
+              portHints={["pin2"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={-1.25}
+              pcbY={2.51}
+              portHints={["pin3"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={-0.25}
+              pcbY={2.51}
+              portHints={["pin4"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={0.25}
+              pcbY={2.51}
+              portHints={["pin5"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={1.25}
+              pcbY={2.51}
+              portHints={["pin6"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={2.51}
+              portHints={["pin7"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={2.51}
+              portHints={["pin8"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={2.51}
+              portHints={["pin9"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={2.51}
+              portHints={["pin10"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={1.75}
+              pcbY={2.51}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={0.75}
+              pcbY={2.51}
+              portHints={["pin12"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={-0.75}
+              pcbY={2.51}
+              portHints={["pin13"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={-1.75}
+              pcbY={2.51}
+              portHints={["pin14"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={180}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={2.51}
+              portHints={["pin15"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={2.51}
+              portHints={["pin16"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={0}
+            />
+            <platedhole
+              name="pad18"
+              pcbX={-4.32}
+              pcbY={1.93}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={2}
+              outerHeight={0.9}
+              holeWidth={1.7}
+              holeHeight={0.6}
+              pcbRotation={90}
+            />
+            <platedhole
+              name="pad19"
+              pcbX={-4.32}
+              pcbY={-2.24}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={1.7}
+              outerHeight={0.9}
+              holeWidth={1.4}
+              holeHeight={0.6}
+              pcbRotation={90}
+            />
+            <platedhole
+              name="pad20"
+              pcbX={4.32}
+              pcbY={1.93}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={2}
+              outerHeight={0.9}
+              holeWidth={1.7}
+              holeHeight={0.6}
+              pcbRotation={90}
+            />
+            <platedhole
+              name="pad21"
+              pcbX={4.32}
+              pcbY={-2.24}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={1.7}
+              outerHeight={0.9}
+              holeWidth={1.4}
+              holeHeight={0.6}
+              pcbRotation={90}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="J3"
+        manufacturerPartNumber="USB_C_Receptacle_USB2.0"
+        pinLabels={{
+          pin1: ["NATIVE_A1"],
+          pin2: ["NATIVE_A4"],
+          pin3: ["NATIVE_A5"],
+          pin4: ["NATIVE_A6"],
+          pin5: ["NATIVE_A7"],
+          pin6: ["NATIVE_A8"],
+          pin7: ["NATIVE_A9"],
+          pin8: ["NATIVE_A12"],
+          pin9: ["NATIVE_B1"],
+          pin10: ["NATIVE_B4"],
+          pin11: ["NATIVE_B5"],
+          pin12: ["NATIVE_B6"],
+          pin13: ["NATIVE_B7"],
+          pin14: ["NATIVE_B8"],
+          pin15: ["NATIVE_B9"],
+          pin16: ["NATIVE_B12"],
+          pin17: ["NATIVE_S1"],
+        }}
+        pcbX={-8.900000000000006}
+        pcbY={-6.3700000000000045}
+        footprint={
+          <footprint originalLayer="top">
+            <hole
+              name="pad0"
+              pcbX={1.45}
+              pcbY={2.89}
+              shape="circle"
+              diameter={0.6}
+            />
+            <hole
+              name="pad1"
+              pcbX={1.45}
+              pcbY={-2.89}
+              shape="circle"
+              diameter={0.6}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={3.2}
+              portHints={["pin1"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={2.4}
+              portHints={["pin2"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={1.25}
+              portHints={["pin3"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={0.25}
+              portHints={["pin4"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-0.25}
+              portHints={["pin5"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-1.25}
+              portHints={["pin6"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-2.4}
+              portHints={["pin7"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-3.2}
+              portHints={["pin8"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-3.2}
+              portHints={["pin9"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-2.4}
+              portHints={["pin10"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-1.75}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={-0.75}
+              portHints={["pin12"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={0.75}
+              portHints={["pin13"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={1.75}
+              portHints={["pin14"]}
+              shape="rotated_rect"
+              width={0.3}
+              height={1.16}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={2.4}
+              portHints={["pin15"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <smtpad
+              pcbX={2.51}
+              pcbY={3.2}
+              portHints={["pin16"]}
+              shape="rotated_rect"
+              width={0.6}
+              height={1.16}
+              ccwRotation={270}
+            />
+            <platedhole
+              name="pad18"
+              pcbX={1.93}
+              pcbY={4.32}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={2}
+              outerHeight={0.9}
+              holeWidth={1.7}
+              holeHeight={0.6}
+              pcbRotation={0}
+            />
+            <platedhole
+              name="pad19"
+              pcbX={-2.24}
+              pcbY={4.32}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={1.7}
+              outerHeight={0.9}
+              holeWidth={1.4}
+              holeHeight={0.6}
+              pcbRotation={0}
+            />
+            <platedhole
+              name="pad20"
+              pcbX={1.93}
+              pcbY={-4.32}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={2}
+              outerHeight={0.9}
+              holeWidth={1.7}
+              holeHeight={0.6}
+              pcbRotation={0}
+            />
+            <platedhole
+              name="pad21"
+              pcbX={-2.24}
+              pcbY={-4.32}
+              portHints={["pin17"]}
+              shape="pill"
+              outerWidth={1.7}
+              outerHeight={0.9}
+              holeWidth={1.4}
+              holeHeight={0.6}
+              pcbRotation={0}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="L1"
+        manufacturerPartNumber="1,5uH"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-7.560000000000002}
+        pcbY={-16.745000000000005}
+        footprint="res_p1.65_pw0.85_ph2_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="L2"
+        manufacturerPartNumber="1,5uH"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.659999999999997}
+        pcbY={-16.655}
+        footprint="res_p1.65_pw0.85_ph2_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="L3"
+        manufacturerPartNumber="1,5uH"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-9.314999999999998}
+        pcbY={-22.540000000000006}
+        footprint="res_p1.65_pw0.85_ph2_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="L4"
+        manufacturerPartNumber="1,5uH"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.125}
+        pcbY={-29.340000000000003}
+        pcbRotation={270}
+        footprint="res_p1.65_pw0.85_ph2_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="L5"
+        manufacturerPartNumber="1,5uH"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-0.9350000000000023}
+        pcbY={-28.420000000000016}
+        footprint="res_p1.65_pw0.85_ph2_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="R1"
+        manufacturerPartNumber="2k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-11.469999999999999}
+        pcbY={8.107499999999987}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R10"
+        manufacturerPartNumber="1R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={11.710000000000008}
+        pcbY={29.29249999999999}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R11"
+        manufacturerPartNumber="33R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={7.66749999999999}
+        pcbY={29.439999999999998}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R12"
+        manufacturerPartNumber="10k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={10.069999999999993}
+        pcbY={27.757499999999993}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R13"
+        manufacturerPartNumber="10k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={11.73999999999998}
+        pcbY={34.33}
+        pcbRotation={180}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R14"
+        manufacturerPartNumber="1k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={5.862499999999983}
+        pcbY={17.279999999999987}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R15"
+        manufacturerPartNumber="2k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={16.836383744608874}
+        pcbY={25.073480225850627}
+        pcbRotation={180}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R16"
+        manufacturerPartNumber="2k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={16.836383744608867}
+        pcbY={18.88749999999999}
+        pcbRotation={180}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R17"
+        manufacturerPartNumber="2k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.702499999999986}
+        pcbY={4.61999999999999}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R18"
+        manufacturerPartNumber="2k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={8.6875}
+        pcbY={3.559999999999988}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R19"
+        manufacturerPartNumber="150k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={3.7224999999999966}
+        pcbY={6.179999999999993}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R2"
+        manufacturerPartNumber="2k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-11.480000000000018}
+        pcbY={10.422499999999985}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R20"
+        manufacturerPartNumber="10k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={10.689999999999998}
+        pcbY={-3.4825000000000017}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R21"
+        manufacturerPartNumber="5.1k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={5.347499999999997}
+        pcbY={-27.75}
+        pcbRotation={270}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R22"
+        manufacturerPartNumber="5.1k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={10.837500000000006}
+        pcbY={-27.72}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="R23"
+        manufacturerPartNumber="22k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.1200000000000045}
+        pcbY={-4.5575000000000045}
+        pcbRotation={180}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R24"
+        manufacturerPartNumber="22k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-4.090000000000003}
+        pcbY={-8.687500000000014}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R25"
+        manufacturerPartNumber="10k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={4.5625}
+        pcbY={-12.050000000000011}
+        pcbRotation={270}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R26"
+        manufacturerPartNumber="10k"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={11.710000000000008}
+        pcbY={15.852499999999992}
+        pcbRotation={180}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R3"
+        manufacturerPartNumber="240R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={3.549999999999983}
+        pcbY={8.127499999999998}
+        pcbRotation={180}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R4"
+        manufacturerPartNumber="100R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-6.112500000000011}
+        pcbY={11.439999999999998}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R5"
+        manufacturerPartNumber="240R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-6.247500000000002}
+        pcbY={8.009999999999991}
+        pcbRotation={90}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R6"
+        manufacturerPartNumber="240R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={-6.909999999999997}
+        pcbY={9.80749999999999}
+        layer="bottom"
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R7"
+        manufacturerPartNumber="0R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={5.719999999999999}
+        pcbY={-20.872500000000002}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R8"
+        manufacturerPartNumber="NC"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={4.549999999999983}
+        pcbY={-20.902500000000003}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
+      />
+      <chip
+        name="R9"
+        manufacturerPartNumber="0R"
+        pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
+        pcbX={3.797499999999985}
+        pcbY={-26.41000000000001}
+        footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(rightside,top)"
+      />
+      <chip
+        name="TP1"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={4.799999999999983}
+        pcbY={-18.610000000000014}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP10"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={-23.334213562373108}
+        pcbY={-10.420000000000002}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP11"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={17.06369239115962}
+        pcbY={32.60107711996249}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP12"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={17.0836923911596}
+        pcbY={30.46107711996249}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP13"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={17.29369239115961}
+        pcbY={34.731077119962485}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP2"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={-15.964213562373104}
+        pcbY={-16.80000000000001}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP3"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={-23.294213562373088}
+        pcbY={-5.570000000000007}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP4"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={-33.524213562373106}
+        pcbY={-0.09000000000000341}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP5"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={21.193692391159598}
+        pcbY={-12.970000000000013}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP6"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={21.143692391159615}
+        pcbY={-15.260000000000005}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP7"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={17.063692391159602}
+        pcbY={-3.940000000000012}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP8"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={-30.974213562373095}
+        pcbY={-31.25}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="TP9"
+        manufacturerPartNumber="TestPoint"
+        pinLabels={{ pin1: ["NATIVE_1"] }}
+        pcbX={20.103692391159623}
+        pcbY={-20.91000000000001}
+        footprint={
+          <footprint originalLayer="top">
+            <platedhole
+              name="pad0"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin1"]}
+              shape="circle"
+              outerDiameter={1}
+              holeDiameter={0.5}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="U1"
+        manufacturerPartNumber="H616"
+        pinLabels={{
+          pin1: ["NATIVE_A1"],
+          pin2: ["NATIVE_A2"],
+          pin3: ["NATIVE_A4"],
+          pin4: ["NATIVE_A6"],
+          pin5: ["NATIVE_A8"],
+          pin6: ["NATIVE_A10"],
+          pin7: ["NATIVE_A12"],
+          pin8: ["NATIVE_A14"],
+          pin9: ["NATIVE_A16"],
+          pin10: ["NATIVE_A18"],
+          pin11: ["NATIVE_A19"],
+          pin12: ["NATIVE_A20"],
+          pin13: ["NATIVE_A21"],
+          pin14: ["NATIVE_B1"],
+          pin15: ["NATIVE_B2"],
+          pin16: ["NATIVE_B3"],
+          pin17: ["NATIVE_B4"],
+          pin18: ["NATIVE_B5"],
+          pin19: ["NATIVE_B6"],
+          pin20: ["NATIVE_B7"],
+          pin21: ["NATIVE_B8"],
+          pin22: ["NATIVE_B9"],
+          pin23: ["NATIVE_B10"],
+          pin24: ["NATIVE_B11"],
+          pin25: ["NATIVE_B12"],
+          pin26: ["NATIVE_B13"],
+          pin27: ["NATIVE_B14"],
+          pin28: ["NATIVE_B15"],
+          pin29: ["NATIVE_B16"],
+          pin30: ["NATIVE_B17"],
+          pin31: ["NATIVE_B18"],
+          pin32: ["NATIVE_B19"],
+          pin33: ["NATIVE_B20"],
+          pin34: ["NATIVE_B21"],
+          pin35: ["NATIVE_C1"],
+          pin36: ["NATIVE_C2"],
+          pin37: ["NATIVE_C3"],
+          pin38: ["NATIVE_C4"],
+          pin39: ["NATIVE_C5"],
+          pin40: ["NATIVE_C6"],
+          pin41: ["NATIVE_C7"],
+          pin42: ["NATIVE_C8"],
+          pin43: ["NATIVE_C9"],
+          pin44: ["NATIVE_C10"],
+          pin45: ["NATIVE_C11"],
+          pin46: ["NATIVE_C12"],
+          pin47: ["NATIVE_C13"],
+          pin48: ["NATIVE_C14"],
+          pin49: ["NATIVE_C15"],
+          pin50: ["NATIVE_C16"],
+          pin51: ["NATIVE_C17"],
+          pin52: ["NATIVE_C18"],
+          pin53: ["NATIVE_C19"],
+          pin54: ["NATIVE_C20"],
+          pin55: ["NATIVE_D1"],
+          pin56: ["NATIVE_D2"],
+          pin57: ["NATIVE_D3"],
+          pin58: ["NATIVE_D4"],
+          pin59: ["NATIVE_D5"],
+          pin60: ["NATIVE_D7"],
+          pin61: ["NATIVE_D10"],
+          pin62: ["NATIVE_D11"],
+          pin63: ["NATIVE_D12"],
+          pin64: ["NATIVE_D13"],
+          pin65: ["NATIVE_D14"],
+          pin66: ["NATIVE_D15"],
+          pin67: ["NATIVE_D16"],
+          pin68: ["NATIVE_D18"],
+          pin69: ["NATIVE_D19"],
+          pin70: ["NATIVE_D20"],
+          pin71: ["NATIVE_D21"],
+          pin72: ["NATIVE_E2"],
+          pin73: ["NATIVE_E3"],
+          pin74: ["NATIVE_E4"],
+          pin75: ["NATIVE_E5"],
+          pin76: ["NATIVE_E6"],
+          pin77: ["NATIVE_E18"],
+          pin78: ["NATIVE_E19"],
+          pin79: ["NATIVE_E20"],
+          pin80: ["NATIVE_F1"],
+          pin81: ["NATIVE_F2"],
+          pin82: ["NATIVE_F3"],
+          pin83: ["NATIVE_F4"],
+          pin84: ["NATIVE_F5"],
+          pin85: ["NATIVE_F8"],
+          pin86: ["NATIVE_F9"],
+          pin87: ["NATIVE_F10"],
+          pin88: ["NATIVE_F11"],
+          pin89: ["NATIVE_F12"],
+          pin90: ["NATIVE_F13"],
+          pin91: ["NATIVE_F14"],
+          pin92: ["NATIVE_F15"],
+          pin93: ["NATIVE_F18"],
+          pin94: ["NATIVE_F19"],
+          pin95: ["NATIVE_F20"],
+          pin96: ["NATIVE_F21"],
+          pin97: ["NATIVE_G2"],
+          pin98: ["NATIVE_G3"],
+          pin99: ["NATIVE_G4"],
+          pin100: ["NATIVE_G5"],
+          pin101: ["NATIVE_G6"],
+          pin102: ["NATIVE_G8"],
+          pin103: ["NATIVE_G9"],
+          pin104: ["NATIVE_G10"],
+          pin105: ["NATIVE_G11"],
+          pin106: ["NATIVE_G12"],
+          pin107: ["NATIVE_G13"],
+          pin108: ["NATIVE_G14"],
+          pin109: ["NATIVE_G15"],
+          pin110: ["NATIVE_G17"],
+          pin111: ["NATIVE_G18"],
+          pin112: ["NATIVE_G19"],
+          pin113: ["NATIVE_G20"],
+          pin114: ["NATIVE_G21"],
+          pin115: ["NATIVE_H1"],
+          pin116: ["NATIVE_H2"],
+          pin117: ["NATIVE_H3"],
+          pin118: ["NATIVE_H4"],
+          pin119: ["NATIVE_H5"],
+          pin120: ["NATIVE_H6"],
+          pin121: ["NATIVE_H8"],
+          pin122: ["NATIVE_H9"],
+          pin123: ["NATIVE_H10"],
+          pin124: ["NATIVE_H11"],
+          pin125: ["NATIVE_H12"],
+          pin126: ["NATIVE_H13"],
+          pin127: ["NATIVE_H14"],
+          pin128: ["NATIVE_H15"],
+          pin129: ["NATIVE_H17"],
+          pin130: ["NATIVE_H18"],
+          pin131: ["NATIVE_H19"],
+          pin132: ["NATIVE_H20"],
+          pin133: ["NATIVE_J2"],
+          pin134: ["NATIVE_J3"],
+          pin135: ["NATIVE_J6"],
+          pin136: ["NATIVE_J8"],
+          pin137: ["NATIVE_J9"],
+          pin138: ["NATIVE_J10"],
+          pin139: ["NATIVE_J11"],
+          pin140: ["NATIVE_J12"],
+          pin141: ["NATIVE_J13"],
+          pin142: ["NATIVE_J14"],
+          pin143: ["NATIVE_J15"],
+          pin144: ["NATIVE_J17"],
+          pin145: ["NATIVE_J18"],
+          pin146: ["NATIVE_J19"],
+          pin147: ["NATIVE_J20"],
+          pin148: ["NATIVE_J21"],
+          pin149: ["NATIVE_K1"],
+          pin150: ["NATIVE_K2"],
+          pin151: ["NATIVE_K3"],
+          pin152: ["NATIVE_K4"],
+          pin153: ["NATIVE_K5"],
+          pin154: ["NATIVE_K6"],
+          pin155: ["NATIVE_K8"],
+          pin156: ["NATIVE_K9"],
+          pin157: ["NATIVE_K10"],
+          pin158: ["NATIVE_K11"],
+          pin159: ["NATIVE_K12"],
+          pin160: ["NATIVE_K13"],
+          pin161: ["NATIVE_K14"],
+          pin162: ["NATIVE_K15"],
+          pin163: ["NATIVE_K18"],
+          pin164: ["NATIVE_K19"],
+          pin165: ["NATIVE_K20"],
+          pin166: ["NATIVE_L2"],
+          pin167: ["NATIVE_L3"],
+          pin168: ["NATIVE_L4"],
+          pin169: ["NATIVE_L5"],
+          pin170: ["NATIVE_L6"],
+          pin171: ["NATIVE_L8"],
+          pin172: ["NATIVE_L9"],
+          pin173: ["NATIVE_L10"],
+          pin174: ["NATIVE_L11"],
+          pin175: ["NATIVE_L12"],
+          pin176: ["NATIVE_L13"],
+          pin177: ["NATIVE_L14"],
+          pin178: ["NATIVE_L15"],
+          pin179: ["NATIVE_L18"],
+          pin180: ["NATIVE_L19"],
+          pin181: ["NATIVE_L20"],
+          pin182: ["NATIVE_L21"],
+          pin183: ["NATIVE_M1"],
+          pin184: ["NATIVE_M2"],
+          pin185: ["NATIVE_M3"],
+          pin186: ["NATIVE_M18"],
+          pin187: ["NATIVE_M19"],
+          pin188: ["NATIVE_M20"],
+          pin189: ["NATIVE_N2"],
+          pin190: ["NATIVE_N3"],
+          pin191: ["NATIVE_N4"],
+          pin192: ["NATIVE_N5"],
+          pin193: ["NATIVE_N6"],
+          pin194: ["NATIVE_N7"],
+          pin195: ["NATIVE_N9"],
+          pin196: ["NATIVE_N10"],
+          pin197: ["NATIVE_N12"],
+          pin198: ["NATIVE_N13"],
+          pin199: ["NATIVE_N15"],
+          pin200: ["NATIVE_N16"],
+          pin201: ["NATIVE_N18"],
+          pin202: ["NATIVE_N19"],
+          pin203: ["NATIVE_N20"],
+          pin204: ["NATIVE_N21"],
+          pin205: ["NATIVE_P1"],
+          pin206: ["NATIVE_P2"],
+          pin207: ["NATIVE_P3"],
+          pin208: ["NATIVE_P4"],
+          pin209: ["NATIVE_P5"],
+          pin210: ["NATIVE_P6"],
+          pin211: ["NATIVE_P7"],
+          pin212: ["NATIVE_P9"],
+          pin213: ["NATIVE_P10"],
+          pin214: ["NATIVE_P12"],
+          pin215: ["NATIVE_P13"],
+          pin216: ["NATIVE_P15"],
+          pin217: ["NATIVE_P16"],
+          pin218: ["NATIVE_P18"],
+          pin219: ["NATIVE_P20"],
+          pin220: ["NATIVE_P21"],
+          pin221: ["NATIVE_R1"],
+          pin222: ["NATIVE_R2"],
+          pin223: ["NATIVE_R3"],
+          pin224: ["NATIVE_R4"],
+          pin225: ["NATIVE_R5"],
+          pin226: ["NATIVE_R6"],
+          pin227: ["NATIVE_R9"],
+          pin228: ["NATIVE_R12"],
+          pin229: ["NATIVE_R15"],
+          pin230: ["NATIVE_R18"],
+          pin231: ["NATIVE_R19"],
+          pin232: ["NATIVE_R20"],
+          pin233: ["NATIVE_R21"],
+          pin234: ["NATIVE_T1"],
+          pin235: ["NATIVE_T2"],
+          pin236: ["NATIVE_T3"],
+          pin237: ["NATIVE_T4"],
+          pin238: ["NATIVE_T5"],
+          pin239: ["NATIVE_T6"],
+          pin240: ["NATIVE_T7"],
+          pin241: ["NATIVE_T8"],
+          pin242: ["NATIVE_T9"],
+          pin243: ["NATIVE_T10"],
+          pin244: ["NATIVE_T11"],
+          pin245: ["NATIVE_T12"],
+          pin246: ["NATIVE_T14"],
+          pin247: ["NATIVE_T15"],
+          pin248: ["NATIVE_T16"],
+          pin249: ["NATIVE_T17"],
+          pin250: ["NATIVE_T18"],
+          pin251: ["NATIVE_T20"],
+          pin252: ["NATIVE_T21"],
+          pin253: ["NATIVE_U1"],
+          pin254: ["NATIVE_U2"],
+          pin255: ["NATIVE_U3"],
+          pin256: ["NATIVE_U4"],
+          pin257: ["NATIVE_U5"],
+          pin258: ["NATIVE_U6"],
+          pin259: ["NATIVE_U8"],
+          pin260: ["NATIVE_U9"],
+          pin261: ["NATIVE_U10"],
+          pin262: ["NATIVE_U11"],
+          pin263: ["NATIVE_U12"],
+          pin264: ["NATIVE_U13"],
+          pin265: ["NATIVE_U14"],
+          pin266: ["NATIVE_U15"],
+          pin267: ["NATIVE_U16"],
+          pin268: ["NATIVE_U17"],
+          pin269: ["NATIVE_U18"],
+          pin270: ["NATIVE_U19"],
+          pin271: ["NATIVE_U20"],
+          pin272: ["NATIVE_U21"],
+          pin273: ["NATIVE_V1"],
+          pin274: ["NATIVE_V2"],
+          pin275: ["NATIVE_V3"],
+          pin276: ["NATIVE_V5"],
+          pin277: ["NATIVE_V8"],
+          pin278: ["NATIVE_V10"],
+          pin279: ["NATIVE_V12"],
+          pin280: ["NATIVE_V15"],
+          pin281: ["NATIVE_V17"],
+          pin282: ["NATIVE_V19"],
+          pin283: ["NATIVE_V20"],
+          pin284: ["NATIVE_V21"],
+        }}
+        pcbX={4.939999999999998}
+        pcbY={10.174999999999997}
+        footprint={
+          <footprint originalLayer="top">
+            <smtpad
+              pcbX={5.5}
+              pcbY={6.525}
+              portHints={["pin1"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={5.875}
+              portHints={["pin2"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={4.575}
+              portHints={["pin3"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={3.275}
+              portHints={["pin4"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={1.975}
+              portHints={["pin5"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={0.675}
+              portHints={["pin6"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={-0.625}
+              portHints={["pin7"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={-1.925}
+              portHints={["pin8"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={-3.225}
+              portHints={["pin9"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={-4.525}
+              portHints={["pin10"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={-5.175}
+              portHints={["pin11"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={-5.825}
+              portHints={["pin12"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={5.5}
+              pcbY={-6.475}
+              portHints={["pin13"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={6.525}
+              portHints={["pin14"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={5.875}
+              portHints={["pin15"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={5.225}
+              portHints={["pin16"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={4.575}
+              portHints={["pin17"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={3.925}
+              portHints={["pin18"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={3.275}
+              portHints={["pin19"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={2.625}
+              portHints={["pin20"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={1.975}
+              portHints={["pin21"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={1.325}
+              portHints={["pin22"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={0.675}
+              portHints={["pin23"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={0.025}
+              portHints={["pin24"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-0.625}
+              portHints={["pin25"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-1.275}
+              portHints={["pin26"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-1.925}
+              portHints={["pin27"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-2.575}
+              portHints={["pin28"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-3.225}
+              portHints={["pin29"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-3.875}
+              portHints={["pin30"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-4.525}
+              portHints={["pin31"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-5.175}
+              portHints={["pin32"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-5.825}
+              portHints={["pin33"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.85}
+              pcbY={-6.475}
+              portHints={["pin34"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={6.525}
+              portHints={["pin35"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={5.875}
+              portHints={["pin36"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={5.225}
+              portHints={["pin37"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={4.575}
+              portHints={["pin38"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={3.925}
+              portHints={["pin39"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={3.275}
+              portHints={["pin40"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={2.625}
+              portHints={["pin41"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={1.975}
+              portHints={["pin42"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={1.325}
+              portHints={["pin43"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={0.675}
+              portHints={["pin44"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={0.025}
+              portHints={["pin45"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-0.625}
+              portHints={["pin46"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-1.275}
+              portHints={["pin47"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-1.925}
+              portHints={["pin48"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-2.575}
+              portHints={["pin49"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-3.225}
+              portHints={["pin50"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-3.875}
+              portHints={["pin51"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-4.525}
+              portHints={["pin52"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-5.175}
+              portHints={["pin53"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={4.2}
+              pcbY={-5.825}
+              portHints={["pin54"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={6.525}
+              portHints={["pin55"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={5.875}
+              portHints={["pin56"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={5.225}
+              portHints={["pin57"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={4.575}
+              portHints={["pin58"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={3.925}
+              portHints={["pin59"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={2.625}
+              portHints={["pin60"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={0.675}
+              portHints={["pin61"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={0.025}
+              portHints={["pin62"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-0.625}
+              portHints={["pin63"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-1.275}
+              portHints={["pin64"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-1.925}
+              portHints={["pin65"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-2.575}
+              portHints={["pin66"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-3.225}
+              portHints={["pin67"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-4.525}
+              portHints={["pin68"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-5.175}
+              portHints={["pin69"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-5.825}
+              portHints={["pin70"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={3.55}
+              pcbY={-6.475}
+              portHints={["pin71"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={5.875}
+              portHints={["pin72"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={5.225}
+              portHints={["pin73"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={4.575}
+              portHints={["pin74"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={3.925}
+              portHints={["pin75"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={3.275}
+              portHints={["pin76"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={-4.525}
+              portHints={["pin77"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={-5.175}
+              portHints={["pin78"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.9}
+              pcbY={-5.825}
+              portHints={["pin79"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={6.525}
+              portHints={["pin80"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={5.875}
+              portHints={["pin81"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={5.225}
+              portHints={["pin82"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={4.575}
+              portHints={["pin83"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={3.925}
+              portHints={["pin84"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={1.975}
+              portHints={["pin85"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={1.325}
+              portHints={["pin86"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={0.675}
+              portHints={["pin87"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={0.025}
+              portHints={["pin88"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-0.625}
+              portHints={["pin89"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-1.275}
+              portHints={["pin90"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-1.925}
+              portHints={["pin91"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-2.575}
+              portHints={["pin92"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-4.525}
+              portHints={["pin93"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-5.175}
+              portHints={["pin94"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-5.825}
+              portHints={["pin95"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={2.25}
+              pcbY={-6.475}
+              portHints={["pin96"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={5.875}
+              portHints={["pin97"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={5.225}
+              portHints={["pin98"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={4.575}
+              portHints={["pin99"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={3.925}
+              portHints={["pin100"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={3.275}
+              portHints={["pin101"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={1.975}
+              portHints={["pin102"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={1.325}
+              portHints={["pin103"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={0.675}
+              portHints={["pin104"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={0.025}
+              portHints={["pin105"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-0.625}
+              portHints={["pin106"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-1.275}
+              portHints={["pin107"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-1.925}
+              portHints={["pin108"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-2.575}
+              portHints={["pin109"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-3.875}
+              portHints={["pin110"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-4.525}
+              portHints={["pin111"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-5.175}
+              portHints={["pin112"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-5.825}
+              portHints={["pin113"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-6.475}
+              portHints={["pin114"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={6.525}
+              portHints={["pin115"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={5.875}
+              portHints={["pin116"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={5.225}
+              portHints={["pin117"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={4.575}
+              portHints={["pin118"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={3.925}
+              portHints={["pin119"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={3.275}
+              portHints={["pin120"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={1.975}
+              portHints={["pin121"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={1.325}
+              portHints={["pin122"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={0.675}
+              portHints={["pin123"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={0.025}
+              portHints={["pin124"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-0.625}
+              portHints={["pin125"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-1.275}
+              portHints={["pin126"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-1.925}
+              portHints={["pin127"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-2.575}
+              portHints={["pin128"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-3.875}
+              portHints={["pin129"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-4.525}
+              portHints={["pin130"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-5.175}
+              portHints={["pin131"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.95}
+              pcbY={-5.825}
+              portHints={["pin132"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={5.875}
+              portHints={["pin133"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={5.225}
+              portHints={["pin134"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={3.275}
+              portHints={["pin135"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={1.975}
+              portHints={["pin136"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={1.325}
+              portHints={["pin137"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={0.675}
+              portHints={["pin138"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={0.025}
+              portHints={["pin139"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-0.625}
+              portHints={["pin140"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-1.275}
+              portHints={["pin141"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-1.925}
+              portHints={["pin142"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-2.575}
+              portHints={["pin143"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-3.875}
+              portHints={["pin144"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-4.525}
+              portHints={["pin145"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-5.175}
+              portHints={["pin146"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-5.825}
+              portHints={["pin147"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={0.3}
+              pcbY={-6.475}
+              portHints={["pin148"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={6.525}
+              portHints={["pin149"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={5.875}
+              portHints={["pin150"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={5.225}
+              portHints={["pin151"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={4.575}
+              portHints={["pin152"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={3.925}
+              portHints={["pin153"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={3.275}
+              portHints={["pin154"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={1.975}
+              portHints={["pin155"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={1.325}
+              portHints={["pin156"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={0.675}
+              portHints={["pin157"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={0.025}
+              portHints={["pin158"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={-0.625}
+              portHints={["pin159"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={-1.275}
+              portHints={["pin160"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={-1.925}
+              portHints={["pin161"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={-2.575}
+              portHints={["pin162"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={-4.525}
+              portHints={["pin163"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={-5.175}
+              portHints={["pin164"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-0.35}
+              pcbY={-5.825}
+              portHints={["pin165"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={5.875}
+              portHints={["pin166"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={5.225}
+              portHints={["pin167"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={4.575}
+              portHints={["pin168"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={3.925}
+              portHints={["pin169"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={3.275}
+              portHints={["pin170"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={1.975}
+              portHints={["pin171"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={1.325}
+              portHints={["pin172"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={0.675}
+              portHints={["pin173"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={0.025}
+              portHints={["pin174"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-0.625}
+              portHints={["pin175"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-1.275}
+              portHints={["pin176"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-1.925}
+              portHints={["pin177"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-2.575}
+              portHints={["pin178"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-4.525}
+              portHints={["pin179"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-5.175}
+              portHints={["pin180"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-5.825}
+              portHints={["pin181"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-6.475}
+              portHints={["pin182"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1.65}
+              pcbY={6.525}
+              portHints={["pin183"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1.65}
+              pcbY={5.875}
+              portHints={["pin184"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1.65}
+              pcbY={5.225}
+              portHints={["pin185"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1.65}
+              pcbY={-4.525}
+              portHints={["pin186"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1.65}
+              pcbY={-5.175}
+              portHints={["pin187"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-1.65}
+              pcbY={-5.825}
+              portHints={["pin188"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={5.875}
+              portHints={["pin189"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={5.225}
+              portHints={["pin190"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={4.575}
+              portHints={["pin191"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={3.925}
+              portHints={["pin192"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={3.275}
+              portHints={["pin193"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={2.625}
+              portHints={["pin194"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={1.325}
+              portHints={["pin195"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={0.675}
+              portHints={["pin196"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-0.625}
+              portHints={["pin197"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-1.275}
+              portHints={["pin198"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-2.575}
+              portHints={["pin199"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-3.225}
+              portHints={["pin200"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-4.525}
+              portHints={["pin201"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-5.175}
+              portHints={["pin202"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-5.825}
+              portHints={["pin203"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.3}
+              pcbY={-6.475}
+              portHints={["pin204"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={6.525}
+              portHints={["pin205"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={5.875}
+              portHints={["pin206"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={5.225}
+              portHints={["pin207"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={4.575}
+              portHints={["pin208"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={3.925}
+              portHints={["pin209"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={3.275}
+              portHints={["pin210"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={2.625}
+              portHints={["pin211"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={1.325}
+              portHints={["pin212"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={0.675}
+              portHints={["pin213"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={-0.625}
+              portHints={["pin214"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={-1.275}
+              portHints={["pin215"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={-2.575}
+              portHints={["pin216"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={-3.225}
+              portHints={["pin217"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={-4.525}
+              portHints={["pin218"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={-5.825}
+              portHints={["pin219"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-2.95}
+              pcbY={-6.475}
+              portHints={["pin220"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={6.525}
+              portHints={["pin221"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={5.875}
+              portHints={["pin222"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={5.225}
+              portHints={["pin223"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={4.575}
+              portHints={["pin224"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={3.925}
+              portHints={["pin225"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={3.275}
+              portHints={["pin226"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={1.325}
+              portHints={["pin227"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={-0.625}
+              portHints={["pin228"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={-2.575}
+              portHints={["pin229"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={-4.525}
+              portHints={["pin230"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={-5.175}
+              portHints={["pin231"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={-5.825}
+              portHints={["pin232"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-3.6}
+              pcbY={-6.475}
+              portHints={["pin233"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={6.525}
+              portHints={["pin234"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={5.875}
+              portHints={["pin235"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={5.225}
+              portHints={["pin236"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={4.575}
+              portHints={["pin237"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={3.925}
+              portHints={["pin238"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={3.275}
+              portHints={["pin239"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={2.625}
+              portHints={["pin240"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={1.975}
+              portHints={["pin241"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={1.325}
+              portHints={["pin242"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={0.675}
+              portHints={["pin243"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={0.025}
+              portHints={["pin244"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-0.625}
+              portHints={["pin245"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-1.925}
+              portHints={["pin246"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-2.575}
+              portHints={["pin247"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-3.225}
+              portHints={["pin248"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-3.875}
+              portHints={["pin249"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-4.525}
+              portHints={["pin250"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-5.825}
+              portHints={["pin251"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.25}
+              pcbY={-6.475}
+              portHints={["pin252"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={6.525}
+              portHints={["pin253"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={5.875}
+              portHints={["pin254"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={5.225}
+              portHints={["pin255"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={4.575}
+              portHints={["pin256"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={3.925}
+              portHints={["pin257"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={3.275}
+              portHints={["pin258"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={1.975}
+              portHints={["pin259"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={1.325}
+              portHints={["pin260"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={0.675}
+              portHints={["pin261"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={0.025}
+              portHints={["pin262"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-0.625}
+              portHints={["pin263"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-1.275}
+              portHints={["pin264"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-1.925}
+              portHints={["pin265"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-2.575}
+              portHints={["pin266"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-3.225}
+              portHints={["pin267"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-3.875}
+              portHints={["pin268"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-4.525}
+              portHints={["pin269"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-5.175}
+              portHints={["pin270"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-5.825}
+              portHints={["pin271"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-4.9}
+              pcbY={-6.475}
+              portHints={["pin272"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={6.525}
+              portHints={["pin273"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={5.875}
+              portHints={["pin274"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={5.225}
+              portHints={["pin275"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={3.925}
+              portHints={["pin276"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={1.975}
+              portHints={["pin277"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={0.675}
+              portHints={["pin278"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={-0.625}
+              portHints={["pin279"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={-2.575}
+              portHints={["pin280"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={-3.875}
+              portHints={["pin281"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={-5.175}
+              portHints={["pin282"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={-5.825}
+              portHints={["pin283"]}
+              shape="circle"
+              radius={0.175}
+            />
+            <smtpad
+              pcbX={-5.55}
+              pcbY={-6.475}
+              portHints={["pin284"]}
+              shape="circle"
+              radius={0.175}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="U2"
+        manufacturerPartNumber="K4B8G1646D"
+        pinLabels={{
+          pin1: ["NATIVE_A1"],
+          pin2: ["NATIVE_A2"],
+          pin3: ["NATIVE_A3"],
+          pin4: ["NATIVE_A7"],
+          pin5: ["NATIVE_A8"],
+          pin6: ["NATIVE_A9"],
+          pin7: ["NATIVE_B1"],
+          pin8: ["NATIVE_B2"],
+          pin9: ["NATIVE_B3"],
+          pin10: ["NATIVE_B7"],
+          pin11: ["NATIVE_B8"],
+          pin12: ["NATIVE_B9"],
+          pin13: ["NATIVE_C1"],
+          pin14: ["NATIVE_C2"],
+          pin15: ["NATIVE_C3"],
+          pin16: ["NATIVE_C7"],
+          pin17: ["NATIVE_C8"],
+          pin18: ["NATIVE_C9"],
+          pin19: ["NATIVE_D1"],
+          pin20: ["NATIVE_D2"],
+          pin21: ["NATIVE_D3"],
+          pin22: ["NATIVE_D7"],
+          pin23: ["NATIVE_D8"],
+          pin24: ["NATIVE_D9"],
+          pin25: ["NATIVE_E1"],
+          pin26: ["NATIVE_E2"],
+          pin27: ["NATIVE_E3"],
+          pin28: ["NATIVE_E7"],
+          pin29: ["NATIVE_E8"],
+          pin30: ["NATIVE_E9"],
+          pin31: ["NATIVE_F1"],
+          pin32: ["NATIVE_F2"],
+          pin33: ["NATIVE_F3"],
+          pin34: ["NATIVE_F7"],
+          pin35: ["NATIVE_F8"],
+          pin36: ["NATIVE_F9"],
+          pin37: ["NATIVE_G1"],
+          pin38: ["NATIVE_G2"],
+          pin39: ["NATIVE_G3"],
+          pin40: ["NATIVE_G7"],
+          pin41: ["NATIVE_G8"],
+          pin42: ["NATIVE_G9"],
+          pin43: ["NATIVE_H1"],
+          pin44: ["NATIVE_H2"],
+          pin45: ["NATIVE_H3"],
+          pin46: ["NATIVE_H7"],
+          pin47: ["NATIVE_H8"],
+          pin48: ["NATIVE_H9"],
+          pin49: ["NATIVE_J1"],
+          pin50: ["NATIVE_J2"],
+          pin51: ["NATIVE_J3"],
+          pin52: ["NATIVE_J7"],
+          pin53: ["NATIVE_J8"],
+          pin54: ["NATIVE_J9"],
+          pin55: ["NATIVE_K1"],
+          pin56: ["NATIVE_K2"],
+          pin57: ["NATIVE_K3"],
+          pin58: ["NATIVE_K7"],
+          pin59: ["NATIVE_K8"],
+          pin60: ["NATIVE_K9"],
+          pin61: ["NATIVE_L1"],
+          pin62: ["NATIVE_L2"],
+          pin63: ["NATIVE_L3"],
+          pin64: ["NATIVE_L7"],
+          pin65: ["NATIVE_L8"],
+          pin66: ["NATIVE_L9"],
+          pin67: ["NATIVE_M1"],
+          pin68: ["NATIVE_M2"],
+          pin69: ["NATIVE_M3"],
+          pin70: ["NATIVE_M7"],
+          pin71: ["NATIVE_M8"],
+          pin72: ["NATIVE_M9"],
+          pin73: ["NATIVE_N1"],
+          pin74: ["NATIVE_N2"],
+          pin75: ["NATIVE_N3"],
+          pin76: ["NATIVE_N7"],
+          pin77: ["NATIVE_N8"],
+          pin78: ["NATIVE_N9"],
+          pin79: ["NATIVE_P1"],
+          pin80: ["NATIVE_P2"],
+          pin81: ["NATIVE_P3"],
+          pin82: ["NATIVE_P7"],
+          pin83: ["NATIVE_P8"],
+          pin84: ["NATIVE_P9"],
+          pin85: ["NATIVE_R1"],
+          pin86: ["NATIVE_R2"],
+          pin87: ["NATIVE_R3"],
+          pin88: ["NATIVE_R7"],
+          pin89: ["NATIVE_R8"],
+          pin90: ["NATIVE_R9"],
+          pin91: ["NATIVE_T1"],
+          pin92: ["NATIVE_T2"],
+          pin93: ["NATIVE_T3"],
+          pin94: ["NATIVE_T7"],
+          pin95: ["NATIVE_T8"],
+          pin96: ["NATIVE_T9"],
+        }}
+        pcbX={-6.819999999999993}
+        pcbY={10.539999999999992}
+        footprint={
+          <footprint originalLayer="top">
+            <smtpad
+              pcbX={-3.2}
+              pcbY={6}
+              portHints={["pin1"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={6}
+              portHints={["pin2"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={6}
+              portHints={["pin3"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={6}
+              portHints={["pin4"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={6}
+              portHints={["pin5"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={6}
+              portHints={["pin6"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={5.2}
+              portHints={["pin7"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={5.2}
+              portHints={["pin8"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={5.2}
+              portHints={["pin9"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={5.2}
+              portHints={["pin10"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={5.2}
+              portHints={["pin11"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={5.2}
+              portHints={["pin12"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={4.4}
+              portHints={["pin13"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={4.4}
+              portHints={["pin14"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={4.4}
+              portHints={["pin15"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={4.4}
+              portHints={["pin16"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={4.4}
+              portHints={["pin17"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={4.4}
+              portHints={["pin18"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={3.6}
+              portHints={["pin19"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={3.6}
+              portHints={["pin20"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={3.6}
+              portHints={["pin21"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={3.6}
+              portHints={["pin22"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={3.6}
+              portHints={["pin23"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={3.6}
+              portHints={["pin24"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={2.8}
+              portHints={["pin25"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={2.8}
+              portHints={["pin26"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={2.8}
+              portHints={["pin27"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={2.8}
+              portHints={["pin28"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={2.8}
+              portHints={["pin29"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={2.8}
+              portHints={["pin30"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={2}
+              portHints={["pin31"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={2}
+              portHints={["pin32"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={2}
+              portHints={["pin33"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={2}
+              portHints={["pin34"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={2}
+              portHints={["pin35"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={2}
+              portHints={["pin36"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={1.2}
+              portHints={["pin37"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={1.2}
+              portHints={["pin38"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={1.2}
+              portHints={["pin39"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={1.2}
+              portHints={["pin40"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={1.2}
+              portHints={["pin41"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={1.2}
+              portHints={["pin42"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={0.4}
+              portHints={["pin43"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={0.4}
+              portHints={["pin44"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={0.4}
+              portHints={["pin45"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={0.4}
+              portHints={["pin46"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={0.4}
+              portHints={["pin47"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={0.4}
+              portHints={["pin48"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-0.4}
+              portHints={["pin49"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-0.4}
+              portHints={["pin50"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-0.4}
+              portHints={["pin51"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-0.4}
+              portHints={["pin52"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-0.4}
+              portHints={["pin53"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-0.4}
+              portHints={["pin54"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-1.2}
+              portHints={["pin55"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-1.2}
+              portHints={["pin56"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-1.2}
+              portHints={["pin57"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-1.2}
+              portHints={["pin58"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-1.2}
+              portHints={["pin59"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-1.2}
+              portHints={["pin60"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-2}
+              portHints={["pin61"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-2}
+              portHints={["pin62"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-2}
+              portHints={["pin63"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-2}
+              portHints={["pin64"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-2}
+              portHints={["pin65"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-2}
+              portHints={["pin66"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-2.8}
+              portHints={["pin67"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-2.8}
+              portHints={["pin68"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-2.8}
+              portHints={["pin69"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-2.8}
+              portHints={["pin70"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-2.8}
+              portHints={["pin71"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-2.8}
+              portHints={["pin72"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-3.6}
+              portHints={["pin73"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-3.6}
+              portHints={["pin74"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-3.6}
+              portHints={["pin75"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-3.6}
+              portHints={["pin76"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-3.6}
+              portHints={["pin77"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-3.6}
+              portHints={["pin78"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-4.4}
+              portHints={["pin79"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-4.4}
+              portHints={["pin80"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-4.4}
+              portHints={["pin81"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-4.4}
+              portHints={["pin82"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-4.4}
+              portHints={["pin83"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-4.4}
+              portHints={["pin84"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-5.2}
+              portHints={["pin85"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-5.2}
+              portHints={["pin86"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-5.2}
+              portHints={["pin87"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-5.2}
+              portHints={["pin88"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-5.2}
+              portHints={["pin89"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-5.2}
+              portHints={["pin90"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-3.2}
+              pcbY={-6}
+              portHints={["pin91"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-2.4}
+              pcbY={-6}
+              portHints={["pin92"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={-1.6}
+              pcbY={-6}
+              portHints={["pin93"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={1.6}
+              pcbY={-6}
+              portHints={["pin94"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={2.4}
+              pcbY={-6}
+              portHints={["pin95"]}
+              shape="circle"
+              radius={0.2}
+            />
+            <smtpad
+              pcbX={3.2}
+              pcbY={-6}
+              portHints={["pin96"]}
+              shape="circle"
+              radius={0.2}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="U3"
+        manufacturerPartNumber="AXP305"
+        pinLabels={{
+          pin1: ["NATIVE_1"],
+          pin2: ["NATIVE_2"],
+          pin3: ["NATIVE_3"],
+          pin4: ["NATIVE_4"],
+          pin5: ["NATIVE_5"],
+          pin6: ["NATIVE_6"],
+          pin7: ["NATIVE_7"],
+          pin8: ["NATIVE_8"],
+          pin9: ["NATIVE_9"],
+          pin10: ["NATIVE_10"],
+          pin11: ["NATIVE_11"],
+          pin12: ["NATIVE_12"],
+          pin13: ["NATIVE_13"],
+          pin14: ["NATIVE_14"],
+          pin15: ["NATIVE_15"],
+          pin16: ["NATIVE_16"],
+          pin17: ["NATIVE_17"],
+          pin18: ["NATIVE_18"],
+          pin19: ["NATIVE_19"],
+          pin20: ["NATIVE_20"],
+          pin21: ["NATIVE_21"],
+          pin22: ["NATIVE_22"],
+          pin23: ["NATIVE_23"],
+          pin24: ["NATIVE_24"],
+          pin25: ["NATIVE_25"],
+          pin26: ["NATIVE_26"],
+          pin27: ["NATIVE_27"],
+          pin28: ["NATIVE_28"],
+          pin29: ["NATIVE_29"],
+          pin30: ["NATIVE_30"],
+          pin31: ["NATIVE_31"],
+          pin32: ["NATIVE_32"],
+          pin33: ["NATIVE_33"],
+          pin34: ["NATIVE_34"],
+          pin35: ["NATIVE_35"],
+          pin36: ["NATIVE_36"],
+          pin37: ["NATIVE_37"],
+          pin38: ["NATIVE_38"],
+          pin39: ["NATIVE_39"],
+          pin40: ["NATIVE_40"],
+          pin41: ["NATIVE_41"],
+          pin42: ["NATIVE_42"],
+          pin43: ["NATIVE_43"],
+          pin44: ["NATIVE_44"],
+          pin45: ["NATIVE_45"],
+          pin46: ["NATIVE_46"],
+          pin47: ["NATIVE_47"],
+          pin48: ["NATIVE_48"],
+          pin49: ["NATIVE_49"],
+          pin50: ["NATIVE_50"],
+          pin51: ["NATIVE_51"],
+          pin52: ["NATIVE_52"],
+          pin53: ["NATIVE_53"],
+          pin54: ["NATIVE_54"],
+          pin55: ["NATIVE_55"],
+          pin56: ["NATIVE_56"],
+          pin57: ["NATIVE_57"],
+        }}
+        pcbX={-3.319999999999993}
+        pcbY={-22.41000000000001}
+        footprint={
+          <footprint originalLayer="top">
+            <smtpad
+              pcbX={-2.6}
+              pcbY={-3.45}
+              portHints={["pin1"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.2}
+              pcbY={-3.45}
+              portHints={["pin2"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1.8}
+              pcbY={-3.45}
+              portHints={["pin3"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1.4}
+              pcbY={-3.45}
+              portHints={["pin4"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-3.45}
+              portHints={["pin5"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-0.6}
+              pcbY={-3.45}
+              portHints={["pin6"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-0.2}
+              pcbY={-3.45}
+              portHints={["pin7"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0.2}
+              pcbY={-3.45}
+              portHints={["pin8"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0.6}
+              pcbY={-3.45}
+              portHints={["pin9"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1}
+              pcbY={-3.45}
+              portHints={["pin10"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1.4}
+              pcbY={-3.45}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1.8}
+              pcbY={-3.45}
+              portHints={["pin12"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.2}
+              pcbY={-3.45}
+              portHints={["pin13"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.6}
+              pcbY={-3.45}
+              portHints={["pin14"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={-2.6}
+              portHints={["pin15"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={-2.2}
+              portHints={["pin16"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={-1.8}
+              portHints={["pin17"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={-1.4}
+              portHints={["pin18"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={-1}
+              portHints={["pin19"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={-0.6}
+              portHints={["pin20"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={-0.2}
+              portHints={["pin21"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={0.2}
+              portHints={["pin22"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={0.6}
+              portHints={["pin23"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={1}
+              portHints={["pin24"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={1.4}
+              portHints={["pin25"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={1.8}
+              portHints={["pin26"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={2.2}
+              portHints={["pin27"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={3.45}
+              pcbY={2.6}
+              portHints={["pin28"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.6}
+              pcbY={3.45}
+              portHints={["pin29"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.2}
+              pcbY={3.45}
+              portHints={["pin30"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1.8}
+              pcbY={3.45}
+              portHints={["pin31"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1.4}
+              pcbY={3.45}
+              portHints={["pin32"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1}
+              pcbY={3.45}
+              portHints={["pin33"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0.6}
+              pcbY={3.45}
+              portHints={["pin34"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0.2}
+              pcbY={3.45}
+              portHints={["pin35"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-0.2}
+              pcbY={3.45}
+              portHints={["pin36"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-0.6}
+              pcbY={3.45}
+              portHints={["pin37"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={3.45}
+              portHints={["pin38"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1.4}
+              pcbY={3.45}
+              portHints={["pin39"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1.8}
+              pcbY={3.45}
+              portHints={["pin40"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.2}
+              pcbY={3.45}
+              portHints={["pin41"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.6}
+              pcbY={3.45}
+              portHints={["pin42"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.2}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={2.6}
+              portHints={["pin43"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={2.2}
+              portHints={["pin44"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={1.8}
+              portHints={["pin45"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={1.4}
+              portHints={["pin46"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={1}
+              portHints={["pin47"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={0.6}
+              portHints={["pin48"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={0.2}
+              portHints={["pin49"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={-0.2}
+              portHints={["pin50"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={-0.6}
+              portHints={["pin51"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={-1}
+              portHints={["pin52"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={-1.4}
+              portHints={["pin53"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={-1.8}
+              portHints={["pin54"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={-2.2}
+              portHints={["pin55"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-3.45}
+              pcbY={-2.6}
+              portHints={["pin56"]}
+              shape="rotated_rect"
+              width={0.2}
+              height={0.8}
+              cornerRadius={0.05}
+              ccwRotation={90}
+            />
+            <platedhole
+              name="pad60"
+              pcbX={-1.75}
+              pcbY={-1.75}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <platedhole
+              name="pad61"
+              pcbX={0}
+              pcbY={-1.75}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <platedhole
+              name="pad62"
+              pcbX={1.75}
+              pcbY={-1.75}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <platedhole
+              name="pad63"
+              pcbX={-1.75}
+              pcbY={0}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <platedhole
+              name="pad64"
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <smtpad
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin57"]}
+              shape="rotated_rect"
+              width={4}
+              height={4}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin57"]}
+              layer="bottom"
+              shape="rotated_rect"
+              width={4}
+              height={4}
+              ccwRotation={90}
+            />
+            <platedhole
+              name="pad67"
+              pcbX={1.75}
+              pcbY={0}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <platedhole
+              name="pad68"
+              pcbX={-1.75}
+              pcbY={1.75}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <platedhole
+              name="pad69"
+              pcbX={0}
+              pcbY={1.75}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+            <platedhole
+              name="pad70"
+              pcbX={1.75}
+              pcbY={1.75}
+              portHints={["pin57"]}
+              shape="circle"
+              outerDiameter={0.5}
+              holeDiameter={0.2}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="U4"
+        manufacturerPartNumber="CP2102N-Axx-xQFN28"
+        pinLabels={{
+          pin1: ["NATIVE_1"],
+          pin2: ["NATIVE_2"],
+          pin3: ["NATIVE_3"],
+          pin4: ["NATIVE_4"],
+          pin5: ["NATIVE_5"],
+          pin6: ["NATIVE_6"],
+          pin7: ["NATIVE_7"],
+          pin8: ["NATIVE_8"],
+          pin9: ["NATIVE_9"],
+          pin10: ["NATIVE_10"],
+          pin11: ["NATIVE_11"],
+          pin12: ["NATIVE_12"],
+          pin13: ["NATIVE_13"],
+          pin14: ["NATIVE_14"],
+          pin15: ["NATIVE_15"],
+          pin16: ["NATIVE_16"],
+          pin17: ["NATIVE_17"],
+          pin18: ["NATIVE_18"],
+          pin19: ["NATIVE_19"],
+          pin20: ["NATIVE_20"],
+          pin21: ["NATIVE_21"],
+          pin22: ["NATIVE_22"],
+          pin23: ["NATIVE_23"],
+          pin24: ["NATIVE_24"],
+          pin25: ["NATIVE_25"],
+          pin26: ["NATIVE_26"],
+          pin27: ["NATIVE_27"],
+          pin28: ["NATIVE_28"],
+          pin29: ["NATIVE_29"],
+        }}
+        pcbX={2.969999999999999}
+        pcbY={-8.13000000000001}
+        footprint={
+          <footprint originalLayer="top">
+            <smtpad
+              pcbX={-1.5}
+              pcbY={-2.45}
+              portHints={["pin1"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={-2.45}
+              portHints={["pin2"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-0.5}
+              pcbY={-2.45}
+              portHints={["pin3"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0}
+              pcbY={-2.45}
+              portHints={["pin4"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0.5}
+              pcbY={-2.45}
+              portHints={["pin5"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1}
+              pcbY={-2.45}
+              portHints={["pin6"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1.5}
+              pcbY={-2.45}
+              portHints={["pin7"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.45}
+              pcbY={-1.5}
+              portHints={["pin8"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.45}
+              pcbY={-1}
+              portHints={["pin9"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.45}
+              pcbY={-0.5}
+              portHints={["pin10"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.45}
+              pcbY={0}
+              portHints={["pin11"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.45}
+              pcbY={0.5}
+              portHints={["pin12"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.45}
+              pcbY={1}
+              portHints={["pin13"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={2.45}
+              pcbY={1.5}
+              portHints={["pin14"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1.5}
+              pcbY={2.45}
+              portHints={["pin15"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={1}
+              pcbY={2.45}
+              portHints={["pin16"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0.5}
+              pcbY={2.45}
+              portHints={["pin17"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0}
+              pcbY={2.45}
+              portHints={["pin18"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-0.5}
+              pcbY={2.45}
+              portHints={["pin19"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1}
+              pcbY={2.45}
+              portHints={["pin20"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-1.5}
+              pcbY={2.45}
+              portHints={["pin21"]}
+              shape="rotated_rect"
+              width={0.8}
+              height={0.25}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.45}
+              pcbY={1.5}
+              portHints={["pin22"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.45}
+              pcbY={1}
+              portHints={["pin23"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.45}
+              pcbY={0.5}
+              portHints={["pin24"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.45}
+              pcbY={0}
+              portHints={["pin25"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.45}
+              pcbY={-0.5}
+              portHints={["pin26"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.45}
+              pcbY={-1}
+              portHints={["pin27"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={-2.45}
+              pcbY={-1.5}
+              portHints={["pin28"]}
+              shape="rotated_rect"
+              width={0.25}
+              height={0.8}
+              cornerRadius={0.0625}
+              ccwRotation={90}
+            />
+            <smtpad
+              pcbX={0}
+              pcbY={0}
+              portHints={["pin29"]}
+              shape="rotated_rect"
+              width={3.35}
+              height={3.35}
+              ccwRotation={90}
+            />
+          </footprint>
+        }
+      />
+      <chip
+        name="Y1"
+        manufacturerPartNumber="24MHz"
+        pinLabels={{
+          pin1: ["NATIVE_1"],
+          pin2: ["NATIVE_2"],
+          pin3: ["NATIVE_3"],
+          pin4: ["NATIVE_4"],
+        }}
+        pcbX={8.794999999999987}
+        pcbY={6.819999999999993}
+        layer="bottom"
+        footprint={
+          <footprint originalLayer="bottom">
+            <smtpad
+              pcbX={-0.875}
+              pcbY={0.7}
+              portHints={["pin1"]}
+              layer="bottom"
+              shape="rotated_rect"
+              width={1.15}
+              height={1}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={0.875}
+              pcbY={0.7}
+              portHints={["pin2"]}
+              layer="bottom"
+              shape="rotated_rect"
+              width={1.15}
+              height={1}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={0.875}
+              pcbY={-0.7}
+              portHints={["pin3"]}
+              layer="bottom"
+              shape="rotated_rect"
+              width={1.15}
+              height={1}
+              ccwRotation={0}
+            />
+            <smtpad
+              pcbX={-0.875}
+              pcbY={-0.7}
+              portHints={["pin4"]}
+              layer="bottom"
+              shape="rotated_rect"
+              width={1.15}
+              height={1}
+              ccwRotation={0}
+            />
+          </footprint>
+        }
+      />
+      <autoroutingphase name="data" phaseIndex={0} autorouter="bus_lanes" />
+      <autoroutingphase name="ddr" phaseIndex={1} autorouter="bus_lanes" />
+      <autoroutingphase name="stubs" phaseIndex={2} autorouter="auto_local" />
+      <autoroutingphase name="rest" phaseIndex={3} autorouter="auto_local" />
+      <trace
+        name="DDR_SCKP"
+        from=".U1 > .pin246"
+        to=".U2 > .pin52"
+        thickness={0.093}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SCKN"
+        from=".U1 > .pin265"
+        to=".U2 > .pin58"
+        thickness={0.093}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA6"
+        from=".U1 > .pin198"
+        to=".U2 > .pin89"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SCAS"
+        from=".U1 > .pin200"
+        to=".U2 > .pin57"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SCS1"
+        from=".U1 > .pin202"
+        to=".U2 > .pin61"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SODT0"
+        from=".U1 > .pin203"
+        to=".U2 > .pin55"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SODT1"
+        from=".U1 > .pin204"
+        to=".U2 > .pin49"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SCKE1"
+        from=".U1 > .pin215"
+        to=".U2 > .pin54"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA14"
+        from=".U1 > .pin216"
+        to=".U2 > .pin94"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA12"
+        from=".U1 > .pin217"
+        to=".U2 > .pin76"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA0"
+        from=".U1 > .pin218"
+        to=".U2 > .pin75"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SBA0"
+        from=".U1 > .pin219"
+        to=".U2 > .pin68"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SCS0"
+        from=".U1 > .pin220"
+        to=".U2 > .pin62"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SDQS0N"
+        from=".U1 > .pin221"
+        to=".U2 > .pin10"
+        thickness={0.093}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_SDQS0P"
+        from=".U1 > .pin222"
+        to=".U2 > .pin16"
+        thickness={0.093}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_SDQM1"
+        from=".U1 > .pin223"
+        to=".U2 > .pin28"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_SA1"
+        from=".U1 > .pin229"
+        to=".U2 > .pin82"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA13"
+        from=".U1 > .pin230"
+        to=".U2 > .pin93"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA3"
+        from=".U1 > .pin231"
+        to=".U2 > .pin74"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA5"
+        from=".U1 > .pin232"
+        to=".U2 > .pin80"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SRAS"
+        from=".U1 > .pin248"
+        to=".U2 > .pin51"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA2"
+        from=".U1 > .pin250"
+        to=".U2 > .pin81"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA9"
+        from=".U1 > .pin251"
+        to=".U2 > .pin87"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA7"
+        from=".U1 > .pin252"
+        to=".U2 > .pin86"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SDQM0"
+        from=".U1 > .pin253"
+        to=".U2 > .pin21"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_SDQS1P"
+        from=".U1 > .pin254"
+        to=".U2 > .pin33"
+        thickness={0.093}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_SBA1"
+        from=".U1 > .pin266"
+        to=".U2 > .pin77"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA4"
+        from=".U1 > .pin267"
+        to=".U2 > .pin83"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA11"
+        from=".U1 > .pin268"
+        to=".U2 > .pin88"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA15"
+        from=".U1 > .pin269"
+        to=".U2 > .pin70"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA10"
+        from=".U1 > .pin270"
+        to=".U2 > .pin64"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SBA2"
+        from=".U1 > .pin271"
+        to=".U2 > .pin69"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SRST"
+        from=".U1 > .pin272"
+        to=".U2 > .pin92"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SDQS1N"
+        from=".U1 > .pin274"
+        to=".U2 > .pin39"
+        thickness={0.093}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_SCKE0"
+        from=".U1 > .pin280"
+        to=".U2 > .pin60"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SA8"
+        from=".U1 > .pin281"
+        to=".U2 > .pin95"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_SWE"
+        from=".U1 > .pin283"
+        to=".U2 > .pin63"
+        thickness={0.0975}
+        routingPhaseIndex={1}
+      />
+      <trace
+        name="DDR_DQ13"
+        from=".U1 > .pin190"
+        to=".U2 > .pin2"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ15"
+        from=".U1 > .pin189"
+        to=".U2 > .pin3"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ12"
+        from=".U1 > .pin235"
+        to=".U2 > .pin4"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ14"
+        from=".U1 > .pin255"
+        to=".U2 > .pin11"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ11"
+        from=".U1 > .pin206"
+        to=".U2 > .pin14"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ9"
+        from=".U1 > .pin205"
+        to=".U2 > .pin15"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ10"
+        from=".U1 > .pin256"
+        to=".U2 > .pin17"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ8"
+        from=".U1 > .pin237"
+        to=".U2 > .pin22"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ0"
+        from=".U1 > .pin275"
+        to=".U2 > .pin27"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ2"
+        from=".U1 > .pin224"
+        to=".U2 > .pin32"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ1"
+        from=".U1 > .pin210"
+        to=".U2 > .pin34"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ3"
+        from=".U1 > .pin226"
+        to=".U2 > .pin35"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ6"
+        from=".U1 > .pin208"
+        to=".U2 > .pin38"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ4"
+        from=".U1 > .pin191"
+        to=".U2 > .pin45"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ7"
+        from=".U1 > .pin192"
+        to=".U2 > .pin46"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <trace
+        name="DDR_DQ5"
+        from=".U1 > .pin209"
+        to=".U2 > .pin47"
+        thickness={0.0975}
+        routingPhaseIndex={0}
+      />
+      <net
+        name="DDR_SCKP_NET"
+        connectsTo={[
+          ".C7 > .pin1",
+          ".R4 > .pin1",
+          ".U1 > .pin246",
+          ".U2 > .pin52",
+        ]}
+        nominalTraceWidth={0.093}
+        routingPhaseIndex={2}
+      />
+      <net
+        name="DDR_SCKN_NET"
+        connectsTo={[
+          ".C7 > .pin2",
+          ".R4 > .pin2",
+          ".U1 > .pin265",
+          ".U2 > .pin58",
+        ]}
+        nominalTraceWidth={0.093}
+        routingPhaseIndex={2}
+      />
+      <bus
+        name="DDR_BYTE0"
+        maxLengthSkew={0.8}
+        pcbAllowedLayers={[
+          "top",
+          "inner1",
+          "inner2",
+          "inner3",
+          "inner4",
+          "inner5",
+        ]}
+        connections={[
+          "DDR_DQ0",
+          "DDR_DQ1",
+          "DDR_DQ2",
+          "DDR_DQ3",
+          "DDR_DQ4",
+          "DDR_DQ5",
+          "DDR_DQ6",
+          "DDR_DQ7",
+          "DDR_SDQM1",
+          "DDR_SDQS1P",
+          "DDR_SDQS1N",
+        ]}
+      />
+      <differentialpair
+        name="DDR_DQS_PAIR0"
+        positiveConnection="DDR_SDQS1P"
+        negativeConnection="DDR_SDQS1N"
+        maxLengthSkew={0.127}
+      />
+      <bus
+        name="DDR_BYTE1"
+        maxLengthSkew={0.8}
+        pcbAllowedLayers={[
+          "top",
+          "inner1",
+          "inner2",
+          "inner3",
+          "inner4",
+          "inner5",
+        ]}
+        connections={[
+          "DDR_DQ8",
+          "DDR_DQ9",
+          "DDR_DQ10",
+          "DDR_DQ11",
+          "DDR_DQ12",
+          "DDR_DQ13",
+          "DDR_DQ14",
+          "DDR_DQ15",
+          "DDR_SDQM0",
+          "DDR_SDQS0P",
+          "DDR_SDQS0N",
+        ]}
+      />
+      <differentialpair
+        name="DDR_DQS_PAIR1"
+        positiveConnection="DDR_SDQS0P"
+        negativeConnection="DDR_SDQS0N"
+        maxLengthSkew={0.127}
+      />
+      <differentialpair
+        name="DDR_CK_PAIR"
+        positiveConnection="DDR_SCKP"
+        negativeConnection="DDR_SCKN"
+        maxLengthSkew={0.127}
+      />
+      <bus
+        name="DDR_CLOCK"
+        pcbAllowedLayers={[
+          "top",
+          "inner1",
+          "inner2",
+          "inner3",
+          "inner4",
+          "inner5",
+        ]}
+        connections={["DDR_SCKP", "DDR_SCKN"]}
+      />
+      <bus
+        name="DDR_ADDR_CTRL"
+        pcbAllowedLayers={[
+          "top",
+          "inner1",
+          "inner2",
+          "inner3",
+          "inner4",
+          "inner5",
+        ]}
+        maxLengthSkew={0.8}
+        lengthMatchTo="DDR_CK_PAIR"
+        connections={[
+          "DDR_SA6",
+          "DDR_SCAS",
+          "DDR_SCS1",
+          "DDR_SODT0",
+          "DDR_SODT1",
+          "DDR_SCKE1",
+          "DDR_SA14",
+          "DDR_SA12",
+          "DDR_SA0",
+          "DDR_SBA0",
+          "DDR_SCS0",
+          "DDR_SA1",
+          "DDR_SA13",
+          "DDR_SA3",
+          "DDR_SA5",
+          "DDR_SRAS",
+          "DDR_SA2",
+          "DDR_SA9",
+          "DDR_SA7",
+          "DDR_SBA1",
+          "DDR_SA4",
+          "DDR_SA11",
+          "DDR_SA15",
+          "DDR_SA10",
+          "DDR_SBA2",
+          "DDR_SRST",
+          "DDR_SCKE0",
+          "DDR_SA8",
+          "DDR_SWE",
+        ]}
+      />
+      <net
+        name="N0001"
+        connectsTo={[
+          ".C1 > .pin1",
+          ".C10 > .pin1",
+          ".C11 > .pin1",
+          ".C12 > .pin1",
+          ".C13 > .pin1",
+          ".C39 > .pin1",
+          ".C4 > .pin1",
+          ".C5 > .pin1",
+          ".C6 > .pin1",
+          ".C8 > .pin1",
+          ".C9 > .pin1",
+          ".L4 > .pin2",
+          ".R1 > .pin1",
+          ".TP4 > .pin1",
+          ".U1 > .pin172",
+          ".U1 > .pin173",
+          ".U1 > .pin174",
+          ".U1 > .pin175",
+          ".U1 > .pin176",
+          ".U2 > .pin1",
+          ".U2 > .pin13",
+          ".U2 > .pin18",
+          ".U2 > .pin20",
+          ".U2 > .pin24",
+          ".U2 > .pin30",
+          ".U2 > .pin31",
+          ".U2 > .pin40",
+          ".U2 > .pin44",
+          ".U2 > .pin48",
+          ".U2 > .pin5",
+          ".U2 > .pin56",
+          ".U2 > .pin59",
+          ".U2 > .pin73",
+          ".U2 > .pin78",
+          ".U2 > .pin8",
+          ".U2 > .pin85",
+          ".U2 > .pin90",
+          ".U3 > .pin9",
+        ]}
+        nominalTraceWidth={0.25}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0002"
+        connectsTo={[
+          ".C1 > .pin2",
+          ".C2 > .pin1",
+          ".C3 > .pin1",
+          ".R1 > .pin2",
+          ".R2 > .pin1",
+          ".U2 > .pin43",
+          ".U2 > .pin71",
+        ]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0003"
+        connectsTo={[
+          ".C10 > .pin2",
+          ".C11 > .pin2",
+          ".C12 > .pin2",
+          ".C13 > .pin2",
+          ".C14 > .pin2",
+          ".C15 > .pin1",
+          ".C16 > .pin1",
+          ".C17 > .pin1",
+          ".C18 > .pin1",
+          ".C19 > .pin1",
+          ".C2 > .pin2",
+          ".C20 > .pin1",
+          ".C21 > .pin1",
+          ".C22 > .pin1",
+          ".C23 > .pin1",
+          ".C24 > .pin1",
+          ".C25 > .pin1",
+          ".C26 > .pin1",
+          ".C27 > .pin1",
+          ".C28 > .pin1",
+          ".C29 > .pin2",
+          ".C3 > .pin2",
+          ".C30 > .pin2",
+          ".C31 > .pin2",
+          ".C32 > .pin2",
+          ".C33 > .pin2",
+          ".C34 > .pin1",
+          ".C35 > .pin2",
+          ".C36 > .pin2",
+          ".C37 > .pin2",
+          ".C38 > .pin1",
+          ".C39 > .pin2",
+          ".C4 > .pin2",
+          ".C40 > .pin1",
+          ".C41 > .pin1",
+          ".C42 > .pin1",
+          ".C43 > .pin1",
+          ".C44 > .pin1",
+          ".C45 > .pin1",
+          ".C46 > .pin1",
+          ".C47 > .pin1",
+          ".C48 > .pin1",
+          ".C49 > .pin1",
+          ".C5 > .pin2",
+          ".C50 > .pin1",
+          ".C51 > .pin2",
+          ".C52 > .pin2",
+          ".C53 > .pin2",
+          ".C54 > .pin2",
+          ".C55 > .pin2",
+          ".C56 > .pin2",
+          ".C57 > .pin2",
+          ".C58 > .pin2",
+          ".C59 > .pin1",
+          ".C6 > .pin2",
+          ".C60 > .pin1",
+          ".C61 > .pin2",
+          ".C62 > .pin2",
+          ".C63 > .pin2",
+          ".C64 > .pin2",
+          ".C65 > .pin1",
+          ".C66 > .pin2",
+          ".C67 > .pin2",
+          ".C68 > .pin2",
+          ".C69 > .pin2",
+          ".C8 > .pin2",
+          ".C9 > .pin2",
+          ".D1 > .pin1",
+          ".D2 > .pin1",
+          ".D3 > .pin3",
+          ".J1 > .pin10",
+          ".J1 > .pin11",
+          ".J1 > .pin6",
+          ".J2 > .pin1",
+          ".J2 > .pin16",
+          ".J2 > .pin17",
+          ".J2 > .pin8",
+          ".J2 > .pin9",
+          ".J3 > .pin1",
+          ".J3 > .pin16",
+          ".J3 > .pin17",
+          ".J3 > .pin8",
+          ".J3 > .pin9",
+          ".R14 > .pin1",
+          ".R19 > .pin2",
+          ".R2 > .pin2",
+          ".R21 > .pin1",
+          ".R22 > .pin1",
+          ".R3 > .pin2",
+          ".R5 > .pin2",
+          ".R6 > .pin2",
+          ".R7 > .pin1",
+          ".TP10 > .pin1",
+          ".TP9 > .pin1",
+          ".U1 > .pin1",
+          ".U1 > .pin10",
+          ".U1 > .pin107",
+          ".U1 > .pin108",
+          ".U1 > .pin109",
+          ".U1 > .pin123",
+          ".U1 > .pin124",
+          ".U1 > .pin125",
+          ".U1 > .pin126",
+          ".U1 > .pin127",
+          ".U1 > .pin128",
+          ".U1 > .pin13",
+          ".U1 > .pin130",
+          ".U1 > .pin131",
+          ".U1 > .pin140",
+          ".U1 > .pin141",
+          ".U1 > .pin142",
+          ".U1 > .pin143",
+          ".U1 > .pin155",
+          ".U1 > .pin156",
+          ".U1 > .pin157",
+          ".U1 > .pin158",
+          ".U1 > .pin159",
+          ".U1 > .pin160",
+          ".U1 > .pin161",
+          ".U1 > .pin162",
+          ".U1 > .pin182",
+          ".U1 > .pin183",
+          ".U1 > .pin184",
+          ".U1 > .pin185",
+          ".U1 > .pin19",
+          ".U1 > .pin193",
+          ".U1 > .pin195",
+          ".U1 > .pin197",
+          ".U1 > .pin199",
+          ".U1 > .pin201",
+          ".U1 > .pin207",
+          ".U1 > .pin225",
+          ".U1 > .pin233",
+          ".U1 > .pin234",
+          ".U1 > .pin236",
+          ".U1 > .pin241",
+          ".U1 > .pin243",
+          ".U1 > .pin247",
+          ".U1 > .pin249",
+          ".U1 > .pin258",
+          ".U1 > .pin264",
+          ".U1 > .pin273",
+          ".U1 > .pin276",
+          ".U1 > .pin279",
+          ".U1 > .pin282",
+          ".U1 > .pin284",
+          ".U1 > .pin29",
+          ".U1 > .pin6",
+          ".U1 > .pin69",
+          ".U1 > .pin91",
+          ".U1 > .pin92",
+          ".U2 > .pin12",
+          ".U2 > .pin19",
+          ".U2 > .pin23",
+          ".U2 > .pin25",
+          ".U2 > .pin26",
+          ".U2 > .pin29",
+          ".U2 > .pin36",
+          ".U2 > .pin37",
+          ".U2 > .pin41",
+          ".U2 > .pin42",
+          ".U2 > .pin50",
+          ".U2 > .pin53",
+          ".U2 > .pin6",
+          ".U2 > .pin67",
+          ".U2 > .pin7",
+          ".U2 > .pin72",
+          ".U2 > .pin79",
+          ".U2 > .pin84",
+          ".U2 > .pin9",
+          ".U2 > .pin91",
+          ".U2 > .pin96",
+          ".U3 > .pin11",
+          ".U3 > .pin37",
+          ".U3 > .pin38",
+          ".U3 > .pin41",
+          ".U3 > .pin42",
+          ".U3 > .pin48",
+          ".U3 > .pin49",
+          ".U3 > .pin54",
+          ".U3 > .pin57",
+          ".U3 > .pin8",
+          ".U4 > .pin29",
+          ".U4 > .pin3",
+          ".Y1 > .pin2",
+          ".Y1 > .pin4",
+        ]}
+        nominalTraceWidth={0.25}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0004"
+        connectsTo={[
+          ".C14 > .pin1",
+          ".C19 > .pin2",
+          ".C53 > .pin1",
+          ".C58 > .pin1",
+          ".R17 > .pin2",
+          ".R18 > .pin2",
+          ".TP7 > .pin1",
+          ".U1 > .pin129",
+          ".U1 > .pin132",
+          ".U1 > .pin177",
+          ".U1 > .pin60",
+          ".U1 > .pin62",
+          ".U1 > .pin63",
+          ".U1 > .pin93",
+          ".U3 > .pin2",
+        ]}
+        nominalTraceWidth={0.5}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0005"
+        connectsTo={[
+          ".C15 > .pin2",
+          ".C17 > .pin2",
+          ".C20 > .pin2",
+          ".C26 > .pin2",
+          ".C27 > .pin2",
+          ".C28 > .pin2",
+          ".C29 > .pin1",
+          ".C30 > .pin1",
+          ".C31 > .pin1",
+          ".C32 > .pin1",
+          ".C33 > .pin1",
+          ".C34 > .pin2",
+          ".C66 > .pin1",
+          ".C67 > .pin1",
+          ".C68 > .pin1",
+          ".C69 > .pin1",
+          ".D4 > .pin2",
+          ".J2 > .pin10",
+          ".J2 > .pin15",
+          ".J2 > .pin2",
+          ".J2 > .pin7",
+          ".TP8 > .pin1",
+          ".U3 > .pin13",
+          ".U3 > .pin18",
+          ".U3 > .pin3",
+          ".U3 > .pin30",
+          ".U3 > .pin33",
+          ".U3 > .pin34",
+          ".U3 > .pin45",
+          ".U3 > .pin46",
+          ".U3 > .pin52",
+          ".U3 > .pin53",
+          ".U3 > .pin6",
+          ".U4 > .pin7",
+          ".U4 > .pin8",
+        ]}
+        nominalTraceWidth={0.5}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0006"
+        connectsTo={[
+          ".C35 > .pin1",
+          ".C36 > .pin1",
+          ".C41 > .pin2",
+          ".C43 > .pin2",
+          ".C45 > .pin2",
+          ".C47 > .pin2",
+          ".L1 > .pin2",
+          ".L2 > .pin2",
+          ".TP2 > .pin1",
+          ".U1 > .pin121",
+          ".U1 > .pin122",
+          ".U1 > .pin136",
+          ".U1 > .pin137",
+          ".U1 > .pin138",
+          ".U1 > .pin139",
+        ]}
+        nominalTraceWidth={0.2}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0007"
+        connectsTo={[
+          ".C37 > .pin1",
+          ".C40 > .pin2",
+          ".C42 > .pin2",
+          ".C44 > .pin2",
+          ".C46 > .pin2",
+          ".C48 > .pin2",
+          ".C49 > .pin2",
+          ".C50 > .pin2",
+          ".L3 > .pin2",
+          ".TP3 > .pin1",
+          ".U1 > .pin102",
+          ".U1 > .pin103",
+          ".U1 > .pin104",
+          ".U1 > .pin105",
+          ".U1 > .pin106",
+          ".U1 > .pin86",
+          ".U1 > .pin87",
+          ".U1 > .pin88",
+          ".U1 > .pin89",
+          ".U1 > .pin90",
+        ]}
+        nominalTraceWidth={0.2}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0008"
+        connectsTo={[
+          ".C38 > .pin2",
+          ".L5 > .pin2",
+          ".TP6 > .pin1",
+          ".U3 > .pin10",
+        ]}
+        nominalTraceWidth={0.5}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0009"
+        connectsTo={[
+          ".C16 > .pin2",
+          ".C51 > .pin1",
+          ".C52 > .pin1",
+          ".C61 > .pin1",
+          ".C62 > .pin1",
+          ".R10 > .pin2",
+          ".R12 > .pin2",
+          ".R13 > .pin2",
+          ".R20 > .pin1",
+          ".R26 > .pin2",
+          ".TP5 > .pin1",
+          ".U1 > .pin135",
+          ".U1 > .pin186",
+          ".U1 > .pin61",
+          ".U1 > .pin77",
+          ".U1 > .pin84",
+          ".U3 > .pin28",
+        ]}
+        nominalTraceWidth={0.4}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0010"
+        connectsTo={[
+          ".C18 > .pin2",
+          ".C23 > .pin2",
+          ".U3 > .pin31",
+          ".U3 > .pin32",
+        ]}
+        nominalTraceWidth={0.15}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0011"
+        connectsTo={[
+          ".D3 > .pin1",
+          ".J2 > .pin13",
+          ".J2 > .pin5",
+          ".U4 > .pin5",
+        ]}
+        nominalTraceWidth={0.08}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0012"
+        connectsTo={[
+          ".D3 > .pin2",
+          ".J2 > .pin12",
+          ".J2 > .pin4",
+          ".U4 > .pin4",
+        ]}
+        nominalTraceWidth={0.08}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0015"
+        connectsTo={[".J2 > .pin3", ".R21 > .pin2"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0016"
+        connectsTo={[".C21 > .pin2", ".R8 > .pin1", ".U3 > .pin25"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0017"
+        connectsTo={[".C63 > .pin1", ".U1 > .pin64"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0018"
+        connectsTo={[
+          ".C64 > .pin1",
+          ".R20 > .pin2",
+          ".R9 > .pin1",
+          ".U1 > .pin9",
+        ]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0019"
+        connectsTo={[".C57 > .pin1", ".U1 > .pin51"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0020"
+        connectsTo={[".C56 > .pin1", ".U1 > .pin68"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0021"
+        connectsTo={[".C55 > .pin1", ".U1 > .pin144"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0022"
+        connectsTo={[".C54 > .pin1", ".U1 > .pin145"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0023"
+        connectsTo={[".C59 > .pin2", ".U1 > .pin24", ".Y1 > .pin3"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0024"
+        connectsTo={[".C60 > .pin2", ".U1 > .pin46", ".Y1 > .pin1"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0025"
+        connectsTo={[".D1 > .pin2", ".R15 > .pin1"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0026"
+        connectsTo={[".D2 > .pin2", ".R16 > .pin1"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0027"
+        connectsTo={[".J1 > .pin1", ".U1 > .pin167"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0028"
+        connectsTo={[".J1 > .pin2", ".U1 > .pin166"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0029"
+        connectsTo={[".J1 > .pin3", ".R12 > .pin1", ".U1 > .pin151"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0030"
+        connectsTo={[".J1 > .pin4", ".R10 > .pin1"]}
+        nominalTraceWidth={0.5}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0031"
+        connectsTo={[".J1 > .pin5", ".R11 > .pin1"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0032"
+        connectsTo={[".J1 > .pin7", ".U1 > .pin134"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0033"
+        connectsTo={[".J1 > .pin8", ".U1 > .pin133"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0034"
+        connectsTo={[
+          ".J1 > .pin9",
+          ".R13 > .pin1",
+          ".R14 > .pin2",
+          ".U1 > .pin150",
+        ]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0036"
+        connectsTo={[".J2 > .pin11", ".R22 > .pin2"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0038"
+        connectsTo={[".J3 > .pin3", ".R23 > .pin2"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0039"
+        connectsTo={[".J3 > .pin12", ".J3 > .pin4", ".U1 > .pin147"]}
+        nominalTraceWidth={0.08}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0040"
+        connectsTo={[".R3 > .pin1", ".U1 > .pin178"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0041"
+        connectsTo={[".J3 > .pin13", ".J3 > .pin5", ".U1 > .pin146"]}
+        nominalTraceWidth={0.08}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0043"
+        connectsTo={[".J3 > .pin11", ".R24 > .pin2"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0045"
+        connectsTo={[".R15 > .pin2", ".U1 > .pin97"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0046"
+        connectsTo={[".R16 > .pin2", ".U1 > .pin98"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0047"
+        connectsTo={[".R11 > .pin2", ".U1 > .pin149"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0048"
+        connectsTo={[".R17 > .pin1", ".U1 > .pin52", ".U3 > .pin23"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0049"
+        connectsTo={[".R18 > .pin1", ".U1 > .pin31", ".U3 > .pin24"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0064"
+        connectsTo={[".R19 > .pin1", ".U1 > .pin163"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0065"
+        connectsTo={[".R25 > .pin1", ".U4 > .pin6"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0066"
+        connectsTo={[".R25 > .pin2", ".U4 > .pin9"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0113"
+        connectsTo={[".R26 > .pin1", ".U1 > .pin55"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0114"
+        connectsTo={[".TP11 > .pin1", ".U1 > .pin56"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0115"
+        connectsTo={[".TP12 > .pin1", ".U1 > .pin57"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0117"
+        connectsTo={[".TP13 > .pin1", ".U1 > .pin72"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0118"
+        connectsTo={[".U1 > .pin66", ".U4 > .pin26"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0121"
+        connectsTo={[".U1 > .pin67", ".U4 > .pin25"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0129"
+        connectsTo={[".U1 > .pin85", ".U3 > .pin47"]}
+        nominalTraceWidth={0.15}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0149"
+        connectsTo={[".U1 > .pin171", ".U3 > .pin39", ".U3 > .pin40"]}
+        nominalTraceWidth={0.15}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0241"
+        connectsTo={[".C22 > .pin2", ".U3 > .pin29"]}
+        nominalTraceWidth={0.4}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0242"
+        connectsTo={[".C24 > .pin2", ".U3 > .pin1"]}
+        nominalTraceWidth={0.25}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0243"
+        connectsTo={[".C25 > .pin2", ".U3 > .pin19"]}
+        nominalTraceWidth={0.2}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0244"
+        connectsTo={[".L1 > .pin1", ".U3 > .pin43", ".U3 > .pin44"]}
+        nominalTraceWidth={0.15}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0245"
+        connectsTo={[".L2 > .pin1", ".U3 > .pin35", ".U3 > .pin36"]}
+        nominalTraceWidth={0.15}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0246"
+        connectsTo={[".L3 > .pin1", ".U3 > .pin50", ".U3 > .pin51"]}
+        nominalTraceWidth={0.15}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0247"
+        connectsTo={[".L4 > .pin1", ".U3 > .pin7"]}
+        nominalTraceWidth={0.15}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0248"
+        connectsTo={[".L5 > .pin1", ".U3 > .pin12"]}
+        nominalTraceWidth={0.4}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0249"
+        connectsTo={[".R5 > .pin1", ".U2 > .pin66"]}
+        nominalTraceWidth={0.09}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0250"
+        connectsTo={[".R6 > .pin1", ".U2 > .pin65"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0251"
+        connectsTo={[".R7 > .pin2", ".R8 > .pin2", ".U3 > .pin26"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0252"
+        connectsTo={[".R9 > .pin2", ".U3 > .pin15"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0253"
+        connectsTo={[".TP1 > .pin1", ".U3 > .pin27"]}
+        nominalTraceWidth={0.1}
+        routingPhaseIndex={3}
+      />
+      <net
+        name="N0264"
+        connectsTo={[
+          ".C65 > .pin2",
+          ".D4 > .pin1",
+          ".J3 > .pin10",
+          ".J3 > .pin15",
+          ".J3 > .pin2",
+          ".J3 > .pin7",
+          ".R23 > .pin1",
+          ".R24 > .pin1",
+        ]}
+        nominalTraceWidth={0.4}
+        routingPhaseIndex={3}
+      />
+    </board>
+  )
+}
