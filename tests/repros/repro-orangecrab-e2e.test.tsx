@@ -15,6 +15,12 @@ test("routes the spaced OrangeCrab r0.2.1 with its inner ground plane", async ()
     }
   })
 
+  let groundEscapes = 0
+  circuit.on("autorouting:end", ({ phaseName, simpleRouteJson }) => {
+    if (phaseName === "ground")
+      groundEscapes = simpleRouteJson.traces?.length ?? 0
+  })
+
   circuit.add(<OrangeCrab />)
   await circuit.renderUntilSettled()
 
@@ -25,7 +31,7 @@ test("routes the spaced OrangeCrab r0.2.1 with its inner ground plane", async ()
   })
   expect(circuit.db.pcb_component.list()).toHaveLength(163)
   expect(circuit.db.source_net.list()).toHaveLength(170)
-  expect(circuit.db.pcb_trace.list()).toHaveLength(0)
+  expect(groundEscapes).toBe(252)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     width: 1200,
     height: 1000,
