@@ -322,6 +322,8 @@ export class NormalComponent<
       additionalAliases?: Record<`pin${number}`, string[]>
       implicitPinLabels?: Record<string, string[]>
       pinCount?: number
+      /** Component-required ports, including terminals omitted from a symbol. */
+      requiredPinCount?: number
       ignoreSymbolPorts?: boolean
     } = {},
   ) {
@@ -468,7 +470,7 @@ export class NormalComponent<
       if (!hasCustomSymbolPorts && hasSymbolPortAliases && pinLabels) {
         for (
           let pinNumber = 1;
-          pinNumber <= (opts.pinCount ?? 0);
+          pinNumber <= Math.max(opts.pinCount ?? 0, opts.requiredPinCount ?? 0);
           pinNumber++
         ) {
           if (!hasExistingOrQueuedPortWithPinNumber(pinNumber)) {
@@ -564,16 +566,20 @@ export class NormalComponent<
       }
     }
 
-    // Add ports that we know must exist because we know the pin count and
-    // missing pin numbers, and they are inside the pins array of the
-    // schPortArrangement
-    // Explicit custom symbol ports take precedence over the default pin count.
-    const requiredPinCount = hasCustomSymbolPorts
+    // Custom symbols replace drawing defaults. Component-required ports, such
+    // as an op-amp's hidden supplies, are independent of the drawing's layout.
+    const requiredPinCount = opts.requiredPinCount ?? 0
+    const defaultPinCount = hasCustomSymbolPorts
       ? 0
-      : (opts.pinCount ?? this._getPrimaryPinCount() ?? 0)
-    for (let pn = 1; pn <= requiredPinCount; pn++) {
+      : (opts.pinCount ??
+        opts.requiredPinCount ??
+        this._getPrimaryPinCount() ??
+        0)
+    for (let pn = 1; pn <= Math.max(requiredPinCount, defaultPinCount); pn++) {
       if (hasExistingOrQueuedPortWithPinNumber(pn)) continue
+      const isRequiredPin = pn <= requiredPinCount
       if (
+        !isRequiredPin &&
         !schPortArrangement &&
         pinLabelsFromProps &&
         !Array.isArray(propsPinLabels) &&
@@ -581,7 +587,7 @@ export class NormalComponent<
       ) {
         continue
       }
-      if (!schPortArrangement) {
+      if (isRequiredPin || !schPortArrangement) {
         portsToCreate.push(
           new Port({
             pinNumber: pn,
