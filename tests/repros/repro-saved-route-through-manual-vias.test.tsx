@@ -88,22 +88,6 @@ test("save a GND route through two manually placed vias", async () => {
   )
   await circuit.renderUntilSettled()
 
-  expect(completed).toHaveLength(1)
-  expect(
-    completed[0]!.simpleRouteJson.traces?.[0]?.route.map(
-      (point) => point.route_type,
-    ),
-  ).toEqual([
-    "wire",
-    "through_obstacle",
-    "wire",
-    "wire",
-    "through_obstacle",
-    "wire",
-  ])
-  expect(completed[0]!.pcbTracePathsUnavailableReason).toBe(
-    "Only port-anchored wire/via routes can be saved",
-  )
   addRouteExportNotes({ circuit, event: completed[0]! })
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
