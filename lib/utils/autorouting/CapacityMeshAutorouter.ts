@@ -31,6 +31,11 @@ import {
   runThreadedAutorouter,
   type ThreadedAutoroutingRun,
 } from "./run-threaded-autorouter"
+import {
+  type ViaInPadTerminal,
+  addViaInPadVias,
+  withViaInPadTerminals,
+} from "./via-in-pad-terminals"
 
 export interface SolverStartedDetails {
   solverName: SolverName
@@ -165,9 +170,12 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
   private autorouterThreads?: number
   private solverName: AutorouterSolverName
   private threadedRun?: ThreadedAutoroutingRun
+  private viaInPadTerminals: ViaInPadTerminal[] = []
 
   constructor(input: SimpleRouteJson, options: AutorouterOptions = {}) {
-    this.input = input
+    const viaInPad = withViaInPadTerminals(input)
+    this.input = viaInPad.simpleRouteJson
+    this.viaInPadTerminals = viaInPad.viaInPadTerminals
     const {
       capacityDepth,
       targetMinCapacity,
@@ -212,16 +220,16 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     }
     this.solver =
       solverName === "AutoroutingPipelineSolver9_Networked"
-        ? new AutoroutingPipelineSolver9_Networked(input as any, {
+        ? new AutoroutingPipelineSolver9_Networked(this.input as any, {
             ...solverOptions,
             effort: 1,
           })
-        : new SOLVERS[solverName](input as any, solverOptions)
+        : new SOLVERS[solverName](this.input as any, solverOptions)
 
     onSolverStarted?.({
       solverName,
       solverParams: {
-        input,
+        input: this.input,
         options: {
           capacityDepth,
           targetMinCapacity,
@@ -288,8 +296,10 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       }
       this.emitEvent({
         type: "complete",
-        traces:
+        traces: addViaInPadVias(
           this.solver.getOutputSimplifiedPcbTraces() as SimplifiedPcbTrace[],
+          this.viaInPadTerminals,
+        ),
       })
     } catch (error) {
       if (run.stopped) return
@@ -334,8 +344,10 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
         } else {
           this.emitEvent({
             type: "complete",
-            traces:
+            traces: addViaInPadVias(
               this.solver.getOutputSimplifiedPcbTraces() as SimplifiedPcbTrace[],
+              this.viaInPadTerminals,
+            ),
           })
         }
         this.isRouting = false
@@ -488,7 +500,10 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       throw new AutorouterError(this.solver.error || "Routing failed")
     }
 
-    return this.solver.getOutputSimplifiedPcbTraces() as SimplifiedPcbTrace[]
+    return addViaInPadVias(
+      this.solver.getOutputSimplifiedPcbTraces() as SimplifiedPcbTrace[],
+      this.viaInPadTerminals,
+    )
   }
 
   getComputeCostSummary(): AutorouterComputeCostSummary | undefined {
