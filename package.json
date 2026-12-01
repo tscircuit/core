@@ -47,7 +47,7 @@
     "@tscircuit/common": "^0.0.20",
     "@tscircuit/copper-pour-solver": "^0.0.74",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
-    "@tscircuit/dogbone-solver": "https://jscdn.tscircuit.com/@tscircuit/dogbone-solver/0.0.4.tgz",
+    "@tscircuit/dogbone-solver": "github:tscircuit/dogbone-solver#8c13bdf3cd11a8d1fefb9a710ca4952502c7c191",
     "@tscircuit/fanout-solver": "0.0.104",
     "@tscircuit/flex-utils": "https://jscdn.tscircuit.com/@tscircuit/flex-utils/0.0.8.tgz",
     "@tscircuit/footprinter": "^0.0.451",
