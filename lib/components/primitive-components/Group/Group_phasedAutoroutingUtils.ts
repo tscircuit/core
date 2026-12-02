@@ -1,9 +1,11 @@
 import type {
+  PendingRoutingAccess,
   RoutingPhaseDrcTolerances,
   SimpleRouteBus,
   SimpleRouteConnection,
   SimpleRouteDifferentialPair,
   SimpleRouteJson,
+  SrjConnectionName,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import { getSrjOutlineForRoutingBounds } from "lib/utils/autorouting/get-srj-outline-for-routing-bounds"
 import { expandSrjBoundsToIncludeConnectionPoints } from "lib/utils/autorouting/expand-srj-bounds-to-include-connection-points"
@@ -53,7 +55,7 @@ export function Group_hasPhasedAutorouting(
  */
 function getRoutingPhaseBuses(
   simpleRouteJson: SimpleRouteJson,
-  routingPhaseConnectionNames: Set<string>,
+  routingPhaseConnectionNames: Set<SrjConnectionName>,
 ): SimpleRouteBus[] {
   const srjConnectionByName = new Map(
     simpleRouteJson.connections.map((connection) => [
@@ -256,7 +258,7 @@ export function Group_applyDrcTolerancesToSimpleRouteJson(
 export function getPendingRoutingAccess(
   simpleRouteJson: SimpleRouteJson,
   laterPhasePlans: RoutingPhasePlan[],
-): NonNullable<SimpleRouteJson["pendingRoutingAccess"]> {
+): PendingRoutingAccess[] {
   return laterPhasePlans
     .filter(
       (laterPhasePlan) =>
