@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import type { Trace } from "@tscircuit/bus-lanes-solver"
 import type {
   AutorouterCompleteEvent,
   AutorouterErrorEvent,
@@ -12,9 +13,7 @@ import type {
 } from "lib/utils/autorouting/SimpleRouteJson"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-function getStraightTraces(
-  connections: SimpleRouteConnection[],
-): SimplifiedPcbTrace[] {
+function getStraightTraces(connections: SimpleRouteConnection[]): Trace[] {
   return connections.map((connection) => ({
     type: "pcb_trace" as const,
     pcb_trace_id: `${connection.name}_routed`,
