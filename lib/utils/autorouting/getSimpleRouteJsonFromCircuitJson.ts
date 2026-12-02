@@ -21,7 +21,7 @@ import type { ISubcircuit } from "lib/components/primitive-components/Group/Subc
 import type { Trace } from "lib/components/primitive-components/Trace/Trace"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { findFloatingCopper } from "../copper-pour-connectivity/find-floating-copper"
-import { getObstaclesFromCircuitJson } from "../obstacles/getObstaclesFromCircuitJson"
+import { getObstaclesFromCircuitJsonWithCutoutClearance } from "../obstacles/getObstaclesFromCircuitJson"
 import type {
   PcbGroupId,
   SimpleRouteConnection,
@@ -322,8 +322,13 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     })
   }
 
-  const obstacles = getObstaclesFromCircuitJson(
-    [
+  const cutoutBoardEdgeClearance = Math.max(
+    0,
+    minBoardEdgeClearance ?? board?.min_board_edge_clearance ?? 0,
+  )
+
+  const obstacles = getObstaclesFromCircuitJsonWithCutoutClearance({
+    circuitJson: [
       ...(board ? [board] : []),
       ...db.source_component.list(),
       ...db.source_port.list(),
@@ -353,8 +358,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         !subcircuit_id ||
         relevantSubcircuitIds?.has(e.subcircuit_id!),
     ),
-    sharedConnMap,
-  )
+    connMap: sharedConnMap,
+    cutoutBoardEdgeClearance,
+  })
   obstacles.push(
     ...getUnbrokenCopperPourObstacles({
       connMap: sharedConnMap,

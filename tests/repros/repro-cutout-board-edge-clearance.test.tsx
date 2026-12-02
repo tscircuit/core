@@ -38,5 +38,5 @@ test("autorouted trace keeps the board edge clearance from a slot cutout", async
     .pcb_placement_error.list()
     .filter((error) => error.message.includes("cutout"))
 
-  expect(cutoutErrors).toHaveLength(1)
+  expect(cutoutErrors).toHaveLength(0)
 })
