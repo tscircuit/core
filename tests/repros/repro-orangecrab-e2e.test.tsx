@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { checkCopperToBoardEdgeClearance } from "@tscircuit/checks"
 import OrangeCrab from "@tscircuit/core-ddr-benchmark/full-boards/orangecrab/board"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
@@ -31,6 +32,7 @@ test("routes the spaced OrangeCrab r0.2.1 with its inner ground plane", async ()
   })
   expect(circuit.db.pcb_component.list()).toHaveLength(163)
   expect(circuit.db.source_net.list()).toHaveLength(170)
+  expect(checkCopperToBoardEdgeClearance(circuit.getCircuitJson())).toEqual([])
   expect(groundEscapes).toBe(252)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     width: 1200,
