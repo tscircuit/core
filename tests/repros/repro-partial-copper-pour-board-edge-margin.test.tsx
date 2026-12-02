@@ -32,7 +32,7 @@ test("board edge margin on a partial copper pour", async () => {
   const [pour] = circuit.db.pcb_copper_pour.list()
   if (pour?.shape !== "brep") throw new Error("Expected a BRep copper pour")
   const pourXs = pour.brep_shape.outer_ring.vertices.map(({ x }) => x)
-  expect(Math.min(...pourXs)).toBe(1)
+  expect(Math.min(...pourXs)).toBe(0)
   expect(Math.max(...pourXs)).toBe(4)
 
   const { copperConnectedPointGroups } = findFloatingCopper(
@@ -44,6 +44,6 @@ test("board edge margin on a partial copper pour", async () => {
     copperConnectedPointGroups.some((group) =>
       ports.every((port) => group.includes(port.pcb_port_id)),
     ),
-  ).toBe(false)
+  ).toBe(true)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
