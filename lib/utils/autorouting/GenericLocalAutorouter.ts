@@ -1,10 +1,17 @@
 import type { GraphicsObject } from "graphics-debug"
 import type { AutorouterComputeCostSummary } from "lib/events"
-import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
+import type {
+  PlannedRoute,
+  SimpleRouteJson,
+  SimplifiedPcbTrace,
+} from "./SimpleRouteJson"
 
 export type AutorouterCompleteEvent = {
   type: "complete"
   traces: SimplifiedPcbTrace[]
+  /** A route this router planned for the next routing request. Core hands it
+   * to that request as `plannedRoute`. */
+  nextRequestPlannedRoute?: PlannedRoute
 }
 
 export type AutorouterErrorEvent = {

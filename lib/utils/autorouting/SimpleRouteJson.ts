@@ -219,6 +219,8 @@ export type SimpleRouteJson = Omit<
   buses?: SimpleRouteBus[]
   /** What later routing phases will route, in phase order. */
   pendingRoutingAccess?: PendingRoutingAccess[]
+  /** The route the previous routing request's router planned for this one. */
+  plannedRoute?: PlannedRoute
 }
 
 /** The connections and buses one later routing phase will route. */
@@ -228,6 +230,17 @@ export type PendingRoutingAccess = Pick<
 > & {
   /** Set when that phase overrides the board's DRC rules. */
   drcTolerances?: RoutingPhaseDrcTolerances
+}
+
+/** A router's own name for one routing request. Core never reads it. */
+export type RoutingRequestKey = string
+
+/** A route a router planned for the request after its own. `requestKey` names
+ * the request the route is for, so only the same router can tell whether the
+ * next request is the one it planned. */
+export interface PlannedRoute {
+  requestKey: RoutingRequestKey
+  traces: SimplifiedPcbTrace[]
 }
 
 // declare module "autorouting-dataset" {
