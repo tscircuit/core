@@ -44,6 +44,7 @@ import type { AutorouterOptions } from "lib/utils/autorouting/CapacityMeshAutoro
 import { FanoutAutorouter } from "lib/utils/autorouting/FanoutAutorouter"
 import type { GenericLocalAutorouter } from "lib/utils/autorouting/GenericLocalAutorouter"
 import type {
+  PlannedRoute,
   SimpleRouteBounds,
   SimpleRouteJson,
   SimplifiedPcbTrace,
@@ -1426,6 +1427,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     )
     const fixedTraceIds = new Set(manualPcbTraceIds)
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
+    let nextRequestPlannedRoute: PlannedRoute | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
 
     for (const [
@@ -1581,7 +1583,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         pendingRoutingAccess: pendingRoutingAccess.length
           ? pendingRoutingAccess
           : undefined,
+        plannedRoute: nextRequestPlannedRoute,
       }
+      nextRequestPlannedRoute = undefined
 
       const getPrecomputedRoutingResult = usesPreviousStageOutput
         ? undefined
@@ -1797,6 +1801,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             (resolve, reject) => {
               activeAutorouter.on("complete", (event) => {
                 debug(`[${this.getString()}] local autorouting complete`)
+                nextRequestPlannedRoute = event.nextRequestPlannedRoute
                 resolve(event.traces)
               })
 
