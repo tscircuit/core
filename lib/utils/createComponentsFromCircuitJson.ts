@@ -714,6 +714,7 @@ export const createComponentsFromCircuitJson = (
         const silkscreenText = new SilkscreenText({
           anchorAlignment: elm.anchor_alignment || "center",
           text,
+          layer: elm.layer,
           pcbX,
           pcbY: elm.anchor_position.y,
           pcbRotation: elm.ccw_rotation ?? 0,
