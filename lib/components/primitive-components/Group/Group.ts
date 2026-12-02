@@ -1,3 +1,4 @@
+import type { PlannedRoute } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
@@ -44,7 +45,6 @@ import type { AutorouterOptions } from "lib/utils/autorouting/CapacityMeshAutoro
 import { FanoutAutorouter } from "lib/utils/autorouting/FanoutAutorouter"
 import type { GenericLocalAutorouter } from "lib/utils/autorouting/GenericLocalAutorouter"
 import type {
-  PlannedRoute,
   SimpleRouteBounds,
   SimpleRouteJson,
   SimplifiedPcbTrace,

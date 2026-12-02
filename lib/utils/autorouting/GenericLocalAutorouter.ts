@@ -1,10 +1,7 @@
+import type { PlannedRoute } from "@tscircuit/bus-lanes-solver"
 import type { GraphicsObject } from "graphics-debug"
 import type { AutorouterComputeCostSummary } from "lib/events"
-import type {
-  PlannedRoute,
-  SimpleRouteJson,
-  SimplifiedPcbTrace,
-} from "./SimpleRouteJson"
+import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
 
 export type AutorouterCompleteEvent = {
   type: "complete"

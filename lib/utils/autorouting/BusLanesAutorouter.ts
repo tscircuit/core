@@ -68,7 +68,11 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
         }
         if (this.solver.solved) {
           this.isRouting = false
-          this.emit({ type: "complete", traces: this.solver.traces })
+          this.emit({
+            type: "complete",
+            traces: this.solver.traces,
+            nextRequestPlannedRoute: this.solver.nextRequestPlannedRoute,
+          })
           return
         }
         this.emit({
