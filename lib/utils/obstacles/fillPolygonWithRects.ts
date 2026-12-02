@@ -23,15 +23,24 @@ export function fillPolygonWithRects(
   if (polygon.length < 3) return []
 
   const { rectHeight = 0.1 } = options
+  if (rectHeight <= 0) return []
 
   const rects: Rect[] = []
 
   const yCoords = polygon.map((p) => p.y)
   const minY = Math.min(...yCoords)
   const maxY = Math.max(...yCoords)
+  const verticalExtent = maxY - minY
+  if (verticalExtent <= 0) return []
 
-  for (let y = minY; y < maxY; y += rectHeight) {
-    const scanlineY = y + rectHeight / 2
+  const effectiveRectHeight = Math.min(rectHeight, verticalExtent)
+
+  for (
+    let y = minY;
+    y + effectiveRectHeight / 2 < maxY;
+    y += effectiveRectHeight
+  ) {
+    const scanlineY = y + effectiveRectHeight / 2
     const intersections: number[] = []
 
     for (let i = 0; i < polygon.length; i++) {
@@ -64,7 +73,7 @@ export function fillPolygonWithRects(
               y: scanlineY,
             },
             width,
-            height: rectHeight,
+            height: effectiveRectHeight,
           })
         }
       }
