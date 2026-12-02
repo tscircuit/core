@@ -93,7 +93,7 @@
     "graphics-debug": "^0.0.99",
     "howfat": "^0.3.8",
     "kicad-to-circuit-json": "^0.0.154",
-    "kicadts": "^0.0.53",
+    "kicadts": "^0.0.66",
     "live-server": "^1.2.2",
     "minicssgrid": "^0.0.9",
     "pkg-pr-new": "^0.0.37",
