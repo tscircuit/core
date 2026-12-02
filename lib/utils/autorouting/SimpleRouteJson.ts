@@ -217,13 +217,17 @@ export type SimpleRouteJson = Omit<
   availableJumperTypes?: Array<"1206x4" | "0603">
   differentialPairs?: SimpleRouteDifferentialPair[]
   buses?: SimpleRouteBus[]
-  /** Connections and buses that later routing phases will route, in phase order. */
-  pendingRoutingAccess?: Array<
-    Pick<SimpleRouteJson, "connections" | "buses"> & {
-      /** Set when that phase overrides the board's DRC rules. */
-      drcTolerances?: RoutingPhaseDrcTolerances
-    }
-  >
+  /** What later routing phases will route, in phase order. */
+  pendingRoutingAccess?: PendingRoutingAccess[]
+}
+
+/** The connections and buses one later routing phase will route. */
+export type PendingRoutingAccess = Pick<
+  SimpleRouteJson,
+  "connections" | "buses"
+> & {
+  /** Set when that phase overrides the board's DRC rules. */
+  drcTolerances?: RoutingPhaseDrcTolerances
 }
 
 // declare module "autorouting-dataset" {
