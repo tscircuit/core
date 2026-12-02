@@ -39,16 +39,16 @@ test("rounded board routing bounds match the board outline", async () => {
     db: circuit.db,
   })
   expect(simpleRouteJson.bounds).toEqual({
-    minX: -16,
-    maxX: 16,
-    minY: -11,
-    maxY: 11,
+    minX: -15,
+    maxX: 15,
+    minY: -10,
+    maxY: 10,
   })
 
   const boardEdgeErrors = circuit.db.pcb_trace_error
     .list()
     .filter((e) => e.message.includes("board edge"))
-  expect(boardEdgeErrors.length).toBeGreaterThan(0)
+  expect(boardEdgeErrors).toHaveLength(0)
 
   expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     shouldDrawErrors: true,
