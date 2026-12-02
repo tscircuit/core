@@ -12,46 +12,101 @@ import { Port } from "../primitive-components/Port"
 
 const NUMERIC_LITERAL_PATTERN =
   /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
-const INDUCTANCE_UNIT_PATTERN =
-  /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*([fpnuµμmkKMGT]?[hH]?)$/
+const RKM_UNITY_HENRY_PATTERN = /^([+-]?\d*)[hH](\d+)$/
+const RKM_SI_PREFIX_HENRY_PATTERN =
+  /^([+-]?\d*)([fpnuµμmkKMGT])(\d+)\s*([hH])?$/
+const SPICE_MEG_HENRY_PATTERN =
+  /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*meg([hH])?$/i
+const LOWERCASE_HENRY_SUFFIX_PATTERN =
+  /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*[fpnuµμmkKMGT]?)h$/
 
 const validatedInductanceProp = z
   .union([z.string(), z.number()])
-  .transform((v, ctx) => {
-    if (typeof v === "number") {
-      if (Number.isFinite(v) && v > 0) {
-        return v
+  .transform((rawInductance, ctx) => {
+    let henries: number | null = null
+
+    if (typeof rawInductance === "number") {
+      if (Number.isFinite(rawInductance) && rawInductance > 0) {
+        henries = rawInductance
       }
     } else {
-      const trimmed = v.trim()
-      if (NUMERIC_LITERAL_PATTERN.test(trimmed)) {
-        const parsed = inductorProps.shape.inductance.safeParse(trimmed)
-        if (parsed.success && Number.isFinite(parsed.data) && parsed.data > 0) {
-          return parsed.data
+      const trimmed = rawInductance.trim()
+      if (trimmed !== "") {
+        let normalized = trimmed
+        const spiceMatch = trimmed.match(SPICE_MEG_HENRY_PATTERN)
+        const unityHenryMatch = spiceMatch
+          ? null
+          : trimmed.match(RKM_UNITY_HENRY_PATTERN)
+        const rkmPrefixMatch =
+          spiceMatch || unityHenryMatch
+            ? null
+            : trimmed.match(RKM_SI_PREFIX_HENRY_PATTERN)
+        const lowercaseHenryMatch =
+          spiceMatch || unityHenryMatch || rkmPrefixMatch
+            ? null
+            : trimmed.match(LOWERCASE_HENRY_SUFFIX_PATTERN)
+
+        if (spiceMatch) {
+          normalized = `${spiceMatch[1]}M${spiceMatch[2] ? "H" : ""}`
+        } else if (unityHenryMatch) {
+          const rawInt = unityHenryMatch[1]!
+          const intPart =
+            rawInt === "" || rawInt === "+"
+              ? "0"
+              : rawInt === "-"
+                ? "-0"
+                : rawInt
+          normalized = `${intPart}.${unityHenryMatch[2]}H`
+        } else if (rkmPrefixMatch) {
+          const rawInt = rkmPrefixMatch[1]!
+          const intPart =
+            rawInt === "" || rawInt === "+"
+              ? "0"
+              : rawInt === "-"
+                ? "-0"
+                : rawInt
+          const trailingUnit = rkmPrefixMatch[4] ? "H" : ""
+          normalized = `${intPart}.${rkmPrefixMatch[3]}${rkmPrefixMatch[2]}${trailingUnit}`
+        } else if (lowercaseHenryMatch) {
+          normalized = `${lowercaseHenryMatch[1]}H`
         }
-      } else {
-        const match = trimmed.match(INDUCTANCE_UNIT_PATTERN)
-        if (match) {
-          const normalizedUnit = match[2]!.endsWith("h")
-            ? `${match[2]!.slice(0, -1)}H`
-            : match[2]!
-          const parsed = inductorProps.shape.inductance.safeParse(
-            `${match[1]}${normalizedUnit}`,
-          )
-          if (
-            parsed.success &&
-            Number.isFinite(parsed.data) &&
-            parsed.data > 0
-          ) {
-            return parsed.data
+
+        if (NUMERIC_LITERAL_PATTERN.test(normalized)) {
+          const numericHenries = Number(normalized)
+          if (Number.isFinite(numericHenries) && numericHenries > 0) {
+            henries = numericHenries
+          }
+        } else {
+          const unitSuffix = normalized.match(/[^\d\s]+$/)?.[0]
+          if (unitSuffix) {
+            const numberPart = normalized.slice(0, -unitSuffix.length).trim()
+            if (NUMERIC_LITERAL_PATTERN.test(numberPart)) {
+              try {
+                const parsed = parseAndConvertSiUnit(normalized, "H")
+                if (
+                  (parsed.unitOfValue === "H" || parsed.unitOfValue === null) &&
+                  typeof parsed.value === "number" &&
+                  Number.isFinite(parsed.value) &&
+                  parsed.value > 0
+                ) {
+                  henries = parsed.value
+                }
+              } catch {
+                henries = null
+              }
+            }
           }
         }
       }
     }
 
+    if (henries !== null) {
+      return henries
+    }
+
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: `Invalid inductance "${v}". Expected a positive number or Henry value (e.g. "10uH", "100nH")`,
+      message: `Invalid inductance "${rawInductance}". Expected a positive number or Henry value (e.g. "10uH", "100nH")`,
     })
     return z.NEVER
   })
