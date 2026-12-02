@@ -1,7 +1,10 @@
-import { PrimitiveComponent } from "../base-components/PrimitiveComponent/PrimitiveComponent"
+import { distance } from "circuit-json"
 import { z } from "zod"
+import { PrimitiveComponent } from "../base-components/PrimitiveComponent/PrimitiveComponent"
 
 class ErrorPlaceholderComponent extends PrimitiveComponent {
+  protected override _validateFiniteSchematicCoordinates(): void {}
+
   constructor(props: any, error: any) {
     super(props)
     const resolveCoordinate = (value: unknown, axis: "pcbX" | "pcbY") => {
@@ -17,6 +20,18 @@ class ErrorPlaceholderComponent extends PrimitiveComponent {
       }
       return 0
     }
+    const resolveSchematicCoordinate = (value: unknown) => {
+      if (value === undefined) return undefined
+      if (typeof value === "number") return Number.isFinite(value) ? value : 0
+      if (typeof value === "string") {
+        const parsed = distance.safeParse(value)
+        if (parsed.success && Number.isFinite(parsed.data)) {
+          return parsed.data
+        }
+        return 0
+      }
+      return 0
+    }
     this._parsedProps = {
       ...props,
       error,
@@ -26,8 +41,8 @@ class ErrorPlaceholderComponent extends PrimitiveComponent {
       message: error instanceof Error ? error.message : String(error),
       pcbX: resolveCoordinate(props.pcbX, "pcbX"),
       pcbY: resolveCoordinate(props.pcbY, "pcbY"),
-      schX: props.schX,
-      schY: props.schY,
+      schX: resolveSchematicCoordinate(props.schX),
+      schY: resolveSchematicCoordinate(props.schY),
     }
   }
 

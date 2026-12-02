@@ -211,6 +211,35 @@ export abstract class PrimitiveComponent<
   }
   fallbackUnassignedName?: string
 
+  protected _validateFiniteSchematicCoordinates(
+    rawProps: Record<string, unknown>,
+    parsedProps: Record<string, unknown>,
+  ): void {
+    const formattedError: Record<string, any> = { _errors: [] }
+    let hasError = false
+
+    for (const axis of ["schX", "schY"] as const) {
+      const parsedValue = parsedProps?.[axis]
+      if (typeof parsedValue === "number" && !Number.isFinite(parsedValue)) {
+        const rawValue = rawProps?.[axis]
+        const message =
+          typeof rawValue === "string" && /^\s*calc\s*\(/i.test(rawValue)
+            ? `Invalid ${axis} value "${rawValue}": calc() expressions are not supported for schematic coordinates`
+            : `Invalid ${axis} value "${String(rawValue)}": expected a finite distance`
+        formattedError[axis] = { _errors: [message] }
+        hasError = true
+      }
+    }
+
+    if (hasError) {
+      throw new InvalidProps(
+        this.lowercaseComponentName,
+        rawProps,
+        formattedError as any,
+      )
+    }
+  }
+
   constructor(props: z.input<ZodProps>) {
     super(props)
     this.children = []
@@ -220,6 +249,10 @@ export abstract class PrimitiveComponent<
     const zodProps = getConstructionPropsSchema(this.config.zodProps)
     const parsePropsResult = zodProps.safeParse(props ?? {})
     if (parsePropsResult.success) {
+      this._validateFiniteSchematicCoordinates(
+        (props ?? {}) as Record<string, unknown>,
+        parsePropsResult.data as Record<string, unknown>,
+      )
       this._parsedProps = parsePropsResult.data as z.infer<ZodProps>
     } else {
       throw new InvalidProps(
@@ -231,10 +264,17 @@ export abstract class PrimitiveComponent<
   }
 
   setProps(props: Partial<z.input<ZodProps>>) {
-    const newProps = this.config.zodProps.parse({
+    const mergedRawProps = {
       ...this.props,
       ...props,
-    }) as z.infer<ZodProps>
+    }
+    const newProps = this.config.zodProps.parse(
+      mergedRawProps,
+    ) as z.infer<ZodProps>
+    this._validateFiniteSchematicCoordinates(
+      mergedRawProps as Record<string, unknown>,
+      newProps as Record<string, unknown>,
+    )
     const oldProps = this.props
     this.props = newProps
     this._parsedProps = this.config.zodProps.parse(props) as z.infer<ZodProps>
