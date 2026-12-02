@@ -1,6 +1,14 @@
 import { pcbNoteDimensionProps } from "@tscircuit/props"
-import type { Point } from "circuit-json"
+import type {
+  PcbNoteDimension as PcbNoteDimensionRecord,
+  Point,
+} from "circuit-json"
 import { applyToPoint, type Matrix } from "transformation-matrix"
+import {
+  formatPcbDimensionDistanceText,
+  getPcbDimensionTargetPosition,
+  resolvePcbDimensionSelectorTarget,
+} from "lib/utils/pcb/resolve-pcb-dimension-endpoint"
 import { resolvePcbDimensionOffsetDirection } from "lib/utils/pcb/resolve-pcb-dimension-offset-direction"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
@@ -17,33 +25,25 @@ export class PcbNoteDimension extends PrimitiveComponent<
     }
   }
 
-  private _resolvePoint(input: string | Point, transform: Matrix): Point {
+  private _resolvePoint(
+    input: string | Point,
+    transform: Matrix,
+    options: { emitError?: boolean } = {},
+  ): Point {
     if (typeof input === "string") {
-      const target = this.getSubcircuit().selectOne(
-        `.${input}`,
-      ) as PrimitiveComponent | null
+      const target = resolvePcbDimensionSelectorTarget(
+        this.getSubcircuit(),
+        input,
+      )
       if (!target) {
-        this.renderError(`PcbNoteDimension could not find selector "${input}"`)
+        if (options.emitError !== false) {
+          this.renderError(
+            `PcbNoteDimension could not find selector "${input}"`,
+          )
+        }
         return applyToPoint(transform, { x: 0, y: 0 })
       }
-      const targetPcbComponentId = (
-        target as PrimitiveComponent & {
-          pcb_component_id?: string
-        }
-      ).pcb_component_id
-      const root = this.root
-
-      if (targetPcbComponentId && root) {
-        const pcbComponent = root.db.pcb_component.get(targetPcbComponentId)
-        if (pcbComponent?.center) {
-          return {
-            x: pcbComponent.center.x,
-            y: pcbComponent.center.y,
-          }
-        }
-      }
-
-      return target._getGlobalPcbPositionBeforeLayout()
+      return getPcbDimensionTargetPosition(target, this.root?.db)
     }
 
     const numericX = typeof input.x === "string" ? parseFloat(input.x) : input.x
@@ -68,7 +68,7 @@ export class PcbNoteDimension extends PrimitiveComponent<
 
     const text =
       props.text ??
-      this._formatDistanceText({ from, to, units: props.units ?? "mm" })
+      formatPcbDimensionDistanceText({ from, to, units: props.units ?? "mm" })
     const offsetDirection = resolvePcbDimensionOffsetDirection({
       from,
       offset: props.offset,
@@ -96,63 +96,75 @@ export class PcbNoteDimension extends PrimitiveComponent<
     this.pcb_note_dimension_id = pcb_note_dimension.pcb_note_dimension_id
   }
 
-  doInitialPcbLayout(): void {
+  private _syncDimensionAfterLayout(): void {
     const root = this.root
     if (!root || root.pcbDisabled) return
     if (!this.pcb_note_dimension_id) return
 
-    const { db } = root
-    const transform = this._computePcbGlobalTransformBeforeLayout()
-    const from = this._resolvePoint(this._parsedProps.from, transform)
-    const to = this._resolvePoint(this._parsedProps.to, transform)
+    const { _parsedProps: props } = this
+    if (typeof props.from !== "string" && typeof props.to !== "string") return
 
-    db.pcb_note_dimension.update(this.pcb_note_dimension_id, {
+    const { db } = root
+    const existing = db.pcb_note_dimension.get(this.pcb_note_dimension_id)
+    if (!existing) return
+
+    const transform = this._computePcbGlobalTransformBeforeLayout()
+    const from =
+      typeof props.from === "string"
+        ? this._resolvePoint(props.from, transform, { emitError: false })
+        : existing.from
+    const to =
+      typeof props.to === "string"
+        ? this._resolvePoint(props.to, transform, { emitError: false })
+        : existing.to
+
+    const update: Partial<PcbNoteDimensionRecord> = {
       from,
       to,
-    })
+    }
+
+    if (props.text === undefined) {
+      update.text = formatPcbDimensionDistanceText({
+        from,
+        to,
+        units: props.units ?? "mm",
+      })
+    }
+
+    if (props.offsetDirection === undefined) {
+      update.offset_direction = resolvePcbDimensionOffsetDirection({
+        from,
+        offset: props.offset,
+        offsetDirection: undefined,
+        to,
+        transform,
+      })
+    }
+
+    db.pcb_note_dimension.update(this.pcb_note_dimension_id, update)
+  }
+
+  doInitialPcbDimensionResolution(): void {
+    this._syncDimensionAfterLayout()
+  }
+
+  updatePcbDimensionResolution(): void {
+    this._syncDimensionAfterLayout()
   }
 
   getPcbSize(): { width: number; height: number } {
     const transform = this._computePcbGlobalTransformBeforeLayout()
-    const from = this._resolvePoint(this._parsedProps.from, transform)
-    const to = this._resolvePoint(this._parsedProps.to, transform)
+    const from = this._resolvePoint(this._parsedProps.from, transform, {
+      emitError: false,
+    })
+    const to = this._resolvePoint(this._parsedProps.to, transform, {
+      emitError: false,
+    })
 
     return {
       width: Math.abs(to.x - from.x),
       height: Math.abs(to.y - from.y),
     }
-  }
-
-  private _formatDistanceText({
-    from,
-    to,
-    units,
-  }: {
-    from: Point
-    to: Point
-    units: "mm" | "in"
-  }): string {
-    const dx = to.x - from.x
-    const dy = to.y - from.y
-    const distanceInMillimeters = Math.sqrt(dx * dx + dy * dy)
-
-    const distanceInUnits =
-      units === "in" ? distanceInMillimeters / 25.4 : distanceInMillimeters
-
-    const roundedDistance = Math.round(distanceInUnits)
-    const isWholeNumber = Math.abs(distanceInUnits - roundedDistance) < 1e-9
-
-    if (isWholeNumber) {
-      return `${roundedDistance}${units}`
-    }
-
-    const decimalPlaces = units === "in" ? 3 : 2
-    const valueText =
-      units === "in"
-        ? Number(distanceInUnits.toFixed(decimalPlaces)).toString()
-        : distanceInUnits.toFixed(decimalPlaces)
-
-    return `${valueText}${units}`
   }
 
   _moveCircuitJsonElements({
