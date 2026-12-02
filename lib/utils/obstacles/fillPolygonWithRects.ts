@@ -57,8 +57,7 @@ export function fillPolygonWithRects(
         const x1 = intersections[i]
         const x2 = intersections[i + 1]
         const width = x2 - x1
-        if (width > 1e-6) {
-          // Avoid creating zero-width rects
+        if (Math.min(width, height) > 1e-6) {
           rects.push({
             center: {
               x: x1 + width / 2,
