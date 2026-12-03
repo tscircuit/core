@@ -1,3 +1,6 @@
+import { Point } from "@flatten-js/core"
+import { getPlatedHolePolygon } from "@tscircuit/circuit-json-util"
+import type { PcbTraceRoutePointThroughPad } from "circuit-json"
 import { ConnectivityMap } from "circuit-json-to-connectivity-map"
 import { getSavedTraceViaContactWidths } from "lib/utils/autorouting/resolve-saved-trace-route-widths"
 import type { IGroup } from "./IGroup"
@@ -82,6 +85,40 @@ export function getSavedAutoroutingPhaseTraces(
   })
 }
 
+function hasPlatedBridge(
+  db: RootCircuit["db"],
+  point: PcbTraceRoutePointThroughPad,
+) {
+  const spans = (layers: readonly string[]) =>
+    layers.includes(point.start_layer) && layers.includes(point.end_layer)
+  const ends = [
+    new Point(point.start.x, point.start.y),
+    new Point(point.end.x, point.end.y),
+  ]
+  const margin = point.width / 2 + SAVED_ROUTE_CONTACT_TOLERANCE
+  for (const via of db.pcb_via.list()) {
+    if (!spans(via.layers)) continue
+    const reach = via.outer_diameter / 2 + margin
+    if (ends.every((p) => Math.hypot(p.x - via.x, p.y - via.y) <= reach))
+      return true
+  }
+
+  return db.pcb_plated_hole.list().some((hole) => {
+    if (!spans(hole.layers)) return false
+    const rotation = hole.pcb_component_id
+      ? db.pcb_component.get(hole.pcb_component_id)?.rotation
+      : 0
+    const pad = getPlatedHolePolygon(hole, rotation)
+    // A route may end at the drill center, inside the pad's outer outline.
+    return [...pad.faces].some((face) => {
+      const outline = face.toPolygon()
+      return ends.every(
+        (p) => outline.contains(p) || p.distanceTo(outline)[0] <= margin,
+      )
+    })
+  })
+}
+
 function prepareSavedPaths({
   group,
   subcircuit,
@@ -93,7 +130,8 @@ function prepareSavedPaths({
     const port = subcircuit.selectOne<Port>(selector, { type: "port" })
     if (!port?.pcb_port_id)
       throw new Error(`Saved phase path "${selector}" must select a PCB port`)
-    for (const point of route) {
+    const boardRoute = getSavedPcbRouteInBoardFrame(group, port, route)
+    for (const point of boardRoute) {
       if (
         !boardLayers.includes(getRoutePointEndpoint(point, "start").layer) ||
         !boardLayers.includes(getRoutePointEndpoint(point, "end").layer)
@@ -102,12 +140,17 @@ function prepareSavedPaths({
           `Saved phase path "${selector}" uses a layer unavailable on this board`,
         )
       }
+      if (
+        point.route_type === "through_pad" &&
+        point.start_layer !== point.end_layer &&
+        !hasPlatedBridge(port.root!.db, point)
+      ) {
+        throw new Error(
+          `Saved phase path "${selector}" requires a plated hole or via from ${point.start_layer} to ${point.end_layer}`,
+        )
+      }
     }
-    return {
-      selector,
-      port,
-      route: getSavedPcbRouteInBoardFrame(group, port, route),
-    }
+    return { selector, port, route: boardRoute }
   })
 }
 
