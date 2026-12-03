@@ -31,13 +31,7 @@ test.each([0, 30])(
           />
         </group>
         <group pcbX={12} pcbRotation={groupRotation}>
-          <chip
-            name="U_E"
-            footprint="soic8"
-            layer="bottom"
-            pcbX={0}
-            pcbY={0}
-          />
+          <chip name="U_E" footprint="soic8" layer="bottom" pcbX={0} pcbY={0} />
           <resistor
             name="R_E"
             resistance="1k"
