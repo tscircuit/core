@@ -2154,13 +2154,14 @@ export class NormalComponent<
           : 0
         : 0
 
-    const computedLayer = this._getPcbComponentLayer()
+    // CAD models only sit on the outer copper sides.
+    const computedLayer: "top" | "bottom" =
+      this._getPcbComponentLayer() === "bottom" ? "bottom" : "top"
 
     const pcbComponent = db.pcb_component.get(this.pcb_component_id)
-    const globalTransform = this._computePcbGlobalTransformBeforeLayout()
-    const decomposedTransform = decomposeTSR(globalTransform)
-    const preLayoutRotation =
-      (decomposedTransform.rotation.angle * 180) / Math.PI
+    // Use the same reflection-aware angle as the pcb_component, so a model
+    // under a flipped group gets the mirrored rotation, not 180° minus it.
+    const preLayoutRotation = this.getGlobalTransformRotation()
     const totalRotation =
       pcbComponent?.position_mode === "packed"
         ? (pcbComponent.rotation ?? preLayoutRotation)
