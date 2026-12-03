@@ -31,5 +31,6 @@ test("saved branch overlaps the horizontal trace by 0.05 mm", async () => {
   )
   await circuit.renderUntilSettled()
 
+  expect(circuit.db.pcb_trace.list()).toHaveLength(2)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
