@@ -37,8 +37,7 @@ for (const y of [0, 0.4, 0.55, 0.65]) {
     const traces = circuit.db.pcb_trace.list()
     if (y === 0.55) await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 
-    // Replay currently accepts only the centerline junction.
-    if (y === 0) {
+    if (y <= 0.6) {
       expect(errors).toEqual([])
       expect(traces).toHaveLength(2)
     } else {
