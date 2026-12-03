@@ -10,12 +10,14 @@ const boardTest = test.skipIf(
 )
 
 boardTest(
-  "routes the eight-layer H616 board with its DDR timing limits",
+  "repro: the H616 board with coupled DDR pairs stops in its first DDR phase",
   async () => {
     const { circuit } = getTestFixture()
     circuit.add(<H616EightLayerBoard />)
     await circuit.renderUntilSettled()
-    expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
+    expect(
+      circuit.db.pcb_autorouting_error.list().map((error) => error.message),
+    ).toEqual(["Error: Final pair spacing or uncoupled length violation"])
     await expect(circuit).toMatchPcbSnapshot(import.meta.path)
   },
   1_800_000,

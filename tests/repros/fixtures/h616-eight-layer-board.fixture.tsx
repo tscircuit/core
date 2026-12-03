@@ -2,9 +2,10 @@ import type { ReactElement } from "react"
 
 /**
  * Allwinner H616 with one DDR3 x16 memory on eight copper layers: 125 components,
- * 123 connections to route, no routed copper. The DDR lanes are routed first on top and
- * inner1 to inner5 with their timing limits, then the clock termination taps,
- * then the remaining signals and power. Two-pad parts use footprinter strings
+ * 123 connections to route, no routed copper. The DDR lanes are routed first
+ * with their timing limits, data bytes and then address and control, each
+ * strobe and clock pair coupled; then the clock termination taps, then the
+ * remaining signals and power. Two-pad parts use footprinter strings
  * that give the same pads as their imported footprints; the other parts keep
  * their imported pads. Footprint-local points are in mm, +X right, +Y up.
  */
@@ -35,7 +36,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C1"
         manufacturerPartNumber="100n"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-11.490000000000009}
+        pcbX={-14.49}
         pcbY={5.597499999999997}
         layer="bottom"
         footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
@@ -44,7 +45,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C10"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-8.842500000000001}
+        pcbX={-11.8425}
         pcbY={17.859999999999985}
         layer="bottom"
         footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
@@ -73,7 +74,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C13"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-4.277500000000003}
+        pcbX={-7.2775}
         pcbY={18.519999999999996}
         layer="bottom"
         footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
@@ -155,7 +156,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C2"
         manufacturerPartNumber="100n"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-10.060000000000002}
+        pcbX={-13.06}
         pcbY={12.579999999999998}
         layer="bottom"
         footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(bottomside,right)"
@@ -252,7 +253,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C3"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-3.607500000000016}
+        pcbX={-6.6075}
         pcbY={8.11999999999999}
         layer="bottom"
         footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
@@ -343,7 +344,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C4"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-11.450000000000017}
+        pcbX={-14.45}
         pcbY={3.2524999999999977}
         pcbRotation={180}
         layer="bottom"
@@ -450,7 +451,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C5"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-8.237500000000011}
+        pcbX={-11.2375}
         pcbY={16.879999999999995}
         layer="bottom"
         footprint="cap_p1.135_pw0.735_ph0.62_rounded0.155_nosilkscreen_pin1location(rightside,top)"
@@ -555,7 +556,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C6"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-11.469999999999999}
+        pcbX={-14.47}
         pcbY={12.692499999999995}
         pcbRotation={180}
         layer="bottom"
@@ -656,8 +657,8 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C7"
         manufacturerPartNumber="2.2p"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-0.6299999999999955}
-        pcbY={9.387499999999989}
+        pcbX={-8.97}
+        pcbY={9.74}
         layer="bottom"
         footprint={
           <footprint originalLayer="bottom">
@@ -690,7 +691,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C8"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-11.5}
+        pcbX={-14.5}
         pcbY={17.187499999999986}
         pcbRotation={180}
         layer="bottom"
@@ -700,7 +701,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="C9"
         manufacturerPartNumber="1u"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-11.5}
+        pcbX={-14.5}
         pcbY={14.952499999999986}
         pcbRotation={180}
         layer="bottom"
@@ -1440,7 +1441,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="R1"
         manufacturerPartNumber="2k"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-11.469999999999999}
+        pcbX={-14.47}
         pcbY={8.107499999999987}
         layer="bottom"
         footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
@@ -1543,7 +1544,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="R2"
         manufacturerPartNumber="2k"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-11.480000000000018}
+        pcbX={-14.48}
         pcbY={10.422499999999985}
         layer="bottom"
         footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
@@ -1622,7 +1623,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="R4"
         manufacturerPartNumber="100R"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-6.112500000000011}
+        pcbX={-9.1125}
         pcbY={11.439999999999998}
         pcbRotation={90}
         layer="bottom"
@@ -1632,7 +1633,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="R5"
         manufacturerPartNumber="240R"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-6.247500000000002}
+        pcbX={-9.2475}
         pcbY={8.009999999999991}
         pcbRotation={90}
         layer="bottom"
@@ -1642,7 +1643,7 @@ export default function H616EightLayerBoard(): ReactElement {
         name="R6"
         manufacturerPartNumber="240R"
         pinLabels={{ pin1: ["NATIVE_1"], pin2: ["NATIVE_2"] }}
-        pcbX={-6.909999999999997}
+        pcbX={-9.91}
         pcbY={9.80749999999999}
         layer="bottom"
         footprint="res_p1.195_pw0.715_ph0.64_rounded0.16_nosilkscreen_pin1location(bottomside,right)"
@@ -4316,7 +4317,7 @@ export default function H616EightLayerBoard(): ReactElement {
           pin95: ["NATIVE_T8"],
           pin96: ["NATIVE_T9"],
         }}
-        pcbX={-6.819999999999993}
+        pcbX={-9.82}
         pcbY={10.539999999999992}
         footprint={
           <footprint originalLayer="top">
@@ -6518,6 +6519,7 @@ export default function H616EightLayerBoard(): ReactElement {
           "inner3",
           "inner4",
           "inner5",
+          "inner6",
         ]}
         connections={[
           "DDR_DQ0",
@@ -6538,6 +6540,8 @@ export default function H616EightLayerBoard(): ReactElement {
         positiveConnection="DDR_SDQS1P"
         negativeConnection="DDR_SDQS1N"
         maxLengthSkew={0.127}
+        pcbTraceGap={0.127}
+        maxUncoupledLength={7.5}
       />
       <bus
         name="DDR_BYTE1"
@@ -6549,6 +6553,7 @@ export default function H616EightLayerBoard(): ReactElement {
           "inner3",
           "inner4",
           "inner5",
+          "bottom",
         ]}
         connections={[
           "DDR_DQ8",
@@ -6569,23 +6574,60 @@ export default function H616EightLayerBoard(): ReactElement {
         positiveConnection="DDR_SDQS0P"
         negativeConnection="DDR_SDQS0N"
         maxLengthSkew={0.127}
+        pcbTraceGap={0.127}
+        maxUncoupledLength={7.5}
+      />
+      <bus
+        name="DDR_BYTE0_DQ_LAYERS"
+        pcbAllowedLayers={["top", "inner1", "inner2"]}
+        connections={[
+          "DDR_DQ0",
+          "DDR_DQ1",
+          "DDR_DQ2",
+          "DDR_DQ3",
+          "DDR_DQ4",
+          "DDR_DQ5",
+          "DDR_DQ6",
+          "DDR_DQ7",
+          "DDR_SDQM1",
+        ]}
+      />
+      <bus
+        name="DDR_BYTE0_DQS_LAYER"
+        pcbAllowedLayers={["top", "inner6"]}
+        connections={["DDR_SDQS1P", "DDR_SDQS1N"]}
+      />
+      <bus
+        name="DDR_BYTE1_DQ_LAYERS"
+        pcbAllowedLayers={["top", "inner4", "inner5"]}
+        connections={[
+          "DDR_DQ8",
+          "DDR_DQ9",
+          "DDR_DQ10",
+          "DDR_DQ11",
+          "DDR_DQ12",
+          "DDR_DQ13",
+          "DDR_DQ14",
+          "DDR_DQ15",
+          "DDR_SDQM0",
+        ]}
+      />
+      <bus
+        name="DDR_BYTE1_DQS_LAYER"
+        pcbAllowedLayers={["top", "bottom"]}
+        connections={["DDR_SDQS0P", "DDR_SDQS0N"]}
       />
       <differentialpair
         name="DDR_CK_PAIR"
         positiveConnection="DDR_SCKP"
         negativeConnection="DDR_SCKN"
         maxLengthSkew={0.127}
+        pcbTraceGap={0.127}
+        maxUncoupledLength={7.5}
       />
       <bus
         name="DDR_CLOCK"
-        pcbAllowedLayers={[
-          "top",
-          "inner1",
-          "inner2",
-          "inner3",
-          "inner4",
-          "inner5",
-        ]}
+        pcbAllowedLayers={["top", "inner6"]}
         connections={["DDR_SCKP", "DDR_SCKN"]}
       />
       <bus
