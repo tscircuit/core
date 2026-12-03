@@ -120,3 +120,44 @@ test("coppertext layers prop emits one element per unique layer", async () => {
     expect(t.text).toBe("DUAL")
   }
 })
+
+test("coppertext rotation and layers pcb snapshot", () => {
+  const { project } = getTestFixture()
+
+  project.add(
+    <board width="20mm" height="14mm">
+      <group pcbX={-4} pcbY={2} pcbRotation={45}>
+        <coppertext text="ROT45" fontSize={1.4} />
+      </group>
+      <chip
+        name="U1"
+        layer="bottom"
+        pcbX={4}
+        pcbY={2}
+        pcbRotation={30}
+        footprint={
+          <footprint>
+            <smtpad
+              shape="rect"
+              width="1mm"
+              height="1mm"
+              portHints={["pin1"]}
+              pcbX={0}
+              pcbY={0}
+            />
+            <coppertext text="BOT30" fontSize={1.2} pcbY={-2} />
+          </footprint>
+        }
+      />
+      <coppertext
+        text="DUAL"
+        fontSize={1.4}
+        pcbY={-3}
+        layers={["top", "bottom"]}
+      />
+    </board>,
+  )
+
+  project.render()
+  expect(project).toMatchPcbSnapshot(import.meta.path)
+})
