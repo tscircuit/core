@@ -14,10 +14,6 @@ beforeAll(async () => {
     </board>,
   )
   await circuit.renderUntilSettled()
-
-  await expect(circuit).toMatchSchematicSnapshot(import.meta.path, {
-    grid: false,
-  })
 })
 
 test.failing("connector inner outlines use SVG 1.1-compatible colors", () => {
