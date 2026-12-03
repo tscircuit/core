@@ -1,8 +1,13 @@
+import { Point as GeometryPoint } from "@flatten-js/core"
+import {
+  type CircuitJsonUtilObjects,
+  getSmtPadPolygon,
+} from "@tscircuit/circuit-json-util"
 import {
   pointToSegmentDistance,
   segmentToSegmentMinDistance,
 } from "@tscircuit/math-utils"
-import type { PcbPort, Point } from "circuit-json"
+import type { PcbPort, PcbSmtPad, Point } from "circuit-json"
 import Flatbush from "flatbush"
 import type {
   SimpleRouteConnection,
@@ -17,7 +22,10 @@ type BoardStack = Pick<
   "layerCount" | "allowBlindAndBuriedVias"
 >
 type SavedRoute = SavedPcbTracePath["route"]
-type CopperContact = Point & { layers: readonly string[] }
+type CopperContact = Point & {
+  layers: readonly string[]
+  pcb_port_id?: PcbPort["pcb_port_id"]
+}
 type CopperSegment = { start: Point; end: Point; layer: string; node: number }
 
 export const SAVED_ROUTE_CONTACT_TOLERANCE = 1e-4
@@ -41,20 +49,25 @@ export function getSavedRoutePointLayers(
 export function getSavedPhaseRouteContacts(
   routes: readonly SavedRoute[],
   input: SimpleRouteJson,
-  getPcbPort: (id: PcbPort["pcb_port_id"]) => PcbPort | null | undefined,
+  db: CircuitJsonUtilObjects | undefined,
 ) {
   const terminals = input.connections.flatMap((connection) =>
     connection.pointsToConnect.map((point) => ({
       connection,
       point,
+      pcb_port_id: point.pcb_port_id,
       x: point.x,
       y: point.y,
-      layers: (point.pcb_port_id && getPcbPort(point.pcb_port_id)?.layers) || [
-        point.layer,
-      ],
+      layers: (point.pcb_port_id &&
+        db?.pcb_port.get(point.pcb_port_id)?.layers) || [point.layer],
     })),
   )
-  const contacts = getSavedRouteContacts(routes, terminals, input)
+  const contacts = getSavedRouteContacts(
+    routes,
+    terminals,
+    input,
+    db?.pcb_smtpad.list() ?? [],
+  )
   const terminalsByComponent = new Map<number, (typeof terminals)[number][]>()
   const componentsByConnection = new Map<SimpleRouteConnection, Set<number>>()
   for (const [index, terminal] of terminals.entries()) {
@@ -89,6 +102,7 @@ export function getSavedRouteContacts(
   routes: readonly SavedRoute[],
   terminals: readonly CopperContact[],
   board: BoardStack,
+  pads: readonly PcbSmtPad[],
 ) {
   const segments: CopperSegment[] = []
   for (const [node, route] of routes.entries()) {
@@ -133,6 +147,8 @@ export function getSavedRouteContacts(
     }
   }
 
+  addPadEndpointContacts(segments, routes, terminals, pads)
+
   const tolerance = SAVED_ROUTE_CONTACT_TOLERANCE
   const bounds = (start: Point, end: Point) =>
     [
@@ -151,7 +167,8 @@ export function getSavedRouteContacts(
     { length: routes.length + terminals.length },
     (_, node) => node,
   )
-  const component = (node: number) => {
+  const component = (initialNode: number) => {
+    let node = initialNode
     while (parents[node] !== node) {
       parents[node] = parents[parents[node]!]!
       node = parents[node]!
@@ -197,5 +214,53 @@ export function getSavedRouteContacts(
         )
       })
     },
+  }
+}
+
+function addPadEndpointContacts(
+  segments: CopperSegment[],
+  routes: readonly SavedRoute[],
+  terminals: readonly CopperContact[],
+  pads: readonly PcbSmtPad[],
+) {
+  // A saved wire can end anywhere on the pad. Add that point to the
+  // terminal's node so both connectivity and endpoint validation see it.
+  // Index only the two ends per route, avoiding a scan of every pad per wire.
+  const ends = routes
+    .flatMap((route) => [route[0]!, route.at(-1)!])
+    .filter((point) => point.route_type === "wire")
+  if (!ends.length) return
+  const endpointIndex = new Flatbush(ends.length)
+  for (const { x, y, width } of ends) {
+    const radius = width / 2 + SAVED_ROUTE_CONTACT_TOLERANCE
+    endpointIndex.add(x - radius, y - radius, x + radius, y + radius)
+  }
+  endpointIndex.finish()
+  const nodesByPort = new Map<PcbPort["pcb_port_id"], number[]>()
+  for (const [i, terminal] of terminals.entries()) {
+    if (!terminal.pcb_port_id) continue
+    const nodes = nodesByPort.get(terminal.pcb_port_id) ?? []
+    nodes.push(routes.length + i)
+    nodesByPort.set(terminal.pcb_port_id, nodes)
+  }
+  for (const pad of pads) {
+    const nodes = pad.pcb_port_id && nodesByPort.get(pad.pcb_port_id)
+    if (!nodes) continue
+    const copper = getSmtPadPolygon(pad)
+    const { xmin, ymin, xmax, ymax } = copper.box
+    for (const i of endpointIndex.search(xmin, ymin, xmax, ymax)) {
+      const end = ends[i]!
+      if (end.layer !== pad.layer) continue
+      const point = new GeometryPoint(end.x, end.y)
+      if (
+        !copper.contains(point) &&
+        point.distanceTo(copper)[0] >
+          end.width / 2 + SAVED_ROUTE_CONTACT_TOLERANCE
+      )
+        continue
+      for (const node of nodes) {
+        segments.push({ start: end, end, layer: pad.layer, node })
+      }
+    }
   }
 }

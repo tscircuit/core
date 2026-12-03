@@ -88,10 +88,9 @@ test("saved phase replay with a trace starting off center inside a USB pad", asy
     </board>,
   )
   await circuit.renderUntilSettled()
-  // J1 is the control. The snapshot shows whether J2 also gets its trace.
-  expect(circuit.db.pcb_trace.list()[0]?.route[0]).toMatchObject({
-    x: -1.9,
-    y: 0,
-  })
+  expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
+  const traces = circuit.db.pcb_trace.list()
+  expect(traces).toHaveLength(2)
+  expect(traces[1]?.route[0]).toMatchObject({ x: 2.9, y: -0.024 })
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
