@@ -28,7 +28,15 @@ test("saved wire ends must overlap the rotated pad on its copper layer", () => {
         },
       ],
     )
-    return contacts.routeComponents[0] === contacts.terminalComponents[0]
+    const connected =
+      contacts.routeComponents[0] === contacts.terminalComponents[0]
+    expect(contacts.isEndpointConnected(0, { x, y, layers: [layer] })).toBe(
+      connected,
+    )
+    expect(contacts.isEndpointConnected(0, { x: 3, y, layers: [layer] })).toBe(
+      false,
+    )
+    return connected
   }
 
   expect(touches(0.9, 0, "bottom")).toBe(true)
