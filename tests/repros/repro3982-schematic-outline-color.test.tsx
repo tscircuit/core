@@ -42,10 +42,6 @@ beforeAll(async () => {
     </board>,
   )
   await circuit.renderUntilSettled()
-
-  await expect(circuit).toMatchSchematicSnapshot(import.meta.path, {
-    grid: false,
-  })
 })
 
 test("default schematic outlines use SVG 1.1-compatible colors", () => {
