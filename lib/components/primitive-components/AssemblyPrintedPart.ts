@@ -25,7 +25,7 @@ export class AssemblyPrintedPart
 
   private compiledJscadInput?: ReactElement
   private compiledJscad?: {
-    geometry: JscadOperation
+    geometry: JscadOperation | JscadOperation[]
     referencePlanes: NamedReferencePlane[]
   }
 
@@ -85,7 +85,7 @@ export class AssemblyPrintedPart
       if (!model || (typeof model === "object" && "type" in model)) return
       if (typeof model === "object" && "jscad" in model) {
         const { geometry } = resolveReferencePlanes(
-          model.jscad as JscadOperation,
+          model.jscad as JscadOperation | JscadOperation[],
         )
         if (!geometry)
           throw new Error(
@@ -105,10 +105,20 @@ export class AssemblyPrintedPart
     // (paired with jscad-planner resolveReferencePlanes). Emit a standard rotate
     // operation so viewers with older planners need no new matrix operation.
     const angles = getAssemblyEulerAngles(transform)
+    // Rotate every independent root in the same part-local frame. A root array
+    // is not a valid rotate.shape and must not be collapsed into a boolean union.
+    const rotateRoot = (shape: JscadOperation): JscadOperation => ({
+      type: "rotate",
+      angles,
+      shape,
+    })
+    const rotatedGeometry = Array.isArray(plan.geometry)
+      ? plan.geometry.map(rotateRoot)
+      : rotateRoot(plan.geometry)
     this.cad_component_id = renderAssemblyCadModel(
       this,
       {
-        jscad: { type: "rotate", angles, shape: plan.geometry },
+        jscad: rotatedGeometry,
       },
       {
         position: { x: transform[12], y: transform[13], z: transform[14] },

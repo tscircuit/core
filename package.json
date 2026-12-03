@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "^0.0.747",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@091279a",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.246.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -163,8 +163,8 @@
     "svg-path-commander": "^2.1.11",
     "transformation-matrix": "^2.16.1",
     "zod": "^3.25.67",
-    "jscad-planner": "^0.0.21",
-    "jscad-fiber": "^0.0.93",
+    "jscad-planner": "https://pkg.pr.new/jscad-planner@689a3e7",
+    "jscad-fiber": "https://pkg.pr.new/jscad-fiber@2b696d3",
     "poppygl": "0.0.38",
     "@jscad/modeling": "^2.13.0",
     "@dagrejs/dagre": "^2.0.4"
@@ -172,7 +172,7 @@
   "overrides": {
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "^0.0.747",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@091279a",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {
