@@ -5,7 +5,7 @@ const wire = (x: number, y: number, width: number) =>
   ({ route_type: "wire", x, y, width, layer: "top" }) as const
 
 // A–B reaches y = 0.5 mm. The round end of C reaches y = 0.45 mm.
-test("saved branch overlaps the horizontal trace by 0.05 mm", async () => {
+test("saved wires overlap by 0.05 mm", async () => {
   const { circuit } = getTestFixture()
   circuit.add(
     <board width={14} height={12} schematicDisabled routeRemaining={false}>
@@ -31,6 +31,6 @@ test("saved branch overlaps the horizontal trace by 0.05 mm", async () => {
   )
   await circuit.renderUntilSettled()
 
-  expect(circuit.db.pcb_trace.list()).toHaveLength(2)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
+  expect(circuit.db.pcb_trace.list()).toHaveLength(2)
 })
