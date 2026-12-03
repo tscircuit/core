@@ -43,9 +43,7 @@ export class CopperText extends PrimitiveComponent<typeof copperTextProps> {
       rotation = (rotation + 180) % 360
     }
 
-    const uniqueLayers = new Set<LayerRef>(
-      (props.layers ?? []) as LayerRef[],
-    )
+    const uniqueLayers = new Set<LayerRef>((props.layers ?? []) as LayerRef[])
     if (props.layer) uniqueLayers.add(props.layer as LayerRef)
 
     const targetLayers: LayerRef[] =
