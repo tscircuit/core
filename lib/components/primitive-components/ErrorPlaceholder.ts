@@ -3,7 +3,7 @@ import { z } from "zod"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent/PrimitiveComponent"
 
 class ErrorPlaceholderComponent extends PrimitiveComponent {
-  protected override _validateFiniteSchematicCoordinates(): void {}
+  protected override _sanitizeNonFiniteSchematicCoordinates(): void {}
 
   constructor(props: any, error: any) {
     super(props)

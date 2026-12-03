@@ -211,12 +211,16 @@ export abstract class PrimitiveComponent<
   }
   fallbackUnassignedName?: string
 
-  protected _validateFiniteSchematicCoordinates(
+  private _pendingInvalidSchematicCoordErrors: Array<{
+    propertyName: "schX" | "schY"
+    message: string
+  }> = []
+
+  protected _sanitizeNonFiniteSchematicCoordinates(
     rawProps: Record<string, unknown>,
     parsedProps: Record<string, unknown>,
   ): void {
-    const formattedError: Record<string, any> = { _errors: [] }
-    let hasError = false
+    this._pendingInvalidSchematicCoordErrors = []
 
     for (const axis of ["schX", "schY"] as const) {
       const parsedValue = parsedProps?.[axis]
@@ -224,19 +228,23 @@ export abstract class PrimitiveComponent<
         const rawValue = rawProps?.[axis]
         const message =
           typeof rawValue === "string" && /^\s*calc\s*\(/i.test(rawValue)
-            ? `Invalid ${axis} value "${rawValue}": calc() expressions are not supported for schematic coordinates`
-            : `Invalid ${axis} value "${String(rawValue)}": expected a finite distance`
-        formattedError[axis] = { _errors: [message] }
-        hasError = true
+            ? `Invalid ${axis} value for ${this.componentName}: calc() expressions are not supported for schematic coordinates (${axis}); ${axis} will be ignored. expression="${rawValue}"`
+            : `Invalid ${axis} value for ${this.componentName}: expected a finite distance; ${axis} will be ignored. value="${String(rawValue)}"`
+        this._pendingInvalidSchematicCoordErrors.push({
+          propertyName: axis,
+          message,
+        })
+        parsedProps[axis] = undefined
       }
     }
+  }
 
-    if (hasError) {
-      throw new InvalidProps(
-        this.lowercaseComponentName,
-        rawProps,
-        formattedError as any,
-      )
+  doInitialSourceComponentPropertyValidation(): void {
+    if (this.root?.schematicDisabled) return
+
+    for (const { propertyName, message } of this
+      ._pendingInvalidSchematicCoordErrors) {
+      this._reportInvalidComponentPropertyError(propertyName, message)
     }
   }
 
@@ -249,7 +257,7 @@ export abstract class PrimitiveComponent<
     const zodProps = getConstructionPropsSchema(this.config.zodProps)
     const parsePropsResult = zodProps.safeParse(props ?? {})
     if (parsePropsResult.success) {
-      this._validateFiniteSchematicCoordinates(
+      this._sanitizeNonFiniteSchematicCoordinates(
         (props ?? {}) as Record<string, unknown>,
         parsePropsResult.data as Record<string, unknown>,
       )
@@ -271,13 +279,17 @@ export abstract class PrimitiveComponent<
     const newProps = this.config.zodProps.parse(
       mergedRawProps,
     ) as z.infer<ZodProps>
-    this._validateFiniteSchematicCoordinates(
+    this._sanitizeNonFiniteSchematicCoordinates(
       mergedRawProps as Record<string, unknown>,
       newProps as Record<string, unknown>,
     )
     const oldProps = this.props
     this.props = newProps
     this._parsedProps = this.config.zodProps.parse(props) as z.infer<ZodProps>
+    this._sanitizeNonFiniteSchematicCoordinates(
+      props as Record<string, unknown>,
+      this._parsedProps as Record<string, unknown>,
+    )
     this.onPropsChange({
       oldProps,
       newProps,
