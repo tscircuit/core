@@ -13,8 +13,7 @@
       "dist",
       "package.json",
       "benchmarking-dist",
-      "references",
-      "tests/fixtures/usb-c-epaper-rp2354b/source"
+      "references"
     ]
   },
   "javascript": {
