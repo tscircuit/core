@@ -42,18 +42,14 @@ beforeAll(async () => {
   })
 })
 
-test.failing(
-  "explicit paste keeps numeric and unit corner radii, including zero",
-  () => {
-    const [rectangle, rotated, zero, omitted] =
-      circuit.db.pcb_solder_paste.list()
-    expect(rectangle).toMatchObject({ shape: "rect", corner_radius: 0.4 })
-    expect(rotated).toMatchObject({
-      shape: "rotated_rect",
-      corner_radius: 0.25,
-      ccw_rotation: 30,
-    })
-    expect(zero).toMatchObject({ shape: "rect", corner_radius: 0 })
-    expect(omitted).not.toHaveProperty("corner_radius")
-  },
-)
+test("explicit paste keeps numeric and unit corner radii, including zero", () => {
+  const [rectangle, rotated, zero, omitted] = circuit.db.pcb_solder_paste.list()
+  expect(rectangle).toMatchObject({ shape: "rect", corner_radius: 0.4 })
+  expect(rotated).toMatchObject({
+    shape: "rotated_rect",
+    corner_radius: 0.25,
+  })
+  expect(Reflect.get(rotated!, "ccw_rotation")).toBeCloseTo(30, 8)
+  expect(zero).toMatchObject({ shape: "rect", corner_radius: 0 })
+  expect(omitted).not.toHaveProperty("corner_radius")
+})

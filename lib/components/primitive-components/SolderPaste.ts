@@ -74,6 +74,7 @@ export class SolderPaste extends PrimitiveComponent<typeof solderPasteProps> {
         shape: "rect",
         width: aperture.width,
         height: aperture.height,
+        cornerRadius: aperture.corner_radius,
         pcbRotation:
           aperture.shape === "rotated_rect" ? aperture.ccw_rotation : undefined,
       }
@@ -155,6 +156,9 @@ export class SolderPaste extends PrimitiveComponent<typeof solderPasteProps> {
         shape: "rect",
         width: props.width,
         height: props.height,
+        ...(props.cornerRadius === undefined
+          ? {}
+          : { corner_radius: props.cornerRadius }),
       })
     } else {
       aperture = db.pcb_solder_paste.insert({
@@ -163,6 +167,9 @@ export class SolderPaste extends PrimitiveComponent<typeof solderPasteProps> {
         ccw_rotation: rotation,
         width: props.width,
         height: props.height,
+        ...(props.cornerRadius === undefined
+          ? {}
+          : { corner_radius: props.cornerRadius }),
       })
     }
     this.pcb_solder_paste_id = aperture.pcb_solder_paste_id

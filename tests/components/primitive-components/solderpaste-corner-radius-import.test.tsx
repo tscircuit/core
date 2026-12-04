@@ -55,20 +55,17 @@ beforeAll(async () => {
   })
 })
 
-test.failing(
-  "imported rectangular paste keeps its corner radius on both layers",
-  () => {
-    const [rectangle, rotated] = circuit.db.pcb_solder_paste.list()
-    expect(rectangle).toMatchObject({
-      shape: "rect",
-      layer: "top",
-      corner_radius: 0.4,
-    })
-    expect(rotated).toMatchObject({
-      shape: "rotated_rect",
-      layer: "bottom",
-      corner_radius: 0.25,
-      ccw_rotation: 30,
-    })
-  },
-)
+test("imported rectangular paste keeps its corner radius on both layers", () => {
+  const [rectangle, rotated] = circuit.db.pcb_solder_paste.list()
+  expect(rectangle).toMatchObject({
+    shape: "rect",
+    layer: "top",
+    corner_radius: 0.4,
+  })
+  expect(rotated).toMatchObject({
+    shape: "rotated_rect",
+    layer: "bottom",
+    corner_radius: 0.25,
+  })
+  expect(Reflect.get(rotated!, "ccw_rotation")).toBeCloseTo(30, 8)
+})

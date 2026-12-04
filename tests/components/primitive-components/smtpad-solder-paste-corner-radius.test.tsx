@@ -61,22 +61,19 @@ beforeAll(async () => {
   })
 })
 
-test.failing(
-  "generated paste scales rounded pad corners and applies the paste margin",
-  () => {
-    const apertures = circuit.db.pcb_solder_paste.list()
-    expect(apertures.map((paste) => paste.shape)).toEqual([
-      "rect",
-      "rotated_rect",
-      "rect",
-      "rect",
-      "rect",
-    ])
-    const radii = apertures.map((paste) => Reflect.get(paste, "corner_radius"))
-    expect(radii[0]).toBeCloseTo(0.28, 8)
-    expect(radii[1]).toBeCloseTo(0.28, 8)
-    expect(radii[2]).toBeCloseTo(0.21, 8)
-    expect(radii[3]).toBeCloseTo(0.3, 8)
-    expect(radii[4]).toBe(0)
-  },
-)
+test("generated paste scales rounded pad corners and applies the paste margin", () => {
+  const apertures = circuit.db.pcb_solder_paste.list()
+  expect(apertures.map((paste) => paste.shape)).toEqual([
+    "rect",
+    "rotated_rect",
+    "rect",
+    "rect",
+    "rect",
+  ])
+  const radii = apertures.map((paste) => Reflect.get(paste, "corner_radius"))
+  expect(radii[0]).toBeCloseTo(0.28, 8)
+  expect(radii[1]).toBeCloseTo(0.28, 8)
+  expect(radii[2]).toBeCloseTo(0.21, 8)
+  expect(radii[3]).toBeCloseTo(0.3, 8)
+  expect(radii[4]).toBe(0)
+})
