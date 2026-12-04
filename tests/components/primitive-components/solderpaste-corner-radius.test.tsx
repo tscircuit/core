@@ -1,9 +1,10 @@
-import { expect, test } from "bun:test"
+import { beforeAll, expect, test } from "bun:test"
 import { createComponentsFromCircuitJson } from "lib/utils/createComponentsFromCircuitJson"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("explicit, generated, and imported paste preserve rounded corners", async () => {
-  const { circuit } = getTestFixture()
+const { circuit } = getTestFixture()
+
+beforeAll(async () => {
   circuit.add(
     <board width={14} height={9} routingDisabled schematicDisabled>
       <solderpaste
@@ -84,6 +85,12 @@ test("explicit, generated, and imported paste preserve rounded corners", async (
   for (const paste of importedPaste) circuit.children[0]!.add(paste)
   await circuit.renderUntilSettled()
 
+  await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
+    showSolderPaste: true,
+  })
+})
+
+test("explicit, generated, and imported paste preserve rounded corners", () => {
   const apertures = circuit.db.pcb_solder_paste.list()
   expect(apertures.map((paste) => ({ ...paste }))).toMatchObject([
     { shape: "rect", corner_radius: 0.4 },
@@ -95,7 +102,4 @@ test("explicit, generated, and imported paste preserve rounded corners", async (
     { shape: "rotated_rect", layer: "bottom", corner_radius: 0.25 },
   ])
   expect(apertures[3]).not.toHaveProperty("corner_radius")
-  await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
-    showSolderPaste: true,
-  })
 })
