@@ -5,9 +5,9 @@ import { readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 import {
-  H3RoutingPhaseIntentBoard,
-  type NativeH3Source,
-} from "tests/fixtures/h3-routing-phase-intent/board"
+  NativeDdrRoutingBoard,
+  type NativeDdrSource,
+} from "tests/fixtures/native-ddr-routing-board"
 import { getH3RoutingPhaseIntentSnapshot } from "tests/fixtures/h3-routing-phase-intent/snapshot"
 import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
 
@@ -21,7 +21,7 @@ test("native H3 byte 0 routing input omits later phase intent", async () => {
   expect(createHash("sha256").update(fixtureBytes).digest("hex")).toBe(
     "5eb3790b04c95ea93001e979bc8d4823b43573532d899a94588a946a5176a209",
   )
-  const source: NativeH3Source = JSON.parse(
+  const source: NativeDdrSource = JSON.parse(
     gunzipSync(fixtureBytes).toString("utf8"),
   )
   const { circuit } = getTestFixture()
@@ -29,7 +29,7 @@ test("native H3 byte 0 routing input omits later phase intent", async () => {
   const stopAfterCapture =
     "Stopped deliberately after capturing the H3 byte 0 request"
   circuit.add(
-    <H3RoutingPhaseIntentBoard
+    <NativeDdrRoutingBoard
       source={source}
       captureFirstPhase={async (simpleRouteJson) => {
         capturedPhaseInputs.push(structuredClone(simpleRouteJson))
