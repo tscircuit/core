@@ -26,7 +26,23 @@ export class PushButton extends NormalComponent<
     }
   }
 
+  /**
+   * A 4-pin tactile switch has two internally connected pins per side: pins 1
+   * and 2 are side1, pins 3 and 4 are side2 (see the <pushbutton /> docs). Only
+   * apply this when all four pins exist, so 2-pin buttons are unaffected.
+   */
   get defaultInternallyConnectedPinNames(): string[][] {
+    const pinNumbers = new Set(
+      this.children
+        .filter((child): child is Port => child.componentName === "Port")
+        .map((port) => port._parsedProps.pinNumber),
+    )
+    if ([1, 2, 3, 4].every((pinNumber) => pinNumbers.has(pinNumber))) {
+      return [
+        ["pin1", "pin2"],
+        ["pin3", "pin4"],
+      ]
+    }
     return []
   }
 
