@@ -90,6 +90,7 @@ import { PrimitiveComponent } from "../PrimitiveComponent"
 import type { INormalComponent } from "./INormalComponent"
 import { NormalComponent__getMinimumFlexContainerSize } from "./NormalComponent__getMinimumFlexContainerSize"
 import { NormalComponent__repositionOnPcb } from "./NormalComponent__repositionOnPcb"
+import { NormalComponent_getPcbBodyOutline } from "./NormalComponent_getPcbBodyOutline"
 import { NormalComponent_addInternalConnectionFabricationNotes } from "./NormalComponent_addInternalConnectionFabricationNotes"
 import {
   NormalComponent_doInitialCheckRefDesConvention,
@@ -1072,6 +1073,9 @@ export class NormalComponent<
       center: this._getGlobalPcbPositionBeforeLayout(),
       // Authored (0, 0), in board-world mm; layout transforms it with the pads.
       footprint_origin: this._getGlobalPcbPositionBeforeLayout(),
+      ...(props.pcbBodyOutline && {
+        body_outline: NormalComponent_getPcbBodyOutline(this, componentLayer),
+      }),
       // width/height are computed in the PcbComponentSizeCalculation phase
       width: 0,
       height: 0,
