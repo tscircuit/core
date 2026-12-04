@@ -9,6 +9,9 @@ export const getCircuitJsonSchematicSheetSize = (
 ): CircuitJsonSchematicSheetSize =>
   schematic_sheet_size.parse(sheetSize.toLowerCase())
 
+export const SCHEMATIC_UNIT_TO_MM = 10.16 / 1.1
+export const SCHEMATIC_SHEET_INNER_MARGIN = 5 / SCHEMATIC_UNIT_TO_MM
+
 const SCHEMATIC_SHEET_DIMENSIONS_MM: Record<
   CircuitJsonSchematicSheetSize,
   { width: number; height: number }
@@ -16,6 +19,20 @@ const SCHEMATIC_SHEET_DIMENSIONS_MM: Record<
   a4: { width: 297, height: 210 },
   ansi_b: { width: 431.8, height: 279.4 },
 }
+
+export const getSchematicSheetDrawingAreaDimensions = ({
+  sheetWidth,
+  sheetHeight,
+}: {
+  sheetWidth: number
+  sheetHeight: number
+}): {
+  width: number
+  height: number
+} => ({
+  width: sheetWidth / SCHEMATIC_UNIT_TO_MM - SCHEMATIC_SHEET_INNER_MARGIN * 2,
+  height: sheetHeight / SCHEMATIC_UNIT_TO_MM - SCHEMATIC_SHEET_INNER_MARGIN * 2,
+})
 
 export const resolveCircuitJsonSchematicSheetProperties = ({
   sheetSize,
