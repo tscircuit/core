@@ -1424,6 +1424,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         .map((trace) => trace.pcb_trace_id),
     )
     const fixedTraceIds = new Set(manualPcbTraceIds)
+    const completedPhaseTraceIds = new Set<SimplifiedPcbTrace["pcb_trace_id"]>()
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
 
@@ -1441,6 +1442,17 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       if (skippedRemainingPhases.has(routingPhasePlan)) continue
       if (!usesPreviousStageOutput) {
         previousStageOutputSimpleRouteJson = undefined
+        // Phase locks are input-local. Explicit rerouting must still receive
+        // native copper as a movable seed; authored and preserved paths stay fixed.
+        for (const [traceIndex, trace] of outputTraces.entries()) {
+          if (
+            completedPhaseTraceIds.has(trace.pcb_trace_id) &&
+            !fixedTraceIds.has(trace.pcb_trace_id) &&
+            trace.isFixed === true
+          ) {
+            outputTraces[traceIndex] = { ...trace, isFixed: false }
+          }
+        }
       }
       if (
         usesPreviousStageOutput &&
@@ -1561,7 +1573,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       // Keep completed phases and manual paths immutable without losing
       // their trace topology in subsequent routing phases.
       if (!isTestPointPhase) {
-        simpleRouteJson = withFixedTraces(simpleRouteJson, fixedTraceIds)
+        const fixedTraceIdsForPhase = isReroutePhase
+          ? fixedTraceIds
+          : new Set([...fixedTraceIds, ...completedPhaseTraceIds])
+        simpleRouteJson = withFixedTraces(simpleRouteJson, fixedTraceIdsForPhase)
       }
       simpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
         simpleRouteJson,
@@ -2158,6 +2173,29 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
 
         // Pours need their final clearance render. Generated components and
         // authored assignable vias need one final materialization/ownership pass.
+        const followingStage = routingStages[routingStageIndex + 1]
+        if (
+          hasPhasedAutorouting &&
+          followingStage?.routingPhasePlan !== routingPhasePlan
+        ) {
+          const immutableInputTraceIds = new Set(
+            (simpleRouteJson.traces ?? [])
+              .filter(
+                (trace) =>
+                  trace.isFixed === true &&
+                  !completedPhaseTraceIds.has(trace.pcb_trace_id),
+              )
+              .map((trace) => trace.pcb_trace_id),
+          )
+          for (const trace of stageOutputTraces) {
+            if (
+              !fixedTraceIds.has(trace.pcb_trace_id) &&
+              !immutableInputTraceIds.has(trace.pcb_trace_id)
+            ) {
+              completedPhaseTraceIds.add(trace.pcb_trace_id)
+            }
+          }
+        }
         const acceptedTracePhase =
           phaseStageIndex + 1 === phaseStageCount &&
           routingStageIndex + 1 < routingStages.length &&
