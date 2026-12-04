@@ -28,6 +28,7 @@ import {
   type LayerRef,
   type PcbTrace,
   type PcbVia,
+  type SourceTrace,
   type SchematicComponent,
   type SchematicPort,
   distance,
@@ -1178,6 +1179,25 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const fanoutPourNetMap = hasFanoutStage
       ? Group_getFanoutPourNetMap(this, routingPhasePlans)
       : undefined
+    const localDogboneSourceTraceIds = new Set<SourceTrace["source_trace_id"]>(
+      routingStages.flatMap(({ routingPhasePlan, autorouterConfig }) => {
+        if (
+          autorouterConfig.preset !== "dogbone" ||
+          !routingPhasePlan.connectionSelectors?.length ||
+          routingPhasePlan.getPrecomputedRoutingResult ||
+          routingPhasePlan.reroute
+        )
+          return []
+        return routingPhasePlan.traces.flatMap((trace) => {
+          if (!trace.source_trace_id) return []
+          const sourceTrace = db.source_trace.get(trace.source_trace_id)!
+          return sourceTrace.connected_source_port_ids.length === 1 &&
+            sourceTrace.connected_source_net_ids.length > 0
+            ? [sourceTrace.source_trace_id]
+            : []
+        })
+      }),
+    )
     // Every phase in this run must preserve the same declared source connectivity.
     const { simpleRouteJson, connMap: desiredConnMap } =
       getSimpleRouteJsonFromCircuitJson({
@@ -1188,6 +1208,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuit_id: this.subcircuit_id,
         subcircuitComponent: this,
         fanoutPourNetMap,
+        localDogboneSourceTraceIds,
       })
     let baseSimpleRouteJson = simpleRouteJson
 
@@ -1576,7 +1597,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         const fixedTraceIdsForPhase = isReroutePhase
           ? fixedTraceIds
           : new Set([...fixedTraceIds, ...completedPhaseTraceIds])
-        simpleRouteJson = withFixedTraces(simpleRouteJson, fixedTraceIdsForPhase)
+        simpleRouteJson = withFixedTraces(
+          simpleRouteJson,
+          fixedTraceIdsForPhase,
+        )
       }
       simpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
         simpleRouteJson,
@@ -1612,9 +1636,18 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       const simplificationHasNoTraceInput = Boolean(
         isTraceSimplificationPhase && simpleRouteJson.traces?.length === 0,
       )
+      // Local dogbones leave one handoff per selected pad. With no pairs to
+      // connect, their native interconnect stage must not match the future bus.
+      const interconnectHasNoPointPairs =
+        usesPreviousStageOutput &&
+        localAutorouterStrategy.name === "tscircuit" &&
+        simpleRouteJson.connections.every(
+          (connection) => connection.pointsToConnect.length < 2,
+        )
       if (
         (hasPhasedAutorouting || isReroutePhase || usesPreviousStageOutput) &&
-        ((simpleRouteJson.connections.length === 0 &&
+        (((simpleRouteJson.connections.length === 0 ||
+          interconnectHasNoPointPairs) &&
           !preservesExistingTraceInput &&
           !getPrecomputedRoutingResult) ||
           simplificationHasNoTraceInput)
@@ -1992,7 +2025,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           ["fanout", "single_layer_fanout", "dogbone"].includes(
             phaseAutorouterConfig.preset ?? "",
           ) &&
-          routingPhasePlan.routingPcbGroupId
+          (routingPhasePlan.routingPcbGroupId ||
+            phaseAutorouterConfig.preset === "dogbone")
         ) {
           const synchronizedFanout = Group_syncFanoutExitsWithGlobalConnections(
             {
@@ -2196,8 +2230,16 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             }
           }
         }
+        const fanoutNeedsNoInterconnect =
+          localAutorouterStrategy.preserveOutputTraces &&
+          followingStage?.routingPhasePlan === routingPhasePlan &&
+          followingStage.strategy.name === "tscircuit" &&
+          transformedSimpleRouteJson?.connections.every(
+            (connection) => connection.pointsToConnect.length < 2,
+          )
         const acceptedTracePhase =
-          phaseStageIndex + 1 === phaseStageCount &&
+          (phaseStageIndex + 1 === phaseStageCount ||
+            fanoutNeedsNoInterconnect) &&
           routingStageIndex + 1 < routingStages.length &&
           !(this._getBoard() ?? this)
             .getDescendants()

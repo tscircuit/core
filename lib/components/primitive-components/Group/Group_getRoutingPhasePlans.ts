@@ -495,15 +495,43 @@ export function Group_getRoutingPhasePlans(
     if (connectionSelectors.length > 0) {
       const plan = getOrCreateRoutingPhasePlan(plansByPhaseIndex, phaseIndex)
       plan.connectionSelectors = connectionSelectors
+      const phaseAutorouter = autoroutersByPhaseIndex.get(phaseIndex)
+      const phaseAutorouterConfig =
+        phaseAutorouter === undefined
+          ? group._getAutorouterConfig()
+          : getPresetAutoroutingConfig(phaseAutorouter, group.root?.platform)
+      const isDogbonePhase =
+        phaseAutorouterConfig.preset === "dogbone" &&
+        phaseProps.pcbTracePaths === undefined &&
+        !phaseProps.reroute
 
       for (const trace of traces) {
         if (breakoutByTrace.has(trace)) continue
         if (selectedTracesByPhaseIndex.get(phaseIndex)!.has(trace)) {
-          // A pin-to-net leg contributes a port to a single SRJ net connection.
-          // Move that routing target with its selected trace; multi-port traces
+          const tracePorts = trace._findConnectedPorts().ports ?? []
+          // A port selector can match both its pin-to-net trace and a later
+          // authored bond. Escape that pad once, keeping the bond's own phase.
+          if (
+            isDogbonePhase &&
+            tracePorts.length > 1 &&
+            trace.props.routingPhaseIndex !== undefined &&
+            trace.props.routingPhaseIndex !== phaseIndex &&
+            Array.from(selectedTracesByPhaseIndex.get(phaseIndex)!).some(
+              (padTrace) => {
+                const padPorts = padTrace._findConnectedPorts().ports ?? []
+                return (
+                  padPorts.length === 1 && tracePorts.includes(padPorts[0]!)
+                )
+              },
+            )
+          )
+            continue
+          // Local dogbones escape the selected pad; the complete net keeps its
+          // own phase. Other pin-to-net selections move the full net target.
+          // Multi-port traces
           // (e.g. explicit differential-pair sections) retain path ownership.
           const connectedNets =
-            trace._findConnectedPorts().ports?.length === 1
+            !isDogbonePhase && trace._findConnectedPorts().ports?.length === 1
               ? nets.filter(
                   (net) =>
                     !breakoutByNet.has(net) &&

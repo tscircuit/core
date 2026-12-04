@@ -10,6 +10,7 @@ import {
   srjPointsReferToSameEndpoint,
 } from "lib/utils/autorouting/compare-srj-points"
 import type { RoutingPhasePlan } from "./GroupRoutingPhasePlan"
+import { syncLocalDogboneExitsWithGlobalConnections } from "./sync-local-dogbone-exits-with-global-connections"
 
 const removeCompletedFanoutConnections = (
   simpleRouteJson: SimpleRouteJson,
@@ -101,9 +102,26 @@ export function Group_syncFanoutExitsWithGlobalConnections({
 } {
   const routingPcbGroupId = routingPhasePlan.routingPcbGroupId
   if (!routingPcbGroupId) {
+    const netNameByEscapeName = new Map(
+      fanoutInputSimpleRouteJson.connections.flatMap((connection) =>
+        connection.netConnectionName
+          ? [[connection.name, connection.netConnectionName] as const]
+          : [],
+      ),
+    )
     return {
-      downstreamSimpleRouteJson: fanoutOutputSimpleRouteJson,
-      baseSimpleRouteJson,
+      downstreamSimpleRouteJson: {
+        ...fanoutOutputSimpleRouteJson,
+        traces: fanoutOutputSimpleRouteJson.traces?.map((trace) => {
+          const netName = netNameByEscapeName.get(trace.connection_name ?? "")
+          return netName ? { ...trace, connection_name: netName } : trace
+        }),
+      },
+      baseSimpleRouteJson: syncLocalDogboneExitsWithGlobalConnections({
+        fanoutInputSimpleRouteJson,
+        fanoutOutputSimpleRouteJson,
+        baseSimpleRouteJson,
+      }),
       synchronizedBreakoutPoints: [],
     }
   }
