@@ -19,7 +19,10 @@ export function hasExplicitSilkscreenTextPosition(
       continue
     }
 
-    if (child._footprinterFontSize === undefined) {
+    if (
+      child.parent === component &&
+      child._footprinterFontSize === undefined
+    ) {
       return true
     }
 
