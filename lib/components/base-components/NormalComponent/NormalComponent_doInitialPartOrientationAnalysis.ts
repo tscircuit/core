@@ -32,29 +32,18 @@ type SupplierPartCandidate = {
 
 type Pin1Polarity = "anode" | "cathode"
 
-// Keep older Circuit JSON peers compatible with the optional schema field.
-export type SupplierAssemblyRotationOffsetMap = Partial<
-  Record<SupplierName, number>
->
-
-type PcbComponentWithAssemblyRotation = PcbComponent & {
-  supplier_assembly_rotation_offset_map?: SupplierAssemblyRotationOffsetMap
-}
-
 type SupplierPartOrientationAnalysis = {
   pin1Location: PcbPin1Location | null
   pin1Polarity: Pin1Polarity | null
-  assemblyRotationOffset: number | null
 }
 
-// v7 separates the catalog CAD frame from the assembly rotation.
+// v5 invalidates null two-pad frames cached before circuit-json-util 0.0.128.
 type SupplierPartOrientationCacheKey =
-  `part-orientation-analysis:v7:${SupplierName}:${string}`
+  `part-orientation-analysis:v5:${SupplierName}:${string}`
 
 type CachedSupplierPartOrientationAnalysis = {
   pin1_location: PcbPin1Location | null
   pin1_polarity: Pin1Polarity | null
-  assembly_rotation_offset: number | null
 }
 
 const pendingSupplierPartOrientationAnalyses = new WeakMap<
@@ -163,10 +152,11 @@ const getUnrotatedLocalPcbElements = ({
   // Paired with PrimitiveComponent._computePcbGlobalTransformBeforeLayout:
   // a pad uses compose(parentTransform, flipY(), padTransform). The parent's
   // rotation is outside the layer reflection; invert that exact order here.
-  // Use emitted center/rotation so layout and enclosing groups are included.
+  // Use the emitted footprint origin and rotation so layout/groups are included.
+  const origin = pcbComponent.footprint_origin ?? pcbComponent.center
   const boardToFootprint = inverse(
     compose(
-      translate(pcbComponent.center.x, pcbComponent.center.y),
+      translate(origin.x, origin.y),
       rotate((pcbComponent.rotation * Math.PI) / 180),
       pcbComponent.layer === "bottom" ? flipY() : identity(),
     ),
@@ -199,7 +189,7 @@ const getSupplierPartOrientationCacheKey = ({
   supplierName,
   supplierPartNumber,
 }: SupplierPartCandidate): SupplierPartOrientationCacheKey =>
-  `part-orientation-analysis:v7:${supplierName}:${supplierPartNumber}`
+  `part-orientation-analysis:v5:${supplierName}:${supplierPartNumber}`
 
 const readCachedSupplierPartOrientationAnalysis = async ({
   cacheKey,
@@ -236,17 +226,10 @@ const readCachedSupplierPartOrientationAnalysis = async ({
     if (pin1Location === undefined || pin1Polarity === undefined) {
       return { cacheHit: false }
     }
-    const assemblyRotationOffset = cached.assembly_rotation_offset
-    if (
-      assemblyRotationOffset !== null &&
-      !Number.isFinite(assemblyRotationOffset)
-    ) {
-      return { cacheHit: false }
-    }
 
     return {
       cacheHit: true,
-      analysis: { pin1Location, pin1Polarity, assemblyRotationOffset },
+      analysis: { pin1Location, pin1Polarity },
     }
   } catch {
     return { cacheHit: false }
@@ -281,26 +264,10 @@ const analyzeSupplierPartOrientation = async ({
       }),
     )
     if (!supplierCircuitJson?.length) {
-      return {
-        pin1Location: null,
-        pin1Polarity: null,
-        assemblyRotationOffset: null,
-      }
+      return { pin1Location: null, pin1Polarity: null }
     }
 
-    const supplierPcbComponent: PcbComponentWithAssemblyRotation | undefined =
-      supplierCircuitJson.find((element) => element.type === "pcb_component")
-    const assemblyOffset =
-      supplierPcbComponent?.supplier_assembly_rotation_offset_map?.[
-        supplierPartCandidate.supplierName
-      ]
     const pin1Location = analyzePcbPin1Location(supplierCircuitJson)
-    const assemblyRotationOffset =
-      pin1Location &&
-      assemblyOffset !== undefined &&
-      Number.isFinite(assemblyOffset)
-        ? assemblyOffset
-        : null
     const pin1Polarity = getPin1Polarity(getPin1SourcePort(supplierCircuitJson))
     try {
       await component.root?.platform?.localCacheEngine?.setItem(
@@ -308,11 +275,10 @@ const analyzeSupplierPartOrientation = async ({
         JSON.stringify({
           pin1_location: pin1Location,
           pin1_polarity: pin1Polarity,
-          assembly_rotation_offset: assemblyRotationOffset,
         } satisfies CachedSupplierPartOrientationAnalysis),
       )
     } catch {}
-    return { pin1Location, pin1Polarity, assemblyRotationOffset }
+    return { pin1Location, pin1Polarity }
   })().finally(() => {
     pendingAnalyses.delete(cacheKey)
   })
@@ -382,27 +348,17 @@ export const NormalComponent_doInitialPartOrientationAnalysis = (
 
   component._queueAsyncEffect("analyze-part-orientation", async () => {
     const supplierPin1LocationMap: SupplierPin1LocationMap = {}
-    const supplierAssemblyRotationOffsetMap: SupplierAssemblyRotationOffsetMap =
-      {}
     for (const supplierPartCandidate of supplierPartCandidates) {
       try {
-        const {
-          pin1Location: supplierPin1Location,
-          pin1Polarity,
-          assemblyRotationOffset,
-        } = await analyzeSupplierPartOrientation({
-          component,
-          partsEngine,
-          supplierPartCandidate,
-        })
+        const { pin1Location: supplierPin1Location, pin1Polarity } =
+          await analyzeSupplierPartOrientation({
+            component,
+            partsEngine,
+            supplierPartCandidate,
+          })
         if (supplierPin1Location) {
           supplierPin1LocationMap[supplierPartCandidate.supplierName] =
             supplierPin1Location
-        }
-        if (assemblyRotationOffset !== null) {
-          supplierAssemblyRotationOffsetMap[
-            supplierPartCandidate.supplierName
-          ] = assemblyRotationOffset
         }
         if (
           localPin1Polarity &&
@@ -424,8 +380,6 @@ export const NormalComponent_doInitialPartOrientationAnalysis = (
     }
 
     component._asyncSupplierPin1LocationMap = supplierPin1LocationMap
-    component._asyncSupplierAssemblyRotationOffsetMap =
-      supplierAssemblyRotationOffsetMap
     component._markDirty("PartOrientationAnalysis")
   })
 }
@@ -437,24 +391,13 @@ export const NormalComponent_updatePartOrientationAnalysis = (
   if (!supplierPin1LocationMap || !component.pcb_component_id) return
 
   const { db } = component.root!
-  const pcbComponent: PcbComponentWithAssemblyRotation | null | undefined =
-    db.pcb_component.get(component.pcb_component_id)
+  const pcbComponent = db.pcb_component.get(component.pcb_component_id)
   if (!pcbComponent || Object.keys(supplierPin1LocationMap).length === 0) return
 
-  const supplierAssemblyRotationOffsetMap =
-    component._asyncSupplierAssemblyRotationOffsetMap
-  const orientationUpdate: Partial<PcbComponentWithAssemblyRotation> = {
+  db.pcb_component.update(component.pcb_component_id, {
     supplier_pin1_location_map: {
       ...pcbComponent.supplier_pin1_location_map,
       ...supplierPin1LocationMap,
     },
-    ...(supplierAssemblyRotationOffsetMap &&
-      Object.keys(supplierAssemblyRotationOffsetMap).length > 0 && {
-        supplier_assembly_rotation_offset_map: {
-          ...pcbComponent.supplier_assembly_rotation_offset_map,
-          ...supplierAssemblyRotationOffsetMap,
-        },
-      }),
-  }
-  db.pcb_component.update(component.pcb_component_id, orientationUpdate)
+  })
 }
