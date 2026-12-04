@@ -5,6 +5,7 @@ import Debug from "debug"
 import type { z } from "zod"
 import type { Group } from "./Group"
 
+import { getSchematicSheetDrawingAreaDimensions } from "lib/utils/schematic/get-circuit-json-schematic-sheet-size"
 import { applySchematicMatchPackLayoutToTree } from "./applySchematicMatchPackLayoutToTree"
 import { computeSchematicSectionLayoutUsingRows } from "./computeSchematicSectionLayoutUsingRows"
 import { updateSchematicPrimitivesForLayoutShift } from "./utils/updateSchematicPrimitivesForLayoutShift"
@@ -140,6 +141,17 @@ export function Group_doInitialSchematicLayoutSections<
   // Phase 3: pack sections into rows
   const groupSchPositionBeforeLayout =
     group._getGlobalSchematicPositionBeforeLayout()
+  const schematicSheet = schematicSheetId
+    ? db.schematic_sheet.get(schematicSheetId)
+    : undefined
+  const maxRowWidth =
+    schematicSheet?.sheet_width !== undefined &&
+    schematicSheet?.sheet_height !== undefined
+      ? getSchematicSheetDrawingAreaDimensions({
+          sheetWidth: schematicSheet.sheet_width,
+          sheetHeight: schematicSheet.sheet_height,
+        }).width
+      : undefined
   const sectionPlacements = computeSchematicSectionLayoutUsingRows({
     sectionBlocks: Array.from(sectionNameToBoundsWithChildren.values()).map(
       (bounds) => ({
@@ -148,6 +160,7 @@ export function Group_doInitialSchematicLayoutSections<
       }),
     ),
     groupSchPositionBeforeLayout,
+    maxRowWidth,
   })
 
   for (const [sectionName, placement] of sectionPlacements) {
