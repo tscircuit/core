@@ -13,6 +13,7 @@ import { decomposeTSR } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import type { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
+import { isTransformReflected } from "lib/utils/is-transform-reflected"
 
 export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
   pcb_plated_hole_id: string | null = null
@@ -145,10 +146,11 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
     const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
     // _computePcbGlobalTransformBeforeLayout composes flipY() for flipped
     // footprints; account for that reflection before extracting the angle.
+    const globalTransform = this._computePcbGlobalTransformBeforeLayout()
     const decomposedTransform = decomposeTSR(
-      this._computePcbGlobalTransformBeforeLayout(),
+      globalTransform,
       false,
-      isFlipped,
+      isTransformReflected(globalTransform),
     )
     const rotationDegrees = (decomposedTransform.rotation.angle * 180) / Math.PI
     const normalizedRotationDegrees = ((rotationDegrees % 360) + 360) % 360

@@ -3,6 +3,7 @@ import { getBoundsFromPoints } from "@tscircuit/math-utils"
 import type { PcbSoldermaskOpening as PcbSoldermaskOpeningRecord } from "circuit-json"
 import { applyToPoint, decomposeTSR } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
+import { isTransformReflected } from "lib/utils/is-transform-reflected"
 
 type PcbSoldermaskOpeningId =
   PcbSoldermaskOpeningRecord["pcb_soldermask_opening_id"]
@@ -75,7 +76,10 @@ export class PcbSoldermaskOpening extends PrimitiveComponent<
     // Remove the footprint's horizontal reflection for decomposition. A centered
     // rectangle is invariant under that reflection; its world rotation is not.
     const rotation =
-      (decomposeTSR(transform, false, isFlipped).rotation.angle * 180) / Math.PI
+      (decomposeTSR(transform, false, isTransformReflected(transform)).rotation
+        .angle *
+        180) /
+      Math.PI
     const geometry =
       props.shape === "polygon"
         ? {
