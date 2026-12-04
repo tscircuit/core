@@ -15,11 +15,16 @@ const toBounds = (rect: {
     height: rect.height,
   })
 
-test("default passives flip when two refdes labels collide with each other", () => {
+test("silkscreenTextPosition='outside' flips side-by-side passives when refdes labels collide with each other", () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
-    <board width="12mm" height="10mm" routingDisabled>
+    <board
+      width="12mm"
+      height="10mm"
+      routingDisabled
+      pcbStyle={{ silkscreenTextPosition: "outside" }}
+    >
       {/* Side-by-side 0402 passives whose default top labels ("R_LEFT", "R_RIGHT") overlap horizontally */}
       <resistor
         name="R_LEFT"

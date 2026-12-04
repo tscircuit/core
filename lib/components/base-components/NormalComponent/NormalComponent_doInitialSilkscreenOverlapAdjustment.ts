@@ -102,7 +102,12 @@ export function NormalComponent_doInitialSilkscreenOverlapAdjustment(
 
     for (const otherComp of otherNormalComponents) {
       const otherPcbComp = db.pcb_component.get(otherComp.pcb_component_id!)
-      if (otherPcbComp && ownPcbComponent && otherPcbComp.layer !== textLayer) {
+      if (
+        isExplicitOutsideMode &&
+        otherPcbComp &&
+        ownPcbComponent &&
+        otherPcbComp.layer !== textLayer
+      ) {
         continue
       }
       const bounds = otherComp._getPcbCircuitJsonBounds()
@@ -115,25 +120,27 @@ export function NormalComponent_doInitialSilkscreenOverlapAdjustment(
       obstacleBounds.push(getBoundingBox(box))
     }
 
-    const otherSilkscreenTexts = db.pcb_silkscreen_text
-      .list()
-      .filter(
-        (other) =>
-          other.pcb_silkscreen_text_id !==
-            silkscreenText.pcb_silkscreen_text_id &&
-          other.pcb_component_id !== silkscreenText.pcb_component_id &&
-          other.layer === textLayer,
-      )
+    if (isExplicitOutsideMode) {
+      const otherSilkscreenTexts = db.pcb_silkscreen_text
+        .list()
+        .filter(
+          (other) =>
+            other.pcb_silkscreen_text_id !==
+              silkscreenText.pcb_silkscreen_text_id &&
+            other.pcb_component_id !== silkscreenText.pcb_component_id &&
+            other.layer === textLayer,
+        )
 
-    for (const otherText of otherSilkscreenTexts) {
-      const ob = getPcbTextBounds(otherText)
-      obstacleBounds.push(
-        getBoundingBox({
-          center: { x: ob.x + ob.width / 2, y: ob.y + ob.height / 2 },
-          width: ob.width,
-          height: ob.height,
-        }),
-      )
+      for (const otherText of otherSilkscreenTexts) {
+        const ob = getPcbTextBounds(otherText)
+        obstacleBounds.push(
+          getBoundingBox({
+            center: { x: ob.x + ob.width / 2, y: ob.y + ob.height / 2 },
+            width: ob.width,
+            height: ob.height,
+          }),
+        )
+      }
     }
 
     const textRect = getPcbTextBounds(silkscreenText)
@@ -163,21 +170,33 @@ export function NormalComponent_doInitialSilkscreenOverlapAdjustment(
       continue
     }
 
-    const candidateCenters = isExplicitOutsideMode
-      ? getCandidateSilkscreenTextCenters({
-          bodyBounds: ownBodyBounds,
-          componentCenter,
-          currentCenter,
-          textWidth: textRect.width,
-          textHeight: textRect.height,
-          fontSize: silkscreenText.font_size,
+    if (!isExplicitOutsideMode) {
+      const flippedX = 2 * componentCenter.x - silkscreenText.anchor_position.x
+      const flippedY = 2 * componentCenter.y - silkscreenText.anchor_position.y
+      const flippedBounds = getBoundingBox({
+        center: { x: flippedX, y: flippedY },
+        width: textRect.width,
+        height: textRect.height,
+      })
+      const flippedHasOverlap = obstacleBounds.some((obstacle) =>
+        doBoundsOverlap(flippedBounds, obstacle),
+      )
+      if (!flippedHasOverlap) {
+        db.pcb_silkscreen_text.update(silkscreenText.pcb_silkscreen_text_id, {
+          anchor_position: { x: flippedX, y: flippedY },
         })
-      : [
-          {
-            x: 2 * componentCenter.x - currentCenter.x,
-            y: 2 * componentCenter.y - currentCenter.y,
-          },
-        ]
+      }
+      continue
+    }
+
+    const candidateCenters = getCandidateSilkscreenTextCenters({
+      bodyBounds: ownBodyBounds,
+      componentCenter,
+      currentCenter,
+      textWidth: textRect.width,
+      textHeight: textRect.height,
+      fontSize: silkscreenText.font_size,
+    })
 
     for (const candidateCenter of candidateCenters) {
       const candidateBounds = getBoundingBox({
