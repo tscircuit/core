@@ -30,12 +30,17 @@ export function getTracesCoveredBySavedPhase(
     }),
   )
   const pcbBoardId = phase._getBoard()?.pcb_board_id
-  const contacts = getSavedRouteContacts(routes, terminals, {
-    layerCount: subcircuit._getSubcircuitLayerCount(),
-    allowBlindAndBuriedVias: pcbBoardId
-      ? db.pcb_board.get(pcbBoardId)?.allow_blind_and_buried_vias
-      : undefined,
-  })
+  const contacts = getSavedRouteContacts(
+    routes,
+    terminals,
+    {
+      layerCount: subcircuit._getSubcircuitLayerCount(),
+      allowBlindAndBuriedVias: pcbBoardId
+        ? db.pcb_board.get(pcbBoardId)?.allow_blind_and_buried_vias
+        : undefined,
+    },
+    db.pcb_smtpad.list(),
+  )
   const copperComponents = new Set(contacts.routeComponents)
   return traces.filter((_, index) => {
     const terminalIndices = terminalIndicesByTrace[index]!

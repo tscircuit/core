@@ -278,7 +278,7 @@ export function getValidatedCompleteSavedPaths(savedPhase: SavedPhasePaths) {
   const contacts = getSavedPhaseRouteContacts(
     paths.map(({ route }) => route),
     input,
-    (id) => db?.pcb_port.get(id),
+    db,
   )
 
   // Shared ports and SRJ aliases establish logical net membership. Only

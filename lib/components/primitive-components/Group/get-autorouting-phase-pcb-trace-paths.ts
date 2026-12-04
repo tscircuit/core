@@ -62,7 +62,7 @@ export function getAutoroutingPhasePcbTracePaths({
   isFanout,
 }: {
   group: Pick<IGroup, "pcb_group_id" | "_computePcbGlobalTransformBeforeLayout">
-  subcircuit: Pick<ISubcircuit, "selectOne" | "selectAll">
+  subcircuit: Pick<ISubcircuit, "selectOne" | "selectAll" | "root">
   input: SimpleRouteJson
   traces: SimplifiedPcbTrace[]
   isFanout: boolean
@@ -113,8 +113,10 @@ export function getAutoroutingPhasePcbTracePaths({
       })
     }
     if (!isFanout) {
-      const contacts = getSavedPhaseRouteContacts(routes, input, (id) =>
-        portsByPcbPortId.get(id)?.root?.db.pcb_port.get(id),
+      const contacts = getSavedPhaseRouteContacts(
+        routes,
+        input,
+        subcircuit.root?.db,
       )
       const paths = routes.map((route, routeIndex) => {
         const terminals = contacts
