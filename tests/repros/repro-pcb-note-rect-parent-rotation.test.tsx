@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("pcbnoterect stays horizontal when its parent chip rotates 90 degrees", async () => {
+test("pcbnoterect rotates with its parent chip at 90 degrees", async () => {
   const { circuit } = getTestFixture({
     platform: { schematicDisabled: true },
   })
@@ -82,8 +82,25 @@ test("pcbnoterect stays horizontal when its parent chip rotates 90 degrees", asy
 
   await circuit.renderUntilSettled()
 
-  // Record the bug: U2's pads rotate outside its horizontal note rectangle.
-  // U3 uses the same outline as a path, which follows the parent rotation.
+  const pcbNoteRects = circuit.db.pcb_note_rect.list()
+  const pcbNotePaths = circuit.db.pcb_note_path.list()
+  expect(pcbNoteRects).toHaveLength(2)
+  expect(pcbNotePaths).toHaveLength(1)
+
+  const u1Rect = pcbNoteRects.find((r) => Math.abs(r.center.x - -11) < 0.01)!
+  const u2Rect = pcbNoteRects.find((r) => Math.abs(r.center.x - 0) < 0.01)!
+  const u3Path = pcbNotePaths[0]!
+  const u3Xs = u3Path.route.map((p) => p.x)
+  const u3Ys = u3Path.route.map((p) => p.y)
+
+  expect({ width: u1Rect.width, height: u1Rect.height }).toEqual({
+    width: 8,
+    height: 3,
+  })
+  expect(u2Rect.width).toBeCloseTo(Math.max(...u3Xs) - Math.min(...u3Xs), 6)
+  expect(u2Rect.height).toBeCloseTo(Math.max(...u3Ys) - Math.min(...u3Ys), 6)
+
+  // U2's note rectangle now rotates 90 degrees to match U3's path control.
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     width: 1200,
     height: 460,
