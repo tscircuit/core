@@ -147,8 +147,6 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         ? Math.max(padSize + marginScale * solderPasteMargin, 0)
         : padSize * 0.7
 
-    // Radii are lengths in mm, so they use the same scale or per-side margin
-    // as circular paste, bounded by the emitted aperture's half-dimensions.
     const getSolderPasteCornerRadius = (
       pad: PcbSmtPadRect | PcbSmtPadRotatedRect,
       width: number,
