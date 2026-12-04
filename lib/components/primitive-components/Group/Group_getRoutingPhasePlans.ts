@@ -531,7 +531,7 @@ export function Group_getRoutingPhasePlans(
           // Multi-port traces
           // (e.g. explicit differential-pair sections) retain path ownership.
           const connectedNets =
-            !isDogbonePhase && trace._findConnectedPorts().ports?.length === 1
+            !isDogbonePhase && tracePorts.length === 1
               ? nets.filter(
                   (net) =>
                     !breakoutByNet.has(net) &&

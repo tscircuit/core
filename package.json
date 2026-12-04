@@ -39,16 +39,16 @@
     "@tsci/tscircuit.ti": "github:tscircuit/ti#57e314be4b2b06bc546d4def7453e619604d1157",
     "@tscircuit/alphabet": "0.0.25",
     "@tscircuit/bga-fanout-solver": "github:tscircuit/bga-fanout-solver#247c835cb8d69b65e53891dcf869731079415b39",
-    "@tscircuit/bus-lanes-solver": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@6915d67",
+    "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.70.tgz",
     "@tscircuit/cableprinter": "^0.0.6",
-    "@tscircuit/capacity-autorouter": "https://npm-releases.tscircuit.com/npm-tarballs/47270376314-1/tscircuit-capacity-autorouter-0.0.1169.tgz",
-    "@tscircuit/checks": "https://pkg.pr.new/tscircuit/checks/@tscircuit/checks@6c20b3f",
+    "@tscircuit/capacity-autorouter": "0.0.1165",
+    "@tscircuit/checks": "^0.0.285",
     "@tscircuit/circuit-json-util": "^0.0.135",
     "@tscircuit/common": "^0.0.20",
     "@tscircuit/copper-pour-solver": "^0.0.74",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
-    "@tscircuit/dogbone-solver": "github:tscircuit/dogbone-solver#3687474461784cc092c94059753af36f160d461b",
-    "@tscircuit/fanout-solver": "https://codeload.github.com/tscircuit/fanout-solver/tar.gz/4da3b4232d6d8602df373054efc31ab9dfab0861",
+    "@tscircuit/dogbone-solver": "https://jscdn.tscircuit.com/@tscircuit/dogbone-solver/0.0.4.tgz",
+    "@tscircuit/fanout-solver": "0.0.104",
     "@tscircuit/flex-utils": "https://jscdn.tscircuit.com/@tscircuit/flex-utils/0.0.8.tgz",
     "@tscircuit/footprinter": "^0.0.451",
     "@tscircuit/image-utils": "^0.0.8",
@@ -173,8 +173,7 @@
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
     "@tscircuit/props": "^0.0.747",
-    "@tscircuit/cableprinter": "^0.0.6",
-    "@tscircuit/fanout-solver": "https://codeload.github.com/tscircuit/fanout-solver/tar.gz/4da3b4232d6d8602df373054efc31ab9dfab0861"
+    "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {
     "@resvg/resvg-js": false
