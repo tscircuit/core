@@ -4,13 +4,13 @@ import {
 } from "@tscircuit/props"
 import type { SourceSimplePushButton } from "circuit-json"
 import {
-  FTYPE,
   type BaseSymbolName,
+  FTYPE,
   type PassivePorts,
 } from "lib/utils/constants"
-import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
-import { Port } from "../primitive-components/Port"
+import { isValidElement } from "react"
 import { symbols } from "schematic-symbols"
+import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 
 export class PushButton extends NormalComponent<
   typeof pushButtonProps,
@@ -36,13 +36,24 @@ export class PushButton extends NormalComponent<
       ignoreSymbolPorts: true,
     })
 
+    const hasPendingReactSymbol =
+      isValidElement(this.props.symbol) &&
+      !this.children.some((child) => child.componentName === "Symbol")
+    const ports = this._getAllPortsFromChildren()
+    const hasCustomSymbolPorts = ports.some(
+      (port) => port._getSymbolAncestor() !== null,
+    )
+    // Custom symbols own their terminal definitions once their JSX is rendered.
+    if (hasPendingReactSymbol || hasCustomSymbolPorts) return
+
+    const pin1Port = ports.find((port) => port.props.pinNumber === 1)
+    if (!pin1Port) return
+
     const symbol = symbols[this._getSchematicSymbolNameOrThrow()]!
 
     const symPort1 = symbol.ports.find((p) => p.labels.includes("1"))
     const symPort2 = symbol.ports.find((p) => p.labels.includes("2"))
 
-    const ports = this.selectAll<Port>("port")
-    const pin1Port = ports.find((port) => port.props.pinNumber === 1)!
     pin1Port.schematicSymbolPortDef = symPort1!
 
     // Each symbol terminal has one physical owner. Other pads inherit that

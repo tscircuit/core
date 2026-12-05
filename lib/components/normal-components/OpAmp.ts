@@ -58,7 +58,7 @@ export class OpAmp extends NormalComponent<typeof opampProps, OpAmpPinLabels> {
     // opamp_no_power symbol: pin3=output, pin4=V+, pin5=V-
     // pin4/pin5 always created so traces to positive_supply/negative_supply work on no-power variant
     super.initPorts({
-      pinCount: 5,
+      requiredPinCount: 5,
       additionalAliases,
     })
   }
