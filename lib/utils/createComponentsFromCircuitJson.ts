@@ -5,7 +5,6 @@ import {
   type PcbSmtPad,
   type PcbSolderPastePolygon,
   type SchematicComponent,
-  layer_ref,
   pcb_via,
 } from "circuit-json"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
@@ -19,7 +18,6 @@ import { FabricationNotePath } from "lib/components/primitive-components/Fabrica
 import { FabricationNoteRect } from "lib/components/primitive-components/FabricationNoteRect"
 import { FabricationNoteText } from "lib/components/primitive-components/FabricationNoteText"
 import { Hole } from "lib/components/primitive-components/Hole"
-import { Keepout } from "lib/components/primitive-components/Keepout"
 import { PcbNoteDimension } from "lib/components/primitive-components/PcbNoteDimension"
 import { PcbNoteLine } from "lib/components/primitive-components/PcbNoteLine"
 import { PcbNotePath } from "lib/components/primitive-components/PcbNotePath"
@@ -45,6 +43,7 @@ import { SmtPad } from "lib/components/primitive-components/SmtPad"
 import { SolderPaste } from "lib/components/primitive-components/SolderPaste"
 import { SymbolComponent } from "lib/components/primitive-components/Symbol"
 import type { PrimitiveComponent } from "../components/base-components/PrimitiveComponent"
+import { createKeepoutComponentFromCircuitJson } from "./createKeepoutComponentFromCircuitJson"
 import { createPinrowSilkscreenText } from "./createPinrowSilkscreenText"
 import { getImportedInternallyConnectedPinNames } from "./get-imported-internally-connected-pin-names"
 import { joinImportedCourtyardOutlines } from "./join-imported-courtyard-outlines"
@@ -591,33 +590,11 @@ export const createComponentsFromCircuitJson = (
           }),
         )
       }
-    } else if (elm.type === "pcb_keepout" && elm.shape === "circle") {
-      components.push(
-        new Keepout({
-          warningOnly: elm.warning_only,
-          allowTraces: elm.allow_traces,
-          allowPlacements: elm.allow_placements,
-          layers: elm.layers.map((layer) => layer_ref.parse(layer)),
-          pcbX: elm.center.x,
-          pcbY: elm.center.y,
-          shape: "circle",
-          radius: elm.radius,
-        }),
-      )
-    } else if (elm.type === "pcb_keepout" && elm.shape === "rect") {
-      components.push(
-        new Keepout({
-          warningOnly: elm.warning_only,
-          allowTraces: elm.allow_traces,
-          allowPlacements: elm.allow_placements,
-          layers: elm.layers.map((layer) => layer_ref.parse(layer)),
-          pcbX: elm.center.x,
-          pcbY: elm.center.y,
-          shape: "rect",
-          width: elm.width,
-          height: elm.height,
-        }),
-      )
+    } else if (elm.type === "pcb_keepout") {
+      const keepout = createKeepoutComponentFromCircuitJson(elm)
+      if (keepout) {
+        components.push(keepout)
+      }
     } else if (elm.type === "pcb_hole" && elm.hole_shape === "circle") {
       components.push(
         new Hole({
