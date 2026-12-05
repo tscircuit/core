@@ -31,18 +31,22 @@ export const getBoardCenterFromAnchor = ({
       cx = ax - width / 2
       cy = ay + height / 2
       break
+    case "top_center":
     case "top":
       cx = ax
       cy = ay - height / 2
       break
+    case "bottom_center":
     case "bottom":
       cx = ax
       cy = ay + height / 2
       break
+    case "center_left":
     case "left":
       cx = ax + width / 2
       cy = ay
       break
+    case "center_right":
     case "right":
       cx = ax - width / 2
       cy = ay
