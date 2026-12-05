@@ -16,7 +16,7 @@ beforeAll(async () => {
   await circuit.renderUntilSettled()
 })
 
-test.failing("connector inner outlines use SVG 1.1-compatible colors", () => {
+test("connector inner outlines use SVG 1.1-compatible colors", () => {
   expect(
     circuit.db.schematic_circle.list().map((circle) => circle.color),
   ).toEqual(["rgb(132, 0, 0)", "rgb(132, 0, 0)"])

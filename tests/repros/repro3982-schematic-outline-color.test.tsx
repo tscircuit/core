@@ -44,7 +44,7 @@ beforeAll(async () => {
   await circuit.renderUntilSettled()
 })
 
-test.failing("default schematic outlines use SVG 1.1-compatible colors", () => {
+test("default schematic outlines use SVG 1.1-compatible colors", () => {
   expect(circuit.db.schematic_rect.list()).toMatchObject([
     { color: "rgb(132, 0, 0)" },
   ])
