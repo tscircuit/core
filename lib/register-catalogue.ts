@@ -20,6 +20,7 @@ extendCatalogue({
   "assembly.drawing.wiringtable": Components.AssemblyDrawingWiringTable,
   "assembly.drawing.bomtable": Components.AssemblyDrawingBomTable,
   "assembly.cable": Components.AssemblyCable,
+  "assembly.cablebranch": Components.AssemblyCableBranch,
   "assembly.cablewire": Components.AssemblyCableWire,
   "assembly.device": Components.AssemblyDevice,
   "assembly.explosion.stage": Components.AssemblyExplosionStage,

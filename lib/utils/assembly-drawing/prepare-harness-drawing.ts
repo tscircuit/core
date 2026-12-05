@@ -47,10 +47,14 @@ const TABLE_ROW_HEIGHT = 6
 const HEADING_FONT_SIZE = 2.2
 const WIRING_PIN_COLUMN_WIDTH = 14
 const WIRING_DETAIL_COLUMN_WIDTH = 24
+const WIRING_CONNECTOR_COLUMN_WIDTH = 16
 const BOM_COLUMN_WIDTHS = [10, 76, 14]
 /** Balloons sit in the band a harness view keeps clear above its connectors. */
 const BALLOON_TOP_INSET = 3
 const BALLOON_SIDE_INSET = 21
+/** A branched view states its leg lengths along its top and bottom edges, so
+ * its balloons sit just inside them. */
+const BRANCHED_BALLOON_EDGE_INSET = 7
 
 // A bare name selects that named part; anything else is a normal selector.
 const toSelector = (reference: string) =>
@@ -93,21 +97,30 @@ export function prepareHarnessDrawing(
       .list()
       .filter((wire) => wire.cad_cable_id === record.cad_cable_id)
       .sort((a, b) => a.from_pin_number - b.from_pin_number)
-    return { cable, record, wires }
+    // A branched cable's legs, in authored order; none for a two-ended cable.
+    const branches = db.cad_cable_branch
+      .list()
+      .filter((branch) => branch.cad_cable_id === record.cad_cable_id)
+    return { cable, record, wires, branches }
   }
 
   const views = harnessViews.map(({ view, center }) => {
     const props = view._parsedProps
     const owner = `assembly.drawing.harnessview "${view.name || props.cableRef}"`
     const resolved = resolveCable(view, props.cableRef, owner)
-    const definition = parseCableString(resolved.record.cableprinter_string)
-    const multiContact = [definition.connectorA, definition.connectorB].some(
-      (connector) => "pinCount" in connector && connector.pinCount > 1,
-    )
-    if (multiContact && !resolved.wires.length)
-      throw new Error(
-        `${owner} needs assembly.cablewire children on cable "${resolved.cable.name}" to know its wiring`,
+    // Every branch of a branched cable states its wires, so only a two-ended
+    // cable can reach a drawing without them.
+    const { cableprinter_string } = resolved.record
+    if (cableprinter_string && !resolved.wires.length) {
+      const definition = parseCableString(cableprinter_string)
+      const multiContact = [definition.connectorA, definition.connectorB].some(
+        (connector) => "pinCount" in connector && connector.pinCount > 1,
       )
+      if (multiContact)
+        throw new Error(
+          `${owner} needs assembly.cablewire children on cable "${resolved.cable.name}" to know its wiring`,
+        )
+    }
     // The record has no view-relative mode for flattened views, so nested
     // notes resolve to page positions here.
     const notes = view.children
@@ -138,7 +151,7 @@ export function prepareHarnessDrawing(
     .map((table) => {
       const props = table._parsedProps
       const owner = `assembly.drawing.wiringtable "${table.name || props.cableRef}"`
-      const { cable, record, wires } = resolveCable(
+      const { cable, record, wires, branches } = resolveCable(
         table,
         props.cableRef,
         owner,
@@ -167,10 +180,43 @@ export function prepareHarnessDrawing(
             wire.wire_awg === undefined ? "" : String(wire.wire_awg),
         },
       ].filter((detail) => detail.used)
+      // A two-ended list heads its last column with the far connector. A
+      // branched list names the connector each wire lands on instead, using
+      // the designators the harness view draws.
+      const branchNames = new Map(
+        branches.map((branch, index) => [
+          branch.cad_cable_branch_id,
+          branch.to_connector_name ?? String.fromCharCode(66 + index),
+        ]),
+      )
+      const farEnd: {
+        width: number
+        heading: Cell
+        text: (typeof details)[number]["text"]
+      }[] = branches.length
+        ? [
+            {
+              width: WIRING_CONNECTOR_COLUMN_WIDTH,
+              heading: { text: "TO", font_size: HEADING_FONT_SIZE },
+              text: (wire) => branchNames.get(wire.cad_cable_branch_id!)!,
+            },
+            {
+              width: WIRING_PIN_COLUMN_WIDTH,
+              heading: { text: "PIN", font_size: HEADING_FONT_SIZE },
+              text: (wire) => String(wire.to_pin_number),
+            },
+          ]
+        : [
+            {
+              width: WIRING_PIN_COLUMN_WIDTH,
+              heading: { text: record.to_connector_name ?? "B" },
+              text: (wire) => String(wire.to_pin_number),
+            },
+          ]
       const column_widths = [
         WIRING_PIN_COLUMN_WIDTH,
         ...details.map(() => WIRING_DETAIL_COLUMN_WIDTH),
-        WIRING_PIN_COLUMN_WIDTH,
+        ...farEnd.map((column) => column.width),
       ]
       const rows: Cell[][] = [
         [
@@ -179,12 +225,12 @@ export function prepareHarnessDrawing(
             text: detail.title,
             font_size: HEADING_FONT_SIZE,
           })),
-          { text: record.to_connector_name ?? "B" },
+          ...farEnd.map((column) => column.heading),
         ],
         ...wires.map((wire) => [
           { text: String(wire.from_pin_number) },
           ...details.map((detail) => ({ text: detail.text(wire) })),
-          { text: String(wire.to_pin_number) },
+          ...farEnd.map((column) => ({ text: column.text(wire) })),
         ]),
       ]
       if (props.title !== undefined)
@@ -278,7 +324,7 @@ export function prepareHarnessDrawing(
       return { target, items, spec }
     })
 
-  const balloons = views.flatMap(({ view, center, owner, cable }) => {
+  const balloons = views.flatMap(({ view, center, owner, cable, branches }) => {
     const props = view._parsedProps
     if (!props.showBalloons) return []
     const partsList = bomTables.find(({ target }) => target === cable)
@@ -303,12 +349,48 @@ export function prepareHarnessDrawing(
         ),
       ),
     ]
-    const top = center.y + props.height / 2 - BALLOON_TOP_INSET
     const left = center.x - props.width / 2
-    const callouts: Omit<
+    type Callout = Omit<
       DrawingBalloon,
       "type" | "drawing_balloon_id" | "drawing_wiring_harness_view_id"
-    >[] = [
+    >
+    if (branches.length) {
+      // Branch connectors stack down the right side: the upper ones are
+      // called out from above and the rest from below.
+      const top = center.y + props.height / 2 - BRANCHED_BALLOON_EDGE_INSET
+      const bottom = center.y - props.height / 2 + BRANCHED_BALLOON_EDGE_INSET
+      const right = left + props.width - BALLOON_SIDE_INSET
+      const branched: Callout[] = [
+        {
+          texts: itemNumbers("from_contacts", "from_housing"),
+          harness_target: "from_connector",
+          anchor_position: { x: left + BALLOON_SIDE_INSET, y: top },
+          anchor_alignment: "top_right",
+        },
+        {
+          texts: itemNumbers("wires"),
+          harness_target: "wires",
+          anchor_position: { x: left + 0.3 * props.width, y: top },
+          anchor_alignment: "top_center",
+        },
+        ...branches.map((branch, index): Callout => {
+          const above = index < (branches.length - 1) / 2
+          return {
+            texts: itemNumbers(
+              `branch_contacts_${index}`,
+              `branch_housing_${index}`,
+            ),
+            harness_target: "to_connector",
+            cad_cable_branch_id: branch.cad_cable_branch_id,
+            anchor_position: { x: right, y: above ? top : bottom },
+            anchor_alignment: above ? "top_left" : "bottom_left",
+          }
+        }),
+      ]
+      return branched.map((callout) => ({ view, callout }))
+    }
+    const top = center.y + props.height / 2 - BALLOON_TOP_INSET
+    const callouts: Callout[] = [
       {
         texts: itemNumbers("from_contacts", "from_housing"),
         harness_target: "from_connector",

@@ -1,18 +1,47 @@
-import type { CadAssemblyBomItem, CadCable, CadCableWire } from "circuit-json"
+import type {
+  CadAssemblyBomItem,
+  CadCable,
+  CadCableBranch,
+  CadCableWire,
+} from "circuit-json"
 import { assemblyCableProps } from "@tscircuit/props"
 import { AssemblyComponent } from "../base-components/AssemblyComponent"
+import { AssemblyCableBranch } from "./AssemblyCableBranch"
 import {
+  getAssemblyBranchedCableBomParts,
   getAssemblyCableBomParts,
   type AssemblyCableBomPart,
 } from "./get-assembly-cable-bom-parts"
+import {
+  resolveAssemblyBranchedCable,
+  type ResolvedAssemblyBranchedCable,
+} from "./resolve-assembly-branched-cable"
 import { resolveAssemblyCable } from "./resolve-assembly-cable"
-import { resolveAssemblyCableWires } from "./resolve-assembly-cable-wires"
+import {
+  resolveAssemblyCableWires,
+  type ResolvedAssemblyCableWire,
+} from "./resolve-assembly-cable-wires"
+
+/** Fields only one cable form states, cleared when a re-render changes form. */
+const FORM_FIELDS = {
+  to_source_component_id: undefined,
+  to_connector_pin1_position: undefined,
+  to_connector_name: undefined,
+  cableprinter_string: undefined,
+  nominal_length: undefined,
+  length_tolerance: undefined,
+  path: undefined,
+  from_connector_cableprinter_string: undefined,
+  breakout_distance: undefined,
+  breakout_distance_tolerance: undefined,
+} satisfies Partial<CadCable>
 
 export class AssemblyCable extends AssemblyComponent<
   typeof assemblyCableProps
 > {
   private cadCableId?: CadCable["cad_cable_id"]
   private cadCableWireIds: CadCableWire["cad_cable_wire_id"][] = []
+  private cadCableBranchIds: CadCableBranch["cad_cable_branch_id"][] = []
   /** Derived material lines of a wired cable, with their BOM records. */
   cableBomItems: (AssemblyCableBomPart &
     Pick<CadAssemblyBomItem, "cad_assembly_bom_item_id">)[] = []
@@ -25,18 +54,59 @@ export class AssemblyCable extends AssemblyComponent<
     return this.cadCableId
   }
 
+  /** Emits one end-to-end cable, or one that fans out to a connector per
+   * assembly.cablebranch child. */
   private renderCable() {
     const { db } = this.root!
-    const cable = resolveAssemblyCable(this)
-    const wires = resolveAssemblyCableWires(this, cable.cableprinter_string)
-    if (this.cadCableId) db.cad_cable.update(this.cadCableId, cable)
-    else this.cadCableId = db.cad_cable.insert(cable).cad_cable_id
-    for (const id of this.cadCableWireIds) db.cad_cable_wire.delete(id)
-    this.cadCableWireIds = wires.map(
-      (wire) =>
-        db.cad_cable_wire.insert({ ...wire, cad_cable_id: this.cadCableId! })
-          .cad_cable_wire_id,
+    const branched = this.children.some(
+      (child) => child instanceof AssemblyCableBranch,
     )
+    // Resolved in full before any record changes, so an invalid cable leaves
+    // the previous records in place.
+    let resolved: ResolvedAssemblyBranchedCable & {
+      /** Wires of a two-ended cable, which belong to no branch. */
+      wires: ResolvedAssemblyCableWire[]
+    }
+    if (branched) {
+      resolved = { ...resolveAssemblyBranchedCable(this), wires: [] }
+    } else {
+      const cable = resolveAssemblyCable(this)
+      resolved = {
+        cable,
+        branches: [],
+        wires: resolveAssemblyCableWires(this, cable.cableprinter_string),
+      }
+    }
+    if (this.cadCableId)
+      db.cad_cable.update(this.cadCableId, {
+        ...FORM_FIELDS,
+        ...resolved.cable,
+      })
+    else this.cadCableId = db.cad_cable.insert(resolved.cable).cad_cable_id
+    const cad_cable_id = this.cadCableId
+    for (const id of this.cadCableWireIds) db.cad_cable_wire.delete(id)
+    for (const id of this.cadCableBranchIds) db.cad_cable_branch.delete(id)
+    this.cadCableBranchIds = []
+    this.cadCableWireIds = []
+    for (const branch of resolved.branches) {
+      const { cad_cable_branch_id } = db.cad_cable_branch.insert({
+        ...branch.record,
+        cad_cable_id,
+      })
+      this.cadCableBranchIds.push(cad_cable_branch_id)
+      for (const wire of branch.wires)
+        this.cadCableWireIds.push(
+          db.cad_cable_wire.insert({
+            ...wire,
+            cad_cable_id,
+            cad_cable_branch_id,
+          }).cad_cable_wire_id,
+        )
+    }
+    for (const wire of resolved.wires)
+      this.cadCableWireIds.push(
+        db.cad_cable_wire.insert({ ...wire, cad_cable_id }).cad_cable_wire_id,
+      )
   }
 
   doInitialCadModelRender(): void {
@@ -72,7 +142,14 @@ export class AssemblyCable extends AssemblyComponent<
     const wires = db.cad_cable_wire
       .list()
       .filter((wire) => wire.cad_cable_id === cable.cad_cable_id)
-    this.cableBomItems = getAssemblyCableBomParts(cable, wires).map((part) => ({
+    const branches = this.cadCableBranchIds.map((id) => ({
+      record: db.cad_cable_branch.get(id)!,
+      wires: wires.filter((wire) => wire.cad_cable_branch_id === id),
+    }))
+    const parts = branches.length
+      ? getAssemblyBranchedCableBomParts(cable, branches)
+      : getAssemblyCableBomParts(cable, wires)
+    this.cableBomItems = parts.map((part) => ({
       ...part,
       cad_assembly_bom_item_id: db.cad_assembly_bom_item.insert({
         name: part.name,

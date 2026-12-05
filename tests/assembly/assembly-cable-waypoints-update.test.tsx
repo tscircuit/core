@@ -64,14 +64,14 @@ test("editing waypoints, anchor and axes updates the cable without detaching its
   const cables = circuit.db.cad_cable.list()
   expect(cables).toHaveLength(1)
   expect(cables[0]!.cad_cable_id).toBe(before.cad_cable_id)
-  const path = cables[0]!.path
+  const path = cables[0]!.path!
   expect(path).toContainEqual({
     x: expect.closeTo(40),
     y: expect.closeTo(52),
     z: expect.closeTo(13.4),
   })
-  expect(path[0]).toEqual(before.path[0])
-  expect(path.at(-1)).toEqual(before.path.at(-1))
+  expect(path[0]).toEqual(before.path![0])
+  expect(path.at(-1)).toEqual(before.path!.at(-1))
   const motorLeadEnd = path.findIndex((point) => Math.abs(point.y - 44) < 1e-6)
   expect(motorLeadEnd).toBeGreaterThan(1)
   for (const point of path.slice(0, motorLeadEnd + 1)) {

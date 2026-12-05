@@ -3,7 +3,7 @@ import {
   parseCableString,
   type CableConnector,
 } from "@tscircuit/cableprinter"
-import { cad_cable, type CadCable, type Point3 } from "circuit-json"
+import { cad_cable_path, type CadCable, type Point3 } from "circuit-json"
 import { vec3 } from "gl-matrix"
 import { applyToPoint } from "transformation-matrix"
 import type { BoardDirectionVector } from "lib/utils/pcb/transform-footprint-insertion-direction"
@@ -43,7 +43,7 @@ function resolveAuthoredAssemblyCablePath({
   if (!board) {
     let endpoint = cable._parsedProps.from
     if (waypointAxisOrientation === "board_at_end")
-      endpoint = cable._parsedProps.to
+      endpoint = cable._parsedProps.to!
     throw new Error(
       `assembly.cable "${cable.name}" endpoint "${endpoint}" has no board for waypointAxisOrientation="${waypointAxisOrientation}"`,
     )
@@ -158,7 +158,7 @@ function resolveAuthoredAssemblyCablePath({
     smoothPath.push(end)
   }
   smoothPath.push(path.at(-1)!)
-  const validatedPath = cad_cable.innerType().shape.path.safeParse(smoothPath)
+  const validatedPath = cad_cable_path.safeParse(smoothPath)
   if (!validatedPath.success) {
     throw new Error(
       `assembly.cable "${cable.name}" waypoints produce invalid curve points; adjust their positions or spacing`,
@@ -195,9 +195,27 @@ const wireExitDepth = (connector: CableConnector) =>
   connector.bodyDepth +
   (connector.kind === "usb_c_plug" ? connector.shellDepth : 0)
 
+/** Props that describe a fan-out, which a two-ended cable does not have. */
+const BRANCHED_PROPS = [
+  "fromConnectorModel",
+  "breakoutDistance",
+  "breakoutDistanceTolerance",
+] as const
+
 export function resolveAssemblyCable(
   cable: AssemblyCable,
-): Omit<CadCable, "type" | "cad_cable_id"> {
+): Omit<CadCable, "type" | "cad_cable_id"> &
+  Required<Pick<CadCable, "cableprinter_string">> {
+  const toSelector = cable._parsedProps.to
+  if (toSelector === undefined)
+    throw new Error(
+      `assembly.cable "${cable.name}" needs a far end: set to= or add assembly.cablebranch children`,
+    )
+  for (const prop of BRANCHED_PROPS)
+    if (cable._parsedProps[prop] !== undefined)
+      throw new Error(
+        `assembly.cable "${cable.name}" ${prop} applies only to a cable with assembly.cablebranch children`,
+      )
   const model = cable._parsedProps.model
   const explicitDefinition = model ? parseCableString(model) : undefined
   const from = resolveAssemblyCableEndpoint(
@@ -207,7 +225,7 @@ export function resolveAssemblyCable(
   )
   const to = resolveAssemblyCableEndpoint(
     cable,
-    cable._parsedProps.to,
+    toSelector,
     explicitDefinition?.connectorB,
   )
   const fromDefinition =

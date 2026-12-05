@@ -74,16 +74,16 @@ test("USB-C cable endpoint tangents follow emitted pad geometry at every quadran
         dy = padB!.y - padA!.y
       const length = Math.hypot(dx, dy)
       const firstSegment = {
-        x: cable.path[1]!.x - cable.path[0]!.x,
-        y: cable.path[1]!.y - cable.path[0]!.y,
+        x: cable.path![1]!.x - cable.path![0]!.x,
+        y: cable.path![1]!.y - cable.path![0]!.y,
       }
       expect(firstSegment.x).toBeCloseTo((0.1 * dx) / length, 4)
       expect(firstSegment.y).toBeCloseTo((0.1 * dy) / length, 4)
-      const last = cable.path.at(-1)!,
-        previous = cable.path.at(-2)!
+      const last = cable.path!.at(-1)!,
+        previous = cable.path!.at(-2)!
       expect(previous.x - last.x).toBeCloseTo(firstSegment.x, 4)
       expect(previous.y - last.y).toBeCloseTo(firstSegment.y, 4)
-      expect(cable.path[0]!.z > 0).toBe(layer === "top")
+      expect(cable.path![0]!.z > 0).toBe(layer === "top")
       panels.push({
         title: `USB-C / ${layer} layer / ${angle} degrees`,
         code: `<connector name="J1"

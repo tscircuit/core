@@ -11,6 +11,7 @@ import type {
   AssemblyDrawingWiringTableProps,
   AssemblyDrawingBomTableProps,
   AssemblyCableWireProps,
+  AssemblyCableBranchProps,
   AssemblyExplosionStagePropsInput,
   AssemblyExplosionMovePropsInput,
   AssemblyCablePropsInput,
@@ -102,6 +103,9 @@ export const assembly = {
   cable: createNamespacedElement<AssemblyCableJsxProps>("assembly.cable"),
   cablewire:
     createNamespacedElement<AssemblyCableWireProps>("assembly.cablewire"),
+  cablebranch: createNamespacedElement<AssemblyCableBranchProps>(
+    "assembly.cablebranch",
+  ),
   printedpart: createNamespacedElement<AssemblyPrintedPartJsxProps>(
     "assembly.printedpart",
   ),

@@ -45,8 +45,8 @@ test("cable pin 1 engages the actual motor post in all six shaft orientations", 
     const mesh = await loadCadComponentMesh(cad)
     const cable = circuit.db.cad_cable.list()[0]!
     const pin1 = cable.from_connector_pin1_position!
-    const a = cable.path[0]!,
-      b = cable.path[1]!
+    const a = cable.path![0]!,
+      b = cable.path![1]!
     const length = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
     const outward = [
       (b.x - a.x) / length,
