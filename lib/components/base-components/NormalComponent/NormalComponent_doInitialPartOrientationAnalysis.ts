@@ -1,4 +1,13 @@
 import { analyzePcbPin1Location } from "@tscircuit/circuit-json-util"
+import {
+  applyToPoint,
+  compose,
+  flipY,
+  identity,
+  inverse,
+  rotate,
+  translate,
+} from "transformation-matrix"
 import type {
   PartsEngine,
   SupplierName,
@@ -14,7 +23,6 @@ import {
   source_component_misconfigured_error,
 } from "circuit-json"
 import { fetchPartCircuitJsonWithoutDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
-import { isFootprintFlipped } from "lib/utils/pcb/transform-footprint-insertion-direction"
 import type { NormalComponent } from "./NormalComponent"
 
 type SupplierPartCandidate = {
@@ -133,30 +141,28 @@ const getExplicitPcbPin1Location = (
 }
 
 const getUnrotatedLocalPcbElements = ({
-  component,
   pcbComponent,
   pcbElements,
 }: {
-  component: NormalComponent<any, any>
   pcbComponent: PcbComponent
   pcbElements: AnyCircuitElement[]
 }): AnyCircuitElement[] => {
-  const rotationRadians = (-pcbComponent.rotation * Math.PI) / 180
-  const cos = Math.cos(rotationRadians)
-  const sin = Math.sin(rotationRadians)
-  const isFlipped = isFootprintFlipped({
-    componentLayer: pcbComponent.layer,
-    originalLayer: component._getFootprintOriginalLayer(),
-  })
-  const toLocalPoint = (point: { x: number; y: number }) => {
-    const x = point.x - pcbComponent.center.x
-    const placedY = point.y - pcbComponent.center.y
-    const y = isFlipped ? -placedY : placedY
-    return {
-      x: x * cos - y * sin,
-      y: x * sin + y * cos,
-    }
-  }
+  // Board points are in mm, +X right and +Y top. Recover the canonical
+  // unrotated top-facing footprint frame, including for native-bottom sources.
+  // Paired with PrimitiveComponent._computePcbGlobalTransformBeforeLayout:
+  // a pad uses compose(parentTransform, flipY(), padTransform). The parent's
+  // rotation is outside the layer reflection; invert that exact order here.
+  // Use the emitted footprint origin and rotation so layout/groups are included.
+  const origin = pcbComponent.footprint_origin ?? pcbComponent.center
+  const boardToFootprint = inverse(
+    compose(
+      translate(origin.x, origin.y),
+      rotate((pcbComponent.rotation * Math.PI) / 180),
+      pcbComponent.layer === "bottom" ? flipY() : identity(),
+    ),
+  )
+  const toLocalPoint = (point: { x: number; y: number }) =>
+    applyToPoint(boardToFootprint, point)
 
   return pcbElements.map((pcbElement) => {
     const localElement = structuredClone(pcbElement) as AnyCircuitElement & {
@@ -304,7 +310,6 @@ export const NormalComponent_doInitialPartOrientationAnalysis = (
     getExplicitPcbPin1Location(component.resolveFootprint()) ??
     analyzePcbPin1Location(
       getUnrotatedLocalPcbElements({
-        component,
         pcbComponent,
         pcbElements,
       }),
