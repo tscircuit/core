@@ -7,6 +7,8 @@ import {
   type SavedPcbTracePath,
 } from "./get-saved-pcb-trace-path-transform"
 import { getViaBoardLayers } from "lib/utils/getViaSpanLayers"
+import { getSrjThroughObstacleFromPcb } from "lib/utils/autorouting/getPreservedRoutedSubcircuitTraces"
+import { getRoutePointEndpoint } from "lib/utils/pcb-trace-route-point-utils"
 import type {
   SimpleRouteConnection,
   SimpleRouteJson,
@@ -92,11 +94,10 @@ function prepareSavedPaths({
     if (!port?.pcb_port_id)
       throw new Error(`Saved phase path "${selector}" must select a PCB port`)
     for (const point of route) {
-      const layers =
-        point.route_type === "wire"
-          ? [point.layer]
-          : [point.from_layer, point.to_layer]
-      if (layers.some((layer) => !boardLayers.includes(layer))) {
+      if (
+        !boardLayers.includes(getRoutePointEndpoint(point, "start").layer) ||
+        !boardLayers.includes(getRoutePointEndpoint(point, "end").layer)
+      ) {
         throw new Error(
           `Saved phase path "${selector}" uses a layer unavailable on this board`,
         )
@@ -187,14 +188,13 @@ export function getSavedAutoroutingPhaseTracesFromPaths({
       )
     const first = route[0]!
     const last = route.at(-1)!
-    const firstLayer =
-      first.route_type === "wire" ? first.layer : first.from_layer
-    const lastLayer = last.route_type === "wire" ? last.layer : last.to_layer
+    const start = getRoutePointEndpoint(first, "start")
+    const end = getRoutePointEndpoint(last, "end")
     if (
       !touchesEndpoint(
         {
           point: remainingPoints[startIndex]!,
-          endpoint: { ...first, layer: firstLayer },
+          endpoint: start,
         },
         port.root!.db,
       )
@@ -206,10 +206,7 @@ export function getSavedAutoroutingPhaseTracesFromPaths({
     const endIndex = remainingPoints.findIndex(
       (point, index) =>
         index !== startIndex &&
-        touchesEndpoint(
-          { point, endpoint: { ...last, layer: lastLayer } },
-          port.root!.db,
-        ),
+        touchesEndpoint({ point, endpoint: end }, port.root!.db),
     )
     if (
       !input.allowViaInPad &&
@@ -225,9 +222,7 @@ export function getSavedAutoroutingPhaseTracesFromPaths({
       remainingPoints.splice(startIndex, 1)
     } else {
       remainingPoints[startIndex] = {
-        x: last.x,
-        y: last.y,
-        layer: lastLayer,
+        ...end,
         pointId: `${pcbTraceId}_exit`,
       }
     }
@@ -356,17 +351,27 @@ export function getValidatedCompleteSavedPaths(savedPhase: SavedPhasePaths) {
     if (terminals.some((terminal) => netOf(terminal.connection) !== net)) {
       throw new Error(`Saved phase path "${selector}" touches a different net`)
     }
-    const first = route[0]!
-    const last = route.at(-1)!
+    const endpoints = (["start", "end"] as const).map((side) => {
+      let point: SavedPcbTracePath["route"][number]
+      if (side === "start") {
+        point = route[0]!
+      } else {
+        point = route.at(-1)!
+      }
+      const endpoint = getRoutePointEndpoint(point, side)
+      if (point.route_type === "via") {
+        return { ...endpoint, layers: getSavedRoutePointLayers(point, input) }
+      }
+      return { ...endpoint, layers: [endpoint.layer] }
+    })
+    const [start, end] = endpoints
     const closed =
-      Math.hypot(first.x - last.x, first.y - last.y) <=
+      Math.hypot(start.x - end.x, start.y - end.y) <=
         SAVED_ROUTE_CONTACT_TOLERANCE &&
-      getSavedRoutePointLayers(first, input).some((layer) =>
-        getSavedRoutePointLayers(last, input).includes(layer),
-      )
+      start.layers.some((layer) => end.layers.includes(layer))
     if (
       !closed &&
-      [first, last].some(
+      endpoints.some(
         (point) => !contacts.isEndpointConnected(routeIndex, point),
       )
     ) {
@@ -415,7 +420,9 @@ function makeSavedTrace(
       ...connection.pointsToConnect.map((point) => point.pointId),
     ].filter((id): id is string => Boolean(id)),
     // Explicit wire contacts preserve the saved copper on both sides of a via.
-    route: route.flatMap((point, index): SavedPcbTracePath["route"] => {
+    route: route.flatMap((point, index): SimplifiedPcbTrace["route"] => {
+      if (point.route_type === "through_pad")
+        return [getSrjThroughObstacleFromPcb(point)]
       if (point.route_type !== "via") return [point]
       const { fromWidth, toWidth } = getSavedTraceViaContactWidths(
         route,
