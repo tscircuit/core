@@ -1,7 +1,7 @@
 import type { LayerRef, Point } from "circuit-json"
+import type { NormalComponent } from "lib/components/base-components/NormalComponent"
 import { isFootprintFlipped } from "lib/utils/pcb/transform-footprint-insertion-direction"
 import { applyToPoint, compose, flipY, identity } from "transformation-matrix"
-import type { NormalComponent } from "./NormalComponent"
 
 /**
  * Authored body points enter the footprint-local right-handed frame in mm
@@ -9,7 +9,7 @@ import type { NormalComponent } from "./NormalComponent"
  * same owner transform and X reflection used by PCB primitives in
  * PrimitiveComponent._computePcbGlobalTransformBeforeLayout; never mirror Y.
  */
-export function NormalComponent_getPcbBodyOutline(
+export function getPcbBodyOutline(
   component: NormalComponent,
   layer: LayerRef,
 ): Point[] | undefined {

@@ -1,5 +1,5 @@
 import { NormalComponent } from "lib/components/base-components/NormalComponent"
-import { NormalComponent_getPcbBodyOutline } from "lib/components/base-components/NormalComponent/NormalComponent_getPcbBodyOutline"
+import { getPcbBodyOutline } from "lib/utils/pcb/get-pcb-body-outline"
 import { jumperProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import { normalizeDegrees } from "@tscircuit/math-utils"
 import { Port } from "../primitive-components/Port"
@@ -78,10 +78,7 @@ export class Jumper<PinLabels extends string = never> extends NormalComponent<
       height: 3, // Default height, adjust as needed
       layer: props.layer ?? "top",
       ...(props.pcbBodyOutline && {
-        body_outline: NormalComponent_getPcbBodyOutline(
-          this,
-          props.layer ?? "top",
-        ),
+        body_outline: getPcbBodyOutline(this, props.layer ?? "top"),
       }),
       rotation: normalizeDegrees(globalTransformRotation),
       insertion_direction: this._getPcbComponentInsertionDirection(

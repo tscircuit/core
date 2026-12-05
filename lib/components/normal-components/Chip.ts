@@ -5,7 +5,7 @@ import { NormalComponent } from "lib/components/base-components/NormalComponent"
 import { Port } from "lib/components/primitive-components/Port"
 import { Trace } from "lib/components/primitive-components/Trace/Trace"
 import { parseFootprinterDefinition } from "lib/utils/footprints/parse-footprinter-definition"
-import { NormalComponent_getPcbBodyOutline } from "../base-components/NormalComponent/NormalComponent_getPcbBodyOutline"
+import { getPcbBodyOutline } from "lib/utils/pcb/get-pcb-body-outline"
 import { Chip_doInitialPcbPlacementDesignRuleChecks } from "./Chip_doInitialPcbPlacementDesignRuleChecks"
 
 export class Chip<PinLabels extends string = never> extends NormalComponent<
@@ -155,7 +155,7 @@ export class Chip<PinLabels extends string = never> extends NormalComponent<
     const pcb_component = db.pcb_component.insert({
       footprint_origin: this._getGlobalPcbPositionBeforeLayout(),
       ...(props.pcbBodyOutline && {
-        body_outline: NormalComponent_getPcbBodyOutline(this, componentLayer),
+        body_outline: getPcbBodyOutline(this, componentLayer),
       }),
       center: { x: pcbX, y: pcbY },
       width: 2, // Default width, adjust as needed
