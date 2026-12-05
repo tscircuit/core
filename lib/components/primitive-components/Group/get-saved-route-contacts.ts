@@ -9,6 +9,7 @@ import type {
   SimpleRouteJson,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import { getAutoroutedViaLayers } from "lib/utils/getViaSpanLayers"
+import { getRoutePointEndpoint } from "lib/utils/pcb-trace-route-point-utils"
 import type { SavedPcbTracePath } from "./get-saved-pcb-trace-path-transform"
 
 type BoardStack = Pick<
@@ -25,6 +26,8 @@ export function getSavedRoutePointLayers(
   point: SavedRoute[number],
   board: BoardStack,
 ) {
+  if (point.route_type === "through_pad")
+    return [...new Set([point.start_layer, point.end_layer])]
   return point.route_type === "wire"
     ? [point.layer]
     : getAutoroutedViaLayers({
@@ -90,15 +93,32 @@ export function getSavedRouteContacts(
   const segments: CopperSegment[] = []
   for (const [node, route] of routes.entries()) {
     for (const [index, point] of route.entries()) {
-      if (point.route_type === "via") {
+      const end = getRoutePointEndpoint(point, "end")
+      if (point.route_type !== "wire") {
+        let start: Point
+        if (point.route_type === "through_pad") {
+          start = point.start
+        } else {
+          start = point
+        }
         for (const layer of getSavedRoutePointLayers(point, board)) {
-          segments.push({ start: point, end: point, layer, node })
+          segments.push({ start, end, layer, node })
         }
       }
       const next = route[index + 1]
       if (next) {
-        const layer = point.route_type === "wire" ? point.layer : point.to_layer
-        segments.push({ start: point, end: next, layer, node })
+        let nextStart: Point
+        if (next.route_type === "through_pad") {
+          nextStart = next.start
+        } else {
+          nextStart = next
+        }
+        segments.push({
+          start: end,
+          end: nextStart,
+          layer: end.layer,
+          node,
+        })
       }
     }
   }
@@ -167,13 +187,12 @@ export function getSavedRouteContacts(
     terminalComponents: terminals.map((_, index) =>
       component(routes.length + index),
     ),
-    isEndpointConnected(routeIndex: number, point: SavedRoute[number]) {
-      const layers: readonly string[] = getSavedRoutePointLayers(point, board)
+    isEndpointConnected(routeIndex: number, point: CopperContact) {
       return (index?.search(...bounds(point, point)) ?? []).some((i) => {
         const { start, end, layer, node } = segments[i]!
         return (
           node !== routeIndex &&
-          layers.includes(layer) &&
+          point.layers.includes(layer) &&
           pointToSegmentDistance(point, start, end) <= tolerance
         )
       })

@@ -3,6 +3,11 @@ import {
   getSavedTraceViaContactWidths,
 } from "lib/utils/autorouting/resolve-saved-trace-route-widths"
 import { getViaBoardLayers } from "lib/utils/getViaSpanLayers"
+import { getSrjThroughObstacleFromPcb } from "lib/utils/autorouting/getPreservedRoutedSubcircuitTraces"
+import {
+  getRoutePointEndpoint,
+  transformPcbTraceRoute,
+} from "lib/utils/pcb-trace-route-point-utils"
 import { applyToPoint, compose, translate } from "transformation-matrix"
 import type {
   SimpleRouteJson,
@@ -31,11 +36,10 @@ export function getSavedFanoutTraces(
   const traces = (breakout._parsedProps.pcbTracePaths ?? []).map(
     (path, pathIndex) => {
       for (const point of path.route) {
-        const layers =
-          point.route_type === "wire"
-            ? [point.layer]
-            : [point.from_layer, point.to_layer]
-        if (layers.some((layer) => !boardLayers.includes(layer))) {
+        if (
+          !boardLayers.includes(getRoutePointEndpoint(point, "start").layer) ||
+          !boardLayers.includes(getRoutePointEndpoint(point, "end").layer)
+        ) {
           throw new Error(
             `Saved fanout path "${path.connection}" uses a layer unavailable on this board`,
           )
@@ -53,7 +57,7 @@ export function getSavedFanoutTraces(
           `No fanout connection for saved path "${path.connection}"`,
         )
       const pcbExit = db.pcb_breakout_point.get(exit.pcb_breakout_point_id!)!
-      const localExit = path.route.at(-1)!
+      const localExit = getRoutePointEndpoint(path.route.at(-1)!, "end")
       // PrimitiveComponent._computePcbGlobalTransformBeforeLayout composes the
       // parent transform, any footprint reflection, and the point's placement.
       const transform = compose(
@@ -61,21 +65,22 @@ export function getSavedFanoutTraces(
         translate(-localExit.x, -localExit.y),
       )
       const originalExit = applyToPoint(transform, localExit)
-      const route = resolveSavedTraceRouteWidths(path.route).map((point) => {
-        const position = applyToPoint(transform, point)
-        return {
-          ...point,
-          x: position.x + pcbExit.x - originalExit.x,
-          y: position.y + pcbExit.y - originalExit.y,
-        }
-      })
+      const route = transformPcbTraceRoute(
+        resolveSavedTraceRouteWidths(path.route),
+        (point) => {
+          const position = applyToPoint(transform, point)
+          return {
+            x: position.x + pcbExit.x - originalExit.x,
+            y: position.y + pcbExit.y - originalExit.y,
+          }
+        },
+      )
       const first = route[0]!
-      const firstLayer =
-        first.route_type === "wire" ? first.layer : first.from_layer
+      const start = getRoutePointEndpoint(first, "start")
       const portPosition = port._getGlobalPcbPositionAfterLayout()
       if (
-        Math.hypot(first.x - portPosition.x, first.y - portPosition.y) > 1e-4 ||
-        !port.getAvailablePcbLayers().includes(firstLayer)
+        Math.hypot(start.x - portPosition.x, start.y - portPosition.y) > 1e-4 ||
+        !port.getAvailablePcbLayers().includes(start.layer)
       ) {
         throw new Error(
           `Saved fanout path "${path.connection}" must start at its PCB port on an available layer`,
@@ -87,11 +92,7 @@ export function getSavedFanoutTraces(
         )
       }
       const last = route.at(-1)!
-      const lastLayer = last.route_type === "wire" ? last.layer : last.to_layer
-      const endpoints = [
-        { ...first, layer: firstLayer },
-        { ...last, layer: lastLayer },
-      ]
+      const endpoints = [start, getRoutePointEndpoint(last, "end")]
       if (
         connection.pointsToConnect.some(
           (point) =>
@@ -170,7 +171,11 @@ export function getSavedFanoutTraces(
           connection.source_trace_id,
           ...connection.pointsToConnect.map((point) => point.pointId),
         ].filter((id): id is string => Boolean(id)),
-        route,
+        route: route.map((point) => {
+          if (point.route_type === "through_pad")
+            return getSrjThroughObstacleFromPcb(point)
+          return point
+        }),
       }
     },
   )
