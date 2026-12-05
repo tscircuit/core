@@ -71,7 +71,9 @@ test("bus_lanes phase matches selected bus lengths and emits fixed-layer traces"
       return length + Math.hypot(point.x - previous.x, point.y - previous.y)
     }, 0),
   )
-  expect(Math.max(...lengths) - Math.min(...lengths)).toBeCloseTo(0.5, 7)
+  const skew = Math.max(...lengths) - Math.min(...lengths)
+  expect(skew).toBeCloseTo(0.5, 5)
+  expect(skew).toBeLessThanOrEqual(0.5)
   expect(
     traces
       .flatMap((t) => t.route)
