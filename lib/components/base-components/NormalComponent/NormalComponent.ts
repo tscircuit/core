@@ -2518,6 +2518,7 @@ export class NormalComponent<
   }
 
   doInitialSourceComponentPropertyValidation(): void {
+    super.doInitialSourceComponentPropertyValidation()
     this._insertInvalidFootprintPropErrors()
   }
 
