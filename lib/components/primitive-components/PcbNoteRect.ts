@@ -1,4 +1,9 @@
 import { pcbNoteRectProps } from "@tscircuit/props"
+import {
+  getAxisAlignedSizeFromRotatedRect,
+  getCcwRotationDegreesFromPcbTransform,
+  getQuarterTurnRectSize,
+} from "lib/utils/pcb/get-axis-aligned-size-from-rotated-rect"
 import { applyToPoint } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
@@ -19,6 +24,12 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
     const { _parsedProps: props } = this
     const transform = this._computePcbGlobalTransformBeforeLayout()
     const center = applyToPoint(transform, { x: 0, y: 0 })
+    const ccwRotationDegrees = getCcwRotationDegreesFromPcbTransform(transform)
+    const { width, height } = getQuarterTurnRectSize({
+      width: props.width,
+      height: props.height,
+      ccwRotationDegrees,
+    })
     const subcircuit = this.getSubcircuit()
     const group = this.getGroup()
 
@@ -32,8 +43,8 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       pcb_group_id: group?.pcb_group_id ?? undefined,
       center,
-      width: props.width,
-      height: props.height,
+      width,
+      height,
       layer: props.layer === "bottom" ? "bottom" : "top",
       stroke_width: props.strokeWidth ?? 0.1,
       is_filled: props.isFilled ?? false,
@@ -48,10 +59,18 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
 
   getPcbSize(): { width: number; height: number } {
     const { _parsedProps: props } = this
-    const width =
+    const rawWidth =
       typeof props.width === "string" ? parseFloat(props.width) : props.width
-    const height =
+    const rawHeight =
       typeof props.height === "string" ? parseFloat(props.height) : props.height
+    const ccwRotationDegrees = getCcwRotationDegreesFromPcbTransform(
+      this._computePcbGlobalTransformBeforeLayout(),
+    )
+    const { width, height } = getAxisAlignedSizeFromRotatedRect({
+      width: rawWidth,
+      height: rawHeight,
+      ccwRotationDegrees,
+    })
 
     return { width, height }
   }

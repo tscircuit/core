@@ -3,6 +3,7 @@ import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import type { PcbComponent } from "circuit-json"
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
 import { createComponentsFromCircuitJson } from "lib/utils/createComponentsFromCircuitJson"
+import { getQuarterTurnRectSize } from "lib/utils/pcb/get-axis-aligned-size-from-rotated-rect"
 import { compose, inverse, rotate, translate } from "transformation-matrix"
 
 /**
@@ -52,6 +53,24 @@ export const extractPcbPrimitivesFromCircuitJson = ({
     clonedRelativeElements,
     absoluteToComponentRelativeTransform,
   )
+
+  // transformPCBElements swaps rect dimensions only for pads/components, so
+  // un-rotate axis-aligned note rects to component-local space to prevent
+  // double-swapping when re-rendered under a quarter-turn rotated parent.
+  for (const elm of clonedRelativeElements) {
+    if (
+      elm.type === "pcb_note_rect" ||
+      elm.type === "pcb_fabrication_note_rect"
+    ) {
+      const { width, height } = getQuarterTurnRectSize({
+        width: elm.width,
+        height: elm.height,
+        ccwRotationDegrees: -componentRotation,
+      })
+      elm.width = width
+      elm.height = height
+    }
+  }
 
   return createComponentsFromCircuitJson(
     {

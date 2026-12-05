@@ -1,4 +1,9 @@
 import { fabricationNoteRectProps } from "@tscircuit/props"
+import {
+  getAxisAlignedSizeFromRotatedRect,
+  getCcwRotationDegreesFromPcbTransform,
+  getQuarterTurnRectSize,
+} from "lib/utils/pcb/get-axis-aligned-size-from-rotated-rect"
 import { applyToPoint } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
@@ -19,7 +24,14 @@ export class FabricationNoteRect extends PrimitiveComponent<
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
     const { _parsedProps: props } = this
-    const position = this._getGlobalPcbPositionBeforeLayout()
+    const transform = this._computePcbGlobalTransformBeforeLayout()
+    const position = applyToPoint(transform, { x: 0, y: 0 })
+    const ccwRotationDegrees = getCcwRotationDegreesFromPcbTransform(transform)
+    const { width, height } = getQuarterTurnRectSize({
+      width: props.width,
+      height: props.height,
+      ccwRotationDegrees,
+    })
     const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
 
     const layer = maybeFlipLayer(props.layer ?? "top") as "top" | "bottom"
@@ -48,8 +60,8 @@ export class FabricationNoteRect extends PrimitiveComponent<
         x: position.x,
         y: position.y,
       },
-      width: props.width,
-      height: props.height,
+      width,
+      height,
       stroke_width: props.strokeWidth ?? 1,
       is_filled: props.isFilled ?? false,
       has_stroke: hasStroke,
@@ -65,7 +77,15 @@ export class FabricationNoteRect extends PrimitiveComponent<
 
   getPcbSize(): { width: number; height: number } {
     const { _parsedProps: props } = this
-    return { width: props.width, height: props.height }
+    const ccwRotationDegrees = getCcwRotationDegreesFromPcbTransform(
+      this._computePcbGlobalTransformBeforeLayout(),
+    )
+    const { width, height } = getAxisAlignedSizeFromRotatedRect({
+      width: props.width,
+      height: props.height,
+      ccwRotationDegrees,
+    })
+    return { width, height }
   }
 
   _moveCircuitJsonElements({
