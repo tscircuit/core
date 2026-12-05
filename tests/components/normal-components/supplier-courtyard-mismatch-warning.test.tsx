@@ -56,7 +56,7 @@ test("warns about the NEMA8 pad-only courtyard even when the supplier copper mat
   expect(warnings).toHaveLength(1)
   expect(warnings[0].footprint_copper_intersection_over_union).toBe(1)
   expect(warnings[0].message).toMatchInlineSnapshot(
-    `"diode "D_VM_TVS" courtyard is smaller than the reference courtyard for jlcpcb:C908195 (8.30 mm² uncovered). Enlarge the courtyard to contain the reference outline."`,
+    `"diode "D_VM_TVS" courtyard does not contain the reference courtyard for jlcpcb:C908195 (8.30 mm² uncovered). Adjust the courtyard to contain the reference outline."`,
   )
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     showCourtyards: true,

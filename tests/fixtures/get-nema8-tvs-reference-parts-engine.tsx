@@ -1,7 +1,7 @@
 import type { PartsEngine } from "@tscircuit/props"
 import { getTestFixture } from "./get-test-fixture"
 
-/** Corrected reference for the NEMA8 TVS's pad-only 1.7202 mm courtyard. */
+/** Test provider with a corrected TVS reference; not a live supplier response. */
 export const getNema8TvsReferencePartsEngine =
   async (): Promise<PartsEngine> => {
     const { circuit } = getTestFixture()

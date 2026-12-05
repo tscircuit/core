@@ -42,6 +42,8 @@ test("emits supplier footprint mismatch warning for mismatched supplier footprin
       circuit.db.source_component.list()[0].source_component_id,
     pcb_component_id: circuit.db.pcb_component.list()[0].pcb_component_id,
   })
-  expect(warnings[0].message).toContain("R1")
+  expect(warnings[0].message).toMatchInlineSnapshot(
+    `"resistor "R1" footprint "0402" does not match supplier footprint jlcpcb:C0603 (copper IoU 0.429)."`,
+  )
   expect(warnings[0].footprint_copper_intersection_over_union).toBeLessThan(0.8)
 })

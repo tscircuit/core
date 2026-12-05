@@ -1,7 +1,9 @@
 import {
+  analyzePcbPin1Location,
   getPlatedHolePolygon,
   getSmtPadPolygon,
   placePolygon,
+  transformPCBElements,
 } from "@tscircuit/circuit-json-util"
 import { BooleanOperations, Matrix, ORIENTATION } from "@flatten-js/core"
 import { convertCircuitJsonToFlattenJs } from "@tscircuit/circuit-json-to-flattenjs"
@@ -14,6 +16,7 @@ import {
 } from "@tscircuit/props"
 import {
   type AnyCircuitElement,
+  getRotationBetweenPcbPin1Locations,
   source_part_not_found_warning,
   supplier_footprint_mismatch_warning,
 } from "circuit-json"
@@ -114,18 +117,24 @@ const getBestBoundsIou = (localBounds: Bounds, supplierBounds: Bounds) =>
  * (right-handed mm, +X right, +Y top, +Z above the board). Remove placement;
  * do not modify either footprint or persist another geometry representation.
  */
-const getCourtyardPolygons = (footprint: AnyCircuitElement[]) => {
+const getCourtyardGeometry = (footprint: AnyCircuitElement[]) => {
   const pcbComponent = footprint.find((elm) => elm.type === "pcb_component")
   const rotation = pcbComponent?.rotation ?? 0
   const copperBounds = getCopperBounds(footprint, rotation)
-  if (!copperBounds) return []
+  if (!copperBounds) return undefined
   const courtyardElements = footprint.filter((elm) =>
     elm.type.startsWith("pcb_courtyard_"),
   )
-  const joinedOutlines = joinImportedCourtyardOutlines(
-    courtyardElements.filter((elm) => elm.type === "pcb_courtyard_outline"),
-    "component footprint",
-  )
+  let joinedOutlines
+  try {
+    joinedOutlines = joinImportedCourtyardOutlines(
+      courtyardElements.filter((elm) => elm.type === "pcb_courtyard_outline"),
+      "component footprint",
+    )
+  } catch {
+    // An incomplete optional courtyard is unknown, not a failed part lookup.
+    return undefined
+  }
   const courtyards = courtyardElements.flatMap((elm) => {
     if (elm.type !== "pcb_courtyard_outline" || elm.outline.length !== 2)
       return [elm]
@@ -136,7 +145,7 @@ const getCourtyardPolygons = (footprint: AnyCircuitElement[]) => {
     roles: ["courtyard"],
     layer: pcbComponent?.layer,
   })
-  if (warnings.length) return []
+  if (warnings.length || !elements.length) return undefined
   const transform = compose(
     pcbComponent?.layer === "bottom" ? flipY() : identity(),
     translate(
@@ -153,39 +162,49 @@ const getCourtyardPolygons = (footprint: AnyCircuitElement[]) => {
     transform.e,
     transform.f,
   )
-  return elements.flatMap(({ shapes }) =>
+  const polygons = elements.flatMap(({ shapes }) =>
     shapes.map((polygon) => {
       const normalized = polygon.transform(matrix)
       if (normalized.orientation() === ORIENTATION.CW) normalized.reverse()
       return normalized
     }),
   )
+  const pads = structuredClone(
+    footprint.filter(
+      (elm) => elm.type === "pcb_smtpad" || elm.type === "pcb_plated_hole",
+    ),
+  )
+  transformPCBElements(pads, transform)
+  return { polygons, pin1Location: analyzePcbPin1Location(pads) }
 }
 
 /**
  * Compare placed board and supplier footprints in the normalized top-view frame
  * above; return uncovered reference area in mm². Missing geometry is unknown.
- * Quarter turns match the existing copper-size comparison.
+ * Align the reference by the numbered pads, never by whichever courtyard
+ * rotation happens to fit. An unresolved pin frame remains unvalidated.
  */
 const getUncoveredSupplierCourtyardArea = (
   localFootprint: AnyCircuitElement[],
   supplierFootprint: AnyCircuitElement[],
 ) => {
-  const localCourtyards = getCourtyardPolygons(localFootprint)
-  const supplierCourtyards = getCourtyardPolygons(supplierFootprint)
-  if (!localCourtyards.length || !supplierCourtyards.length) return undefined
-  const supplierCourtyard = supplierCourtyards.reduce((union, polygon) =>
+  const localGeometry = getCourtyardGeometry(localFootprint)
+  const supplierGeometry = getCourtyardGeometry(supplierFootprint)
+  if (!localGeometry?.pin1Location || !supplierGeometry?.pin1Location)
+    return undefined
+  const rotation = getRotationBetweenPcbPin1Locations(
+    supplierGeometry.pin1Location,
+    localGeometry.pin1Location,
+  )
+  if (rotation === null) return undefined
+  const supplierCourtyard = supplierGeometry.polygons.reduce((union, polygon) =>
     BooleanOperations.unify(union, polygon),
   )
-  return Math.min(
-    ...[0, 90, 180, 270].map((degrees) => {
-      let uncovered = supplierCourtyard.rotate((degrees * Math.PI) / 180)
-      for (const localCourtyard of localCourtyards) {
-        uncovered = BooleanOperations.subtract(uncovered, localCourtyard)
-      }
-      return uncovered.area()
-    }),
-  )
+  let uncovered = supplierCourtyard.rotate((rotation * Math.PI) / 180)
+  for (const localCourtyard of localGeometry.polygons) {
+    uncovered = BooleanOperations.subtract(uncovered, localCourtyard)
+  }
+  return uncovered.area()
 }
 
 const getSupplierPartCandidates = (
@@ -241,13 +260,16 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
     }),
   ] as AnyCircuitElement[]
   const pcbComponent = db.pcb_component.get(component.pcb_component_id)!
-  const localFootprint = db
-    .toArray()
-    .filter(
-      (elm) =>
-        "pcb_component_id" in elm &&
-        elm.pcb_component_id === component.pcb_component_id,
-    )
+  const pcbComponentFilter = { pcb_component_id: component.pcb_component_id }
+  const localFootprint = [
+    pcbComponent,
+    ...localCopperElements,
+    ...db.pcb_courtyard_rect.list(pcbComponentFilter),
+    ...db.pcb_courtyard_circle.list(pcbComponentFilter),
+    ...db.pcb_courtyard_outline.list(pcbComponentFilter),
+    ...db.pcb_courtyard_polygon.list(pcbComponentFilter),
+    ...db.pcb_courtyard_pill.list(pcbComponentFilter),
+  ]
   const localBounds = getCopperBounds(
     localCopperElements,
     pcbComponent.rotation,
@@ -298,8 +320,8 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
           type: "supplier_footprint_mismatch_warning",
           message:
             uncoveredCourtyardArea === undefined
-              ? `${component.getString()} footprint ${footprintLabel} does not match supplier footprint ${supplierName}:${supplierPartNumber} (copper IoU ${roundedIou}).`
-              : `${component.getDisplayName()} courtyard is smaller than the reference courtyard for ${supplierName}:${supplierPartNumber} (${uncoveredCourtyardArea.toFixed(2)} mm² uncovered). Enlarge the courtyard to contain the reference outline.`,
+              ? `${component.getDisplayName()} footprint ${footprintLabel} does not match supplier footprint ${supplierName}:${supplierPartNumber} (copper IoU ${roundedIou}).`
+              : `${component.getDisplayName()} courtyard does not contain the reference courtyard for ${supplierName}:${supplierPartNumber} (${uncoveredCourtyardArea.toFixed(2)} mm² uncovered). Adjust the courtyard to contain the reference outline.`,
           source_component_id: component.source_component_id!,
           pcb_component_id: component.pcb_component_id,
           pcb_group_id: component.getGroup()?.pcb_group_id ?? undefined,
@@ -316,7 +338,7 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
           error instanceof Error ? error.message : String(error)
         const warning = source_part_not_found_warning.parse({
           type: "source_part_not_found_warning",
-          message: `Failed to fetch supplier footprint for ${component.getString()} (${supplierName}:${supplierPartNumber}): ${errorMessage}`,
+          message: `Failed to fetch supplier footprint for ${component.getDisplayName()} (${supplierName}:${supplierPartNumber}): ${errorMessage}`,
           source_component_id: component.source_component_id ?? undefined,
           subcircuit_id: component.getSubcircuit()?.subcircuit_id ?? undefined,
           supplier_name: supplierName,
