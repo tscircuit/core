@@ -54,7 +54,6 @@ import {
   getPinNumberFromLabels,
   getPortFromHints,
 } from "lib/utils/getPortFromHints"
-import { getPcbBodyOutline } from "lib/utils/pcb/get-pcb-body-outline"
 import {
   isFootprintFlipped,
   transformFootprintInsertionDirection,
@@ -1073,9 +1072,6 @@ export class NormalComponent<
       center: this._getGlobalPcbPositionBeforeLayout(),
       // Authored (0, 0), in board-world mm; layout transforms it with the pads.
       footprint_origin: this._getGlobalPcbPositionBeforeLayout(),
-      ...(props.pcbBodyOutline && {
-        body_outline: getPcbBodyOutline(this, componentLayer),
-      }),
       // width/height are computed in the PcbComponentSizeCalculation phase
       width: 0,
       height: 0,

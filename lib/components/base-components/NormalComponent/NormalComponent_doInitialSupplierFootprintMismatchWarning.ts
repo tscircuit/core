@@ -3,6 +3,8 @@ import {
   getSmtPadPolygon,
   placePolygon,
 } from "@tscircuit/circuit-json-util"
+import { BooleanOperations, Matrix, ORIENTATION } from "@flatten-js/core"
+import { convertCircuitJsonToFlattenJs } from "@tscircuit/circuit-json-to-flattenjs"
 import type { Bounds } from "@tscircuit/math-utils"
 import {
   type PartsEngine,
@@ -16,6 +18,14 @@ import {
   supplier_footprint_mismatch_warning,
 } from "circuit-json"
 import { fetchPartCircuitJsonWithoutDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
+import { joinImportedCourtyardOutlines } from "lib/utils/join-imported-courtyard-outlines"
+import {
+  compose,
+  flipY,
+  identity,
+  rotateDEG,
+  translate,
+} from "transformation-matrix"
 import type { NormalComponent } from "./NormalComponent"
 
 const SUPPLIER_FOOTPRINT_IOU_WARNING_THRESHOLD = 0.8
@@ -99,6 +109,85 @@ const getBestBoundsIou = (localBounds: Bounds, supplierBounds: Bounds) =>
     getCenteredBoundsIou(localBounds, supplierBounds, { rotateB: true }),
   )
 
+/**
+ * Normalize existing courtyard polygons to the unrotated top-view copper center
+ * (right-handed mm, +X right, +Y top, +Z above the board). Remove placement;
+ * do not modify either footprint or persist another geometry representation.
+ */
+const getCourtyardPolygons = (footprint: AnyCircuitElement[]) => {
+  const pcbComponent = footprint.find((elm) => elm.type === "pcb_component")
+  const rotation = pcbComponent?.rotation ?? 0
+  const copperBounds = getCopperBounds(footprint, rotation)
+  if (!copperBounds) return []
+  const courtyardElements = footprint.filter((elm) =>
+    elm.type.startsWith("pcb_courtyard_"),
+  )
+  const joinedOutlines = joinImportedCourtyardOutlines(
+    courtyardElements.filter((elm) => elm.type === "pcb_courtyard_outline"),
+    "component footprint",
+  )
+  const courtyards = courtyardElements.flatMap((elm) => {
+    if (elm.type !== "pcb_courtyard_outline" || elm.outline.length !== 2)
+      return [elm]
+    const outline = joinedOutlines.get(elm)
+    return outline ? [{ ...elm, outline }] : []
+  })
+  const { elements, warnings } = convertCircuitJsonToFlattenJs(courtyards, {
+    roles: ["courtyard"],
+    layer: pcbComponent?.layer,
+  })
+  if (warnings.length) return []
+  const transform = compose(
+    pcbComponent?.layer === "bottom" ? flipY() : identity(),
+    translate(
+      -(copperBounds.minX + copperBounds.maxX) / 2,
+      -(copperBounds.minY + copperBounds.maxY) / 2,
+    ),
+    rotateDEG(-rotation),
+  )
+  const matrix = new Matrix(
+    transform.a,
+    transform.b,
+    transform.c,
+    transform.d,
+    transform.e,
+    transform.f,
+  )
+  return elements.flatMap(({ shapes }) =>
+    shapes.map((polygon) => {
+      const normalized = polygon.transform(matrix)
+      if (normalized.orientation() === ORIENTATION.CW) normalized.reverse()
+      return normalized
+    }),
+  )
+}
+
+/**
+ * Compare placed board and supplier footprints in the normalized top-view frame
+ * above; return uncovered reference area in mm². Missing geometry is unknown.
+ * Quarter turns match the existing copper-size comparison.
+ */
+const getUncoveredSupplierCourtyardArea = (
+  localFootprint: AnyCircuitElement[],
+  supplierFootprint: AnyCircuitElement[],
+) => {
+  const localCourtyards = getCourtyardPolygons(localFootprint)
+  const supplierCourtyards = getCourtyardPolygons(supplierFootprint)
+  if (!localCourtyards.length || !supplierCourtyards.length) return undefined
+  const supplierCourtyard = supplierCourtyards.reduce((union, polygon) =>
+    BooleanOperations.unify(union, polygon),
+  )
+  return Math.min(
+    ...[0, 90, 180, 270].map((degrees) => {
+      let uncovered = supplierCourtyard.rotate((degrees * Math.PI) / 180)
+      for (const localCourtyard of localCourtyards) {
+        uncovered = BooleanOperations.subtract(uncovered, localCourtyard)
+      }
+      return uncovered.area()
+    }),
+  )
+}
+
 const getSupplierPartCandidates = (
   supplierPartNumbers?: SupplierPartNumbers,
 ): SupplierPartCandidate[] => {
@@ -152,6 +241,13 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
     }),
   ] as AnyCircuitElement[]
   const pcbComponent = db.pcb_component.get(component.pcb_component_id)!
+  const localFootprint = db
+    .toArray()
+    .filter(
+      (elm) =>
+        "pcb_component_id" in elm &&
+        elm.pcb_component_id === component.pcb_component_id,
+    )
   const localBounds = getCopperBounds(
     localCopperElements,
     pcbComponent.rotation,
@@ -179,8 +275,18 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
         if (!supplierBounds) continue
 
         const footprintCopperIou = getBestBoundsIou(localBounds, supplierBounds)
+        let uncoveredCourtyardArea: number | undefined
         if (footprintCopperIou >= SUPPLIER_FOOTPRINT_IOU_WARNING_THRESHOLD) {
-          return
+          uncoveredCourtyardArea = getUncoveredSupplierCourtyardArea(
+            localFootprint,
+            supplierCircuitJson,
+          )
+          // Numerical area noise at coincident edges, not an assembly margin.
+          if (
+            uncoveredCourtyardArea === undefined ||
+            uncoveredCourtyardArea <= 1e-6
+          )
+            return
         }
 
         const footprintLabel =
@@ -190,7 +296,10 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
         const roundedIou = Number(footprintCopperIou.toFixed(4))
         const warning = supplier_footprint_mismatch_warning.parse({
           type: "supplier_footprint_mismatch_warning",
-          message: `${component.getString()} footprint ${footprintLabel} does not match supplier footprint ${supplierName}:${supplierPartNumber} (copper IoU ${roundedIou}).`,
+          message:
+            uncoveredCourtyardArea === undefined
+              ? `${component.getString()} footprint ${footprintLabel} does not match supplier footprint ${supplierName}:${supplierPartNumber} (copper IoU ${roundedIou}).`
+              : `${component.getDisplayName()} courtyard is smaller than the reference courtyard for ${supplierName}:${supplierPartNumber} (${uncoveredCourtyardArea.toFixed(2)} mm² uncovered). Enlarge the courtyard to contain the reference outline.`,
           source_component_id: component.source_component_id!,
           pcb_component_id: component.pcb_component_id,
           pcb_group_id: component.getGroup()?.pcb_group_id ?? undefined,
