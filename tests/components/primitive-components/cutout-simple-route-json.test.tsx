@@ -30,13 +30,18 @@ test("cutout is treated as an obstacle in simple route json", async () => {
     db: circuit.db,
   })
 
-  // The cutout is centered at (0,0) with width 3mm and height 8mm
+  const cutoutClearance = Math.max(
+    0,
+    simpleRouteJson.minBoardEdgeClearance ?? 0,
+  )
+  const cutoutWidth = 3 + cutoutClearance * 2
+  const cutoutHeight = 8 + cutoutClearance * 2
   const hasCutoutObstacle = simpleRouteJson.obstacles.some((o) => {
     return (
       Math.abs(o.center.x) < 1e-6 &&
       Math.abs(o.center.y) < 1e-6 &&
-      Math.abs(o.width - 3) < 1e-6 &&
-      Math.abs(o.height - 8) < 1e-6
+      Math.abs(o.width - cutoutWidth) < 1e-6 &&
+      Math.abs(o.height - cutoutHeight) < 1e-6
     )
   })
 

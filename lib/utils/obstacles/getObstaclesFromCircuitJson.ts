@@ -42,14 +42,23 @@ const getAxisAlignedRectFromRotatedRect = (
   return null
 }
 
-export const getObstaclesFromCircuitJson = (
-  circuitJson: AnyCircuitElement[],
-  connMap?: ConnectivityMap,
-) => {
+const getObstacles = ({
+  circuitJson,
+  connMap,
+  cutoutBoardEdgeClearance: requestedCutoutBoardEdgeClearance = 0,
+}: {
+  circuitJson: AnyCircuitElement[]
+  connMap?: ConnectivityMap
+  cutoutBoardEdgeClearance?: number
+}) => {
   const board = circuitJson.find((element) => element.type === "pcb_board") as
     | PcbBoard
     | undefined
   const everyLayer = getViaBoardLayers(board?.num_layers ?? 4)
+  const cutoutBoardEdgeClearance = Math.max(
+    0,
+    requestedCutoutBoardEdgeClearance,
+  )
   const pcbComponentById = new Map(
     circuitJson.flatMap((element) =>
       element.type === "pcb_component"
@@ -270,8 +279,8 @@ export const getObstaclesFromCircuitJson = (
             x: element.center.x,
             y: element.center.y,
           },
-          width: element.width,
-          height: element.height,
+          width: element.width + cutoutBoardEdgeClearance * 2,
+          height: element.height + cutoutBoardEdgeClearance * 2,
           ccwRotationDegrees: element.rotation,
           connectedTo: [],
         })
@@ -279,7 +288,7 @@ export const getObstaclesFromCircuitJson = (
         const approximatingRects = fillCircleWithRects(
           {
             center: element.center,
-            radius: element.radius,
+            radius: element.radius + cutoutBoardEdgeClearance,
           },
           { rectHeight: 0.6 },
         )
@@ -590,3 +599,14 @@ export const getObstaclesFromCircuitJson = (
   }
   return separateViaInPadObstacles(obstacles)
 }
+
+export const getObstaclesFromCircuitJson = (
+  circuitJson: AnyCircuitElement[],
+  connMap?: ConnectivityMap,
+) => getObstacles({ circuitJson, connMap })
+
+export const getObstaclesFromCircuitJsonWithCutoutClearance = (params: {
+  circuitJson: AnyCircuitElement[]
+  connMap?: ConnectivityMap
+  cutoutBoardEdgeClearance: number
+}) => getObstacles(params)
