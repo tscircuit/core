@@ -97,15 +97,43 @@ const fetchDatasheetPart = async (
   }
 }
 
+const PART_CIRCUIT_JSON_FETCH_TIMEOUT_MS = 10_000
+
+const fetchDatasheetPartWithTimeout = async (
+  fetchPartCircuitJson: FetchPartCircuitJson,
+  request: DatasheetPartCircuitJsonRequest,
+): Promise<DatasheetPartFetchResult> => {
+  const fetchPromise = fetchDatasheetPart(fetchPartCircuitJson, request)
+  fetchPromise.catch(() => {})
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  const timedOut = new Promise<never>((_resolve, reject) => {
+    timeout = setTimeout(() => {
+      reject(
+        new Error(
+          `Parts engine fetchPartCircuitJson did not respond within ${PART_CIRCUIT_JSON_FETCH_TIMEOUT_MS}ms`,
+        ),
+      )
+    }, PART_CIRCUIT_JSON_FETCH_TIMEOUT_MS)
+  })
+  try {
+    return await Promise.race([fetchPromise, timedOut])
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 /** Geometry-only reads must override engine-level datasheet enrichment. */
 export const fetchPartCircuitJsonWithoutDatasheet = async (
   fetchPartCircuitJson: FetchPartCircuitJson,
   request: DatasheetPartCircuitJsonRequest,
 ) => {
-  const { circuitJson } = await fetchDatasheetPart(fetchPartCircuitJson, {
-    ...request,
-    includeDatasheetInformation: false,
-  })
+  const { circuitJson } = await fetchDatasheetPartWithTimeout(
+    fetchPartCircuitJson,
+    {
+      ...request,
+      includeDatasheetInformation: false,
+    },
+  )
   return circuitJson
 }
 
@@ -154,10 +182,10 @@ export const fetchPartCircuitJsonWithDatasheet = async (
     )}`
     partFetch =
       partFetches.get(partCacheKey) ??
-      fetchDatasheetPart(fetchPartCircuitJson, request)
+      fetchDatasheetPartWithTimeout(fetchPartCircuitJson, request)
     partFetches.set(partCacheKey, partFetch)
   } else {
-    partFetch = fetchDatasheetPart(fetchPartCircuitJson, request)
+    partFetch = fetchDatasheetPartWithTimeout(fetchPartCircuitJson, request)
   }
   const { circuitJson, datasheetFailureReason } = await partFetch
   // Cache the fetch outcome, not a component's diagnostics: each chip gets its
