@@ -442,7 +442,15 @@ export class FanoutAutorouter implements GenericLocalAutorouter {
   }
 
   private getFanoutSolverOptions(): FanoutSolverOptions {
+    const buses = this.input.buses
+    const onlyPlaneTerminations =
+      buses !== undefined &&
+      buses.length > 0 &&
+      buses.every((bus) => bus.termination?.type === "plane")
     const commonOptions: FanoutSolverOptions = {
+      // A plane escape can start on existing copper of its own electrical net.
+      // The solver still checks net identity before permitting a copper merge.
+      allowSameNetMerges: onlyPlaneTerminations,
       buses: getFanoutSolverBuses(
         this.input.buses,
         this.options.busFanoutDirections,
