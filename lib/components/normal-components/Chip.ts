@@ -5,8 +5,8 @@ import { NormalComponent } from "lib/components/base-components/NormalComponent"
 import { Port } from "lib/components/primitive-components/Port"
 import { Trace } from "lib/components/primitive-components/Trace/Trace"
 import { parseFootprinterDefinition } from "lib/utils/footprints/parse-footprinter-definition"
-import { Chip_doInitialPcbPlacementDesignRuleChecks } from "./Chip_doInitialPcbPlacementDesignRuleChecks"
 import { NormalComponent_getPcbBodyOutline } from "../base-components/NormalComponent/NormalComponent_getPcbBodyOutline"
+import { Chip_doInitialPcbPlacementDesignRuleChecks } from "./Chip_doInitialPcbPlacementDesignRuleChecks"
 
 export class Chip<PinLabels extends string = never> extends NormalComponent<
   typeof chipProps,

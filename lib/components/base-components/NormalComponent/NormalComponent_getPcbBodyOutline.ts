@@ -1,6 +1,6 @@
-import type { LayerRef, PcbComponent, Point } from "circuit-json"
-import { applyToPoint, compose, flipY, identity } from "transformation-matrix"
+import type { LayerRef, Point } from "circuit-json"
 import { isFootprintFlipped } from "lib/utils/pcb/transform-footprint-insertion-direction"
+import { applyToPoint, compose, flipY, identity } from "transformation-matrix"
 import type { NormalComponent } from "./NormalComponent"
 
 /**
@@ -12,7 +12,7 @@ import type { NormalComponent } from "./NormalComponent"
 export function NormalComponent_getPcbBodyOutline(
   component: NormalComponent,
   layer: LayerRef,
-): PcbComponent["body_outline"] {
+): Point[] | undefined {
   const bodyOutline: Point[] | undefined = component._parsedProps.pcbBodyOutline
   if (!bodyOutline) return undefined
   const footprintToBoardTransform = compose(

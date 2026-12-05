@@ -1,5 +1,5 @@
-import { NormalComponent_getPcbBodyOutline } from "lib/components/base-components/NormalComponent/NormalComponent_getPcbBodyOutline"
 import { NormalComponent } from "lib/components/base-components/NormalComponent"
+import { NormalComponent_getPcbBodyOutline } from "lib/components/base-components/NormalComponent/NormalComponent_getPcbBodyOutline"
 import { jumperProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import { normalizeDegrees } from "@tscircuit/math-utils"
 import { Port } from "../primitive-components/Port"
