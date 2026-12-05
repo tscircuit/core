@@ -16,9 +16,23 @@ export const reversePcbTraceRoute = (
     .reverse()
     .map((point, reversedIndex) => {
       if (point.route_type === "wire") {
-        const { start_width, end_width, width_interpolation_mode, ...wire } =
-          point
-        return wire
+        const {
+          start_width,
+          end_width,
+          width_interpolation_mode,
+          start_pcb_port_id,
+          end_pcb_port_id,
+          ...wire
+        } = point
+        return {
+          ...wire,
+          ...(end_pcb_port_id !== undefined
+            ? { start_pcb_port_id: end_pcb_port_id }
+            : {}),
+          ...(start_pcb_port_id !== undefined
+            ? { end_pcb_port_id: start_pcb_port_id }
+            : {}),
+        }
       }
       if (
         point.route_type === "via" &&
