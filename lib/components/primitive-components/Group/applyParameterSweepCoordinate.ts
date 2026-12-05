@@ -4,11 +4,12 @@ import type {
   SimulationDcVoltageSource,
   SimulationParameterSweep,
   SimulationParameterSweepCoordinate,
+  SourcePort,
   SourceSimpleCapacitor,
   SourceSimpleInductor,
   SourceSimpleResistor,
-  SourcePort,
 } from "circuit-json"
+import { tryApplyPositionParameterSweepCoordinate } from "./tryApplyPositionParameterSweepCoordinate"
 
 type SweepableSourceComponent =
   | SourceSimpleResistor
@@ -52,6 +53,16 @@ export const applyParameterSweepCoordinate = ({
 }): AnyCircuitElement[] => {
   const sweptCircuitJson = structuredClone(circuitJson)
   const parameterValue = simulationParameterSweepCoordinate.parameter_value
+
+  if (
+    tryApplyPositionParameterSweepCoordinate({
+      sweptCircuitJson,
+      sweepRecord: parameterSweep,
+      selectedPosition: parameterValue,
+    })
+  ) {
+    return sweptCircuitJson
+  }
 
   if (parameterSweep.parameter_type === "resistance") {
     const resistor = getSourceComponentOrThrow<SourceSimpleResistor>({
