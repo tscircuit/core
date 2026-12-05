@@ -1,4 +1,5 @@
 import { NormalComponent } from "lib/components/base-components/NormalComponent"
+import { getPcbBodyOutline } from "lib/utils/pcb/get-pcb-body-outline"
 import {
   solderjumperProps,
   resolveManufacturerPartNumber,
@@ -228,6 +229,9 @@ export class SolderJumper<
       width: 2, // Default width, adjust as needed
       height: 3, // Default height, adjust as needed
       layer: props.layer ?? "top",
+      ...(props.pcbBodyOutline && {
+        body_outline: getPcbBodyOutline(this, props.layer ?? "top"),
+      }),
       rotation: normalizeDegrees(globalTransformRotation),
       insertion_direction: this._getPcbComponentInsertionDirection(
         props.layer ?? "top",
