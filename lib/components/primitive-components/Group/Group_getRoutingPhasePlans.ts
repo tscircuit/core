@@ -18,10 +18,8 @@ import type { Net } from "../Net"
 import type { Port } from "../Port"
 import type { Trace } from "../Trace/Trace"
 import type { Group } from "./Group"
-import type {
-  RoutingPhaseDrcTolerances,
-  RoutingPhasePlan,
-} from "./GroupRoutingPhasePlan"
+import type { RoutingPhaseDrcTolerances } from "lib/utils/autorouting/SimpleRouteJson"
+import type { RoutingPhasePlan } from "./GroupRoutingPhasePlan"
 
 type ConnectionSelector = string
 

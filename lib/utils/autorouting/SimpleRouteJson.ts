@@ -1,4 +1,7 @@
-import type { BusLengthMatchingPath } from "@tscircuit/bus-lanes-solver"
+import type {
+  BusLengthMatchingPath,
+  PlannedRoute,
+} from "@tscircuit/bus-lanes-solver"
 import type {
   SimpleRouteJson as AutorouterSimpleRouteJson,
   SimplifiedPcbTrace as AutorouterSimplifiedPcbTrace,
@@ -153,6 +156,20 @@ export type SimpleRouteBus = {
   termination?: SimpleRouteBusTermination
 }
 
+/** DRC rules an autorouting phase sets in place of the board's. */
+export interface RoutingPhaseDrcTolerances {
+  minTraceWidth?: number
+  minViaHoleEdgeToViaHoleEdgeClearance?: number
+  minPlatedHoleDrillEdgeToDrillEdgeClearance?: number
+  minTraceToPadEdgeClearance?: number
+  minTraceToHoleEdgeClearance?: number
+  minPadEdgeToPadEdgeClearance?: number
+  minBoardEdgeClearance?: number
+  minViaEdgeToPadEdgeClearance?: number
+  minViaHoleDiameter?: number
+  minViaPadDiameter?: number
+}
+
 export type SimpleRouteJson = Omit<
   AutorouterSimpleRouteJson,
   | "connections"
@@ -203,6 +220,21 @@ export type SimpleRouteJson = Omit<
   availableJumperTypes?: Array<"1206x4" | "0603">
   differentialPairs?: SimpleRouteDifferentialPair[]
   buses?: SimpleRouteBus[]
+  /** What later routing phases will route, in phase order. */
+  pendingRoutingAccess?: PendingRoutingAccess[]
+  /** The route the previous routing request's router planned for this one.
+   * Core only carries it: its `requestKey` is that router's own name for the
+   * request the route is for. */
+  plannedRoute?: PlannedRoute
+}
+
+/** The connections and buses one later routing phase will route. */
+export type PendingRoutingAccess = Pick<
+  SimpleRouteJson,
+  "connections" | "buses"
+> & {
+  /** Set when that phase overrides the board's DRC rules. */
+  drcTolerances?: RoutingPhaseDrcTolerances
 }
 
 // declare module "autorouting-dataset" {
