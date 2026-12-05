@@ -77,6 +77,7 @@ export interface TscircuitElements {
   courtyardcircle: Props.CourtyardCircleProps
   courtyardoutline: Props.CourtyardOutlineProps
   courtyardrect: Props.CourtyardRectProps
+  courtyardpill: Props.CourtyardPillProps
   pcbtrace: Props.PcbTraceProps
   fabricationnoterect: Props.FabricationNoteRectProps
   pcbbend: Props.PcbBendProps & Attributes
