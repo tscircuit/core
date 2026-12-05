@@ -19,7 +19,9 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     callback: (event: AutorouterEvent) => void
   }> = []
   constructor(public input: SimpleRouteJson) {
-    this.solver = new BusLanesPipelineSolver(getBusLanesInputFromSrj(input))
+    this.solver = new BusLanesPipelineSolver(getBusLanesInputFromSrj(input), {
+      reserveEscapeSites: true,
+    })
   }
   on(
     event: "complete",

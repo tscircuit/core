@@ -42,6 +42,7 @@ export interface SolverStartedDetails {
       cacheProvider: CacheProvider | null
       effort?: number
       strictFixedCopperClearance?: boolean
+      landViaInPadTerminals?: boolean
     }
   }
 }
@@ -214,6 +215,7 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       targetMinCapacity,
       cacheProvider: solverCacheProvider,
       effort,
+      landViaInPadTerminals: true,
     }
     this.onSolverStarted = onSolverStarted
     this.solver = this.createSolver()
