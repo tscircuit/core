@@ -1,4 +1,7 @@
-import { DogboneAutorouter } from "@tscircuit/dogbone-solver"
+import {
+  createDogboneAutorouter,
+  type PcbComponentTransform,
+} from "./RotatedDogboneAutorouter"
 import type { SolverEndedEvent } from "lib/events"
 import { BusLanesAutorouter } from "./BusLanesAutorouter"
 import type {
@@ -31,6 +34,7 @@ export interface LocalAutorouterStrategyContext {
   fanoutRoutingLayers?: string[]
   allowBlindAndBuriedVias?: boolean
   componentNamesById?: ReadonlyMap<string, string>
+  componentTransformsById?: ReadonlyMap<string, PcbComponentTransform>
   onSolverStarted?: (details: {
     solverName: SolverName
     solverParams: unknown
@@ -127,12 +131,13 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
       create: ({
         simpleRouteJson,
         fanoutRoutingLayers,
+        componentTransformsById,
         onSolverStarted,
         onSolverEnded,
       }) => {
-        return new DogboneAutorouter(
+        return createDogboneAutorouter(
           { input: simpleRouteJson, fanoutRoutingLayers },
-          { onSolverStarted, onSolverEnded },
+          { componentTransformsById, onSolverStarted, onSolverEnded },
         )
       },
     },

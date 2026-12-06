@@ -56,6 +56,7 @@ import {
 } from "lib/utils/autorouting/get-circuit-json-pcb-trace-route"
 import { getFanoutBoundaryPointSpacing } from "lib/utils/autorouting/get-fanout-boundary-point-spacing"
 import { getPcbComponentNamesById } from "lib/utils/autorouting/get-pcb-component-names-by-id"
+import { getPcbComponentTransformsById } from "lib/utils/autorouting/RotatedDogboneAutorouter"
 import {
   type LegacyAutorouterPreset,
   type NormalizedAutorouterConfig,
@@ -1933,6 +1934,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
               fanoutRoutingLayers: routingPhasePlan.fanoutRoutingLayers,
               allowBlindAndBuriedVias: simpleRouteJson.allowBlindAndBuriedVias,
               componentNamesById: getPcbComponentNamesById(db),
+              componentTransformsById: getPcbComponentTransformsById(db),
               onSolverStarted: ({
                 solverName,
                 solverParams,
