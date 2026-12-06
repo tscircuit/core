@@ -129,6 +129,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   routingPcbGroupId,
   pcb_panel_id,
   fanoutPourNetMap,
+  localDogboneSourceTraceIds,
   ignoreExistingTopLevelPcbRouteState = false,
 }: {
   db?: CircuitJsonUtilObjects
@@ -161,6 +162,8 @@ export const getSimpleRouteJsonFromCircuitJson = ({
    * are mapped here become internal plane-terminated buses in SRJ.
    */
   fanoutPourNetMap?: FanoutPourNetMap
+  /** Pin-to-net legs explicitly selected for a local dogbone routing phase. */
+  localDogboneSourceTraceIds?: ReadonlySet<SourceTrace["source_trace_id"]>
   /**
    * Excludes existing root-level PCB route state from a fresh routing problem.
    * Routed child-subcircuit traces and vias remain fixed routing geometry.
@@ -672,6 +675,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       (sourceTrace) =>
         sourceTrace.connected_source_net_ids.length === 0 ||
         explicitPathSourceTraceIds.has(sourceTrace.source_trace_id) ||
+        localDogboneSourceTraceIds?.has(sourceTrace.source_trace_id) ||
         planeTerminatedSourceTraceLayers.has(sourceTrace.source_trace_id),
     )
     .map((trace) => {
@@ -684,9 +688,24 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       const isPlaneTerminatedSourceTrace = planeTerminatedSourceTraceLayers.has(
         trace.source_trace_id,
       )
+      const isLocalDogboneSourceTrace = localDogboneSourceTraceIds?.has(
+        trace.source_trace_id,
+      )
+      // A retained plane connection must keep the identity and width of its net.
+      const planeSourceNet =
+        connectedPcbPorts.length === 1 &&
+        isPlaneTerminatedSourceTrace &&
+        trace.connected_source_net_ids.length === 1
+          ? db.source_net.get(trace.connected_source_net_ids[0]!)
+          : undefined
+      const terminalTraceWidth =
+        trace.min_trace_thickness ?? planeSourceNet?.trace_width
       if (
         connectedPcbPorts.length < 2 &&
-        !(isPlaneTerminatedSourceTrace && connectedPcbPorts.length === 1)
+        !(
+          (isPlaneTerminatedSourceTrace || isLocalDogboneSourceTrace) &&
+          connectedPcbPorts.length === 1
+        )
       ) {
         return null
       }
@@ -743,8 +762,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         ...(trace.max_via_count !== undefined && {
           maxViaCount: trace.max_via_count,
         }),
-        nominalTraceWidth: trace.min_trace_thickness,
-        width: trace.min_trace_thickness,
+        nominalTraceWidth: terminalTraceWidth,
+        width: terminalTraceWidth,
+        ...(planeSourceNet && {
+          netConnectionName: planeSourceNet.source_net_id,
+        }),
         // Simple Route JSON connections are multi-terminal, so retain every
         // source trace endpoint in the autorouter input.
         pointsToConnect: [
@@ -892,7 +914,12 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     const connectedSourceTraceIds = new Set(
       connectedSourceTraces.map((trace) => trace.source_trace_id),
     )
-    for (const connection of explicitPathConnections) {
+    for (const connection of directTraceConnections) {
+      if (
+        !explicitPathSourceTraceIds.has(connection.source_trace_id!) &&
+        !localDogboneSourceTraceIds?.has(connection.source_trace_id!)
+      )
+        continue
       if (!connectedSourceTraceIds.has(connection.source_trace_id!)) continue
       connection.netConnectionName = net.source_net_id
       connection.nominalTraceWidth ??= nominalTraceWidthForConnection
