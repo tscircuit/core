@@ -2304,6 +2304,8 @@ export class NormalComponent<
       manufacturer_part_number: source_component.manufacturer_part_number,
       standard: source_component.standard,
       pin_count: source_component.pin_count,
+      gender: source_component.gender,
+      is_right_angle: source_component.is_right_angle,
       footprinterString,
     })
   }
