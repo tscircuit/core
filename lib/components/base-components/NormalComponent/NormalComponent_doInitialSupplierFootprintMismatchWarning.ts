@@ -22,6 +22,7 @@ import {
 } from "circuit-json"
 import { fetchPartCircuitJsonWithoutDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
 import { joinImportedCourtyardOutlines } from "lib/utils/join-imported-courtyard-outlines"
+import { fetchDatasheetReferenceFootprint } from "lib/utils/footprints/fetch-datasheet-reference-footprint"
 import {
   compose,
   flipY,
@@ -179,28 +180,28 @@ const getCourtyardGeometry = (footprint: AnyCircuitElement[]) => {
 }
 
 /**
- * Compare placed board and supplier footprints in the normalized top-view frame
+ * Compare placed board and reference footprints in the normalized top-view frame
  * above; return uncovered reference area in mm². Missing geometry is unknown.
  * Align the reference by the numbered pads, never by whichever courtyard
  * rotation happens to fit. An unresolved pin frame remains unvalidated.
  */
-const getUncoveredSupplierCourtyardArea = (
+const getUncoveredReferenceCourtyardArea = (
   localFootprint: AnyCircuitElement[],
-  supplierFootprint: AnyCircuitElement[],
+  referenceFootprint: AnyCircuitElement[],
 ) => {
   const localGeometry = getCourtyardGeometry(localFootprint)
-  const supplierGeometry = getCourtyardGeometry(supplierFootprint)
-  if (!localGeometry?.pin1Location || !supplierGeometry?.pin1Location)
+  const referenceGeometry = getCourtyardGeometry(referenceFootprint)
+  if (!localGeometry?.pin1Location || !referenceGeometry?.pin1Location)
     return undefined
   const rotation = getRotationBetweenPcbPin1Locations(
-    supplierGeometry.pin1Location,
+    referenceGeometry.pin1Location,
     localGeometry.pin1Location,
   )
   if (rotation === null) return undefined
-  const supplierCourtyard = supplierGeometry.polygons.reduce((union, polygon) =>
-    BooleanOperations.unify(union, polygon),
+  const referenceCourtyard = referenceGeometry.polygons.reduce(
+    (union, polygon) => BooleanOperations.unify(union, polygon),
   )
-  let uncovered = supplierCourtyard.rotate((rotation * Math.PI) / 180)
+  let uncovered = referenceCourtyard.rotate((rotation * Math.PI) / 180)
   for (const localCourtyard of localGeometry.polygons) {
     uncovered = BooleanOperations.subtract(uncovered, localCourtyard)
   }
@@ -289,6 +290,7 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
           (await Promise.resolve(
             fetchPartCircuitJsonWithoutDatasheet(fetchPartCircuitJson, {
               supplierPartNumber,
+              platformFetch: component.root?.platform?.platformFetch,
             }),
           )) ?? null
         if (!supplierCircuitJson?.length) continue
@@ -298,11 +300,40 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
 
         const footprintCopperIou = getBestBoundsIou(localBounds, supplierBounds)
         let uncoveredCourtyardArea: number | undefined
+        let referenceLabel = `${supplierName}:${supplierPartNumber}`
         if (footprintCopperIou >= SUPPLIER_FOOTPRINT_IOU_WARNING_THRESHOLD) {
-          uncoveredCourtyardArea = getUncoveredSupplierCourtyardArea(
-            localFootprint,
-            supplierCircuitJson,
-          )
+          // Supplier identity can supply a missing part number, but its
+          // geometry must not become the independent datasheet reference.
+          const manufacturerPartNumber =
+            sourceComponent.manufacturer_part_number ??
+            supplierCircuitJson.find((elm) => elm.type === "source_component")
+              ?.manufacturer_part_number
+          let datasheetReference: AnyCircuitElement[] | undefined
+          if (manufacturerPartNumber) {
+            try {
+              datasheetReference = await fetchDatasheetReferenceFootprint(
+                manufacturerPartNumber,
+                component.root?.platform,
+              )
+            } catch {
+              // Optional lookup failures leave the reference unknown.
+            }
+          }
+          if (datasheetReference) {
+            uncoveredCourtyardArea = getUncoveredReferenceCourtyardArea(
+              localFootprint,
+              datasheetReference,
+            )
+            if (uncoveredCourtyardArea !== undefined)
+              referenceLabel = `datasheet ${manufacturerPartNumber}`
+          }
+          // A reference without a usable courtyard/pin frame is unknown. It
+          // must not suppress a known mismatch against the supplier courtyard.
+          if (uncoveredCourtyardArea === undefined)
+            uncoveredCourtyardArea = getUncoveredReferenceCourtyardArea(
+              localFootprint,
+              supplierCircuitJson,
+            )
           // Numerical area noise at coincident edges, not an assembly margin.
           if (
             uncoveredCourtyardArea === undefined ||
@@ -321,7 +352,7 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
           message:
             uncoveredCourtyardArea === undefined
               ? `${component.getDisplayName()} footprint ${footprintLabel} does not match supplier footprint ${supplierName}:${supplierPartNumber} (copper IoU ${roundedIou}).`
-              : `${component.getDisplayName()} courtyard does not contain the reference courtyard for ${supplierName}:${supplierPartNumber} (${uncoveredCourtyardArea.toFixed(2)} mm² uncovered). Adjust the courtyard to contain the reference outline.`,
+              : `${component.getDisplayName()} courtyard does not contain the reference courtyard for ${referenceLabel} (${uncoveredCourtyardArea.toFixed(2)} mm² uncovered). Adjust the courtyard to contain the reference outline.`,
           source_component_id: component.source_component_id!,
           pcb_component_id: component.pcb_component_id,
           pcb_group_id: component.getGroup()?.pcb_group_id ?? undefined,

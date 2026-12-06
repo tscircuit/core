@@ -1,0 +1,9 @@
+# Courtyard reference validation
+
+The supplier footprint mismatch check compares copper as before. When the component or supplier response identifies a manufacturer part number, it also reads the independently maintained datasheet record through the existing parts-engine datasheet loader. A stored `footprinter_string` can supply the reference courtyard using native Footprinter geometry or a configured independent footprint library such as KiCad.
+
+The record must match the requested manufacturer part number and include its source PDF URL. Supplier aliases such as `jlcpcb:C908195` are not independent references and are ignored here. Stored `generated_tsx` is never evaluated. The read uses the platform fetch hook and the loader's existing timeout, cache and response validation; it does not run an AI model during a build.
+
+The check aligns numbered pads before comparing the existing courtyard polygons, including placement rotation, bottom-side reflection and nested groups. A local courtyard that does not contain the reference produces the existing `supplier_footprint_mismatch_warning`, naming the datasheet part and uncovered area. It does not replace pads, move components or reroute copper. The original copper comparison still uses the supplier footprint, rather than substituting a reference land pattern for the selected supplier's pads.
+
+If there is no usable datasheet reference, the existing supplier comparison remains available. Missing, malformed, ambiguous or unavailable geometry is unknown: absence of a mismatch warning does not certify courtyard dimensions. Reference quality depends on the catalog review, including the exact package variant, maximum dimensions, pin convention and chosen assembly clearance. A generic package name or PDF URL alone does not verify those facts. Maintain the reference separately from the import being checked, using the existing datasheet catalog/upsert workflow.

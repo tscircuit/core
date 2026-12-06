@@ -1,0 +1,9 @@
+{
+  "datasheet": {
+    "datasheet_id": "e2d153a8-a493-477e-a8b6-b9a8b76744c4",
+    "chip_name": "TMP102AIDRLR",
+    "datasheet_pdf_urls": ["https://www.ti.com/lit/ds/symlink/tmp102.pdf"],
+    "pin_attributes": null,
+    "footprinter_string": "sot563_w2.15mm_h1.6mm_p0.5mm_pl0.67mm_pw0.3mm"
+  }
+}
