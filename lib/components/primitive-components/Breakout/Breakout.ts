@@ -1,4 +1,5 @@
 import { breakoutProps } from "@tscircuit/props"
+import { getRoutePointEndpoint } from "lib/utils/pcb-trace-route-point-utils"
 import { SavedFanoutPoint } from "./SavedFanoutPoint"
 import { AutoplacedBreakoutPoint } from "../AutoplacedBreakoutPoint"
 import { BreakoutPoint } from "../BreakoutPoint"
@@ -40,13 +41,13 @@ export class Breakout extends Group<typeof breakoutProps> {
    */
   doInitialCreateAutoplacedBreakoutPoints(): void {
     for (const path of this._parsedProps.pcbTracePaths ?? []) {
-      const exit = path.route.at(-1)!
+      const exit = getRoutePointEndpoint(path.route.at(-1)!, "end")
       const point = new SavedFanoutPoint({
         connection: path.connection,
         pcbX: exit.x,
         pcbY: exit.y,
       })
-      point.exitLayer = exit.route_type === "wire" ? exit.layer : exit.to_layer
+      point.exitLayer = exit.layer
       this.add(point)
       point._matchConnection()
       if (

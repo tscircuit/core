@@ -1,5 +1,9 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
-import type { LayerRef, PcbTrace } from "circuit-json"
+import type {
+  LayerRef,
+  PcbTrace,
+  PcbTraceRoutePointThroughPad,
+} from "circuit-json"
 import type { SimplifiedPcbTrace } from "./SimpleRouteJson"
 
 type PreservedTrace = PcbTrace & {
@@ -17,6 +21,18 @@ type PreservedViaRoutePoint = Extract<
 
 const getLayerName = (layer: LayerRef | { name: string }): string =>
   typeof layer === "string" ? layer : layer.name
+
+/** Convert a crossing without changing its PCB coordinate frame or units. */
+export const getSrjThroughObstacleFromPcb = (
+  point: PcbTraceRoutePointThroughPad,
+) => ({
+  route_type: "through_obstacle" as const,
+  start: point.start,
+  end: point.end,
+  from_layer: getLayerName(point.start_layer),
+  to_layer: getLayerName(point.end_layer),
+  width: point.width,
+})
 
 const getPreservedTraceConnectionName = (trace: PreservedTrace) =>
   trace.source_trace_id ?? trace.connection_name ?? trace.pcb_trace_id
@@ -71,14 +87,7 @@ const getSimpleRouteForPreservedTrace = (
       }
     }
 
-    return {
-      route_type: "through_obstacle",
-      start: routePoint.start,
-      end: routePoint.end,
-      from_layer: getLayerName(routePoint.start_layer),
-      to_layer: getLayerName(routePoint.end_layer),
-      width: routePoint.width,
-    }
+    return getSrjThroughObstacleFromPcb(routePoint)
   })
 
 /**
