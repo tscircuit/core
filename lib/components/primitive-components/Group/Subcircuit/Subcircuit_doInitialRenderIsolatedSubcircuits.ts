@@ -87,6 +87,8 @@ export function Subcircuit_doInitialRenderIsolatedSubcircuits(
         cachedSubcircuits,
         pendingSubcircuitRenders,
       })
+      isolatedCircuit.schematicTraceRoutingDisabled =
+        parentRoot.schematicTraceRoutingDisabled
 
       for (const child of childrenToRender) {
         isolatedCircuit.add(child)
