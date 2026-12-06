@@ -1040,6 +1040,8 @@
     "tests/repros/allow-off-board.test.tsx": 544,
     "tests/repros/builtin-symbol-reference-designator.test.tsx": 291,
     "tests/repros/kicad-benchmark-four-sections.test.tsx": 9190,
+    "tests/repros/repro-a13-ddr-byte-buses-then-remaining.test.tsx": 53683,
+    "tests/repros/repro-a64-ddr-byte-buses-then-remaining.test.tsx": 49780,
     "tests/repros/repro-adjacent-led-branch-annotation-overlap.test.tsx": 1552,
     "tests/repros/repro-altium-inline-net-label-stubs.test.tsx": 470,
     "tests/repros/repro-am62l-direct-decoupling-fanout.test.tsx": 106652,
