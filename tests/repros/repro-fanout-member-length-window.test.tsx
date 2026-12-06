@@ -10,7 +10,9 @@ test("a member length window does not allocate its fanout twice", async () => {
       <fanout name="F1" pcbX={-5} padding={1}>
         <chip name="U1" footprint="bga16_grid4x4_p1mm" />
       </fanout>
-      <chip name="U2" pcbX={5} footprint="bga16_grid4x4_p1mm" />
+      <fanout name="F2" pcbX={5} padding={1}>
+        <chip name="U2" footprint="bga16_grid4x4_p1mm" />
+      </fanout>
       <trace name="D0" from="U1.pin6" to="U2.pin6" />
       <trace name="D1" from="U1.pin7" to="U2.pin7" />
       <bus name="DATA" connections={["D0", "D1"]} />
