@@ -3,12 +3,10 @@ import {
   type SchematicElementWithBounds,
   getSchematicElementBounds,
 } from "@tscircuit/circuit-json-util"
+import { getSchematicSheetDrawingAreaDimensions } from "./get-circuit-json-schematic-sheet-size"
 type Point = { x: number; y: number }
 
 type CheckedSchematicElement = SchematicElementWithBounds
-
-const SCHEMATIC_UNIT_TO_MM = 10.16 / 1.1
-const SCHEMATIC_SHEET_INNER_MARGIN = 5 / SCHEMATIC_UNIT_TO_MM
 
 const BOUNDS_EPSILON = 1e-6
 
@@ -40,25 +38,18 @@ export const warnIfSchematicElementsOutsideSheet = ({
   sheetWidth: number
   sheetHeight: number
 }): void => {
-  const sheetWidthInSchematicUnits = sheetWidth / SCHEMATIC_UNIT_TO_MM
-  const sheetHeightInSchematicUnits = sheetHeight / SCHEMATIC_UNIT_TO_MM
+  const {
+    width: sheetDrawingWidthInSchematicUnits,
+    height: sheetDrawingHeightInSchematicUnits,
+  } = getSchematicSheetDrawingAreaDimensions({
+    sheetWidth,
+    sheetHeight,
+  })
   const sheetContentBounds = {
-    minX:
-      schematicSheetCenter.x -
-      sheetWidthInSchematicUnits / 2 +
-      SCHEMATIC_SHEET_INNER_MARGIN,
-    maxX:
-      schematicSheetCenter.x +
-      sheetWidthInSchematicUnits / 2 -
-      SCHEMATIC_SHEET_INNER_MARGIN,
-    minY:
-      schematicSheetCenter.y -
-      sheetHeightInSchematicUnits / 2 +
-      SCHEMATIC_SHEET_INNER_MARGIN,
-    maxY:
-      schematicSheetCenter.y +
-      sheetHeightInSchematicUnits / 2 -
-      SCHEMATIC_SHEET_INNER_MARGIN,
+    minX: schematicSheetCenter.x - sheetDrawingWidthInSchematicUnits / 2,
+    maxX: schematicSheetCenter.x + sheetDrawingWidthInSchematicUnits / 2,
+    minY: schematicSheetCenter.y - sheetDrawingHeightInSchematicUnits / 2,
+    maxY: schematicSheetCenter.y + sheetDrawingHeightInSchematicUnits / 2,
   }
   const checkedElements: CheckedSchematicElement[] = [
     ...db.schematic_component.list(),
