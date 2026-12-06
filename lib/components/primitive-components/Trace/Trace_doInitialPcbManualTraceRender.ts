@@ -371,7 +371,19 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   }
   const otherPort = ports.find((p) => p !== anchorPort) ?? ports[1]
 
-  const layer = anchorPort.getAvailablePcbLayers()[0] || "top"
+  const anchorLayers = anchorPort.getAvailablePcbLayers()
+  if (props.pcbPathLayer && !anchorLayers.includes(props.pcbPathLayer)) {
+    db.pcb_trace_error.insert({
+      error_type: "pcb_trace_error",
+      source_trace_id: trace.source_trace_id!,
+      message: `pcbPathLayer "${props.pcbPathLayer}" is not a layer of ${anchorPort.getString()} (it is on ${anchorLayers.join(", ") || "no layers"})`,
+      pcb_trace_id: trace.pcb_trace_id!,
+      pcb_component_ids: [],
+      pcb_port_ids: [anchorPort.pcb_port_id!].filter(Boolean),
+    })
+    return
+  }
+  const layer = props.pcbPathLayer ?? anchorLayers[0] ?? "top"
   let currentLayer = layer as LayerRef
 
   const anchorPos = anchorPort._getGlobalPcbPositionAfterLayout()
