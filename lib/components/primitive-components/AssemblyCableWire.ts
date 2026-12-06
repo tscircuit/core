@@ -1,7 +1,8 @@
 import { assemblyCableWireProps } from "@tscircuit/props"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
-/** One conductor of its parent assembly.cable. The cable emits the record. */
+/** One conductor of an assembly.cable, written directly in a two-ended cable
+ * or inside the assembly.cablebranch it runs to. The cable emits the record. */
 export class AssemblyCableWire extends PrimitiveComponent<
   typeof assemblyCableWireProps
 > {
@@ -15,14 +16,23 @@ export class AssemblyCableWire extends PrimitiveComponent<
   override doInitialAssignNameToUnnamedComponents(): void {}
 
   doInitialSourceRender(): void {
-    if (this.parent?.componentName !== "AssemblyCable")
-      throw new Error("assembly.cablewire must belong to an assembly.cable")
+    if (
+      this.parent?.componentName !== "AssemblyCable" &&
+      this.parent?.componentName !== "AssemblyCableBranch"
+    )
+      throw new Error(
+        "assembly.cablewire must belong to an assembly.cable or assembly.cablebranch",
+      )
     if (this.children.length)
       throw new Error("assembly.cablewire cannot contain children")
   }
 
   onPropsChange(): void {
-    this.parent?._markDirty("CadModelRender")
-    this.parent?._markDirty("CadAssemblyBomRender")
+    const cable =
+      this.parent?.componentName === "AssemblyCableBranch"
+        ? this.parent.parent
+        : this.parent
+    cable?._markDirty("CadModelRender")
+    cable?._markDirty("CadAssemblyBomRender")
   }
 }

@@ -109,7 +109,7 @@ test("waypoint anchor and board axes are selected independently", async () => {
       (connector) =>
         connector.source_component_id === endEnd!.to_source_component_id,
     )!.center
-  expect(startStart!.path.length).toBeGreaterThan(5)
+  expect(startStart!.path!.length).toBeGreaterThan(5)
   expect(startStart!.path).toContainEqual({
     x: expect.closeTo(start.x - 7),
     y: expect.closeTo(start.y + 4),
@@ -130,8 +130,8 @@ test("waypoint anchor and board axes are selected independently", async () => {
     y: expect.closeTo(end.y - 4),
     z: expect.closeTo(12.4),
   })
-  expect(startStart!.path[1]!.z - startStart!.path[0]!.z).toBeCloseTo(-0.1)
-  expect(startStart!.path.at(-2)!.z - startStart!.path.at(-1)!.z).toBeCloseTo(
+  expect(startStart!.path![1]!.z - startStart!.path![0]!.z).toBeCloseTo(-0.1)
+  expect(startStart!.path!.at(-2)!.z - startStart!.path!.at(-1)!.z).toBeCloseTo(
     0.1,
   )
   expect(empty!.path).toEqual(auto!.path)
