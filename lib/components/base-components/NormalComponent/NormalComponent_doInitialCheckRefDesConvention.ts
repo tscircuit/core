@@ -22,6 +22,7 @@ const defaultExpectedPrefixesByFtype: Record<string, string[]> = {
   simple_push_button: ["SW", "S"],
   simple_resistor: ["R"],
   simple_resonator: ["Y", "X"],
+  simple_rotary_switch: ["SW", "S"],
   simple_switch: ["SW", "S"],
   simple_test_point: ["TP"],
   simple_transistor: ["Q"],

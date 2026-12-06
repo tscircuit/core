@@ -99,10 +99,40 @@ export const AnalogSweepParameter_doInitialSimulationRender = (
   const simulationScope =
     analogSweepParameter.parent.getGroup() ??
     analogSweepParameter.parent.getSubcircuit()
-  const targetSelector = getParameterSweepTargetSelector(props)
-  const parameterUnit = parameterUnits[props.parameterType]
   const simulationParameterSweepTable =
     analogSweepParameter.root!.db.simulation_parameter_sweep
+
+  if (props.parameterType === "position") {
+    const targetSelector = props.switchRef
+    const sweepTarget = simulationScope?.selectOne(targetSelector)
+    const sourceComponentId = sweepTarget?.source_component_id
+    if (!sourceComponentId) {
+      analogSweepParameter.renderError(
+        `Parameter sweep target "${targetSelector}" could not be resolved.`,
+      )
+      return
+    }
+    const insertedSweep = simulationParameterSweepTable.insert({
+      simulation_experiment_id: simulationExperiment.simulation_experiment_id,
+      name: props.name,
+      parameter_type: "current",
+      parameter_values: parameterSweepCoordinates,
+      parameter_unit: "A",
+      current_source_component_id: sourceComponentId,
+    })
+    Reflect.deleteProperty(insertedSweep, "current_source_component_id")
+    Object.assign(insertedSweep, {
+      parameter_type: "position" as const,
+      parameter_unit: "" as const,
+      switch_source_component_id: sourceComponentId,
+    })
+    analogSweepParameter.simulation_parameter_sweep_id =
+      insertedSweep.simulation_parameter_sweep_id
+    return
+  }
+
+  const targetSelector = getParameterSweepTargetSelector(props)
+  const parameterUnit = parameterUnits[props.parameterType]
   const simulationParameterSweepFields = {
     simulation_experiment_id: simulationExperiment.simulation_experiment_id,
     name: props.name,
