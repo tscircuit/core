@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test"
+import { createAutoroutingPhaseIoStack } from "tests/fixtures/create-autorouting-phase-io-stack"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("a member length window does not allocate its fanout twice", async () => {
   const { circuit } = getTestFixture()
+  const routingPhases = createAutoroutingPhaseIoStack(circuit)
   circuit.add(
     <board width={24} height={16} layers={4} schematicDisabled>
       <fanout name="F1" pcbX={-5} padding={1}>
@@ -22,8 +24,18 @@ test("a member length window does not allocate its fanout twice", async () => {
       />
     </board>,
   )
-  await expect(circuit.renderUntilSettled()).rejects.toThrow(
-    "belongs to multiple buses",
+  await circuit.renderUntilSettled()
+  expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
+  expect(circuit.db.pcb_trace.list().length).toBeGreaterThanOrEqual(4)
+  const memberWindow = circuit.db.source_bus.getWhere({ name: "D0_WINDOW" })!
+  expect(memberWindow.min_length).toBe(8)
+  expect(memberWindow.max_length).toBe(14)
+  expect(routingPhases.at(-1)?.startSimpleRouteJson?.buses).toContainEqual(
+    expect.objectContaining({
+      busId: "D0_WINDOW",
+      minLength: 8,
+      maxLength: 14,
+    }),
   )
   await expect(circuit.db.toArray()).toMatchPcbSnapshot(import.meta.path, {
     backgroundColor: "white",

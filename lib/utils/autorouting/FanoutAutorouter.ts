@@ -28,6 +28,7 @@ import type {
   SingleLayerConnectionPoint,
   SimplifiedPcbTrace,
 } from "./SimpleRouteJson"
+import { removeContainedFanoutBuses } from "./remove-contained-fanout-buses"
 import { getFanoutSharedBoundary } from "./get-fanout-shared-boundary"
 import { getFanoutSpaceErrorMessage } from "./get-fanout-space-error-message"
 
@@ -92,8 +93,8 @@ const expandBoundsToIncludePoints = (
 export const getFanoutSolverBuses = (
   buses: readonly SimpleRouteBus[] | undefined,
   busFanoutDirections?: Readonly<Record<string, BusFanoutDirection>>,
-): FanoutSolverOptions["buses"] =>
-  buses?.map((bus) => {
+): FanoutSolverOptions["buses"] => {
+  const fanoutBuses = buses?.map((bus) => {
     const { preferredLayer, preferredLayers, ...fanoutBusWithoutPreferences } =
       bus
     const requestedDirection = busFanoutDirections?.[bus.busId]
@@ -136,6 +137,8 @@ export const getFanoutSolverBuses = (
       allowedLayers,
     }
   })
+  return removeContainedFanoutBuses({ buses: fanoutBuses, busFanoutDirections })
+}
 
 const getBusFanoutDirectionLiteral = (
   fanoutDirection: BusFanoutDirection,

@@ -8,6 +8,8 @@ import {
   type ConnectionInput as WindingConnectionInput,
 } from "@tscircuit/winding-breakout-point-solver"
 
+import { removeContainedBreakoutBuses } from "./remove-contained-breakout-buses"
+
 const toWindingConnection = (
   connection: ImplicitBreakoutConnection,
 ): WindingConnectionInput => ({
@@ -35,7 +37,7 @@ export const defaultImplicitBreakoutPointSolverFn: ImplicitBreakoutPointSolverFn
             }
           : toWindingConnection(connection),
       ),
-      buses: input.buses.map((bus) => ({
+      buses: removeContainedBreakoutBuses(input.buses).map((bus) => ({
         id: bus.busId,
         connectionIds: bus.connectionIds,
         preferredLayers: bus.targetLayers,
