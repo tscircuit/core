@@ -1,3 +1,4 @@
+import type { PlannedRoute } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
@@ -121,6 +122,7 @@ import {
 import {
   Group_applyDrcTolerancesToSimpleRouteJson,
   Group_filterSimpleRouteJsonForPhase,
+  getPendingRoutingAccess,
   Group_hasPhasedAutorouting,
   connectionIsInRoutingPhase,
 } from "./Group_phasedAutoroutingUtils"
@@ -1425,6 +1427,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     )
     const fixedTraceIds = new Set(manualPcbTraceIds)
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
+    let nextRequestPlannedRoute: PlannedRoute | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
 
     for (const [
@@ -1569,6 +1572,20 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       )
       simpleRouteJson.allowViaInPad =
         phaseAutorouterConfig.allowViaInPad ?? simpleRouteJson.allowViaInPad
+      const pendingRoutingAccess = getPendingRoutingAccess(
+        baseSimpleRouteJson,
+        routingPhasePlans.slice(
+          routingPhasePlans.indexOf(routingPhasePlan) + 1,
+        ),
+      )
+      simpleRouteJson = {
+        ...simpleRouteJson,
+        pendingRoutingAccess: pendingRoutingAccess.length
+          ? pendingRoutingAccess
+          : undefined,
+        plannedRoute: nextRequestPlannedRoute,
+      }
+      nextRequestPlannedRoute = undefined
 
       const getPrecomputedRoutingResult = usesPreviousStageOutput
         ? undefined
@@ -1784,6 +1801,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             (resolve, reject) => {
               activeAutorouter.on("complete", (event) => {
                 debug(`[${this.getString()}] local autorouting complete`)
+                nextRequestPlannedRoute = event.nextRequestPlannedRoute
                 resolve(event.traces)
               })
 
