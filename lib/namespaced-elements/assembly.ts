@@ -24,8 +24,27 @@ import type {
   AssemblyStickerPropsInput,
   AssemblySubassemblyPropsInput,
 } from "@tscircuit/props"
-import type { ReactNode } from "react"
+import type { ReactElement, ReactNode } from "react"
+import type {
+  CadExplosionContactAnnotation,
+  CadGeometryStateModel,
+  ExplosionGeometryStateTransition,
+} from "../assembly-explosion/collision/types"
 import { createNamespacedElement } from "./create-namespaced-element"
+
+export type AuthoredGeometryStateSpec =
+  | ReactElement
+  | (CadGeometryStateModel & {
+      jscad?: ReactElement | unknown
+      stlUrl?: string
+      objUrl?: string
+      mtlUrl?: string
+      gltfUrl?: string
+      glbUrl?: string
+      stepUrl?: string
+      wrlUrl?: string
+      threeMfUrl?: string
+    })
 
 export interface AssemblyDeviceJsxProps extends AssemblyDevicePropsInput {
   children?: ReactNode
@@ -35,11 +54,30 @@ export interface AssemblyScreenJsxProps extends AssemblyScreenPropsInput {}
 
 export interface AssemblyMotorJsxProps extends AssemblyMotorPropsInput {}
 
-export interface AssemblyPartJsxProps extends AssemblyPartPropsInput {}
+export interface AssemblyPartJsxProps extends AssemblyPartPropsInput {
+  geometryStates?: Record<string, AuthoredGeometryStateSpec>
+}
 
 export interface AssemblyPrintedPartJsxProps
   extends AssemblyPrintedPartPropsInput {
   children?: ReactNode
+  geometryStates?: Record<string, AuthoredGeometryStateSpec>
+}
+
+export interface AssemblyExplosionStageJsxProps
+  extends AssemblyExplosionStagePropsInput {
+  displayName?: string
+  instructions?: string
+  geometryState?: string | Record<string, string>
+  stateTransitions?: ExplosionGeometryStateTransition[]
+  contactAnnotations?: CadExplosionContactAnnotation[]
+}
+
+export interface AssemblyExplosionMoveJsxProps
+  extends AssemblyExplosionMovePropsInput {
+  geometryState?: string | Record<string, string>
+  stateTransitions?: ExplosionGeometryStateTransition[]
+  contactAnnotations?: CadExplosionContactAnnotation[]
 }
 
 export interface AssemblySubassemblyJsxProps
@@ -88,10 +126,10 @@ export const assembly = {
     ),
   },
   explosion: {
-    stage: createNamespacedElement<AssemblyExplosionStagePropsInput>(
+    stage: createNamespacedElement<AssemblyExplosionStageJsxProps>(
       "assembly.explosion.stage",
     ),
-    move: createNamespacedElement<AssemblyExplosionMovePropsInput>(
+    move: createNamespacedElement<AssemblyExplosionMoveJsxProps>(
       "assembly.explosion.move",
     ),
   },
