@@ -1,7 +1,5 @@
-import {
-  createDogboneAutorouter,
-  type PcbComponentTransform,
-} from "./RotatedDogboneAutorouter"
+import { RotatedDogboneAutorouter } from "./RotatedDogboneAutorouter"
+import type { PcbComponentTransform } from "./get-pcb-component-transforms-by-id"
 import type { SolverEndedEvent } from "lib/events"
 import { BusLanesAutorouter } from "./BusLanesAutorouter"
 import type {
@@ -135,7 +133,7 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
         onSolverStarted,
         onSolverEnded,
       }) => {
-        return createDogboneAutorouter(
+        return RotatedDogboneAutorouter.create(
           { input: simpleRouteJson, fanoutRoutingLayers },
           { componentTransformsById, onSolverStarted, onSolverEnded },
         )

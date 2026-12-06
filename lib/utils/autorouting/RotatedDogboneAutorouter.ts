@@ -3,24 +3,19 @@ import {
   type DogboneFanoutSolverInput,
   type DogboneSolverCallbacks,
 } from "@tscircuit/dogbone-solver"
-import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import type {
   AutorouterCompleteEvent,
   AutorouterErrorEvent,
   AutorouterProgressEvent,
   GenericLocalAutorouter,
 } from "./GenericLocalAutorouter"
+import type { PcbComponentTransform } from "./get-pcb-component-transforms-by-id"
 import type {
   Obstacle,
   SimpleRouteBounds,
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "./SimpleRouteJson"
-
-export interface PcbComponentTransform {
-  rotationDeg: number
-  center: { x: number; y: number }
-}
 
 const ANGLE_EPSILON_DEG = 1e-4
 const POINT_EPSILON_MM = 1e-5
@@ -51,19 +46,6 @@ const rotatePoint = (
     x: pivot.x + dx * cos - dy * sin,
     y: pivot.y + dx * sin + dy * cos,
   }
-}
-
-export const getPcbComponentTransformsById = (
-  db: CircuitJsonUtilObjects,
-): ReadonlyMap<string, PcbComponentTransform> => {
-  const transformsById = new Map<string, PcbComponentTransform>()
-  for (const pcbComponent of db.pcb_component.list()) {
-    transformsById.set(pcbComponent.pcb_component_id, {
-      rotationDeg: pcbComponent.rotation ?? 0,
-      center: { x: pcbComponent.center.x, y: pcbComponent.center.y },
-    })
-  }
-  return transformsById
 }
 
 const transformObstacle = (
@@ -264,7 +246,23 @@ const transformSimpleRouteJsonToFrame = (
   }
 }
 
-class RotatedDogboneAutorouter implements GenericLocalAutorouter {
+export class RotatedDogboneAutorouter implements GenericLocalAutorouter {
+  static create(
+    params: DogboneFanoutSolverInput,
+    options: DogboneSolverCallbacks & {
+      componentTransformsById?: ReadonlyMap<string, PcbComponentTransform>
+    } = {},
+  ): GenericLocalAutorouter {
+    const { componentTransformsById, ...callbacks } = options
+    const frame = findSharedNonOrthogonalFrame(
+      params.input,
+      componentTransformsById,
+    )
+    if (!frame) {
+      return new DogboneAutorouter(params, callbacks)
+    }
+    return new RotatedDogboneAutorouter(params, frame, callbacks)
+  }
   private readonly inner: DogboneAutorouter
   private readonly originalInput: SimpleRouteJson
   private readonly frame: PcbComponentTransform
@@ -426,21 +424,4 @@ class RotatedDogboneAutorouter implements GenericLocalAutorouter {
       }),
     }
   }
-}
-
-export const createDogboneAutorouter = (
-  params: DogboneFanoutSolverInput,
-  options: DogboneSolverCallbacks & {
-    componentTransformsById?: ReadonlyMap<string, PcbComponentTransform>
-  } = {},
-): GenericLocalAutorouter => {
-  const { componentTransformsById, ...callbacks } = options
-  const frame = findSharedNonOrthogonalFrame(
-    params.input,
-    componentTransformsById,
-  )
-  if (!frame) {
-    return new DogboneAutorouter(params, callbacks)
-  }
-  return new RotatedDogboneAutorouter(params, frame, callbacks)
 }
