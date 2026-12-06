@@ -5,7 +5,7 @@ import { parseLibraryFootprintRef } from "lib/components/base-components/NormalC
 import { parseFootprinterDefinition } from "./parse-footprinter-definition"
 
 /** Read the separately maintained datasheet reference, never the supplier import. */
-export const fetchDatasheetReferenceFootprint = async (
+const loadDatasheetReferenceFootprint = async (
   manufacturerPartNumber: string,
   platform?: PlatformConfig,
 ) => {
@@ -29,12 +29,30 @@ export const fetchDatasheetReferenceFootprint = async (
       return undefined
     const resolver = platform?.footprintLibraryMap?.[libraryRef.footprintLib]
     if (typeof resolver !== "function") return undefined
-    const result = await resolver(libraryRef.footprintName)
-    return Array.isArray(result) ? result : result.footprintCircuitJson
+    const { footprintCircuitJson } = await resolver(libraryRef.footprintName)
+    return footprintCircuitJson
   }
 
   const definition = parseFootprinterDefinition(footprint)
   if (!definition) return undefined
   // Stored TSX is source text, not executable reference geometry.
   return fp.string(definition.definition).circuitJson()
+}
+
+/** Bound the complete optional lookup, including external footprint libraries. */
+export const fetchDatasheetReferenceFootprint = async (
+  manufacturerPartNumber: string,
+  platform?: PlatformConfig,
+) => {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      loadDatasheetReferenceFootprint(manufacturerPartNumber, platform),
+      new Promise<undefined>((resolve) => {
+        timeout = setTimeout(() => resolve(undefined), 5_000)
+      }),
+    ])
+  } finally {
+    clearTimeout(timeout)
+  }
 }
