@@ -5,7 +5,8 @@ import {
 } from "@tscircuit/circuit-json-util"
 import { normalizeDegrees } from "@tscircuit/math-utils"
 import type { PackOutput } from "calculate-packing"
-import { compose, rotate, translate } from "transformation-matrix"
+import { applyToPoint, compose, rotate, translate } from "transformation-matrix"
+import type { Keepout } from "../../Keepout"
 import type { Group } from "../Group"
 import type { ClusterInfo } from "./applyComponentConstraintClusters"
 
@@ -54,6 +55,100 @@ const isDescendantGroup = (
   return isDescendantGroup(db, group.parent_source_group_id, ancestorId)
 }
 
+const collectKeepoutsById = (
+  root: any,
+  map = new Map<string, Keepout>(),
+): Map<string, Keepout> => {
+  if (root?.pcb_keepout_id) {
+    map.set(root.pcb_keepout_id, root)
+  }
+  if (root?.children) {
+    for (const child of root.children) {
+      collectKeepoutsById(child, map)
+    }
+  }
+  return map
+}
+
+const transformedRectKeepoutCorners = new WeakMap<
+  object,
+  Array<{ x: number; y: number }>
+>()
+
+const transformPackedElements = (
+  elements: any[],
+  transformMatrix: ReturnType<typeof compose>,
+  keepoutsById: Map<string, Keepout>,
+) => {
+  // Compute the transformed AABB for rectangular keepouts before
+  // transformPCBElements mutates elm.center. Track the exact 4 transformed
+  // corners in a WeakMap across nested packing passes so multi-pass packing
+  // composes transforms cleanly without losing prior rotations or polluting
+  // Circuit JSON.
+  const rectKeepoutSizes = new Map<any, { width: number; height: number }>()
+  for (const elm of elements) {
+    if (elm.type === "pcb_keepout" && elm.shape === "rect") {
+      const existingCorners = transformedRectKeepoutCorners.get(elm)
+      let corners: Array<{ x: number; y: number }>
+      if (existingCorners) {
+        corners = existingCorners.map((pt) => applyToPoint(transformMatrix, pt))
+      } else {
+        const keepoutComp = keepoutsById.get(elm.pcb_keepout_id)
+        const parsedProps = keepoutComp?._parsedProps
+        if (keepoutComp && parsedProps?.shape === "rect") {
+          const hw = parsedProps.width / 2
+          const hh = parsedProps.height / 2
+          const totalTransform = compose(
+            transformMatrix,
+            keepoutComp._computePcbGlobalTransformBeforeLayout(),
+          )
+          corners = [
+            applyToPoint(totalTransform, { x: -hw, y: -hh }),
+            applyToPoint(totalTransform, { x: hw, y: -hh }),
+            applyToPoint(totalTransform, { x: hw, y: hh }),
+            applyToPoint(totalTransform, { x: -hw, y: hh }),
+          ]
+        } else {
+          const hw = elm.width / 2
+          const hh = elm.height / 2
+          corners = [
+            applyToPoint(transformMatrix, {
+              x: elm.center.x - hw,
+              y: elm.center.y - hh,
+            }),
+            applyToPoint(transformMatrix, {
+              x: elm.center.x + hw,
+              y: elm.center.y - hh,
+            }),
+            applyToPoint(transformMatrix, {
+              x: elm.center.x + hw,
+              y: elm.center.y + hh,
+            }),
+            applyToPoint(transformMatrix, {
+              x: elm.center.x - hw,
+              y: elm.center.y + hh,
+            }),
+          ]
+        }
+      }
+      transformedRectKeepoutCorners.set(elm, corners)
+      const xs = corners.map((c) => c.x)
+      const ys = corners.map((c) => c.y)
+      rectKeepoutSizes.set(elm, {
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+      })
+    }
+  }
+
+  transformPCBElements(elements, transformMatrix)
+
+  for (const [elm, size] of rectKeepoutSizes) {
+    elm.width = size.width
+    elm.height = size.height
+  }
+}
+
 export const applyPackOutput = (
   group: Group,
   packOutput: PackOutput,
@@ -61,6 +156,7 @@ export const applyPackOutput = (
   initialPackOutput: PackOutput,
 ) => {
   const { db } = group.root!
+  const keepoutsById = collectKeepoutsById(group)
 
   for (const packedComponent of packOutput.components) {
     // Static components participate in collision and network scoring, but their
@@ -99,7 +195,7 @@ export const applyPackOutput = (
             (elm) =>
               "pcb_component_id" in elm && elm.pcb_component_id === memberId,
           )
-        transformPCBElements(related as any, transformMatrix)
+        transformPackedElements(related as any, transformMatrix, keepoutsById)
         updateCadRotation({
           db,
           pcbComponentId: memberId,
@@ -142,7 +238,7 @@ export const applyPackOutput = (
           (elm) =>
             "pcb_component_id" in elm && elm.pcb_component_id === componentId,
         )
-      transformPCBElements(related as any, transformMatrix)
+      transformPackedElements(related as any, transformMatrix, keepoutsById)
       updateCadRotation({
         db,
         pcbComponentId: componentId,
@@ -178,6 +274,21 @@ export const applyPackOutput = (
         }
         if (isDescendantGroup(db, elm.source_group_id, componentId)) {
           return true
+        }
+      }
+      if (
+        elm.type === "pcb_keepout" &&
+        "pcb_group_id" in elm &&
+        elm.pcb_group_id
+      ) {
+        const elmPcbGroup = db.pcb_group.get(elm.pcb_group_id)
+        if (elmPcbGroup?.source_group_id) {
+          if (elmPcbGroup.source_group_id === componentId) {
+            return true
+          }
+          if (isDescendantGroup(db, elmPcbGroup.source_group_id, componentId)) {
+            return true
+          }
         }
       }
       if ("source_component_id" in elm && elm.source_component_id) {
@@ -222,7 +333,11 @@ export const applyPackOutput = (
       }
     }
 
-    transformPCBElements(relatedElements as any, transformMatrix)
+    transformPackedElements(
+      relatedElements as any,
+      transformMatrix,
+      keepoutsById,
+    )
     db.pcb_group.update(pcbGroup.pcb_group_id, { center })
   }
 
