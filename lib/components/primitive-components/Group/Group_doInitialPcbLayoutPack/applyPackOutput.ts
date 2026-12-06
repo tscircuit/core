@@ -171,26 +171,24 @@ export const applyPackOutput = (
       translate(-originalCenter.x, -originalCenter.y),
     )
 
+    const belongsToPackedGroup = (sourceGroupId?: string | null): boolean =>
+      Boolean(
+        sourceGroupId &&
+          (sourceGroupId === componentId ||
+            isDescendantGroup(db, sourceGroupId, componentId)),
+      )
+
     const relatedElements = db.toArray().filter((elm) => {
-      if ("source_group_id" in elm && elm.source_group_id) {
-        if (elm.source_group_id === componentId) {
-          return true
-        }
-        if (isDescendantGroup(db, elm.source_group_id, componentId)) {
-          return true
-        }
+      if (
+        "source_group_id" in elm &&
+        belongsToPackedGroup(elm.source_group_id)
+      ) {
+        return true
       }
       if ("source_component_id" in elm && elm.source_component_id) {
         const sourceComponent = db.source_component.get(elm.source_component_id)
-        if (sourceComponent?.source_group_id) {
-          if (sourceComponent.source_group_id === componentId) {
-            return true
-          }
-          if (
-            isDescendantGroup(db, sourceComponent.source_group_id, componentId)
-          ) {
-            return true
-          }
+        if (belongsToPackedGroup(sourceComponent?.source_group_id)) {
+          return true
         }
       }
       if ("pcb_component_id" in elm && elm.pcb_component_id) {
@@ -199,16 +197,15 @@ export const applyPackOutput = (
           const sourceComp = db.source_component.get(
             pcbComp.source_component_id,
           )
-          if (sourceComp?.source_group_id) {
-            if (sourceComp.source_group_id === componentId) {
-              return true
-            }
-            if (
-              isDescendantGroup(db, sourceComp.source_group_id, componentId)
-            ) {
-              return true
-            }
+          if (belongsToPackedGroup(sourceComp?.source_group_id)) {
+            return true
           }
+        }
+      }
+      if (elm.type === "pcb_keepout" && elm.pcb_group_id) {
+        const elmPcbGroup = db.pcb_group.get(elm.pcb_group_id)
+        if (belongsToPackedGroup(elmPcbGroup?.source_group_id)) {
+          return true
         }
       }
       return false
@@ -223,6 +220,15 @@ export const applyPackOutput = (
     }
 
     transformPCBElements(relatedElements as any, transformMatrix)
+    if (Math.abs(Math.round(rotationDegrees / 90)) % 2 === 1) {
+      for (const elm of relatedElements) {
+        if (elm.type === "pcb_keepout" && elm.shape === "rect") {
+          const prevWidth = elm.width
+          elm.width = elm.height
+          elm.height = prevWidth
+        }
+      }
+    }
     db.pcb_group.update(pcbGroup.pcb_group_id, { center })
   }
 
