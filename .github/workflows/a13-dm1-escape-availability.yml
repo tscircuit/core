@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [head-gate-profile, head-gate-fallback]
+        variant: [head-ordinary-feedback]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +49,7 @@ jobs:
           variant=os.environ['VARIANT']
           bridge=(head/'route-surface-bridge.ts').read_text()
           history=(head/'negotiate-surface-routes.ts').read_text()
-          if variant not in ['head-fine-grid','head-fresh-history','head-gate-profile','head-gate-fallback']:
+          if variant not in ['head-fine-grid','head-fresh-history','head-gate-profile','head-gate-fallback','head-ordinary-feedback']:
             shutil.copytree(base,head,dirs_exist_ok=True)
           if variant=='history-only':
             (head/'negotiate-surface-routes.ts').write_text(history)
@@ -87,6 +87,12 @@ jobs:
             report='        console.error(JSON.stringify({preControl:true,inserted:!!state,nativeSeed:plan.value.nativeSeed,completed:beforeControl.retained.length+beforeControl.traces.length}))\n'
             original=original.replace(gate,report+(gate if variant=='head-gate-profile' else '        if (!state) state = beforeControl'))
             path.write_text(original)
+          elif variant=='head-ordinary-feedback':
+            path=head/'route-surface-ordinary-signals.ts'
+            original=path.read_text()
+            start=original.index('  // Unbounded legacy buses')
+            end=original.index('  let state = initial',start)
+            path.write_text(original[:start]+original[end:])
           elif variant!='baseline':
             raise ValueError(variant)
           PY
