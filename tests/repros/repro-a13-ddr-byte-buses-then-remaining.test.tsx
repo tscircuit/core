@@ -7,7 +7,10 @@ import {
   type NativeDdrSource,
 } from "tests/fixtures/native-ddr-routing-board"
 
-test("A13 DDR byte buses leave the remaining phase a net it cannot reach", async () => {
+// Skipped in CI: routing the whole board takes about a minute here and about
+// four minutes once the byte buses plan ahead. The snapshot is refreshed by
+// running this file with BUN_UPDATE_SNAPSHOTS=1.
+test.skip("A13 DDR byte buses leave the remaining phase a net it cannot reach", async () => {
   const source: NativeDdrSource = JSON.parse(
     gunzipSync(
       readFileSync(

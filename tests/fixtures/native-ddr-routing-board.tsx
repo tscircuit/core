@@ -1,7 +1,6 @@
 import type { ReactElement } from "react"
 import { NativePart } from "@tscircuit/core-ddr-benchmark/circuits/native-part"
 import type { BoardProps, BusProps } from "@tscircuit/props"
-import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
 
 /** The native board fields the DDR benchmark's routing attempt uses. */
 export type NativeDdrSource = {
@@ -27,16 +26,11 @@ export type NativeDdrSource = {
 
 /** A native DDR board routed as the DDR benchmark routes it: one bus-lanes
  * phase per byte group in name order, then the remaining signals. Native
- * board-world points in mm, +X right, +Y up and +Z above.
- * `captureFirstPhase` receives Core's request for the first phase in place of
- * its router.
- */
+ * board-world points in mm, +X right, +Y up and +Z above. */
 export function NativeDdrRoutingBoard({
   source,
-  captureFirstPhase,
 }: {
   source: NativeDdrSource
-  captureFirstPhase?: (simpleRouteJson: SimpleRouteJson) => Promise<never>
 }): ReactElement {
   const byteGroups = [...new Set(source.traces.map((trace) => trace.group))]
     .filter((group) => group !== "remaining")
@@ -68,7 +62,6 @@ export function NativeDdrRoutingBoard({
           autorouter={
             byteGroups.includes(phaseName) ? "bus_lanes" : "auto_local"
           }
-          algorithmFn={phaseIndex === 0 ? captureFirstPhase : undefined}
           connections={source.traces
             .filter((trace) => trace.group === phaseName)
             .flatMap((trace) => trace.path)}

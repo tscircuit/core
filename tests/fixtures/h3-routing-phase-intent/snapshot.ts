@@ -5,13 +5,22 @@ import type {
   SimpleRouteJson,
 } from "lib/utils/autorouting/SimpleRouteJson"
 
+/** A connection as a routing request lists it; only its name and endpoints
+ * are drawn. */
+type RequestedConnection = {
+  name: SimpleRouteConnection["name"]
+  pointsToConnect: ReadonlyArray<
+    Pick<SimpleRouteConnection["pointsToConnect"][number], "x" | "y">
+  >
+}
+
 /** Board-world points in mm, +X right and +Y up; dashed notes are requests. */
 const getRequestNotes = ({
   connections,
   color,
   phaseName,
 }: {
-  connections: readonly SimpleRouteConnection[]
+  connections: readonly RequestedConnection[]
   color: string
   phaseName: string
 }): AnyCircuitElement[] =>
@@ -120,11 +129,11 @@ const getNativeGeometryNotes = (
 export function getH3RoutingPhaseIntentSnapshot({
   circuitJson,
   phaseSimpleRouteJson,
-  pendingConnections,
+  laterPhaseConnections,
 }: {
   circuitJson: AnyCircuitElement[]
   phaseSimpleRouteJson: SimpleRouteJson
-  pendingConnections: readonly SimpleRouteConnection[]
+  laterPhaseConnections: readonly RequestedConnection[]
 }): string {
   const circuit: AnyCircuitElement[] = [
     ...circuitJson,
@@ -135,9 +144,9 @@ export function getH3RoutingPhaseIntentSnapshot({
       phaseName: "active",
     }),
     ...getRequestNotes({
-      connections: pendingConnections,
+      connections: laterPhaseConnections,
       color: "#087c91",
-      phaseName: "pending",
+      phaseName: "later",
     }),
     {
       type: "pcb_note_text",
@@ -154,7 +163,7 @@ export function getH3RoutingPhaseIntentSnapshot({
       type: "pcb_note_text",
       pcb_note_text_id: "h3_phase_intent_result",
       pcb_group_id: "routing_status",
-      text: `Future intent exported: ${pendingConnections.length}/45 signals. Dashed red/teal lines are requests; capture stopped before copper routing.`,
+      text: `Later phases' signals given to the router: ${laterPhaseConnections.length}/45. Dashed red/teal lines are requests; capture stopped before copper routing.`,
       anchor_position: { x: 0, y: 10.1 },
       font: "tscircuit2024",
       layer: "top",

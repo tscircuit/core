@@ -9,9 +9,10 @@ import {
   type NativeDdrSource,
 } from "tests/fixtures/native-ddr-routing-board"
 import { getH3RoutingPhaseIntentSnapshot } from "tests/fixtures/h3-routing-phase-intent/snapshot"
+import type { SolverStartedEvent } from "lib/events"
 import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
 
-test("native H3 byte 0 routing input omits later phase intent", async () => {
+test("native H3 byte 0 router is told nothing about the later phases", async () => {
   const fixtureBytes = readFileSync(
     new URL(
       "../fixtures/h3-routing-phase-intent/source.json.gz",
@@ -25,22 +26,21 @@ test("native H3 byte 0 routing input omits later phase intent", async () => {
     gunzipSync(fixtureBytes).toString("utf8"),
   )
   const { circuit } = getTestFixture()
-  const capturedPhaseInputs: SimpleRouteJson[] = []
+  const busLanesStarts: SolverStartedEvent[] = []
   const stopAfterCapture =
-    "Stopped deliberately after capturing the H3 byte 0 request"
-  circuit.add(
-    <NativeDdrRoutingBoard
-      source={source}
-      captureFirstPhase={async (simpleRouteJson) => {
-        capturedPhaseInputs.push(structuredClone(simpleRouteJson))
-        throw new Error(stopAfterCapture)
-      }}
-    />,
-  )
+    "Stopped deliberately after capturing the H3 byte 0 router start"
+  circuit.on("solver:started", (event) => {
+    if (event.solverName !== "BusLanesPipelineSolver") return
+    busLanesStarts.push(structuredClone(event))
+    throw new Error(stopAfterCapture)
+  })
+  circuit.add(<NativeDdrRoutingBoard source={source} />)
   await circuit.renderUntilSettled()
 
-  expect(capturedPhaseInputs).toHaveLength(1)
-  const phaseSimpleRouteJson = capturedPhaseInputs[0]!
+  expect(busLanesStarts).toHaveLength(1)
+  // The router is built from the byte 0 request alone.
+  expect(busLanesStarts[0]!.solverConstructorArgs).toHaveLength(1)
+  const phaseSimpleRouteJson: SimpleRouteJson = busLanesStarts[0]!.solverParams
   expect(phaseSimpleRouteJson.connections).toHaveLength(8)
   expect(circuit.db.pcb_smtpad.list()).toHaveLength(445)
   expect(circuit.db.source_net.list()).toHaveLength(53)
@@ -49,13 +49,12 @@ test("native H3 byte 0 routing input omits later phase intent", async () => {
   expect(
     circuit.db.pcb_autorouting_error.list().map((error) => error.message),
   ).toEqual([stopAfterCapture])
-  expect(phaseSimpleRouteJson).not.toHaveProperty("pendingRoutingAccess")
 
   await expect(
     getH3RoutingPhaseIntentSnapshot({
       circuitJson: circuit.getCircuitJson(),
       phaseSimpleRouteJson,
-      pendingConnections: [],
+      laterPhaseConnections: [],
     }),
   ).toMatchSvgSnapshot(import.meta.path, "h3-routing-phase-future-intent-pcb", {
     diffThresholdPercent: 0,
