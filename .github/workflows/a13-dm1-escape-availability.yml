@@ -1,0 +1,29 @@
+name: Inspect native package comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - uses: actions/download-artifact@v4
+        with:
+          name: a13-native-package-comparison
+          run-id: 47886471336
+          github-token: ${{ github.token }}
+      - name: Report dependency resolution and actual render failures
+        run: |
+          bun - <<'JS'
+          for (const revision of ["base", "head"]) {
+            const result = await Bun.file(`${revision}/results.json`).json()
+            console.log(JSON.stringify({revision, dependencies: result.dependencies, runner: result.benchmarkRevision}))
+            for (const row of result.cases) {
+              console.log(JSON.stringify({revision, board:row.circuit, status:row.status, seconds:row.wallMs/1000, errors:row.progress?.errors, phases:row.progress?.phases, connected:row.assessment?.connectedNets, findings:row.assessment?.findings}))
+            }
+          }
+          JS
