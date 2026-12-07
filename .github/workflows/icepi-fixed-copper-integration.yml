@@ -1,4 +1,4 @@
-name: Isolate native iCEPi fixed-copper compatibility
+name: Verify fixed via section source and Dataset18
 on:
   push:
     branches: [analysis/icepi-native-carrier-integration]
@@ -6,67 +6,56 @@ on:
 permissions:
   contents: read
 jobs:
-  check:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [main, tiny343, integration4153]
+  dataset18:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:
-          path: analysis
+          repository: tscircuit/tscircuit-autorouter
+          ref: 73a136b29485162fffd4a385b93e7d96d4fe8455
+          path: base
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/tscircuit-autorouter
-          ref: ${{ matrix.variant == 'integration4153' && '9c2f2b4ae38bc7316a84166798c9e486549a28c8' || '98db01586b9f3b8912ddf82ea6c0a0481809f95c' }}
-          path: autorouter
+          ref: ff9c2e453b57385da806b4a9ac2faf2056602204
+          path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.3'
-      - name: Select only the existing Tiny Hypergraph fix in the isolation control
-        if: matrix.variant == 'tiny343'
-        working-directory: autorouter
+      - run: |
+          (cd base && bun install --ignore-scripts --backend copyfile)
+          (cd head && bun install --ignore-scripts --backend copyfile)
+      - name: Run both exact sources with identical Dataset18 and default budgets
         run: |
-          bun - <<'JS'
-          const p=await Bun.file('package.json').json()
-          p.devDependencies['tiny-hypergraph']='https://codeload.github.com/tscircuit/tiny-hypergraph/tar.gz/b58840979cbe8c2f74c8f5c03cfacdaf859e163f'
-          await Bun.write('package.json',JSON.stringify(p,null,2))
-          JS
-      - working-directory: autorouter
-        run: bun install --ignore-scripts --backend copyfile
-      - name: Run the real remaining two branches without changing supplied copper
-        working-directory: autorouter
-        env:
-          VARIANT: ${{ matrix.variant }}
-        run: |
-          bun - <<'JS'
-          import {gunzipSync} from 'node:zlib'
-          const capture=await Bun.file('../analysis/analysis/icepi-native-completed-bus-remaining.srj.json.gz.base64').text()
-          const input=JSON.parse(gunzipSync(Buffer.from(capture.trim(),'base64')).toString())
-          await Bun.write('input.json',JSON.stringify(input))
-          await Bun.write('probe.ts',`import {AutoroutingPipelineSolver9_PreloadedTraceGraph} from './lib/index'
-          import {createHash} from 'node:crypto'
-          const input=await Bun.file('input.json').json(),start=performance.now()
-          const solver=new AutoroutingPipelineSolver9_PreloadedTraceGraph(input,{effort:1})
-          let error=null
-          try{while(!solver.solved&&!solver.failed&&performance.now()-start<115000)solver.step()}catch(e){error=String(e)}
-          const result={variant:process.env.VARIANT,solved:solver.solved,failed:solver.failed,error:error??solver.error,iterations:solver.iterations,seconds:(performance.now()-start)/1000,inputHash:createHash('sha256').update(JSON.stringify(input)).digest('hex')}
-          console.log('ICEPI_NATIVE_COMPAT '+JSON.stringify(result))
-          await Bun.write('result.json',JSON.stringify(result,null,2))
-          if(solver.solved)await Bun.write('solved.json',JSON.stringify(solver.getOutputSimpleRouteJson()))
-          `)
-          JS
-          bun probe.ts > probe.log 2>&1
-          tail -8 probe.log
+          (cd base && ./benchmark.sh --pipeline 9 --dataset 18 --concurrency 1 --threads 1 > dataset18.log 2>&1)
+          (cd head && ./benchmark.sh --pipeline 9 --dataset 18 --concurrency 1 --threads 1 > dataset18.log 2>&1)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: icepi-fixed-copper-${{ matrix.variant }}
+          name: fixed-via-sections-dataset18
           path: |
-            autorouter/result.json
-            autorouter/probe.log
-            autorouter/solved.json
+            base/benchmark-result.json
+            base/benchmark-result.txt
+            base/dataset18.log
+            head/benchmark-result.json
+            head/benchmark-result.txt
+            head/dataset18.log
+  exact-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: ff9c2e453b57385da806b4a9ac2faf2056602204
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --ignore-scripts --backend copyfile
+      - run: bun test tests/repro/icepi-fixed-via-section.test.ts tests/features/preloaded-boundary-via-sections.test.ts tests/features/preloaded-port-duplication.test.ts --timeout 9999999
+      - run: bunx tsc --noEmit
+      - run: bun run build
