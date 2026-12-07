@@ -1,0 +1,7 @@
+# Datasheet courtyard response fixtures
+
+These are offline API response fixtures, not recordings of successful live extraction or evidence that the records have been deployed. UUIDs are test identifiers. Only fields needed by the existing registry loader are included.
+
+The TMP102AIDRLR, TMC2209-LA-T and USBLC6-2SC6 footprint strings and manufacturer PDF URLs come from the independently maintained [datasheet database](https://github.com/tscircuit/datasheet-database) at `2e0849a410b69229a851f2b54d8afd1d19155c0c`. Their source directories document the package and copper review. Their native Footprinter outputs include courtyards; the multiple-package regression deliberately replaces only the supplier courtyard with a 1 mm square.
+
+SMAJ16A reproduces the NEMA8 failure: both local and supplier copper/courtyards match, but their 1.7202 mm courtyard width is narrower than the physical diode. The [FUXINSEMI drawing, page 1](https://atta.szlcsc.com/upload/public/pdf/source/20201023/C908195_37902766E86D5E1EA357B63C628FE5CE.pdf) gives maximum body dimensions of 4.50 by 3.00 mm and maximum terminal span of 5.28 mm. The existing `sma` definition's 7.00 by 3.50 mm courtyard includes the larger of its pads and the package plus 0.25 mm on each side. This is a separately reviewed footprint choice, not a courtyard dimension quoted from the datasheet. A corresponding catalog record is supplied separately through the normal `footprinter_string` workflow.

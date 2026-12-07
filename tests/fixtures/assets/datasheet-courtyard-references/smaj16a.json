@@ -1,0 +1,11 @@
+{
+  "datasheet": {
+    "datasheet_id": "b2d153a8-a493-477e-a8b6-b9a8b76744c4",
+    "chip_name": "SMAJ16A",
+    "datasheet_pdf_urls": [
+      "https://atta.szlcsc.com/upload/public/pdf/source/20201023/C908195_37902766E86D5E1EA357B63C628FE5CE.pdf"
+    ],
+    "pin_attributes": null,
+    "footprinter_string": "sma_cathodepin1_anodepin2"
+  }
+}
