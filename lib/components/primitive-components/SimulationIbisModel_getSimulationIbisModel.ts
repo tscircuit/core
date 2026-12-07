@@ -1,23 +1,13 @@
-import type { SimulationIbisModelInput } from "circuit-json"
+import {
+  simulation_ibis_model,
+  type SimulationIbisModelInput,
+} from "circuit-json"
 import type { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { resolveExternalSimulationPort } from "lib/utils/simulation/resolveExternalSimulation"
 import type { SimulationIbisModel } from "./SimulationIbisModel"
 
 type SourcePortId =
   SimulationIbisModelInput["ibis_pin_name_to_source_port_id"][string]
-
-function ibisAssetFromUrl(
-  url: string,
-): SimulationIbisModelInput["ibis_model_asset"] {
-  const asset = { url, mimetype: "text/plain" }
-  const lowerCase = url.toLowerCase()
-  if (lowerCase.startsWith("http://") || lowerCase.startsWith("https://")) {
-    return asset
-  }
-  let path = url
-  if (path.startsWith("./")) path = path.slice(2)
-  return { project_relative_path: path, ...asset }
-}
 
 function resolveIbisPin(
   declaration: SimulationIbisModel,
@@ -33,6 +23,18 @@ export function SimulationIbisModel_getSimulationIbisModel(
   declaration: SimulationIbisModel,
 ): SimulationIbisModelInput {
   const props = declaration._parsedProps
+  const asset = simulation_ibis_model
+    .innerType()
+    .shape.ibis_model_asset.safeParse({
+      project_relative_path: props.ibisModelUrl.replace(/^\.\//, ""),
+      url: props.ibisModelUrl,
+      mimetype: "text/plain",
+    })
+  if (!asset.success) {
+    throw new Error(
+      `IBIS model for "${props.componentRef}" requires a project-relative ibisModelUrl.`,
+    )
+  }
   const chips = declaration
     .getSubcircuit()
     .selectAll<NormalComponent>(props.componentRef)
@@ -106,8 +108,7 @@ export function SimulationIbisModel_getSimulationIbisModel(
   return {
     type: "simulation_ibis_model",
     source_component_id: chip.source_component_id!,
-    ibis_model_asset:
-      props.ibisModelAsset ?? ibisAssetFromUrl(props.ibisModelUrl),
+    ibis_model_asset: asset.data,
     ibis_component_name: props.ibisComponentName,
     ibis_pin_name_to_model_name: props.ibisPinNameToModelName,
     ibis_pin_name_to_source_port_id: pinMap,
