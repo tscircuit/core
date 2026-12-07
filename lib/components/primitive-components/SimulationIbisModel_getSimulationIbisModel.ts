@@ -23,10 +23,14 @@ export function SimulationIbisModel_getSimulationIbisModel(
   declaration: SimulationIbisModel,
 ): SimulationIbisModelInput {
   const props = declaration._parsedProps
+  let projectRelativePath = props.ibisModelUrl
+  if (projectRelativePath.startsWith("./")) {
+    projectRelativePath = projectRelativePath.slice(2)
+  }
   const asset = simulation_ibis_model
     .innerType()
     .shape.ibis_model_asset.safeParse({
-      project_relative_path: props.ibisModelUrl.replace(/^\.\//, ""),
+      project_relative_path: projectRelativePath,
       url: props.ibisModelUrl,
       mimetype: "text/plain",
     })
