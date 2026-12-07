@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/tscircuit-autorouter
-          ref: ff9c2e453b57385da806b4a9ac2faf2056602204
+          ref: 80208d2a04754aa136858e6c58a9cc80c2e46612
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
