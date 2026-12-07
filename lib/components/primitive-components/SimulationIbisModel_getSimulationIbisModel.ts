@@ -93,7 +93,11 @@ export function SimulationIbisModel_getSimulationIbisModel(
   return {
     type: "simulation_ibis_model",
     source_component_id: chip.source_component_id!,
-    ibis_model_asset: props.ibisModelAsset,
+    ibis_model_asset: props.ibisModelAsset ?? {
+      project_relative_path: props.ibisModelUrl.replace(/^\.\//, ""),
+      url: props.ibisModelUrl,
+      mimetype: "text/plain",
+    },
     ibis_component_name: props.ibisComponentName,
     ibis_pin_name_to_model_name: props.ibisPinNameToModelName,
     ibis_pin_name_to_source_port_id: pinMap,
