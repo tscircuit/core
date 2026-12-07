@@ -1,3 +1,4 @@
+import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import {
   type InputComponent,
   type InputObstacle,
@@ -8,7 +9,6 @@ import {
   convertPackOutputToPackInput,
   getGraphicsFromPackOutput,
 } from "calculate-packing"
-import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { type LayerRef, type PcbComponent, length } from "circuit-json"
 import Debug from "debug"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
@@ -16,6 +16,7 @@ import { solvePackSolverWithTimeout } from "lib/utils/packing/solvePackSolverWit
 import type { Group } from "../Group"
 import { applyComponentConstraintClusters } from "./applyComponentConstraintClusters"
 import { applyPackOutput } from "./applyPackOutput"
+import { getExternalStaticComponentObstacles } from "./getExternalStaticComponentObstacles"
 import {
   getPackComponentPcbLayer,
   getPackInputsByPcbLayer,
@@ -383,6 +384,14 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
             db,
           })
         : []
+      const externalStaticComponentObstacles =
+        getExternalStaticComponentObstacles({
+          group,
+          db,
+          targetLayer,
+          bounds,
+          minGap: layerPackInput.minGap,
+        })
       const solverInput = {
         ...layerPackInput,
         weightedConnections: layerPackInput.weightedConnections?.filter(
@@ -394,6 +403,7 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
           ...staticLayerObstacles,
           ...fallbackCrossLayerObstacles,
           ...crossLayerPadObstacles,
+          ...externalStaticComponentObstacles,
         ],
         components: [
           ...networkReferenceComponents,
