@@ -1,4 +1,4 @@
-name: Render accepted AM3352 review captures
+name: Inspect accepted AM3352 gallery images
 on:
   push:
     branches: [analysis/a13-native-package-artifact-details]
@@ -7,59 +7,28 @@ permissions:
   contents: read
   actions: read
 jobs:
-  render:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 50
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [left, above, control, right, outer-layers, inner-layers, inner-layers-left, inner-layers-right, inner-layers-above, inner-layers-complete-ca, control-inner1]
     steps:
-      - name: Wait for the existing fresh captures without rerunning routing
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import json,os,time,urllib.request
-          for attempt in range(80):
-            request=urllib.request.Request('https://api.github.com/repos/tscircuit/core/actions/runs/47928197827/jobs?per_page=100',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
-            with urllib.request.urlopen(request) as response: jobs=json.load(response)['jobs']
-            routes=[job for job in jobs if job['name'].startswith('route (')]
-            complete=[job for job in routes if job['status']=='completed']
-            print(str(len(complete))+'/11 fresh captures complete',flush=True)
-            if any(job['conclusion']!='success' for job in complete): raise Exception('A fresh routing capture failed')
-            if len(complete)==11: break
-            time.sleep(30)
-          else: raise Exception('Fresh captures are still pending')
-          PY
-      - uses: actions/checkout@v4
-        with:
-          repository: tscircuit/bus-lanes-solver
-          ref: 1221994040a1f5bff42bf444f83b731d238006ed
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.4.0'
-      - run: bun install --ignore-scripts --backend copyfile
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           repository: tscircuit/core
-          run-id: 47928197827
-          pattern: completed-am3352-*
-          path: captures
-      - name: Validate all eleven completed boards and render the existing review gallery
-        run: |
-          bun - <<'JS'
-          import {loadAm3352Sample} from './scripts/am3352-samples'
-          import {exportAm3352RoutedSnapshots} from './scripts/snapshot-routed-am3352'
-          const candidates=[]
-          for await(const path of new Bun.Glob('**/*.json').scan({cwd:'captures',absolute:true})) {
-            const saved=await Bun.file(path).json()
-            if(!saved.solved||!saved.validation?.valid)throw Error('Unaccepted capture '+path)
-            const {metadata}=await loadAm3352Sample(saved.sample)
-            candidates.push({metadata,solver:{solved:true,failed:false,error:null,input:saved.input,traces:saved.traces,getOutput:()=>saved.output}})
-          }
-          const reports=await exportAm3352RoutedSnapshots(candidates,'gallery')
-          await Bun.write('gallery/validation.json',JSON.stringify(reports,null,2))
-          JS
-      - uses: actions/upload-artifact@v4
-        with:
+          run-id: 47930692265
           name: accepted-am3352-review-gallery
-          path: gallery/
+          path: gallery
+      - name: Read the existing completed image for visual inspection
+        env:
+          SAMPLE: ${{ matrix.sample }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,base64,json
+          p=Path('gallery')/(os.environ['SAMPLE']+'-solved.png')
+          print('ACCEPTED_PNG '+os.environ['SAMPLE']+' '+base64.b64encode(p.read_bytes()).decode())
+          PY
