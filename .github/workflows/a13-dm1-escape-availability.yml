@@ -1,82 +1,56 @@
-name: A13 native package comparison
+name: Read final native DDR and AM3352 comparison evidence
 on:
-  workflow_dispatch:
   push:
     branches: [analysis/a13-native-package-artifact-details]
     paths: [.github/workflows/a13-dm1-escape-availability.yml]
 permissions:
   contents: read
+  actions: read
 jobs:
-  compare:
-    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
-    timeout-minutes: 60
+  inspect:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: c3f741256e4f0311ff6286cd507a569164c68a60
-          path: base
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 1170b124eea419bf981860aed464a058af38fc64
-          path: head
-          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.3'
-      - name: Install isolated exact package previews
-        run: |
-          for checkout in base head; do
-            (cd "$checkout" && bun install --ignore-scripts --backend=copyfile)
-          done
-          mkdir -p results
-          for checkout in base head; do
-            (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 --ignore-scripts --backend=copyfile)
-            sha256sum "$checkout/node_modules/@tscircuit/bus-lanes-solver/dist/index.js" "$checkout/node_modules/@tscircuit/capacity-autorouter/dist/index.js"
-          done
-      - name: Run the same unchanged native TSX through both Core revisions
-        run: |
-          benchmark="$GITHUB_WORKSPACE/head/node_modules/@tscircuit/core-ddr-benchmark/scripts"
-          # These are the public single-render circuits pinned in both PRs, not main's older staged harness.
-          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/base" --out "$GITHUB_WORKSPACE/results/base" --timeout 120 || true
-          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/head" --out "$GITHUB_WORKSPACE/results/head" --timeout 120 || true
-          bun "$benchmark/report.ts" results/head/results.json results/base/results.json results/comparison.md
-          cat results/comparison.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Require the completion gain and no lost routing or physical validity
+          bun-version: '1.4.0'
+      - uses: actions/download-artifact@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          run-id: '47920639729'
+          github-token: ${{ github.token }}
+          pattern: am3352-*
+          path: am3352
+      - uses: actions/download-artifact@v4
+        with:
+          repository: tscircuit/core
+          run-id: '47920970222'
+          github-token: ${{ github.token }}
+          name: a13-native-package-comparison
+          path: native
+      - name: Print aggregate and per-board comparisons without routing geometry
         run: |
           bun - <<'JS'
-          const base = await Bun.file("results/base/results.json").json()
-          const head = await Bun.file("results/head/results.json").json()
-          if (base.cases.length !== 10 || head.cases.length !== 10) throw Error("Missing boards")
-          if (base.benchmarkRevision !== head.benchmarkRevision) throw Error("Changed runner")
-          const excluded = new Set(["missing_traces", "disconnected_ports", "ddr_constraints", "ddr_matching", "ddr_package_matching", "ddr_delay_matching"])
-          const rows = []
-          for (const after of head.cases) {
-            const before = base.cases.find(row => row.circuit === after.circuit)
-            if (!before?.assessment || !after.assessment) throw Error(`Missing assessment: ${after.circuit}`)
-            if (base.fixtureHashes[after.circuit] !== head.fixtureHashes[after.circuit]) throw Error("Changed fixture")
-            if (after.assessment.connectedNets < before.assessment.connectedNets) throw Error(`Lost connections: ${after.circuit}`)
-            const findings = Object.entries(after.assessment.findings).filter(([name]) => !excluded.has(name)).reduce((sum, [, count]) => sum + count, 0)
-            if (findings || after.assessment.geometryErrors.length) throw Error(`Physical findings: ${after.circuit}`)
-            const copper = []
-            for (const variant of ["base", "head"]) {
-              const circuit = await Bun.file(`results/${variant}/${after.circuit}/circuit.json`).json()
-              copper.push(JSON.stringify(circuit.filter(element => ["pcb_trace", "pcb_via"].includes(element.type))))
-            }
-            if (after.circuit !== "a13" && copper[0] !== copper[1]) throw Error(`Unexpected copper change: ${after.circuit}`)
-            rows.push({ board: after.circuit, before: before.assessment.connectedNets, after: after.assessment.connectedNets, physicalFindings: findings, copperUnchanged: copper[0] === copper[1] })
+          const rows=[]
+          for await(const path of new Bun.Glob('**/*.json').scan({cwd:'am3352',absolute:true})){
+            const pair=await Bun.file(path).json()
+            if(!pair.sample||!pair.main?.report||!pair.pr?.report)continue
+            const before=pair.main.report,after=pair.pr.report
+            const pick=report=>({solved:report.solved,accepted:report.solved&&report.validation?.valid&&report.validation.complete&&report.validation.matched,routed:report.routedSignals,seconds:report.solveMilliseconds/1000,iterations:report.iterations,physicalFindings:report.validation?.combinedDrc?.issues?.length,byteSkews:report.validation?.busLengths?.map(b=>({id:b.busId,skew:b.skewMm,matched:b.matched})),pairSkews:report.validation?.pairLengths?.map(b=>({id:b.busId,skew:b.skewMm,matched:b.matched}))})
+            rows.push({sample:pair.sample,inputUnchanged:before.inputSha256===after.inputSha256,before:pick(before),after:pick(after)})
           }
-          if (head.cases.find(row => row.circuit === "a13").assessment.connectedNets !== 96) throw Error("A13 improvement missing")
-          await Bun.write("results/accepted-native-comparison.json", JSON.stringify(rows, null, 2))
-          console.log(JSON.stringify(rows, null, 2))
+          if(rows.length!==11||rows.some(r=>!r.after.accepted||!r.inputUnchanged))throw Error('Incomplete accepted AM3352 evidence')
+          await Bun.write('am3352-final-analysis.json',JSON.stringify(rows,null,2))
+          console.log('AM3352_FINAL '+JSON.stringify(rows))
+          let paths=[]
+          for await(const path of new Bun.Glob('**/results.json').scan({cwd:'native',absolute:true}))paths.push(path)
+          for(const path of paths){
+            const data=await Bun.file(path).json()
+            const cases=data.cases.map(c=>({board:c.circuit,status:c.status,connected:c.assessment.connectedNets,requested:c.assessment.requestedNets,seconds:c.wallMs/1000,rssMiB:c.peakRssMb,findings:c.assessment.findings,errors:c.progress.errors}))
+            console.log('NATIVE_FINAL '+JSON.stringify({core:data.coreCommit,dependencies:data.dependencies,cases}))
+          }
           JS
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: a13-native-package-comparison
-          retention-days: 14
-          path: |
-            results/base/results.json
-            results/head/results.json
-            results/comparison.md
-            results/accepted-native-comparison.json
+          name: final-a13-and-am3352-aggregate-analysis
+          path: am3352-final-analysis.json
