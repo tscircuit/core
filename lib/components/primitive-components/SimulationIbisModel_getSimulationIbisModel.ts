@@ -6,6 +6,19 @@ import type { SimulationIbisModel } from "./SimulationIbisModel"
 type SourcePortId =
   SimulationIbisModelInput["ibis_pin_name_to_source_port_id"][string]
 
+function ibisAssetFromUrl(
+  url: string,
+): SimulationIbisModelInput["ibis_model_asset"] {
+  const asset = { url, mimetype: "text/plain" }
+  const lowerCase = url.toLowerCase()
+  if (lowerCase.startsWith("http://") || lowerCase.startsWith("https://")) {
+    return asset
+  }
+  let path = url
+  if (path.startsWith("./")) path = path.slice(2)
+  return { project_relative_path: path, ...asset }
+}
+
 function resolveIbisPin(
   declaration: SimulationIbisModel,
   label: string,
@@ -93,11 +106,8 @@ export function SimulationIbisModel_getSimulationIbisModel(
   return {
     type: "simulation_ibis_model",
     source_component_id: chip.source_component_id!,
-    ibis_model_asset: props.ibisModelAsset ?? {
-      project_relative_path: props.ibisModelUrl.replace(/^\.\//, ""),
-      url: props.ibisModelUrl,
-      mimetype: "text/plain",
-    },
+    ibis_model_asset:
+      props.ibisModelAsset ?? ibisAssetFromUrl(props.ibisModelUrl),
     ibis_component_name: props.ibisComponentName,
     ibis_pin_name_to_model_name: props.ibisPinNameToModelName,
     ibis_pin_name_to_source_port_id: pinMap,
