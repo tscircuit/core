@@ -6,7 +6,7 @@ test("pcb components include relative positioning metadata 2", async () => {
 
   circuit.add(
     <board width="14mm" height="10mm" pcbPack>
-      <group pcbX={0} pcbY={0} name="G1">
+      <group name="G1">
         <resistor resistance="1k" footprint="0402" name="R1" />
       </group>
       <capacitor capacitance="1000pF" footprint="0402" name="C1" />
