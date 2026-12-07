@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("repro: pack layout moves a group that has pcbX/pcbY", async () => {
+test("repro: pack layout keeps a group that has pcbX/pcbY in place", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
@@ -41,13 +41,13 @@ test("repro: pack layout moves a group that has pcbX/pcbY", async () => {
   const r2Center = getPcbComponentCenter("R2")
 
   // G1 is declared at (10, 5), so R1 belongs at (11, 6) and R2 at (9, 4).
-  // Pack layout moves the group to the board origin instead.
-  expect(g1Center.x).toBeCloseTo(0)
-  expect(g1Center.y).toBeCloseTo(0)
-  expect(r1Center.x).toBeCloseTo(1)
-  expect(r1Center.y).toBeCloseTo(1)
-  expect(r2Center.x).toBeCloseTo(-1)
-  expect(r2Center.y).toBeCloseTo(-1)
+  // Pack layout only places R3 and R4.
+  expect(g1Center.x).toBeCloseTo(10)
+  expect(g1Center.y).toBeCloseTo(5)
+  expect(r1Center.x).toBeCloseTo(11)
+  expect(r1Center.y).toBeCloseTo(6)
+  expect(r2Center.x).toBeCloseTo(9)
+  expect(r2Center.y).toBeCloseTo(4)
 
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     showPcbGroups: true,
