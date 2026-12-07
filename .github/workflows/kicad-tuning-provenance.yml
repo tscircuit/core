@@ -1,0 +1,43 @@
+name: Verify KiCad tuning provenance on original source files
+on:
+  push:
+    branches: [analysis/kicad-tuning-provenance]
+    paths: [.github/workflows/kicad-tuning-provenance.yml]
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ShiboSoftwareDev/core-ddr-benchmark
+          ref: c6765791b4334503746373c33715d30748925b1a
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Regenerate and verify provenance from every pinned original board
+        run: |
+          cp circuits/ddr-constraints.json before-constraints.json
+          python3 scripts/source_constraints.py
+          python3 scripts/source_constraints.py --check
+          python3 - <<'PY'
+          import json,base64
+          from pathlib import Path
+          before=json.loads(Path('before-constraints.json').read_text())
+          after=json.loads(Path('circuits/ddr-constraints.json').read_text())
+          for board in before:
+            old=before[board]['constraints'];new=after[board]['constraints']
+            removed=[value for value in old if value not in new]
+            added=[value for value in new if value not in old]
+            print('PROVENANCE_DELTA '+json.dumps({'board':board,'removed':removed,'added':added}))
+          print('FORMAL_CONSTRAINTS '+base64.b64encode(Path('circuits/ddr-constraints.json').read_bytes()).decode())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formal-kicad-constraint-provenance
+          path: |
+            before-constraints.json
+            circuits/ddr-constraints.json
