@@ -47,7 +47,7 @@ function lower(
   input: unknown,
   position: Position,
   id: string,
-  records: Records,
+  details: DatasheetBlock[],
   refs: PendingRef[],
   pending: PendingFigure[],
 ): DatasheetBlock {
@@ -124,7 +124,7 @@ function lower(
       }
     case "p": {
       const p = datasheetProps.p.parse(input)
-      records.push(...inlineRuns(p.children, documentId, id, refs))
+      details.push(...inlineRuns(p.children, documentId, id, refs))
       return {
         ...position,
         type: "datasheet_block_paragraph",
@@ -142,7 +142,7 @@ function lower(
     case "links": {
       const { items } = datasheetProps.links.parse(input)
       items.forEach(([text, href], order) =>
-        records.push({
+        details.push({
           ...child(order),
           type: "datasheet_block_link",
           datasheet_block_link_id: id + "/link/" + order,
@@ -160,7 +160,7 @@ function lower(
       const { items, ordered } = datasheetProps.list.parse(input)
       let order = 0
       const add = (text: string, level: 0 | 1) => {
-        records.push({
+        details.push({
           ...child(order),
           type: "datasheet_block_list_item",
           datasheet_block_list_item_id: id + "/item/" + order,
@@ -197,7 +197,7 @@ function lower(
       const p = datasheetProps.table.parse(input)
       const titles = new Map(p.rowGroups?.map((g) => [g.start, g.title]))
       p.rows.forEach((cells, order) =>
-        records.push({
+        details.push({
           ...child(order),
           type: "datasheet_block_table_row",
           datasheet_block_table_row_id: id + "/row/" + order,
@@ -206,7 +206,7 @@ function lower(
         }),
       )
       p.groups?.forEach(({ title, span }, i) =>
-        records.push({
+        details.push({
           ...child(p.rows.length + i),
           type: "datasheet_block_table_column_group",
           datasheet_block_table_column_group_id: id + "/group/" + i,
@@ -246,7 +246,7 @@ function lower(
         pending.push(
           result.then((elements) => schematicRows(documentId, id, elements)),
         )
-      else records.push(...schematicRows(documentId, id, result))
+      else details.push(...schematicRows(documentId, id, result))
       return {
         ...position,
         type: "datasheet_block_schematic",
@@ -266,7 +266,7 @@ function lower(
       const p = datasheetProps.pinout.parse(input)
       p.pins.forEach(
         ([pin_number, pin_name, electrical_type, description], order) =>
-          records.push({
+          details.push({
             ...child(order),
             type: "datasheet_block_pin",
             datasheet_block_pin_id: id + "/pin/" + pin_number,
@@ -299,7 +299,7 @@ function lower(
         points.map(([, y]) => y),
       )
       p.series.forEach(({ name, points }, order) =>
-        records.push({
+        details.push({
           ...child(order),
           type: "datasheet_block_plot_series",
           datasheet_block_plot_series_id: id + "/series/" + order,
@@ -394,6 +394,7 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
           ? "block-" + blockIndex
           : "named-" + encodeURIComponent(name)
       const blockId = id + "-" + suffix
+      const details: DatasheetBlock[] = []
       const block = lower(
         tag,
         input,
@@ -404,11 +405,12 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
           name,
         },
         blockId,
-        records,
+        details,
         refs,
         pending,
       )
       records.push(block)
+      for (const detail of details) records.push(detail)
       if (name !== undefined) {
         if (targets.has(name))
           throw new Error("Duplicate datasheet block name: " + name)
