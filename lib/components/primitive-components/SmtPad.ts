@@ -18,6 +18,7 @@ import type { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
 import { getAxisAlignedSizeFromRotatedRect } from "lib/utils/pcb/get-axis-aligned-size-from-rotated-rect"
 import { getPolygonSolderPasteContours } from "lib/utils/pcb/get-polygon-solder-paste-contours"
+import { getSolderPasteCornerRadius } from "lib/utils/pcb/get-solder-paste-corner-radius"
 
 export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
   pcb_smtpad_id: string | null = null
@@ -147,21 +148,6 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         ? Math.max(padSize + marginScale * solderPasteMargin, 0)
         : padSize * 0.7
 
-    const getSolderPasteCornerRadius = (
-      pad: PcbSmtPadRect | PcbSmtPadRotatedRect,
-      width: number,
-      height: number,
-    ) => {
-      const radius = pad.corner_radius ?? pad.rect_border_radius
-      if (radius === undefined) return {}
-      return {
-        corner_radius: Math.max(
-          0,
-          Math.min(getSolderPasteSize(radius, 1), width / 2, height / 2),
-        ),
-      }
-    }
-
     this.emitSolderMaskMarginWarning(isCoveredWithSolderMask, soldermaskMargin)
 
     const subcircuit = this.getSubcircuit()
@@ -275,7 +261,12 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
             shape: "rect",
             width: pasteWidth,
             height: pasteHeight,
-            ...getSolderPasteCornerRadius(pcb_smtpad, pasteWidth, pasteHeight),
+            ...getSolderPasteCornerRadius({
+              pcb_smtpad,
+              pasteWidth,
+              pasteHeight,
+              solderPasteMargin,
+            }),
             x: pcb_smtpad.x,
             y: pcb_smtpad.y,
             pcb_component_id: pcb_smtpad.pcb_component_id,
@@ -289,7 +280,12 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
             shape: "rotated_rect",
             width: pasteWidth,
             height: pasteHeight,
-            ...getSolderPasteCornerRadius(pcb_smtpad, pasteWidth, pasteHeight),
+            ...getSolderPasteCornerRadius({
+              pcb_smtpad,
+              pasteWidth,
+              pasteHeight,
+              solderPasteMargin,
+            }),
             x: pcb_smtpad.x,
             y: pcb_smtpad.y,
             ccw_rotation: pcb_smtpad.ccw_rotation,
@@ -335,7 +331,12 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
           shape: "rotated_rect",
           width: pasteWidth,
           height: pasteHeight,
-          ...getSolderPasteCornerRadius(pcb_smtpad, pasteWidth, pasteHeight),
+          ...getSolderPasteCornerRadius({
+            pcb_smtpad,
+            pasteWidth,
+            pasteHeight,
+            solderPasteMargin,
+          }),
           x: position.x,
           y: position.y,
           ccw_rotation: padRotation,
