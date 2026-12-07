@@ -1,5 +1,8 @@
 name: Audit accepted AM3352 baseline via placement
 on:
+  push:
+    branches: [analysis/a13-native-package-proof]
+    paths: [.github/workflows/a13-dm1-escape-availability.yml]
   workflow_dispatch:
 permissions:
   contents: read
