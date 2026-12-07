@@ -1,0 +1,24 @@
+name: Check fixed-via source with normal native dependencies
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-exact-source.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: ff9c2e453b57385da806b4a9ac2faf2056602204
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --backend copyfile
+      - run: bun test tests/repro/icepi-fixed-via-section.test.ts tests/features/preloaded-boundary-via-sections.test.ts tests/features/preloaded-port-duplication.test.ts --timeout 9999999
+      - run: bunx tsc --noEmit
+      - run: bun run build
