@@ -79,12 +79,12 @@ jobs:
           elif variant in ['head-gate-profile','head-gate-fallback']:
             path=head/'route-fresh-surface-buses.ts'
             original=path.read_text()
-            start='      if (firstNativeControl) {\\n        state ='
+            start='      if (firstNativeControl) {\n        state ='
             assert original.count(start)==1
-            original=original.replace(start,'      if (firstNativeControl) {\\n        const beforeControl = state\\n        state =')
-            gate='        if (!state) {\\n          plan = plans.next()\\n          continue\\n        }'
+            original=original.replace(start,'      if (firstNativeControl) {\n        const beforeControl = state\n        state =')
+            gate='        if (!state) {\n          plan = plans.next()\n          continue\n        }'
             assert original.count(gate)==1
-            report='        console.error(JSON.stringify({preControl:true,inserted:!!state,nativeSeed:plan.value.nativeSeed,completed:beforeControl.retained.length+beforeControl.traces.length}))\\n'
+            report='        console.error(JSON.stringify({preControl:true,inserted:!!state,nativeSeed:plan.value.nativeSeed,completed:beforeControl.retained.length+beforeControl.traces.length}))\n'
             original=original.replace(gate,report+(gate if variant=='head-gate-profile' else '        if (!state) state = beforeControl'))
             path.write_text(original)
           elif variant!='baseline':
