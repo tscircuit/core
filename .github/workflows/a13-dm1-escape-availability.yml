@@ -1,61 +1,52 @@
-name: Verify final iCEPi staged compatibility
+name: Audit accepted AM3352 baseline via placement
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  compare:
-    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
-    timeout-minutes: 20
+  audit:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 75
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 90602266c2e86bd626319ad6cc0646a0615fef74
-          path: tooling
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: c3f741256e4f0311ff6286cd507a569164c68a60
-          path: base
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 34ca9cdbdaa00db75dedac90b872bf0d46fcd504
-          path: head
+          repository: tscircuit/bus-lanes-solver
+          ref: 288875c6b9308e78b7ae953f6c39bc8edf4e673e
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.3'
-      - name: Install independent package files before either measurement
+          bun-version: '1.4.0'
+      - run: bun install --ignore-scripts --backend copyfile
+      - name: Retain a freshly completed baseline for the independent drill audit
         run: |
-          for checkout in tooling base head; do
-            (cd "$checkout" && bun install --ignore-scripts --backend copyfile)
-          done
-          for checkout in base head; do
-            (cd "$checkout" && bun add --ignore-scripts --backend copyfile @tscircuit/checks@0.0.285)
-            sha256sum "$checkout/node_modules/@tscircuit/bus-lanes-solver/dist/index.js"
-            sha256sum "$checkout/node_modules/@tscircuit/capacity-autorouter/dist/index.js"
-          done
-      - name: Repeat the exact staged iCEPi case at the unchanged 120-second budget
-        run: |
-          benchmark="$GITHUB_WORKSPACE/tooling/node_modules/@tscircuit/core-ddr-benchmark/scripts"
-          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/base" --circuit icepi --out results/base --timeout 120 || true
-          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/head" --circuit icepi --out results/head --timeout 120 || true
-          bun "$benchmark/report.ts" results/head/results.json results/base/results.json results/comparison.md
-          cat results/comparison.md
-      - name: Report measured compatibility without assuming acceptance
+          bun scripts/benchmark.ts --worker outer-layers --timeout-seconds 3600 --routes-directory baseline-copper > baseline.log 2>&1
+          cat baseline.log
+      - name: Audit new signal drill disks against the actual SMT pads
         run: |
           bun - <<'JS'
-          for (const variant of ["base","head"]) {
-            const result=await Bun.file(`results/${variant}/results.json`).json()
-            for (const row of result.cases) console.log(JSON.stringify({variant,revision:result.benchmarkRevision,dependencies:result.dependencies,status:row.status,connected:row.assessment?.connectedNets,requested:row.assessment?.requestedNets,findings:row.assessment?.findings,phases:row.progress?.phases,seconds:row.wallMs/1000}))
+          import {fixedCopper,copperTooClose} from './lib/vector-scene'
+          const result=await Bun.file('baseline-copper/outer-layers.json').json()
+          if (!result.validation.valid || !result.solved) throw Error('No accepted baseline capture')
+          const input=result.input
+          const pads=fixedCopper({...input,traces:[],obstacles:input.obstacles.filter(p=>typeof p.circuitJsonMetadata?.pcb_smtpad_id==='string')})
+          const violations=[]
+          for (const trace of result.traces) for (const point of trace.route) {
+            if (point.route_type!=='via') continue
+            const hole=point.via_hole_diameter ?? input.minViaHoleDiameter ?? .15
+            const overlaps=pads.filter(pad=>(point.layers??[point.from_layer,point.to_layer]).includes(pad.layer)&&copperTooClose(point,point,pad,hole/2-1e-8))
+            if (overlaps.length) violations.push({connection:trace.connection_name,x:point.x,y:point.y,hole,pads:overlaps.map(p=>({layer:p.layer,owners:p.owners,rect:p.rect,a:p.a,b:p.b,radius:p.radius}))})
           }
+          const audit={inputSha256:result.validation?.inputSha256,viaInPadAllowed:input.allowViaInPad===true,signalViaCount:result.traces.flatMap(t=>t.route).filter(p=>p.route_type==='via').length,violations}
+          await Bun.write('baseline-drill-audit.json',JSON.stringify(audit,null,2))
+          console.log(JSON.stringify(audit))
           JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-icepi-staged-compatibility
+          name: am3352-baseline-drill-audit
           path: |
-            results/base/results.json
-            results/head/results.json
-            results/comparison.md
+            baseline.log
+            baseline-drill-audit.json
