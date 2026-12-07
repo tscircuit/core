@@ -1,16 +1,19 @@
-name: Diagnose AM3352 outer-layer regression
+name: Isolate AM3352 regression in the exact Bus CI environment
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   diagnose:
-    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 75
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
     strategy:
       fail-fast: false
       matrix:
-        variant: [head-fresh-history]
+        variant: [baseline, history-only, drill-only, grid-check-only, head-fresh-history]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +29,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.3'
+          bun-version: '1.4.0'
       - name: Install independent package files
         run: |
           for checkout in baseline solver; do
