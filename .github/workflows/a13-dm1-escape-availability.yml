@@ -1,4 +1,4 @@
-name: Inspect accepted AM3352 gallery images
+name: Read final fixed-via Dataset18 metrics
 on:
   push:
     branches: [analysis/a13-native-package-artifact-details]
@@ -9,26 +9,23 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    strategy:
-      fail-fast: false
-      matrix:
-        sample: [left, above, control, right, outer-layers, inner-layers, inner-layers-left, inner-layers-right, inner-layers-above, inner-layers-complete-ca, control-inner1]
+    timeout-minutes: 5
     steps:
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           repository: tscircuit/core
-          run-id: 47930692265
-          name: accepted-am3352-review-gallery
-          path: gallery
-      - name: Read the existing completed image for visual inspection
-        env:
-          SAMPLE: ${{ matrix.sample }}
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os,base64,json
-          p=Path('gallery')/(os.environ['SAMPLE']+'-solved.png')
-          print('ACCEPTED_PNG '+os.environ['SAMPLE']+' '+base64.b64encode(p.read_bytes()).decode())
-          PY
+          run-id: 47935754173
+          name: fixed-via-sections-dataset18
+          path: reports
+      - run: |
+          bun - <<'JS'
+          for await(const path of new Bun.Glob('**/benchmark-result.json').scan({cwd:'reports',absolute:true})) {
+            const d=await Bun.file(path).json()
+            const tests=d.tests.map(t=>Object.fromEntries(Object.entries(t).filter(([k,v])=>typeof v==='number'||typeof v==='string'||typeof v==='boolean'||k.toLowerCase().includes('lint'))))
+            console.log('DATASET18_FINAL '+JSON.stringify({path,runtime:d.runtime,summary:d.summary,scenarios:d.scenarioCount,testKeys:Object.keys(d.tests[0]??{}),tests}))
+          }
+          JS
