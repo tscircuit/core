@@ -1,7 +1,10 @@
+import { getAutoroutedViaLayers } from "lib/utils/getViaSpanLayers"
+import type { LayerRef } from "circuit-json"
 import { getBusLanesLengthMatchingBuses } from "./get-bus-lanes-length-matching-buses"
 import type {
   SimpleRouteJson as BusLanesInput,
   Trace as BusLanesTrace,
+  Terminal as BusLanesTerminal,
 } from "@tscircuit/bus-lanes-solver"
 import type { SimpleRouteJson } from "./SimpleRouteJson"
 
@@ -70,6 +73,45 @@ export function getBusLanesInputFromSrj(input: SimpleRouteJson): BusLanesInput {
   const routingInput = { ...input, traces }
   return {
     ...routingInput,
+    connections: input.connections.map((connection) => ({
+      ...connection,
+      pointsToConnect: connection.pointsToConnect.map(
+        (point): BusLanesTerminal => {
+          const pointId = point.pointId
+          if (point.pcb_port_id || !pointId || point.terminalVia) return point
+          const fixedEscape = input.traces?.find(
+            (trace) =>
+              trace.isFixed &&
+              trace.connection_name === connection.name &&
+              trace.connectsTo?.includes(pointId) &&
+              trace.route.some(
+                (part) =>
+                  part.route_type === "via" &&
+                  Math.hypot(part.x - point.x, part.y - point.y) < 1e-6,
+              ),
+          )
+          const via = fixedEscape?.route.find(
+            (part) =>
+              part.route_type === "via" &&
+              Math.hypot(part.x - point.x, part.y - point.y) < 1e-6,
+          )
+          if (!via || via.route_type !== "via") return point
+          const layers = getAutoroutedViaLayers({
+            fromLayer: via.from_layer as LayerRef,
+            toLayer: via.to_layer as LayerRef,
+            physicalLayers: via.layers as LayerRef[] | undefined,
+            layerCount: input.layerCount,
+            allowBlindAndBuriedVias: input.allowBlindAndBuriedVias,
+          })
+          if (!layers.includes(point.layer as LayerRef)) {
+            throw new Error(
+              "A bus handoff is outside its existing via’s copper layers",
+            )
+          }
+          return { ...point, layers }
+        },
+      ),
+    })),
     buses: input.buses?.flatMap((bus) =>
       getBusLanesLengthMatchingBuses(bus, routingInput),
     ),
