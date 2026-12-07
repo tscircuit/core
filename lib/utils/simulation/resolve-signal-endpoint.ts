@@ -1,10 +1,11 @@
-import type { SignalEndpoint as SignalEndpointProps } from "@tscircuit/props"
+import * as tscircuitProps from "@tscircuit/props"
 import type { SourcePort } from "circuit-json"
 import { resolveExternalSimulationPort } from "lib/utils/simulation/resolveExternalSimulation"
 import type { PcbDriverReceiverChannel } from "lib/components/primitive-components/PcbDriverReceiverChannel"
 import type { PcbTransientChannelSimulation } from "lib/components/primitive-components/PcbTransientChannelSimulation"
 
 type SourcePortId = SourcePort["source_port_id"]
+type SignalEndpointProps = tscircuitProps.SignalEndpoint
 
 function getEndpointSelectors(endpoint: SignalEndpointProps): string[] {
   if (typeof endpoint === "string") return [endpoint]
@@ -35,6 +36,11 @@ function validateEndpoints(args: {
       )
     )
       continue
+    if (!("ibisModelUrl" in tscircuitProps)) {
+      throw new Error(
+        `Cannot bind signal "${signal._parsedProps.name}" ${role} ${selectors[leg]}. Use a matching version of @tscircuit/props that supports ibisModelUrl.`,
+      )
+    }
     throw new Error(
       `Signal "${signal._parsedProps.name}" ${role} ${selectors[leg]} has no <simulation.ibismodel>.`,
     )
