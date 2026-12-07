@@ -1,5 +1,8 @@
 name: Isolate AM3352 regression in the exact Bus CI environment
 on:
+  push:
+    branches: [analysis/a13-native-package-artifact-details]
+    paths: [.github/workflows/a13-dm1-escape-availability.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, history-only, drill-only, grid-check-only, head-fresh-history]
+        variant: [head-gate-profile, head-gate-fallback]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +49,7 @@ jobs:
           variant=os.environ['VARIANT']
           bridge=(head/'route-surface-bridge.ts').read_text()
           history=(head/'negotiate-surface-routes.ts').read_text()
-          if variant not in ['head-fine-grid','head-fresh-history']:
+          if variant not in ['head-fine-grid','head-fresh-history','head-gate-profile','head-gate-fallback']:
             shutil.copytree(base,head,dirs_exist_ok=True)
           if variant=='history-only':
             (head/'negotiate-surface-routes.ts').write_text(history)
@@ -73,6 +76,17 @@ jobs:
                 ))
             '''
             (head/'negotiate-surface-routes.ts').write_text(original[:start]+replacement+original[end:])
+          elif variant in ['head-gate-profile','head-gate-fallback']:
+            path=head/'route-fresh-surface-buses.ts'
+            original=path.read_text()
+            start='      if (firstNativeControl) {\\n        state ='
+            assert original.count(start)==1
+            original=original.replace(start,'      if (firstNativeControl) {\\n        const beforeControl = state\\n        state =')
+            gate='        if (!state) {\\n          plan = plans.next()\\n          continue\\n        }'
+            assert original.count(gate)==1
+            report='        console.error(JSON.stringify({preControl:true,inserted:!!state,nativeSeed:plan.value.nativeSeed,completed:beforeControl.retained.length+beforeControl.traces.length}))\\n'
+            original=original.replace(gate,report+(gate if variant=='head-gate-profile' else '        if (!state) state = beforeControl'))
+            path.write_text(original)
           elif variant!='baseline':
             raise ValueError(variant)
           PY
