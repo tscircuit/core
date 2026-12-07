@@ -1,0 +1,72 @@
+name: Control Dataset18 timing for fixed-via sections
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-dataset18-control.yml]
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 757f129eaf13fe5ecf73ad53fe02b0d13b87f129
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 80208d2a04754aa136858e6c58a9cc80c2e46612
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: |
+          (cd base && bun install --backend copyfile)
+          (cd head && bun install --backend copyfile)
+      - name: Count supplied traces without exposing routing geometry
+        working-directory: base
+        run: |
+          bun - <<'JS'
+          import * as module from 'dataset-srj18'
+          const seen=new Set()
+          function inspect(value,path) {
+            if(!value||typeof value!=='object'||seen.has(value))return
+            seen.add(value)
+            if(value.bounds&&Array.isArray(value.connections)) {
+              console.log('DATASET18_INPUT '+JSON.stringify({path,connections:value.connections.length,traces:value.traces?.length??0,fixedTraces:value.traces?.filter(t=>t.isFixed).length??0}))
+              return
+            }
+            for(const [key,item]of Object.entries(value))inspect(item,path+'.'+key)
+          }
+          inspect(module,'dataset')
+          JS
+      - name: Run base-head-head-base on the largest apparent slowdowns
+        run: |
+          mkdir controls
+          pass=0
+          for variant in base head head base; do
+            pass=$((pass+1))
+            (cd "$variant" && ./benchmark.sh --pipeline 9 --dataset 18 --sample-numbers 8,9,14,16 --concurrency 1 --threads 1 > "control-$pass.log" 2>&1)
+            cp "$variant/benchmark-result.json" "controls/$pass-$variant.json"
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for path in sorted(Path('controls').glob('*.json')):
+            data=json.loads(path.read_text())
+            rows=[{key:test[key]for key in ['sampleNumber','elapsedTimeMs','didSolve','relaxedDrcPassed','viaCount','traceLintIssueCounts','peakRssBytes']}for test in data['tests']]
+            print('DATASET18_CONTROL '+json.dumps({'pass':path.stem,'tests':rows}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fixed-via-sections-dataset18-controls
+          path: |
+            controls/
+            base/control-*.log
+            head/control-*.log
