@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("repro: React key is rejected by the types of primitive elements", () => {
+test("primitive elements made with .map() accept a React key", () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
@@ -13,7 +13,6 @@ test("repro: React key is rejected by the types of primitive elements", () => {
       />
       {[-4, 0, 4].map((pcbX) => (
         <silkscreentext
-          // @ts-expect-error key does not exist on SilkscreenTextProps
           key={pcbX}
           text={`key=${pcbX}`}
           pcbX={pcbX}
@@ -22,13 +21,7 @@ test("repro: React key is rejected by the types of primitive elements", () => {
         />
       ))}
       {[-4, 0, 4].map((pcbX) => (
-        <hole
-          // @ts-expect-error key does not exist on HoleProps
-          key={pcbX}
-          diameter="1mm"
-          pcbX={pcbX}
-          pcbY={0.5}
-        />
+        <hole key={pcbX} diameter="1mm" pcbX={pcbX} pcbY={0.5} />
       ))}
       <chip
         name="U1"
@@ -37,7 +30,6 @@ test("repro: React key is rejected by the types of primitive elements", () => {
           <footprint>
             {[-4, 0, 4].map((pcbX) => (
               <smtpad
-                // @ts-expect-error key does not exist on SmtPadProps
                 key={pcbX}
                 portHints={[`pin${pcbX / 4 + 2}`]}
                 shape="rect"

@@ -1,5 +1,4 @@
 import type * as Props from "@tscircuit/props"
-import type { Attributes } from "react"
 
 export interface TscircuitElements {
   antenna: Props.AntennaProps
@@ -42,7 +41,7 @@ export interface TscircuitElements {
   schematicrow: Props.SchematicRowProps
   schematiccell: Props.SchematicCellProps
   smtpad: Props.SmtPadProps
-  solderpaste: Props.SolderPasteProps & Attributes
+  solderpaste: Props.SolderPasteProps
   platedhole: Props.PlatedHoleProps
   keepout: Props.PcbKeepoutProps
   hole: Props.HoleProps
@@ -79,9 +78,9 @@ export interface TscircuitElements {
   courtyardrect: Props.CourtyardRectProps
   pcbtrace: Props.PcbTraceProps
   fabricationnoterect: Props.FabricationNoteRectProps
-  pcbbend: Props.PcbBendProps & Attributes
-  pcbstiffener: Props.PcbStiffenerProps & Attributes
-  pcbsoldermaskopening: Props.PcbSoldermaskOpeningProps & Attributes
+  pcbbend: Props.PcbBendProps
+  pcbstiffener: Props.PcbStiffenerProps
+  pcbsoldermaskopening: Props.PcbSoldermaskOpeningProps
   pcbnoteline: Props.PcbNoteLineProps
   pcbnoterect: Props.PcbNoteRectProps
   pcbnotetext: Props.PcbNoteTextProps
