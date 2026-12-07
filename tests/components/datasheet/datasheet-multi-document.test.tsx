@@ -45,18 +45,13 @@ test("named blocks and links are scoped to their document", async () => {
     datasheetDocumentId: "datasheet_document_second",
   })
   expect(svg).toContain('<title id="page-title">Second part — 1 / 1</title>')
-  const second = circuit.db.datasheet_block.list({
+  const second = circuit.db.datasheet_block_text_run.list({
     datasheet_document_id: "datasheet_document_second",
   })
-  expect(
-    second.find((b) => b.content.kind === "paragraph")?.content,
-  ).toMatchObject({
-    runs: [
-      {
-        kind: "ref",
-        target_datasheet_block_id: "datasheet_document_second-named-ratings",
-      },
-    ],
+  expect(second).toHaveLength(1)
+  expect(second[0]).toMatchObject({
+    format: "ref",
+    target_datasheet_block_id: "datasheet_document_second-named-ratings",
   })
   expect(svg).not.toContain("First part")
   expect(svg).toMatchSvgSnapshot(import.meta.path)

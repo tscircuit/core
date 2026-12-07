@@ -44,22 +44,36 @@ test("a datasheet resolves forward references and plots in a printed document", 
   )
   await circuit.renderUntilSettled()
   const rows = circuit.getCircuitJson()
-  const body = rows.find(
-    (r) => r.type === "datasheet_block" && r.content.kind === "paragraph",
-  )
-  expect(body).toMatchObject({
-    content: {
-      runs: [
-        { kind: "plain", text: "See " },
-        {
-          kind: "ref",
-          text: "Table 1",
-          target_datasheet_block_id: "datasheet_document_NE555-named-supply",
-        },
-        { kind: "plain", text: " for the supply range." },
-      ],
-    },
+  const paragraph = circuit.db.datasheet_block_paragraph.list()[0]!
+  const runs = circuit.db.datasheet_block_text_run.list({
+    parent_datasheet_block_id: paragraph.datasheet_block_paragraph_id,
   })
+  expect(runs.map((r) => r.text)).toEqual([
+    "See ",
+    "Table 1",
+    " for the supply range.",
+  ])
+  expect(runs[1]).toMatchObject({
+    format: "ref",
+    target_datasheet_block_id: "datasheet_document_NE555-named-supply",
+  })
+  const table = circuit.db.datasheet_block_table.list()[0]!
+  expect(table.columns).toEqual(["Parameter", "Min", "Max", "Unit"])
+  expect(
+    circuit.db.datasheet_block_table_row.list({
+      parent_datasheet_block_id: table.datasheet_block_table_id,
+    })[0]?.cells,
+  ).toEqual(["Supply voltage", 4.5, 16, "V"])
+  const plot = circuit.db.datasheet_block_plot.list()[0]!
+  expect(plot.y_domain).toEqual([0, 5])
+  expect(
+    circuit.db.datasheet_block_plot_series.list({
+      parent_datasheet_block_id: plot.datasheet_block_plot_id,
+    })[0],
+  ).toMatchObject({ x_values: [0, 1, 2, 3], y_values: [0, 3.16, 4.32, 4.75] })
+  expect(
+    rows.some((row) => "content" in row && "datasheet_document_id" in row),
+  ).toBe(false)
   expect(await circuit.getSvg({ view: "datasheet" })).toMatchSvgSnapshot(
     import.meta.path,
   )

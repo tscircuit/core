@@ -13,5 +13,7 @@ test("a broken cross-reference rejects the document before insertion", () => {
   )
   expect(() => circuit.render()).toThrow("Unknown datasheet reference: missing")
   expect(circuit.db.datasheet_document.list()).toHaveLength(0)
-  expect(circuit.db.datasheet_block.list()).toHaveLength(0)
+  expect(
+    circuit.db.toArray().some((row) => row.type.startsWith("datasheet_block_")),
+  ).toBe(false)
 })

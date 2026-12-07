@@ -1,7 +1,28 @@
 import { datasheetDocumentProps } from "@tscircuit/props"
-import { datasheet_block } from "circuit-json"
+import {
+  any_datasheet_block,
+  datasheet_document,
+  type DatasheetBlock,
+} from "circuit-json"
+import { getElementId } from "@tscircuit/circuit-json-util"
 import { compileDatasheet, type Records } from "./compile"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
+type BlockType = DatasheetBlock["type"]
+type BlockTables = {
+  [T in BlockType]: {
+    insert(record: Extract<DatasheetBlock, { type: T }>): unknown
+  }
+}
+
+// Per-type inserts keep the IDs referenced by other datasheet records.
+function insertBlock<T extends BlockType>(
+  tables: BlockTables,
+  type: T,
+  record: Extract<DatasheetBlock, { type: T }>,
+) {
+  tables[type].insert(record)
+}
+
 export class DatasheetDocumentComponent extends PrimitiveComponent<
   typeof datasheetDocumentProps
 > {
@@ -12,14 +33,14 @@ export class DatasheetDocumentComponent extends PrimitiveComponent<
     }
   }
   private documentId?: string
-  private blockIds: string[] = []
+  private blockIds: { type: DatasheetBlock["type"]; id: string }[] = []
   private generation = 0
   private pendingError?: Error
   override doInitialAssignNameToUnnamedComponents() {}
   removeSourceRender() {
     this.generation++
     const db = this.root!.db
-    for (const id of this.blockIds) db.datasheet_block.delete(id)
+    for (const { type, id } of this.blockIds) db[type].delete(id)
     if (this.documentId) db.datasheet_document.delete(this.documentId)
     this.documentId = undefined
     this.blockIds = []
@@ -34,13 +55,14 @@ export class DatasheetDocumentComponent extends PrimitiveComponent<
       throw new Error(
         "Duplicate datasheet document: " + doc.datasheet_document_id,
       )
-    const checked = blocks.map((block) => datasheet_block.parse(block))
+    const document = datasheet_document.parse(doc)
+    const checked = blocks.map((block) => any_datasheet_block.parse(block))
     this.removeSourceRender()
-    db.datasheet_document.insert(doc)
+    db.datasheet_document.insert(document)
     this.documentId = doc.datasheet_document_id
     for (const block of checked) {
-      db.datasheet_block.insert(block)
-      this.blockIds.push(block.datasheet_block_id)
+      insertBlock(db, block.type, block)
+      this.blockIds.push({ type: block.type, id: getElementId(block) })
     }
   }
   private settled?: Records
@@ -53,11 +75,8 @@ export class DatasheetDocumentComponent extends PrimitiveComponent<
     }
     this._queueAsyncEffect("render datasheet schematics", async () => {
       try {
-        await Promise.all(
-          pending.map(async ({ figure, finish }) => {
-            figure.circuit_json = await finish
-          }),
-        )
+        for (const elements of await Promise.all(pending))
+          records.push(...elements)
         if (this.generation === version) this.settled = records
       } catch (error) {
         if (this.generation === version)

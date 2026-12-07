@@ -21,7 +21,7 @@ export default () => (
 )
 ```
 
-Add the JSX to a `Circuit` and call `await circuit.renderUntilSettled()` to obtain the document, ordered blocks, and resolved schematic figures in `circuit.getCircuitJson()`. Each figure compiles in its own electrical scope. Component names can be reused between figures or in the surrounding board.
+Add the JSX to a `Circuit` and call `await circuit.renderUntilSettled()` to obtain the document, ordered blocks, and resolved schematic figures in `circuit.getCircuitJson()`. Each `ds.table` emits a `datasheet_block_table` and individual `datasheet_block_table_row` records linked by parent ID. Each figure compiles in its own electrical scope. Component names can be reused between figures or in the surrounding board.
 
 `await circuit.getSvg({ view: "datasheet" })` renders the first physical page. Use `pageIndex` to select another page and `datasheetDocumentId` to select a document from a mixed circuit. For all pages, pass the resulting Circuit JSON to `convertCircuitJsonToDatasheetSvgs` in `circuit-to-svg`.
 

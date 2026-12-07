@@ -49,16 +49,17 @@ test("a native TPS2117 schematic includes the chip, nets and a pin-state drawing
   )
   await circuit.renderUntilSettled()
   const rows = circuit.getCircuitJson()
-  const b = rows.find((r) => r.type === "datasheet_block")
-  if (b?.content.kind !== "schematic")
-    throw new Error("Missing schematic record")
-  expect(b.content.circuit_json).toContainEqual(
+  const figure = circuit.db.datasheet_block_schematic.list()[0]!
+  const elements = circuit.db.datasheet_block_schematic_element
+    .list({ parent_datasheet_block_id: figure.datasheet_block_schematic_id })
+    .map((row) => row.element)
+  expect(elements).toContainEqual(
     expect.objectContaining({
       type: "schematic_port",
       display_pin_number: "2,7",
     }),
   )
-  expect(b.content.circuit_json).toContainEqual(
+  expect(elements).toContainEqual(
     expect.objectContaining({
       type: "schematic_text",
       text: "VIN2",

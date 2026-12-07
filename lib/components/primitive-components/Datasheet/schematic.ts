@@ -1,12 +1,10 @@
 import type { DatasheetProps } from "@tscircuit/props"
 import {
   datasheet_schematic_element,
-  type DatasheetContent,
   type DatasheetSchematicElement,
 } from "circuit-json"
 import { createElement } from "react"
 import { Circuit } from "../../../RootCircuit"
-import type { PendingFigure } from "./compile"
 import { DatasheetPinState } from "./DatasheetPinState"
 import type { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 
@@ -82,10 +80,7 @@ function addPinState(
       color,
     })
 }
-export function renderFigure(
-  p: DatasheetProps["schematic"],
-  pending: PendingFigure[],
-) {
+export function renderFigure(p: DatasheetProps["schematic"]) {
   const circuit = new Circuit({ platform: { pcbDisabled: true } })
   circuit.isDatasheetSchematic = true
   circuit.add(createElement("group", { subcircuit: true }, p.children))
@@ -138,24 +133,7 @@ export function renderFigure(
       throw new Error("A datasheet schematic needs drawable elements")
     return rows
   }
-  const v = p.viewport
-  const figure: Extract<DatasheetContent, { kind: "schematic" }> = {
-    kind: "schematic",
-    alt: p.alt,
-    size: p.size,
-    caption: p.caption,
-    aspect_ratio: p.aspectRatio,
-    label_weight: p.labelWeight,
-    viewport: v && {
-      min_x: v.minX,
-      min_y: v.minY,
-      max_x: v.maxX,
-      max_y: v.maxY,
-    },
-    circuit_json: [],
-  }
-  if (circuit.isDoneRendering()) figure.circuit_json = collect()
-  else
-    pending.push({ figure, finish: circuit.renderUntilSettled().then(collect) })
-  return figure
+  return circuit.isDoneRendering()
+    ? collect()
+    : circuit.renderUntilSettled().then(collect)
 }

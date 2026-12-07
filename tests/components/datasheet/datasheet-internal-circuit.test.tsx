@@ -35,18 +35,17 @@ test("an internal pull-down connects to the two real package pins", async () => 
     </ds.document>,
   )
   await circuit.renderUntilSettled()
-  const b = circuit.db.datasheet_block.list()[0]!
-  if (b.content.kind !== "schematic")
-    throw new Error("Missing native schematic")
-  expect(b.content.circuit_json).toContainEqual(
+  const figure = circuit.db.datasheet_block_schematic.list()[0]!
+  const elements = circuit.db.datasheet_block_schematic_element
+    .list({ parent_datasheet_block_id: figure.datasheet_block_schematic_id })
+    .map((row) => row.element)
+  expect(elements).toContainEqual(
     expect.objectContaining({ type: "schematic_text", text: "R1" }),
   )
-  expect(b.content.circuit_json).toContainEqual(
+  expect(elements).toContainEqual(
     expect.objectContaining({ type: "schematic_text", text: "10kΩ" }),
   )
-  expect(
-    b.content.circuit_json.filter((r) => r.type === "source_component"),
-  ).toHaveLength(1)
+  expect(elements.filter((r) => r.type === "source_component")).toHaveLength(1)
   expect(await circuit.getSvg({ view: "datasheet" })).toMatchSvgSnapshot(
     import.meta.path,
   )
