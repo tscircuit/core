@@ -1,6 +1,6 @@
 import type { SimulationIbisModelInput } from "circuit-json"
-import type { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { resolveExternalSimulationPort } from "lib/utils/simulation/resolveExternalSimulation"
+import type { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import type { SimulationIbisModel } from "./SimulationIbisModel"
 
 type SourcePortId =
@@ -9,14 +9,14 @@ type SourcePortId =
 function ibisAssetFromUrl(
   url: string,
 ): SimulationIbisModelInput["ibis_model_asset"] {
-  const asset = { url, mimetype: "text/plain" }
+  const mimetype = "text/plain"
   const lowerCase = url.toLowerCase()
   if (lowerCase.startsWith("http://") || lowerCase.startsWith("https://")) {
-    return asset
+    return { url, mimetype }
   }
   let path = url
   if (path.startsWith("./")) path = path.slice(2)
-  return { project_relative_path: path, ...asset }
+  return { project_relative_path: path, mimetype }
 }
 
 function resolveIbisPin(
