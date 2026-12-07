@@ -1,120 +1,211 @@
-name: Isolate AM3352 regression in the exact Bus CI environment
+name: Check uniform ordinary escape repair
 on:
   push:
     branches: [analysis/a13-native-package-artifact-details]
     paths: [.github/workflows/a13-dm1-escape-availability.yml]
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  diagnose:
+  focused:
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 75
-    env:
-      BUN_JSC_forceRAMSize: '2147483648'
-      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [head-ordinary-feedback]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 288875c6b9308e78b7ae953f6c39bc8edf4e673e
-          path: baseline
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: tscircuit/bus-lanes-solver
           ref: e72ac63e6fde17767c232e7ded06d6d2587c1854
-          path: solver
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.0'
-      - name: Install independent package files
-        run: |
-          for checkout in baseline solver; do
-            (cd "$checkout" && bun install --ignore-scripts --backend copyfile)
-          done
-      - name: Isolate one source change without changing input or budgets
-        env:
-          VARIANT: ${{ matrix.variant }}
+      - run: bun install --ignore-scripts --backend copyfile
+      - name: Remove the absolute-length-only bypass and update its existing regression test
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import os, shutil
-          base=Path('baseline/lib'); head=Path('solver/lib')
-          variant=os.environ['VARIANT']
-          bridge=(head/'route-surface-bridge.ts').read_text()
-          history=(head/'negotiate-surface-routes.ts').read_text()
-          if variant not in ['head-fine-grid','head-fresh-history','head-gate-profile','head-gate-fallback','head-ordinary-feedback']:
-            shutil.copytree(base,head,dirs_exist_ok=True)
-          if variant=='history-only':
-            (head/'negotiate-surface-routes.ts').write_text(history)
-          elif variant=='drill-only':
-            (head/'route-surface-bridge.ts').write_text(bridge.replace('routedPathIsSelfClear','tuningPathIsSelfClear'))
-          elif variant=='grid-check-only':
-            original=(base/'route-surface-bridge.ts').read_text()
-            assert original.count('tuningPathIsSelfClear')==2
-            (head/'route-surface-bridge.ts').write_text(original.replace('tuningPathIsSelfClear','routedPathIsSelfClear'))
-          elif variant=='head-fine-grid':
-            original=(head/'negotiate-surface-routes.ts').read_text()
-            line='      gridStep: useHistory ? 0.1 : undefined,\n'
-            assert original.count(line)==1
-            (head/'negotiate-surface-routes.ts').write_text(original.replace(line,''))
-          elif variant=='head-fresh-history':
-            original=(head/'negotiate-surface-routes.ts').read_text()
-            marker='  const useHistory ='
-            start=original.index(marker)
-            end=original.index('  const historyProjector',start)
-            replacement=r'''  const useHistory =
-                (native.allowedLayers?.length === 1 && /^inner\d+$/.test(native.allowedLayers[0])) ||
-                (original.length === 0 && targets.length > 0 && targets.every(
-                  connection => connection.pointsToConnect[0].layer === targets[0].pointsToConnect[0].layer,
-                ))
-            '''
-            (head/'negotiate-surface-routes.ts').write_text(original[:start]+replacement+original[end:])
-          elif variant in ['head-gate-profile','head-gate-fallback']:
-            path=head/'route-fresh-surface-buses.ts'
-            original=path.read_text()
-            start='      if (firstNativeControl) {\n        state ='
-            assert original.count(start)==1
-            original=original.replace(start,'      if (firstNativeControl) {\n        const beforeControl = state\n        state =')
-            gate='        if (!state) {\n          plan = plans.next()\n          continue\n        }'
-            assert original.count(gate)==1
-            report='        console.error(JSON.stringify({preControl:true,inserted:!!state,nativeSeed:plan.value.nativeSeed,completed:beforeControl.retained.length+beforeControl.traces.length}))\n'
-            original=original.replace(gate,report+(gate if variant=='head-gate-profile' else '        if (!state) state = beforeControl'))
-            path.write_text(original)
-          elif variant=='head-ordinary-feedback':
-            path=head/'route-surface-ordinary-signals.ts'
-            original=path.read_text()
-            start=original.index('  // Unbounded legacy buses')
-            end=original.index('  let state = initial',start)
-            path.write_text(original[:start]+original[end:])
-          elif variant!='baseline':
-            raise ValueError(variant)
+          path=Path('lib/route-surface-ordinary-signals.ts')
+          source=path.read_text()
+          start=source.index('  // Unbounded legacy buses')
+          end=source.index('  let state = initial', start)
+          path.write_text(source[:start]+source[end:])
           PY
-          cat > diagnostic.ts <<'TS'
-          import { BusLanesPipelineSolver as Solver } from "./solver/lib"
-          export class BusLanesPipelineSolver extends Solver {
-            step(): void {
-              super.step()
-              if (this.iterations % 100000 === 0)
-                console.log(JSON.stringify({iteration:this.iterations,phase:(this as any).phase,connections:this.traces.length,failureCode:this.failureCode}))
+          cat > tests/am3352-ordinary-escape-fix.test.ts <<'TS'
+          import { expect, test } from "bun:test"
+          import { loadAm3352OrdinaryEscapes } from "../scripts/load-am3352-ordinary-escapes"
+          import { routeSurfaceOrdinarySignals } from "../lib/route-surface-ordinary-signals"
+          import { distance, length } from "../lib/geometry"
+          import { joinSignalEscapes } from "../lib/join-signal-escapes"
+          import { pairLengthReports, maximumCarrierLength } from "../lib/route-lengths"
+          import { pairCouplingReports } from "../lib/pair-coupling"
+          import { fixedCopper, VectorScene } from "../lib/vector-scene"
+          import { generatedEscapeHolesConflict } from "../lib/expanded-signal-sites"
+          import type { FlexibleSignalState } from "../lib/flexible-signal-state"
+          
+          function solve(state: FlexibleSignalState, names: string[]) {
+            const work = routeSurfaceOrdinarySignals(state, new Set(names), {
+              maxSteps: 50000,
+              maxPairRepairs: 2,
+            })
+            let next = work.next(),
+              steps = 0
+            try {
+              while (!next.done && steps++ < 100000) next = work.next()
+              expect(next.done).toBe(true)
+              expect(next.value).not.toBeNull()
+              return next.value!
+            } finally {
+              if (!next.done) work.return(null)
             }
           }
+          
+          function validateCandidate(state: FlexibleSignalState) {
+            const carriers = [...state.retained, ...state.traces]
+            const input = {
+              ...state.native,
+              traces: [...(state.native.traces ?? []), ...state.escapes],
+            }
+            expect(
+              pairLengthReports(input, carriers).every((report) => report.matched),
+            ).toBe(true)
+            const copper = fixedCopper({
+              ...input,
+              traces: [...input.traces, ...carriers],
+            })
+            for (const carrier of carriers) {
+              const name = carrier.connection_name!,
+                connection = input.connections.find(
+                  (connection) => connection.name === name,
+                )!
+              const owned = state.escapes.filter(
+                (trace) => trace.connection_name === name,
+              )
+              expect(length(carrier.route)).toBeLessThanOrEqual(
+                maximumCarrierLength(input, name) + 1e-7,
+              )
+              const joined = joinSignalEscapes(carrier, owned)
+              expect(
+                distance(joined.route[0], connection.pointsToConnect[0]),
+              ).toBeLessThan(1e-7)
+              expect(
+                distance(joined.route.at(-1)!, connection.pointsToConnect[1]),
+              ).toBeLessThan(1e-7)
+              for (const trace of [carrier, ...owned]) {
+                for (let index = 1; index < trace.route.length; index++) {
+                  const a = trace.route[index - 1],
+                    b = trace.route[index]
+                  if (a.route_type !== "wire" || b.route_type !== "wire") continue
+                  expect(a.layer).toBe(b.layer)
+                  const local = { ...connection, pointsToConnect: [{ ...a }, { ...b }] }
+                  expect(
+                    new VectorScene(input, local, a.width, copper).visible(a, b),
+                  ).toBe(true)
+                }
+                for (const point of trace.route)
+                  if (point.route_type === "via") {
+                    expect(point).toMatchObject({
+                      via_hole_diameter: 0.3,
+                      via_diameter: 0.5,
+                      layers: ["top", "inner1", "inner2", "bottom"],
+                    })
+                    for (const layer of point.layers!) {
+                      const p = { x: point.x, y: point.y, layer }
+                      const local = { ...connection, pointsToConnect: [p, p] }
+                      expect(
+                        new VectorScene(
+                          input,
+                          local,
+                          point.via_diameter!,
+                          copper,
+                        ).visible(p, p),
+                      ).toBe(true)
+                    }
+                  }
+              }
+            }
+            for (let index = 0; index < state.escapes.length; index++)
+              expect(
+                generatedEscapeHolesConflict(
+                  input,
+                  [state.escapes[index]],
+                  state.escapes.slice(index + 1),
+                ),
+              ).toBe(false)
+          }
+          
+          test("surface ordinary routing recovers the legal expanded D13 escape", () => {
+            const state = loadAm3352OrdinaryEscapes(),
+              before = structuredClone(state)
+            const result = solve(state, ["source_trace_1"])
+            expect(result.retained).toEqual(state.retained)
+            expect(result.traces.map((trace) => trace.connection_name)).toEqual([
+              "source_trace_1",
+            ])
+            validateCandidate(result)
+            expect(state).toEqual(before)
+          }, 120000)
+          
+          test("surface feedback repairs CK while preserving both strobes and CSn0 access", () => {
+            const state = loadAm3352OrdinaryEscapes(),
+              before = structuredClone(state)
+            const result = solve(state, ["source_trace_5"])
+            const clock = new Set(["source_trace_32", "source_trace_33"])
+            expect(result.retained).toHaveLength(6)
+            expect(
+              result.retained.filter((trace) => !clock.has(trace.connection_name!)),
+            ).toEqual(
+              state.retained.filter((trace) => !clock.has(trace.connection_name!)),
+            )
+            expect(
+              result.retained.filter((trace) => clock.has(trace.connection_name!)),
+            ).not.toEqual(
+              state.retained.filter((trace) => clock.has(trace.connection_name!)),
+            )
+            expect(result.traces.map((trace) => trace.connection_name)).toEqual([
+              "source_trace_5",
+            ])
+            validateCandidate(result)
+            const coupling = pairCouplingReports(
+              { ...state.native, traces: result.escapes },
+              result.retained,
+            )
+            expect(
+              coupling.find((report) =>
+                report.connectionNames.includes("source_trace_32"),
+              )?.matched,
+            ).toBe(true)
+            expect(state).toEqual(before)
+          }, 120000)
+          
+          test("expanded D13 and repaired CK coexist in one ordinary negotiation", () => {
+            const state = loadAm3352OrdinaryEscapes(),
+              before = structuredClone(state)
+            const result = solve(state, ["source_trace_1", "source_trace_5"])
+            expect(result.retained).toHaveLength(6)
+            expect(result.traces.map((trace) => trace.connection_name).sort()).toEqual([
+              "source_trace_1",
+              "source_trace_5",
+            ])
+            validateCandidate(result)
+            expect(state).toEqual(before)
+          }, 120000)
+          
+          test("skew-only surface buses repair blocked generated escapes", () => {
+            const state = loadAm3352OrdinaryEscapes()
+            for (const bus of state.native.buses ?? []) {
+              delete bus.maxLength
+              delete bus.minLength
+            }
+            const before = structuredClone(state)
+            const result = solve(state, ["source_trace_1", "source_trace_5"])
+            expect(result.traces.map((trace) => trace.connection_name).sort()).toEqual([
+              "source_trace_1",
+              "source_trace_5",
+            ])
+            validateCandidate(result)
+            expect(state).toEqual(before)
+          }, 120000)
+          
           TS
-      - name: Fresh unmodified outer-layer request with the existing 3600-second budget
-        env:
-          VARIANT: ${{ matrix.variant }}
-        run: |
-          bun baseline/scripts/benchmark.ts --worker outer-layers --solver "$GITHUB_WORKSPACE/diagnostic.ts" --timeout-seconds 3600 > outcome.log 2>&1
-          cat outcome.log
-      - name: Retain diagnostic metrics even after an invalid result
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: am3352-ablation-${{ matrix.variant }}
-          path: outcome.log
+      - run: bun test tests/am3352-ordinary-escape-fix.test.ts
+      - run: bun run typecheck
+      - run: bunx biome format lib/route-surface-ordinary-signals.ts tests/am3352-ordinary-escape-fix.test.ts
