@@ -1,4 +1,7 @@
-import { BusLanesPipelineSolver } from "@tscircuit/bus-lanes-solver"
+import {
+  type BusLanesPipelineOptions,
+  BusLanesPipelineSolver,
+} from "@tscircuit/bus-lanes-solver"
 import { getBusLanesInputFromSrj } from "./get-bus-lanes-input-from-srj"
 import type {
   GenericLocalAutorouter,
@@ -8,6 +11,14 @@ import type {
   AutorouterProgressEvent,
 } from "./GenericLocalAutorouter"
 import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
+/** What Core tells the bus-lanes router beside its request: what the later
+ * routing phases will route, and the route the previous phase's router planned
+ * for this request. */
+export type BusLanesAutorouterOptions = Pick<
+  BusLanesPipelineOptions,
+  "laterRoutingRequests" | "plannedRoute"
+>
+
 /** Adapter preserves board coordinates (mm, +X right, +Y up). A failed planar
  * solve emits an error; it never falls back to a router that can insert vias. */
 export class BusLanesAutorouter implements GenericLocalAutorouter {
@@ -18,8 +29,14 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     event: AutorouterEvent["type"]
     callback: (event: AutorouterEvent) => void
   }> = []
-  constructor(public input: SimpleRouteJson) {
-    this.solver = new BusLanesPipelineSolver(getBusLanesInputFromSrj(input))
+  constructor(
+    public input: SimpleRouteJson,
+    options: BusLanesAutorouterOptions = {},
+  ) {
+    this.solver = new BusLanesPipelineSolver(
+      getBusLanesInputFromSrj(input),
+      options,
+    )
   }
   on(
     event: "complete",
@@ -68,7 +85,11 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
         }
         if (this.solver.solved) {
           this.isRouting = false
-          this.emit({ type: "complete", traces: this.solver.traces })
+          this.emit({
+            type: "complete",
+            traces: this.solver.traces,
+            nextRequestPlannedRoute: this.solver.nextRequestPlannedRoute,
+          })
           return
         }
         this.emit({

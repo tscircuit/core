@@ -1,3 +1,4 @@
+import type { PlannedRoute } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
@@ -124,6 +125,7 @@ import {
   Group_hasPhasedAutorouting,
   connectionIsInRoutingPhase,
 } from "./Group_phasedAutoroutingUtils"
+import { getLaterRoutingRequests } from "./get-later-routing-requests"
 import { Group_syncFanoutExitsWithGlobalConnections } from "./Group_syncFanoutExitsWithGlobalConnections"
 import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
 import {
@@ -1425,6 +1427,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     )
     const fixedTraceIds = new Set(manualPcbTraceIds)
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
+    let nextRequestPlannedRoute: PlannedRoute | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
 
     for (const [
@@ -1569,6 +1572,15 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       )
       simpleRouteJson.allowViaInPad =
         phaseAutorouterConfig.allowViaInPad ?? simpleRouteJson.allowViaInPad
+      const laterRoutingRequests = getLaterRoutingRequests(
+        baseSimpleRouteJson,
+        routingPhasePlans.slice(
+          routingPhasePlans.indexOf(routingPhasePlan) + 1,
+        ),
+      )
+      // The plan the previous request's router made for this request.
+      const plannedRoute = nextRequestPlannedRoute
+      nextRequestPlannedRoute = undefined
 
       const getPrecomputedRoutingResult = usesPreviousStageOutput
         ? undefined
@@ -1784,6 +1796,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             (resolve, reject) => {
               activeAutorouter.on("complete", (event) => {
                 debug(`[${this.getString()}] local autorouting complete`)
+                nextRequestPlannedRoute = event.nextRequestPlannedRoute
                 resolve(event.traces)
               })
 
@@ -1931,6 +1944,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
               busFanoutDirections: routingPhasePlan.busFanoutDirections,
               fanoutBounds: routingPhasePlan.fanoutBounds,
               fanoutRoutingLayers: routingPhasePlan.fanoutRoutingLayers,
+              laterRoutingRequests,
+              plannedRoute,
               allowBlindAndBuriedVias: simpleRouteJson.allowBlindAndBuriedVias,
               componentNamesById: getPcbComponentNamesById(db),
               onSolverStarted: ({
