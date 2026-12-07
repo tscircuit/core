@@ -1,19 +1,85 @@
-name: Inspect native package comparison
+name: Diagnose AM3352 outer-layer regression
 on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  inspect:
+  diagnose:
     runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, history-only, drill-only, grid-check-only, head-fine-grid]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          name: am3352-comparison
-          run-id: 47890663376
-          path: am3352
-          github-token: ${{ github.token }}
-      - name: Show actual AM3352 acceptance comparison
-        run: cat am3352/comparison.md
+          ref: 288875c6b9308e78b7ae953f6c39bc8edf4e673e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: e72ac63e6fde17767c232e7ded06d6d2587c1854
+          path: solver
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install independent package files
+        run: |
+          for checkout in baseline solver; do
+            (cd "$checkout" && bun install --ignore-scripts --backend copyfile)
+          done
+      - name: Isolate one source change without changing input or budgets
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, shutil
+          base=Path('baseline/lib'); head=Path('solver/lib')
+          variant=os.environ['VARIANT']
+          bridge=(head/'route-surface-bridge.ts').read_text()
+          history=(head/'negotiate-surface-routes.ts').read_text()
+          if variant!='head-fine-grid':
+            shutil.copytree(base,head,dirs_exist_ok=True)
+          if variant=='history-only':
+            (head/'negotiate-surface-routes.ts').write_text(history)
+          elif variant=='drill-only':
+            (head/'route-surface-bridge.ts').write_text(bridge.replace('routedPathIsSelfClear','tuningPathIsSelfClear'))
+          elif variant=='grid-check-only':
+            original=(base/'route-surface-bridge.ts').read_text()
+            assert original.count('tuningPathIsSelfClear')==2
+            (head/'route-surface-bridge.ts').write_text(original.replace('tuningPathIsSelfClear','routedPathIsSelfClear'))
+          elif variant=='head-fine-grid':
+            original=(head/'negotiate-surface-routes.ts').read_text()
+            line='      gridStep: useHistory ? 0.1 : undefined,\n'
+            assert original.count(line)==1
+            (head/'negotiate-surface-routes.ts').write_text(original.replace(line,''))
+          elif variant!='baseline':
+            raise ValueError(variant)
+          PY
+          cat > diagnostic.ts <<'TS'
+          import { BusLanesPipelineSolver as Solver } from "./solver/lib"
+          export class BusLanesPipelineSolver extends Solver {
+            step(): void {
+              super.step()
+              if (this.iterations % 100000 === 0)
+                console.log(JSON.stringify({iteration:this.iterations,phase:(this as any).phase,connections:this.traces.length,failureCode:this.failureCode}))
+            }
+          }
+          TS
+      - name: Fresh unmodified outer-layer request with the existing 3600-second budget
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          bun baseline/scripts/benchmark.ts --worker outer-layers --solver "$GITHUB_WORKSPACE/diagnostic.ts" --timeout-seconds 3600 > outcome.log 2>&1
+          cat outcome.log
+      - name: Retain diagnostic metrics even after an invalid result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: am3352-ablation-${{ matrix.variant }}
+          path: outcome.log
