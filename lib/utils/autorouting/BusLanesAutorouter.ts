@@ -11,16 +11,10 @@ import type {
   AutorouterProgressEvent,
 } from "./GenericLocalAutorouter"
 import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
-/** What Core tells the bus-lanes router beside its request: what the later
- * routing phases will route, and the route the previous phase's router planned
- * for this request. */
-export type BusLanesAutorouterOptions = Pick<
-  BusLanesPipelineOptions,
-  "laterRoutingRequests" | "plannedRoute"
->
-
 /** Adapter preserves board coordinates (mm, +X right, +Y up). A failed planar
- * solve emits an error; it never falls back to a router that can insert vias. */
+ * solve emits an error; it never falls back to a router that can insert vias.
+ * Beside its request, Core tells the router what the later routing phases
+ * will route and the route the previous phase's router planned for it. */
 export class BusLanesAutorouter implements GenericLocalAutorouter {
   isRouting = false
   private solver: BusLanesPipelineSolver
@@ -31,7 +25,10 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
   }> = []
   constructor(
     public input: SimpleRouteJson,
-    options: BusLanesAutorouterOptions = {},
+    options: Pick<
+      BusLanesPipelineOptions,
+      "laterRoutingRequests" | "plannedRoute"
+    > = {},
   ) {
     this.solver = new BusLanesPipelineSolver(
       getBusLanesInputFromSrj(input),

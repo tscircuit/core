@@ -4,10 +4,7 @@ import type {
 } from "@tscircuit/bus-lanes-solver"
 import { DogboneAutorouter } from "@tscircuit/dogbone-solver"
 import type { SolverEndedEvent } from "lib/events"
-import {
-  BusLanesAutorouter,
-  type BusLanesAutorouterOptions,
-} from "./BusLanesAutorouter"
+import { BusLanesAutorouter } from "./BusLanesAutorouter"
 import type {
   AutorouterProp,
   AutoroutingPhaseProps,
@@ -161,10 +158,7 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
         plannedRoute,
         onSolverStarted,
       }) => {
-        const busLanesAutorouterOptions: BusLanesAutorouterOptions = {
-          laterRoutingRequests,
-          plannedRoute,
-        }
+        const busLanesAutorouterOptions = { laterRoutingRequests, plannedRoute }
         onSolverStarted?.({
           solverName: "BusLanesPipelineSolver",
           solverParams: simpleRouteJson,
