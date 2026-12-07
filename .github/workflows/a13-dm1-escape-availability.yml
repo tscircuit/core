@@ -1,4 +1,4 @@
-name: Read final native DDR and AM3352 comparison evidence
+name: Render accepted AM3352 review captures
 on:
   push:
     branches: [analysis/a13-native-package-artifact-details]
@@ -7,50 +7,59 @@ permissions:
   contents: read
   actions: read
 jobs:
-  inspect:
+  render:
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 10
+    timeout-minutes: 50
     steps:
+      - name: Wait for the existing fresh captures without rerunning routing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,time,urllib.request
+          for attempt in range(80):
+            request=urllib.request.Request('https://api.github.com/repos/tscircuit/core/actions/runs/47928197827/jobs?per_page=100',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+            with urllib.request.urlopen(request) as response: jobs=json.load(response)['jobs']
+            routes=[job for job in jobs if job['name'].startswith('route (')]
+            complete=[job for job in routes if job['status']=='completed']
+            print(str(len(complete))+'/11 fresh captures complete',flush=True)
+            if any(job['conclusion']!='success' for job in complete): raise Exception('A fresh routing capture failed')
+            if len(complete)==11: break
+            time.sleep(30)
+          else: raise Exception('Fresh captures are still pending')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 1221994040a1f5bff42bf444f83b731d238006ed
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.0'
+      - run: bun install --ignore-scripts --backend copyfile
       - uses: actions/download-artifact@v4
         with:
-          repository: tscircuit/bus-lanes-solver
-          run-id: '47920639729'
           github-token: ${{ github.token }}
-          pattern: am3352-*
-          path: am3352
-      - uses: actions/download-artifact@v4
-        with:
           repository: tscircuit/core
-          run-id: '47920970222'
-          github-token: ${{ github.token }}
-          name: a13-native-package-comparison
-          path: native
-      - name: Print aggregate and per-board comparisons without routing geometry
+          run-id: 47928197827
+          pattern: completed-am3352-*
+          path: captures
+      - name: Validate all eleven completed boards and render the existing review gallery
         run: |
           bun - <<'JS'
-          const rows=[]
-          for await(const path of new Bun.Glob('**/*.json').scan({cwd:'am3352',absolute:true})){
-            const pair=await Bun.file(path).json()
-            if(!pair.sample||!pair.main?.report||!pair.pr?.report)continue
-            const before=pair.main.report,after=pair.pr.report
-            const pick=report=>({solved:report.solved,accepted:report.solved&&report.validation?.valid&&report.validation.complete&&report.validation.matched,routed:report.routedSignals,seconds:report.solveMilliseconds/1000,iterations:report.iterations,physicalFindings:report.validation?.combinedDrc?.issues?.length,byteSkews:report.validation?.busLengths?.map(b=>({id:b.busId,skew:b.skewMm,matched:b.matched})),pairSkews:report.validation?.pairLengths?.map(b=>({id:b.busId,skew:b.skewMm,matched:b.matched}))})
-            rows.push({sample:pair.sample,inputUnchanged:before.inputSha256===after.inputSha256,before:pick(before),after:pick(after)})
+          import {loadAm3352Sample} from './scripts/am3352-samples'
+          import {exportAm3352RoutedSnapshots} from './scripts/snapshot-routed-am3352'
+          const candidates=[]
+          for await(const path of new Bun.Glob('**/*.json').scan({cwd:'captures',absolute:true})) {
+            const saved=await Bun.file(path).json()
+            if(!saved.solved||!saved.validation?.valid)throw Error('Unaccepted capture '+path)
+            const {metadata}=await loadAm3352Sample(saved.sample)
+            candidates.push({metadata,solver:{solved:true,failed:false,error:null,input:saved.input,traces:saved.traces,getOutput:()=>saved.output}})
           }
-          if(rows.length!==11||rows.some(r=>!r.after.accepted||!r.inputUnchanged))throw Error('Incomplete accepted AM3352 evidence')
-          await Bun.write('am3352-final-analysis.json',JSON.stringify(rows,null,2))
-          console.log('AM3352_FINAL '+JSON.stringify(rows))
-          let paths=[]
-          for await(const path of new Bun.Glob('**/results.json').scan({cwd:'native',absolute:true}))paths.push(path)
-          for(const path of paths){
-            const data=await Bun.file(path).json()
-            const cases=data.cases.map(c=>({board:c.circuit,status:c.status,connected:c.assessment.connectedNets,requested:c.assessment.requestedNets,seconds:c.wallMs/1000,rssMiB:c.peakRssMb,findings:c.assessment.findings,errors:c.progress.errors}))
-            console.log('NATIVE_FINAL '+JSON.stringify({core:data.coreCommit,dependencies:data.dependencies,cases}))
-          }
+          const reports=await exportAm3352RoutedSnapshots(candidates,'gallery')
+          await Bun.write('gallery/validation.json',JSON.stringify(reports,null,2))
           JS
       - uses: actions/upload-artifact@v4
         with:
-          name: final-a13-and-am3352-aggregate-analysis
-          path: am3352-final-analysis.json
+          name: accepted-am3352-review-gallery
+          path: gallery/
