@@ -90,19 +90,16 @@ beforeAll(async () => {
   })
 })
 
-test.failing(
-  "explicit, generated, and imported paste preserve rounded corners",
-  () => {
-    const apertures = circuit.db.pcb_solder_paste.list()
-    expect(apertures.map((paste) => ({ ...paste }))).toMatchObject([
-      { shape: "rect", corner_radius: 0.4 },
-      { shape: "rotated_rect", corner_radius: 0.25 },
-      { shape: "rect", corner_radius: 0 },
-      { shape: "rect" },
-      { shape: "rect", corner_radius: expect.closeTo(0.28, 8) },
-      { shape: "rotated_rect", corner_radius: expect.closeTo(0.3, 8) },
-      { shape: "rotated_rect", layer: "bottom", corner_radius: 0.25 },
-    ])
-    expect(apertures[3]).not.toHaveProperty("corner_radius")
-  },
-)
+test("explicit, generated, and imported paste preserve rounded corners", () => {
+  const apertures = circuit.db.pcb_solder_paste.list()
+  expect(apertures.map((paste) => ({ ...paste }))).toMatchObject([
+    { shape: "rect", corner_radius: 0.4 },
+    { shape: "rotated_rect", corner_radius: 0.25 },
+    { shape: "rect", corner_radius: 0 },
+    { shape: "rect" },
+    { shape: "rect", corner_radius: expect.closeTo(0.28, 8) },
+    { shape: "rotated_rect", corner_radius: expect.closeTo(0.3, 8) },
+    { shape: "rotated_rect", layer: "bottom", corner_radius: 0.25 },
+  ])
+  expect(apertures[3]).not.toHaveProperty("corner_radius")
+})
