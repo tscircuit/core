@@ -17,14 +17,14 @@ const modelProps = {
   ibisPinNameToPortLabel: { "1": "DQ" },
 }
 
-test("IBIS models reject remote paths and legacy asset props", async () => {
+test("IBIS models reject file URLs and legacy asset props", async () => {
   const { circuit } = getTestFixture()
   circuit.add(
     <board routingDisabled>
       <chip name="U1" footprint="soic4" pinLabels={{ pin1: "DQ" }} />
       <simulation.ibismodel
         {...modelProps}
-        ibisModelUrl="https://example.com/chip.ibs"
+        ibisModelUrl="file:///models/chip.ibs"
       />
       {
         // @ts-expect-error Reproduce TSX written for the legacy API.
