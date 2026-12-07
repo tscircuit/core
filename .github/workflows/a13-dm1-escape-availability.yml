@@ -1,4 +1,4 @@
-name: Audit accepted AM3352 baseline via placement
+name: Verify completed AM3352 escape-feedback candidate
 on:
   push:
     branches: [analysis/a13-native-package-proof]
@@ -7,32 +7,117 @@ on:
 permissions:
   contents: read
 jobs:
-  audit:
+  diagnose:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 75
     env:
       BUN_JSC_forceRAMSize: '2147483648'
       BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [head-ordinary-feedback]
     steps:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
           ref: 288875c6b9308e78b7ae953f6c39bc8edf4e673e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: e72ac63e6fde17767c232e7ded06d6d2587c1854
+          path: solver
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.0'
-      - run: bun install --ignore-scripts --backend copyfile
-      - name: Retain a freshly completed baseline for the independent drill audit
+      - name: Install independent package files
         run: |
-          bun scripts/benchmark.ts --worker outer-layers --timeout-seconds 3600 --routes-directory baseline-copper > baseline.log 2>&1
-          cat baseline.log
-      - name: Audit new signal drill disks against the actual SMT pads
+          for checkout in baseline solver; do
+            (cd "$checkout" && bun install --ignore-scripts --backend copyfile)
+          done
+      - name: Isolate one source change without changing input or budgets
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, shutil
+          base=Path('baseline/lib'); head=Path('solver/lib')
+          variant=os.environ['VARIANT']
+          bridge=(head/'route-surface-bridge.ts').read_text()
+          history=(head/'negotiate-surface-routes.ts').read_text()
+          if variant not in ['head-fine-grid','head-fresh-history','head-gate-profile','head-gate-fallback','head-ordinary-feedback']:
+            shutil.copytree(base,head,dirs_exist_ok=True)
+          if variant=='history-only':
+            (head/'negotiate-surface-routes.ts').write_text(history)
+          elif variant=='drill-only':
+            (head/'route-surface-bridge.ts').write_text(bridge.replace('routedPathIsSelfClear','tuningPathIsSelfClear'))
+          elif variant=='grid-check-only':
+            original=(base/'route-surface-bridge.ts').read_text()
+            assert original.count('tuningPathIsSelfClear')==2
+            (head/'route-surface-bridge.ts').write_text(original.replace('tuningPathIsSelfClear','routedPathIsSelfClear'))
+          elif variant=='head-fine-grid':
+            original=(head/'negotiate-surface-routes.ts').read_text()
+            line='      gridStep: useHistory ? 0.1 : undefined,\n'
+            assert original.count(line)==1
+            (head/'negotiate-surface-routes.ts').write_text(original.replace(line,''))
+          elif variant=='head-fresh-history':
+            original=(head/'negotiate-surface-routes.ts').read_text()
+            marker='  const useHistory ='
+            start=original.index(marker)
+            end=original.index('  const historyProjector',start)
+            replacement=r'''  const useHistory =
+                (native.allowedLayers?.length === 1 && /^inner\d+$/.test(native.allowedLayers[0])) ||
+                (original.length === 0 && targets.length > 0 && targets.every(
+                  connection => connection.pointsToConnect[0].layer === targets[0].pointsToConnect[0].layer,
+                ))
+            '''
+            (head/'negotiate-surface-routes.ts').write_text(original[:start]+replacement+original[end:])
+          elif variant in ['head-gate-profile','head-gate-fallback']:
+            path=head/'route-fresh-surface-buses.ts'
+            original=path.read_text()
+            start='      if (firstNativeControl) {\n        state ='
+            assert original.count(start)==1
+            original=original.replace(start,'      if (firstNativeControl) {\n        const beforeControl = state\n        state =')
+            gate='        if (!state) {\n          plan = plans.next()\n          continue\n        }'
+            assert original.count(gate)==1
+            report='        console.error(JSON.stringify({preControl:true,inserted:!!state,nativeSeed:plan.value.nativeSeed,completed:beforeControl.retained.length+beforeControl.traces.length}))\n'
+            original=original.replace(gate,report+(gate if variant=='head-gate-profile' else '        if (!state) state = beforeControl'))
+            path.write_text(original)
+          elif variant=='head-ordinary-feedback':
+            path=head/'route-surface-ordinary-signals.ts'
+            original=path.read_text()
+            start=original.index('  // Unbounded legacy buses')
+            end=original.index('  let state = initial',start)
+            path.write_text(original[:start]+original[end:])
+          elif variant!='baseline':
+            raise ValueError(variant)
+          PY
+          cat > diagnostic.ts <<'TS'
+          import { BusLanesPipelineSolver as Solver } from "./solver/lib"
+          export class BusLanesPipelineSolver extends Solver {
+            step(): void {
+              super.step()
+              if (this.iterations % 100000 === 0)
+                console.log(JSON.stringify({iteration:this.iterations,phase:(this as any).phase,connections:this.traces.length,failureCode:this.failureCode}))
+            }
+          }
+          TS
+      - name: Fresh unmodified outer-layer request with the existing 3600-second budget
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          bun baseline/scripts/benchmark.ts --worker outer-layers --solver "$GITHUB_WORKSPACE/diagnostic.ts" --timeout-seconds 3600 --routes-directory routed-copper > outcome.log 2>&1
+          cat outcome.log
+      - name: Audit completed signal vias against every SMT pad
         run: |
           bun - <<'JS'
-          import {fixedCopper,copperTooClose} from './lib/vector-scene'
-          const result=await Bun.file('baseline-copper/outer-layers.json').json()
-          if (!result.validation.valid || !result.solved) throw Error('No accepted baseline capture')
+          import {fixedCopper,copperTooClose} from './solver/lib/vector-scene'
+          const result=await Bun.file('routed-copper/outer-layers.json').json()
+          if (!result.validation.valid || !result.solved) throw Error('No accepted candidate capture')
           const input=result.input
           const pads=fixedCopper({...input,traces:[],obstacles:input.obstacles.filter(p=>typeof p.circuitJsonMetadata?.pcb_smtpad_id==='string')})
           const violations=[]
@@ -42,14 +127,16 @@ jobs:
             const overlaps=pads.filter(pad=>(point.layers??[point.from_layer,point.to_layer]).includes(pad.layer)&&copperTooClose(point,point,pad,hole/2-1e-8))
             if (overlaps.length) violations.push({connection:trace.connection_name,x:point.x,y:point.y,hole,pads:overlaps.map(p=>({layer:p.layer,owners:p.owners,rect:p.rect,a:p.a,b:p.b,radius:p.radius}))})
           }
-          const audit={inputSha256:result.validation?.inputSha256,viaInPadAllowed:input.allowViaInPad===true,signalViaCount:result.traces.flatMap(t=>t.route).filter(p=>p.route_type==='via').length,violations}
-          await Bun.write('baseline-drill-audit.json',JSON.stringify(audit,null,2))
-          console.log(JSON.stringify(audit))
+          const audit={inputSha256:result.inputSha256,viaInPadAllowed:input.allowViaInPad===true,signalViaCount:result.traces.flatMap(t=>t.route).filter(p=>p.route_type==='via').length,violations}
+          await Bun.write('candidate-drill-audit.json',JSON.stringify(audit,null,2))
+          console.log('DRILL_AUDIT '+JSON.stringify(audit))
+          if (!input.allowViaInPad && violations.length) throw Error('Forbidden via-in-pad remained in completed copper')
           JS
-      - uses: actions/upload-artifact@v4
+      - name: Retain diagnostic metrics even after an invalid result
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: am3352-baseline-drill-audit
+          name: am3352-ablation-${{ matrix.variant }}
           path: |
-            baseline.log
-            baseline-drill-audit.json
+            outcome.log
+            candidate-drill-audit.json
