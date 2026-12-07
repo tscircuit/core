@@ -20,6 +20,12 @@ export function SimulationIbisModel_getSimulationIbisModel(
   declaration: SimulationIbisModel,
 ): SimulationIbisModelInput {
   const props = declaration._parsedProps
+  const { ibisModelUrl } = props
+  if (typeof ibisModelUrl !== "string") {
+    throw new Error(
+      `IBIS model for "${props.componentRef}" requires ibisModelUrl. Use a matching version of @tscircuit/props and replace ibisModelAsset with the project-relative file path.`,
+    )
+  }
   const chips = declaration
     .getSubcircuit()
     .selectAll<NormalComponent>(props.componentRef)
@@ -94,8 +100,8 @@ export function SimulationIbisModel_getSimulationIbisModel(
     type: "simulation_ibis_model",
     source_component_id: chip.source_component_id!,
     ibis_model_asset: {
-      project_relative_path: props.ibisModelUrl.replace(/^\.\//, ""),
-      url: props.ibisModelUrl,
+      project_relative_path: ibisModelUrl.replace(/^\.\//, ""),
+      url: ibisModelUrl,
       mimetype: "text/plain",
     },
     ibis_component_name: props.ibisComponentName,
