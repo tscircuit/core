@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, history-only, drill-only, grid-check-only, head-fine-grid]
+        variant: [head-fresh-history]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,7 +43,7 @@ jobs:
           variant=os.environ['VARIANT']
           bridge=(head/'route-surface-bridge.ts').read_text()
           history=(head/'negotiate-surface-routes.ts').read_text()
-          if variant!='head-fine-grid':
+          if variant not in ['head-fine-grid','head-fresh-history']:
             shutil.copytree(base,head,dirs_exist_ok=True)
           if variant=='history-only':
             (head/'negotiate-surface-routes.ts').write_text(history)
@@ -58,6 +58,18 @@ jobs:
             line='      gridStep: useHistory ? 0.1 : undefined,\n'
             assert original.count(line)==1
             (head/'negotiate-surface-routes.ts').write_text(original.replace(line,''))
+          elif variant=='head-fresh-history':
+            original=(head/'negotiate-surface-routes.ts').read_text()
+            marker='  const useHistory ='
+            start=original.index(marker)
+            end=original.index('  const historyProjector',start)
+            replacement=r'''  const useHistory =
+                (native.allowedLayers?.length === 1 && /^inner\d+$/.test(native.allowedLayers[0])) ||
+                (original.length === 0 && targets.length > 0 && targets.every(
+                  connection => connection.pointsToConnect[0].layer === targets[0].pointsToConnect[0].layer,
+                ))
+            '''
+            (head/'negotiate-surface-routes.ts').write_text(original[:start]+replacement+original[end:])
           elif variant!='baseline':
             raise ValueError(variant)
           PY
