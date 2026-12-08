@@ -66,7 +66,7 @@ jobs:
           source = path.read_text()
           position = source.index(".pairsAllowUncoupledLength")
           print("MINIMUM_BEND_CONTEXT", source[position-120:position+180])
-          needle = r"[\w$]+\.pairsAllowUncoupledLength\|\|(?:!\([\w$]+\|\|[\w$]+\)|![\w$]+&&![\w$]+)"
+          needle = re.escape("(options.pairsAllowUncoupledLength || !hasCoupledPairs && !hasCoupledSections)")
           matches = list(re.finditer(needle, source))
           print("MINIMUM_BEND_GUARD", [m.group(0) for m in matches])
           assert len(matches) == 1, len(matches)
@@ -109,3 +109,5 @@ jobs:
 # Resolve selected package entrypoints, including Fanout source exports.
 
 # Accept the equivalent minified De Morgan form of the source guard.
+
+# The verified Bus release preserves readable source identifiers and spacing.
