@@ -1,0 +1,54 @@
+name: Review Glider integration OrangeCrab snapshots
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/glider-edge-orangecrab-snapshots.yml]
+permissions:
+  contents: write
+jobs:
+  snapshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1a48270e2bc513dea8579de38b5abee6d68dd438
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --backend copyfile
+      - name: Save baseline images
+        run: |
+          mkdir -p before
+          cp tests/repros/__snapshots__/repro-orangecrab-ddr-clock-termination-pcb.snap.svg before/repro-orangecrab-ddr-clock-termination.svg
+          cp tests/repros/__snapshots__/repro-native-orangecrab-user-flow-pcb.snap.svg before/repro-native-orangecrab-user-flow.svg
+          cp tests/repros/__snapshots__/repro-orangecrab-data-chip-select-pcb.snap.svg before/repro-orangecrab-data-chip-select.svg
+          cp tests/repros/__snapshots__/repro-orangecrab-ddr-clock-trunks-pcb.snap.svg before/repro-orangecrab-ddr-clock-trunks.svg
+      - name: Run only changed snapshot tests
+        run: BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro-orangecrab-ddr-clock-termination.test.tsx tests/repros/repro-native-orangecrab-user-flow.test.tsx tests/repros/repro-orangecrab-data-chip-select.test.tsx tests/repros/repro-orangecrab-ddr-clock-trunks.test.tsx --timeout 120000
+      - name: Export reviewed snapshots
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs')
+            for(const name of ["repro-orangecrab-ddr-clock-termination","repro-native-orangecrab-user-flow","repro-orangecrab-data-chip-select","repro-orangecrab-ddr-clock-trunks"]){
+              for(const variant of ['before','after']){
+                const path=variant==='before'?'before/'+name+'.svg':'tests/repros/__snapshots__/'+name+'-pcb.snap.svg'
+                const content=fs.readFileSync(path,'utf8')
+                const {data}=await github.rest.git.createBlob({...context.repo,content,encoding:'utf-8'})
+                console.log('ORANGECRAB_SNAPSHOT:'+JSON.stringify({name,variant,path,sha:data.sha,bytes:Buffer.byteLength(content)}))
+              }
+            }
+      - run: bunx tsc --noEmit
+      - run: bunx biome format lib/utils/autorouting/BusLanesAutorouter.ts tests/repros/repro-native-glider-user-flow.test.tsx
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: glider-orangecrab-snapshots
+          path: |
+            before/
+            tests/repros/__snapshots__/repro-orangecrab-ddr-clock-termination-pcb.snap.svg
+            tests/repros/__snapshots__/repro-native-orangecrab-user-flow-pcb.snap.svg
+            tests/repros/__snapshots__/repro-orangecrab-data-chip-select-pcb.snap.svg
+            tests/repros/__snapshots__/repro-orangecrab-ddr-clock-trunks-pcb.snap.svg
