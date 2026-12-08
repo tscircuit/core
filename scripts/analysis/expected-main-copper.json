@@ -1,0 +1,42 @@
+{
+  "orangecrab": {
+    "connected": 50,
+    "copper": "f492d9c74cddf5dc6b140adfc496925df1382727f7a5dcb8aec3e5ff11079572"
+  },
+  "h3": {
+    "connected": 0,
+    "copper": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "a64": {
+    "connected": 0,
+    "copper": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "stmp157": {
+    "connected": 0,
+    "copper": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "a13": {
+    "connected": 96,
+    "copper": "a15d7cf4dd6ad2404c185ce54e8fd602ce9eb9897531d60cc8c3b1e7a919af47"
+  },
+  "h616": {
+    "connected": 53,
+    "copper": "017d541283e2723dfd8abffe068e98eceb00ae850cca155e4c1a98f63951043b"
+  },
+  "butterstick": {
+    "connected": 0,
+    "copper": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "glider": {
+    "connected": 49,
+    "copper": "7ac3cd8f721f85811254603f6cee2082f3863236b8d02162f98a48ffb8b07494"
+  },
+  "imx6": {
+    "connected": 42,
+    "copper": "5bb541c5890f344ce1685ec65a6d120f00fbcd6fcab75d65163afb0d454f97db"
+  },
+  "icepi": {
+    "connected": 50,
+    "copper": "b94d372a9e01e92bcd6856676c22b06eedd533ba916018fa9045147028a761cd"
+  }
+}
