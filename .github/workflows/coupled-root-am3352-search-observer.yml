@@ -1,0 +1,73 @@
+name: Observe complete CA matching work without changing routing
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/coupled-root-am3352-search-observer.yml]
+permissions:
+  contents: read
+env:
+  BUN_JSC_forceRAMSize: '2147483648'
+  BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+jobs:
+  observe:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: b819cf92f0d77fb28b37c9686704adf424e501bc
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - name: Prepare independent diagnostic sources
+        run: |
+          (cd base && bun install --ignore-scripts --backend copyfile)
+          (cd head && bun install --ignore-scripts --backend copyfile)
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path(side+'/lib/bus-lanes-solver.ts')
+              s=p.read_text()
+              needle='              this.traces = tuneCoupledLengths('
+              assert s.count(needle)==1
+              observation='              console.error("MATCHING_BUDGET:"+JSON.stringify({original:corridor===original,quickOriginal,isRefinement:this.isRefinement,maxCandidates,packMeanders,packageOnlyPairTuning,protectPairedTerminalVias:this.options.protectPairedTerminalVias,argumentsHash:matchingObservationHash("sha256").update(JSON.stringify({input,traces:candidate})).digest("hex")}))\n'
+              p.write_text('import {createHash as matchingObservationHash} from "node:crypto"\n'+s.replace(needle,observation+needle))
+          PY
+      - name: Observe identical native inputs with the standard validator
+        run: |
+          mkdir -p observations
+          bun - <<'TS'
+          import { runBenchmarkProcess } from './base/scripts/pr-benchmark/run-pair'
+          import { resolve } from 'node:path'
+          import { createHash } from 'node:crypto'
+          const summaries=[]
+          for(const side of ['base','head']){
+            const result=await runBenchmarkProcess([resolve('base/scripts/benchmark.ts'),'--worker','inner-layers-complete-ca','--timeout-seconds','3600','--solver',resolve(side+'/lib/index.ts')],resolve('base'),3720000)
+            const report=result.report as any
+            const events=result.stderr.split('\n').filter(l=>l.startsWith('MATCHING_BUDGET:')).map(l=>JSON.parse(l.slice(16)))
+            const counts={}
+            for(const e of events){const key=JSON.stringify([e.original,e.quickOriginal,e.maxCandidates,e.isRefinement]);counts[key]=(counts[key]??0)+1}
+            const record={side,solved:report?.solved,valid:report?.validation?.valid,matched:report?.validation?.matched,inputHash:report?.inputSha256,iterations:report?.iterations,events:events.length,counts,argumentSequenceHash:createHash('sha256').update(JSON.stringify(events)).digest('hex')}
+            console.log('MATCHING_WORK_OBSERVATION:'+JSON.stringify(record))
+            await Bun.write('observations/'+side+'.json',JSON.stringify({record,events,report},null,2))
+            if(result.error || !record.solved || !record.valid || !record.matched)throw Error('Observed routing failed independent validation')
+            summaries.push(record)
+          }
+          if(summaries[0].inputHash!==summaries[1].inputHash)throw Error('Observed inputs changed')
+          console.log('MATCHING_WORK_COMPARISON:'+JSON.stringify({identicalEvents:summaries[0].argumentSequenceHash===summaries[1].argumentSequenceHash,summaries}))
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: complete-ca-matching-observations
+          path: observations/
+          retention-days: 14
