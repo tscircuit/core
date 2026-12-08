@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1a48270e2bc513dea8579de38b5abee6d68dd438
+          ref: 473bfb989fb28c42e9f1f82d781c6e7e08b74e4f
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -33,7 +33,7 @@ jobs:
         run: |
           for checkout in base head; do
             bus_preview='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@eadbdec'
-            if [ "$checkout" = head ]; then bus_preview='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@aacfc07'; fi
+            if [ "$checkout" = head ]; then bus_preview='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@079ca2d'; fi
             (cd "$checkout" && bun install --backend copyfile)
             (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 "@tscircuit/bus-lanes-solver@$bus_preview" "@tscircuit/capacity-autorouter@https://npm-releases.tscircuit.com/npm-tarballs/47941011696-1/tscircuit-capacity-autorouter-0.0.1169.tgz" "@tscircuit/core-ddr-benchmark@github:ShiboSoftwareDev/core-ddr-benchmark#5e0b15b0d65b3cb64ceb5cfd092c456224dedccd" --backend copyfile)
           done
@@ -52,8 +52,8 @@ jobs:
           BOARD: ${{ matrix.board }}
         run: |
           benchmark="$GITHUB_WORKSPACE/head/node_modules/@tscircuit/core-ddr-benchmark/scripts"
-          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/base" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/base" --timeout 120
-          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/head" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/head" --timeout 120
+          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/base" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/base" --timeout 120 > base-run.log 2>&1
+          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/head" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/head" --timeout 120 > head-run.log 2>&1
           bun "$benchmark/report.ts" results/head/results.json results/base/results.json results/comparison.md
           cat results/comparison.md >> "$GITHUB_STEP_SUMMARY"
       - name: Require no lost routing or physical validity
@@ -80,25 +80,8 @@ jobs:
           await Bun.write('results/accepted.json',JSON.stringify(row,null,2))
           console.log('ACCEPTED_NATIVE_ROW:'+JSON.stringify(row))
           JS
-      - name: Render the actual Glider baseline
-        if: matrix.board == 'glider'
-        run: |
-          bun - <<'JS'
-          import {convertCircuitJsonToPcbSvg} from './head/node_modules/circuit-to-svg'
-          const circuit=await Bun.file('results/base/glider/circuit.json').json()
-          await Bun.write('results/glider-before.svg',convertCircuitJsonToPcbSvg(circuit,{backgroundColor:'white',showDebugObjects:true,viewport:{minX:-32,minY:-38,maxX:-6,maxY:8}}))
-          JS
-      - name: Store actual baseline visualization
-        if: matrix.board == 'glider'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const content=require('node:fs').readFileSync('results/glider-before.svg','utf8')
-            const {data}=await github.rest.git.createBlob({...context.repo,content,encoding:'utf-8'})
-            console.log(JSON.stringify({gliderBeforeBlob:data.sha,bytes:Buffer.byteLength(content)}))
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: glider-edge-packages-${{ matrix.board }}
-          path: results/
+          name: glider-joint-policy-metrics-${{ matrix.board }}
+          path: results/accepted.json
           retention-days: 14

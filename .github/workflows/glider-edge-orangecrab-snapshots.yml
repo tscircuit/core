@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1a48270e2bc513dea8579de38b5abee6d68dd438
+          ref: 473bfb989fb28c42e9f1f82d781c6e7e08b74e4f
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
