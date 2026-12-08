@@ -1,0 +1,170 @@
+name: Observe nested multi-terminal routing failures
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/ddr-next-branch-observation.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: DDR ${{ matrix.board }} ${{ matrix.request }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        board: [a64, butterstick]
+        request: [unchanged]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a1065507e4c21c2cbc3f61226ad963811bde8226
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a1065507e4c21c2cbc3f61226ad963811bde8226
+          path: head-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
+          path: base-bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
+          path: head-bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Remove only the same-layer exclusion in the candidate
+        run: |
+          python3 - <<'PATCH'
+          from pathlib import Path
+          p=Path('head-bus/lib/prepare-multi-terminal-fanouts.ts')
+          source=p.read_text()
+          exclusion='    branched.some(\n      (connection) =>\n        new Set(connection.pointsToConnect.map((point) => point.layer)).size <\n        2,\n    ) ||\n'
+          assert source.count(exclusion)==1
+          p.write_text(source.replace(exclusion,''))
+          PATCH
+          git -C head-bus diff --stat
+      - name: Observe nested solver boundaries without changing their decisions
+        run: |
+          python3 - <<'OBSERVE'
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path(side+'-bus/lib/route-multi-terminal-buses.ts')
+              source=p.read_text()
+              source=source.replace('  connections = prepared.connections','  console.error("MULTI_DIAGNOSTIC:"+JSON.stringify({scope:"prepared",connections:connections.length,traces:prepared.traces.length,escapes:prepared.escapes.length,branched:connections.filter(c=>c.pointsToConnect.length>2).length}))\n  connections = prepared.connections')
+              needle='      const solver = new BusLanesPipelineSolver(request, options)'
+              assert source.count(needle)==1
+              source=source.replace(needle,'      console.error("MULTI_DIAGNOSTIC:"+JSON.stringify({scope:"group_start",terminalIndex,connections:request.connections.length,fixed:request.traces.length,buses:request.buses?.length}))\n'+needle)
+              needle='      if (!solver.solved)'
+              assert source.count(needle)==1
+              source=source.replace(needle,'      console.error("MULTI_DIAGNOSTIC:"+JSON.stringify({scope:"group_end",terminalIndex,solved:solver.solved,phase:solver.phase,error:solver.error,iterations:solver.iterations,stats:solver.stats,childPhase:(solver as any).child?.phase,childStats:(solver as any).child?.stats}))\n'+needle)
+              p.write_text(source)
+              p=Path(side+'-bus/lib/prepare-multi-terminal-fanouts.ts')
+              source=p.read_text()
+              needle='    const solver = new BusLanesPipelineSolver('
+              assert source.count(needle)==1
+              source=source.replace(needle,'    console.error("MULTI_DIAGNOSTIC:"+JSON.stringify({scope:"local_start",terminalIndex,connections:branches.length,fixed:traces.length,layers:[...new Set(branches.flatMap(c=>c.pointsToConnect.map(p=>p.layer)))],layerSetCounts:branches.map(c=>c.pointsToConnect.map(p=>p.layers?.length??0))}))\n'+needle)
+              needle='    if (!solver.solved)'
+              assert source.count(needle)==1
+              source=source.replace(needle,'    console.error("MULTI_DIAGNOSTIC:"+JSON.stringify({scope:"local_end",terminalIndex,solved:solver.solved,phase:solver.phase,error:solver.error,iterations:solver.iterations,stats:solver.stats,childPhase:(solver as any).child?.phase,childStats:(solver as any).child?.stats}))\n'+needle)
+              p.write_text(source)
+          OBSERVE
+      - name: Isolate files and pin identical dependency graphs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['base','head']:
+              for package in ['bus','core']:
+                  p=Path(f'{side}-{package}/bunfig.toml')
+                  text=p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true')
+                  p.write_text(text)
+          PY
+          (cd base-bus && bun install --ignore-scripts --backend copyfile)
+          cp base-bus/bun.lock head-bus/bun.lock
+          (cd head-bus && bun install --frozen-lockfile --ignore-scripts --backend copyfile)
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --frozen-lockfile --backend copyfile)
+          (cd base-bus && bunx --no-install tsup)
+          (cd head-bus && bunx --no-install tsup)
+          sha256sum base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp base-bus/dist/index.js base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp head-bus/dist/index.js head-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          records={}
+          for side in ['base','head']:
+              path=Path(f'{side}-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js')
+              records[side]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'inode':path.stat().st_ino}
+          assert records['base']['inode']!=records['head']['inode']
+          print('EXECUTED_BUS_BUILDS:'+json.dumps(records))
+          PY
+      - name: Use unchanged TSX, or the same explicit coupled request on both sides
+        env:
+          REQUEST: ${{ matrix.request }}
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          if os.environ['REQUEST']=='coupled':
+              for side in ['base','head']:
+                  p=Path(f'{side}-core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/orangecrab.tsx')
+                  text=p.read_text()
+                  for name in ['U4_byte0','U4_byte1']:
+                      old=f'name="{name}"'
+                      assert text.count(old)==1
+                      text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
+                  text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089}',text)
+                  assert count==3
+                  p.write_text(text)
+          PY
+      - name: Fresh base and head Core routing with the existing 120-second budget
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          for side in base head; do
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || (tail -50 "$side.log"; exit 1)
+          done
+      - name: Report nested stage observations
+        if: always()
+        run: |
+          python3 - <<'LOG'
+          from pathlib import Path
+          for side in ['base','head']:
+              for path in Path('results/'+side).rglob('render.log'):
+                  for line in path.read_text().splitlines():
+                      if 'MULTI_DIAGNOSTIC:' in line: print(side+' '+line)
+          LOG
+      - name: Compare actual exported connectivity, physical findings and source timing
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observed-branch-${{ matrix.board }}
+          path: |
+            results/comparison.json
+            results/*/results.json
+            results/*/*/assessment.json
+            results/*/*/circuit.json
+            base.log
+            head.log
+          retention-days: 14
