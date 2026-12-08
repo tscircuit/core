@@ -117,23 +117,29 @@ jobs:
           REQUEST: ${{ matrix.request }}
         run: |
           for side in base head; do
-            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || (tail -50 "$side.log"; exit 1)
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || exit 1
           done
       - name: Compare actual exported connectivity, physical findings and source timing
         env:
           BOARD: ${{ matrix.board }}
           REQUEST: ${{ matrix.request }}
         run: |
-          bun analysis/scripts/analysis/compare-coupled-root-results.ts
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts > comparison-private.log 2>&1
+          python3 - <<'REPORT'
+          from pathlib import Path
+          import json
+          raw=json.loads(Path('results/comparison.json').read_text())
+          public={'board':raw['board'],'request':raw['request'],'records':[],'regressions':len(raw['regressions'])}
+          for r in raw['records']:
+              public['records'].append({k:r[k] for k in ['side','status','connected','requested','seconds','peakMiB','physicalFindings','copperHash','dependencies','bundles']})
+              public['records'][-1]['sourceTimingMet']=sum(c['status']=='met' for c in r['constraints'])
+              public['records'][-1]['sourceTimingTotal']=len(r['constraints'])
+          Path('results/public-comparison.json').write_text(json.dumps(public,indent=2))
+          print('NATIVE_LAYER_COMPARISON:'+json.dumps(public))
+          REPORT
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: bus-layer-domains-${{ matrix.board }}
-          path: |
-            results/comparison.json
-            results/*/results.json
-            results/*/*/assessment.json
-            results/*/*/circuit.json
-            base.log
-            head.log
+          path: results/public-comparison.json
           retention-days: 14
