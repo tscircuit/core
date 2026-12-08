@@ -18,6 +18,7 @@ import {
 } from "./CapacityMeshAutorouter"
 import { FanoutAutorouter, type FanoutAutorouterMode } from "./FanoutAutorouter"
 import type { GenericLocalAutorouter } from "./GenericLocalAutorouter"
+import { hasLengthConstrainedBus } from "./has-length-constrained-bus"
 import type { SimpleRouteBounds, SimpleRouteJson } from "./SimpleRouteJson"
 import {
   type NormalizedAutorouterConfig,
@@ -158,7 +159,13 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
         plannedRoute,
         onSolverStarted,
       }) => {
-        const busLanesAutorouterOptions = { laterRoutingRequests, plannedRoute }
+        const busLanesAutorouterOptions = {
+          laterRoutingRequests,
+          plannedRoute,
+          // Lengthening a bus fills the space around it, and that copper
+          // takes the escape via sites of pads a later phase connects.
+          reserveEscapeSites: hasLengthConstrainedBus(simpleRouteJson),
+        }
         onSolverStarted?.({
           solverName: "BusLanesPipelineSolver",
           solverParams: simpleRouteJson,

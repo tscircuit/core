@@ -14,7 +14,8 @@ import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
 /** Adapter preserves board coordinates (mm, +X right, +Y up). A failed planar
  * solve emits an error; it never falls back to a router that can insert vias.
  * Beside its request, Core tells the router what the later routing phases
- * will route and the route the previous phase's router planned for it. */
+ * will route, the route the previous phase's router planned for it, and
+ * whether to keep escape via sites free for the pads later phases connect. */
 export class BusLanesAutorouter implements GenericLocalAutorouter {
   isRouting = false
   private solver: BusLanesPipelineSolver
@@ -27,7 +28,7 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     public input: SimpleRouteJson,
     options: Pick<
       BusLanesPipelineOptions,
-      "laterRoutingRequests" | "plannedRoute"
+      "laterRoutingRequests" | "plannedRoute" | "reserveEscapeSites"
     > = {},
   ) {
     this.solver = new BusLanesPipelineSolver(
