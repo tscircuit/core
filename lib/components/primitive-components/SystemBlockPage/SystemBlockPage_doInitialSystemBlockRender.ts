@@ -14,7 +14,8 @@ export function SystemBlockPage_doInitialSystemBlockRender(
   page: SystemBlockPage,
 ) {
   const { db } = page.root!
-  const { name, displayName, description, direction } = page._parsedProps
+  const { name, displayName, description, direction, density } =
+    page._parsedProps
   if (
     db.system_block_page
       .list()
@@ -26,7 +27,7 @@ export function SystemBlockPage_doInitialSystemBlockRender(
   )
     throw new Error(`Duplicate system page name "${name}"`)
   const tree = collectSystemBlocks(page)
-  const layout = layoutSystemBlocks(tree, direction)
+  const layout = layoutSystemBlocks(tree, direction, density)
   const associations = new Map(
     [...tree.groups, ...tree.components].map((block) => [
       block,
@@ -39,6 +40,7 @@ export function SystemBlockPage_doInitialSystemBlockRender(
     name,
     display_name: displayName,
     description,
+    ...(density && { density }),
     width: layout.width,
     height: layout.height,
   })
@@ -72,6 +74,7 @@ export function SystemBlockPage_doInitialSystemBlockRender(
       name: component.name,
       display_name: component._parsedProps.displayName,
       description: component._parsedProps.description,
+      ...(component._parsedProps.fill && { fill: component._parsedProps.fill }),
       ...layout.bounds.get(component)!,
       ...associations.get(component),
     })

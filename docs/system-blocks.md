@@ -159,3 +159,28 @@ dense two-way interfaces and cross-subsystem power fanout. Independent geometry
 checks require no wire intersections and at least 3 mm between overlapping
 parallel runs on both RVBoy pages; the console test also locks down the CPU
 landing order for the USB, audio, and debug connections.
+
+### Compact pages and fixed positions
+
+Use `density="compact"` for datasheet figures. Blocks use tighter padding and
+shorter gaps, wires have orthogonal corners, and labels prefer a clear space
+beside the wire. Short descriptions work well as the second line of a block.
+
+```tsx
+<systemblock.page name="power" density="compact">
+  <systemblock.component name="input" displayName="PD IN" x={-55} y={0} fill="#e9eff7" />
+  <systemblock.component name="switch" displayName="Input switch" description="TPS16630" y={0} />
+  <systemblock.component name="output" displayName="PD OUT" y={0} />
+  <systemblock.component name="logic" displayName="5 V supply" />
+  <systemblock.connection from="input" to="switch" kind="power" />
+  <systemblock.connection from="switch" to="output" kind="power" />
+  <systemblock.connection from="switch" to="logic" kind="power" />
+</systemblock.page>
+```
+
+Each supplied axis pins the component center relative to the enclosing page or
+group center, with +X right and +Y up. Unspecified axes follow automatic layout
+and avoid sibling boxes. Two overlapping fully pinned siblings produce an error
+naming both. Width and height are independent, positive dimensions. Numbers are
+diagram mm and strings such as `"2cm"` accept units. Pins and box sizes work
+with either density. Groups grow to contain their children.

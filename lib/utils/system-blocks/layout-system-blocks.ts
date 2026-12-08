@@ -18,7 +18,8 @@ import {
 } from "./route-system-blocks"
 
 import type { SystemBlockGroup } from "lib/components/primitive-components/SystemBlockGroup"
-import type { SystemBlockComponent } from "lib/components/primitive-components/SystemBlockComponent"
+import { placePinnedSystemBlocks } from "./place-pinned-system-blocks"
+import { SystemBlockComponent } from "lib/components/primitive-components/SystemBlockComponent"
 import type { SystemBlockConnection } from "lib/components/primitive-components/SystemBlockConnection"
 type SystemLayoutBlock = SystemBlockGroup | SystemBlockComponent
 type ContainerLayout = {
@@ -38,6 +39,7 @@ type ContainerLayout = {
 export function layoutSystemBlocks(
   tree: SystemBlockTree,
   direction: SystemBlockPageProps["direction"],
+  density: SystemBlockPageProps["density"],
 ) {
   const degrees = new Map<SystemBlockName, number>()
   for (const {
@@ -46,7 +48,13 @@ export function layoutSystemBlocks(
     degrees.set(from, (degrees.get(from) ?? 0) + 1)
     degrees.set(to, (degrees.get(to) ?? 0) + 1)
   }
-  const layout = layoutContainer(tree, undefined, direction ?? "right", degrees)
+  const layout = layoutContainer(
+    tree,
+    undefined,
+    direction ?? "right",
+    degrees,
+    density === "compact",
+  )
   const toPage = compose(
     translate(-layout.width / 2, layout.height / 2),
     scale(1, -1),
@@ -86,11 +94,16 @@ export function layoutSystemBlocks(
       }
     }
   }
-  const routes = roundSystemBlockConnections(
+  const compact = density === "compact"
+  const orthogonal = routeSystemBlocks(
     tree,
     layout.bounds,
-    routeSystemBlocks(tree, layout.bounds, layout.routes),
+    layout.routes,
+    compact,
   )
+  const routes = compact
+    ? orthogonal
+    : roundSystemBlockConnections(tree, layout.bounds, orthogonal)
   let width = layout.width,
     height = layout.height
   // Outer detours and relocated label rectangles remain in the same frame.
@@ -122,6 +135,7 @@ function layoutContainer(
   parent: SystemBlockGroup | undefined,
   direction: NonNullable<SystemBlockPageProps["direction"]>,
   degrees: Map<SystemBlockName, number>,
+  compact: boolean,
 ): ContainerLayout {
   const children: SystemLayoutBlock[] = [
     ...tree.groups,
@@ -138,34 +152,57 @@ function layoutContainer(
     rankdir: ({ right: "LR", left: "RL", down: "TB", up: "BT" } as const)[
       direction
     ],
-    nodesep: parent ? 12 : 18,
-    ranksep: 18,
-    edgesep: 8,
-    marginx: 8,
-    marginy: 8,
+    nodesep: compact ? 7 : parent ? 12 : 18,
+    ranksep: compact ? 12 : 18,
+    edgesep: compact ? 5 : 8,
+    marginx: compact ? 4 : 8,
+    marginy: compact ? 4 : 8,
   })
   for (const block of children) {
-    if (tree.groups.includes(block as SystemBlockGroup)) {
+    if (!(block instanceof SystemBlockComponent)) {
       const child = layoutContainer(
         tree,
         block as SystemBlockGroup,
         direction,
         degrees,
+        compact,
       )
       groupLayouts.set(block as SystemBlockGroup, child)
       graph.setNode(block.name, { width: child.width, height: child.height })
     } else {
-      const { name, displayName, description } = block._parsedProps
-      const width = Math.max(
-        32,
-        Math.min(62, (displayName ?? name).length * 1.5 + 8),
-      )
+      const {
+        name,
+        displayName,
+        description,
+        width: authoredWidth,
+        height: authoredHeight,
+      } = block._parsedProps
+      const width =
+        authoredWidth ??
+        (compact
+          ? Math.max(
+              18,
+              Math.min(
+                62,
+                Math.max(
+                  (displayName ?? name).length * 1.7,
+                  (description?.length ?? 0) * 1.3,
+                ) + 4,
+              ),
+            )
+          : Math.max(32, Math.min(62, (displayName ?? name).length * 1.5 + 8)))
       const descriptionLines = description
-        ? Math.ceil(description.length / ((width - 8) / 1.3))
+        ? Math.ceil(
+            description.length / (Math.max(1, width - (compact ? 3 : 8)) / 1.3),
+          )
         : 0
       graph.setNode(name, {
         width,
-        height: Math.max(18, 12 + descriptionLines * 3.5),
+        height:
+          authoredHeight ??
+          (compact
+            ? 7 + descriptionLines * 3.5
+            : Math.max(18, 12 + descriptionLines * 3.5)),
       })
     }
   }
@@ -221,8 +258,79 @@ function layoutContainer(
         (parent._parsedProps.displayName ?? parent.name).length * 1.8 + 8,
       )
     : 32
-  const width = Math.max(minimumWidth, graph.graph().width ?? 0)
-  const height = Math.max(24, (graph.graph().height ?? 0) + heading)
+  let width = Math.max(minimumWidth, graph.graph().width ?? 0)
+  let height = Math.max(24, (graph.graph().height ?? 0) + heading)
+  const hasPins = children.some(
+    (block) =>
+      block instanceof SystemBlockComponent &&
+      (block._parsedProps.x !== undefined ||
+        block._parsedProps.y !== undefined),
+  )
+  if (hasPins) {
+    // Convert centers into the author's container-local frame, then grow the
+    // container symmetrically so its origin stays fixed, including group titles.
+    const toLocal = compose(
+      translate(-width / 2, height / 2 - heading),
+      scale(1, -1),
+    )
+    const boxes = children.map((block) => {
+      const node = graph.node(block.name) as Node
+      return {
+        name: block.name,
+        center: applyToPoint(toLocal, { x: node.x!, y: node.y! }),
+        width: node.width,
+        height: node.height,
+        pin:
+          block instanceof SystemBlockComponent
+            ? { x: block._parsedProps.x, y: block._parsedProps.y }
+            : {},
+      }
+    })
+    const margin = compact ? 4 : 8
+    placePinnedSystemBlocks(boxes, compact ? 7 : 12)
+    width = Math.max(
+      minimumWidth,
+      ...boxes.map((b) => 2 * (Math.abs(b.center.x) + b.width / 2 + margin)),
+    )
+    height = Math.max(
+      24,
+      ...boxes.map(
+        (b) =>
+          2 *
+          (Math.max(b.center.y + heading, -b.center.y) + b.height / 2 + margin),
+      ),
+    )
+    const toGraph = compose(
+      translate(width / 2, height / 2 - heading),
+      scale(1, -1),
+    )
+    for (const box of boxes) {
+      const node = graph.node(box.name) as Node
+      const center = applyToPoint(toGraph, box.center)
+      // A self-loop's approach sides and label move with its block.
+      for (const key of graph.outEdges(box.name, box.name) ?? []) {
+        const edge = graph.edge(key) as GraphEdge & Point
+        const shift = translate(center.x - node.x!, center.y - node.y!)
+        edge.points = edge.points!.map((point) => applyToPoint(shift, point))
+        Object.assign(edge, applyToPoint(shift, edge))
+      }
+      Object.assign(node, center)
+    }
+    // Rank hints from before pinning may lie behind or inside a box. Seed
+    // the orthogonal router from the new centers and leave obstacle avoidance to it.
+    for (const key of edges.values()) {
+      if (key.v === key.w) continue
+      const edge = graph.edge(key) as GraphEdge & Point
+      const from = graph.node(key.v) as Node,
+        to = graph.node(key.w) as Node
+      edge.points = [
+        { x: from.x!, y: from.y! },
+        { x: to.x!, y: to.y! },
+      ]
+      edge.x = (from.x! + to.x!) / 2
+      edge.y = (from.y! + to.y!) / 2
+    }
+  }
   const bounds = new Map<SystemLayoutBlock, SystemBlockBounds>()
   const routes = new Map<SystemBlockConnection, SystemConnectionRoute>()
   for (const block of children) {

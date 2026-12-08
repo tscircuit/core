@@ -63,7 +63,9 @@ export function placeSystemConnectionLabel({
   obstacles,
   labels,
   otherRoutes,
+  compact = false,
 }: {
+  compact?: boolean
   route: Point[]
   width: number
   /** Blocks and group headings, which text must clear by 1 mm. */
@@ -84,7 +86,7 @@ export function placeSystemConnectionLabel({
   const otherSegments = otherRoutes.flatMap((other) =>
     other.slice(1).map((end, index) => [other[index], end] as const),
   )
-  const fillets = [route, ...otherRoutes].flatMap(filletsOf)
+  const fillets = compact ? [] : [route, ...otherRoutes].flatMap(filletsOf)
   let best: { center: Point; cost: number } | undefined
   const consider = (
     center: Point,
@@ -113,7 +115,8 @@ export function placeSystemConnectionLabel({
     // When nothing is clear, text over a wire still reads; text over a block
     // or over other text does not.
     let conflicts =
-      obstacles.filter((r) => overlaps(slot, r, 1)).length * 10 +
+      obstacles.filter((r) => overlaps(slot, r, compact ? -1.5 : 1)).length *
+        10 +
       labels.filter((r) => overlaps(slot, r)).length * 4
     for (const [a, b] of otherSegments) if (crosses(a, b)) conflicts++
     for (let index = 0; index < lengths.length; index++)
@@ -157,7 +160,9 @@ export function placeSystemConnectionLabel({
       squeeze +
       Math.abs(along - total / 2) +
       (ambiguous ? 300 : 0) +
-      { inline: 0, beside: 120, detached: 400 }[placement]
+      (compact
+        ? { inline: 120, beside: 0, detached: 400 }
+        : { inline: 0, beside: 120, detached: 400 })[placement]
     if (!best || cost < best.cost - 1e-9) best = { center, cost }
   }
   let traveled = 0
@@ -196,7 +201,7 @@ export function placeSystemConnectionLabel({
       for (const side of [1, -1])
         consider(
           horizontal
-            ? { x: anchor.x, y: anchor.y + side * 4.5 }
+            ? { x: anchor.x, y: anchor.y + side * (compact ? 2.6 : 4.5) }
             : { x: anchor.x + side * (halfWidth + 2), y: anchor.y },
           host,
           traveled + offset,

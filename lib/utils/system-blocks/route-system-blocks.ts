@@ -77,7 +77,9 @@ export function routeSystemBlocks(
   tree: SystemBlockTree,
   bounds: Map<SystemBlockComponent | SystemBlockGroup, SystemBlockBounds>,
   initialRoutes: Map<SystemBlockConnection, SystemConnectionRoute>,
+  compact = false,
 ): Map<SystemBlockConnection, SystemConnectionRoute> {
+  const stubLength = compact ? 3 : PORT_STUB_LENGTH
   const obstacles: SystemRoutingObstacle[] = [...bounds].map(
     ([block, box]) => ({
       left: box.center.x - box.width / 2 - 2,
@@ -171,7 +173,7 @@ export function routeSystemBlocks(
       // slide into line with the block it connects to.
       const spacing = Math.min(
         6,
-        (span - 4) / Math.max(1, facePorts.length - 1),
+        Math.max(0, span - 4) / Math.max(1, facePorts.length - 1),
       )
       facePorts.forEach((port, index) => {
         const offset = (index - (facePorts.length - 1) / 2) * spacing
@@ -186,8 +188,8 @@ export function routeSystemBlocks(
               y: box.center.y + (sign * box.height) / 2,
             }
         port.escape = horizontal
-          ? { x: port.point.x + sign * PORT_STUB_LENGTH, y: port.point.y }
-          : { x: port.point.x, y: port.point.y + sign * PORT_STUB_LENGTH }
+          ? { x: port.point.x + sign * stubLength, y: port.point.y }
+          : { x: port.point.x, y: port.point.y + sign * stubLength }
       })
     }
   }
@@ -371,8 +373,8 @@ export function routeSystemBlocks(
               : undefined
         return neighbor
           ? {
-              x: point.x + Math.sign(neighbor.x - point.x) * PORT_STUB_LENGTH,
-              y: point.y + Math.sign(neighbor.y - point.y) * PORT_STUB_LENGTH,
+              x: point.x + Math.sign(neighbor.x - point.x) * stubLength,
+              y: point.y + Math.sign(neighbor.y - point.y) * stubLength,
             }
           : point
       })
@@ -633,6 +635,7 @@ export function routeSystemBlocks(
     const width = getSystemConnectionLabelWidth(label)
     const center = placeSystemConnectionLabel({
       route: resolved.route,
+      compact,
       width,
       obstacles,
       labels: placedLabels,
