@@ -87,7 +87,7 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
           soldermask_margin: soldermaskMargin,
           is_covered_with_solder_mask: isCoveredWithSolderMask,
           subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-          pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
+          pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
         } as PcbHoleRotatedPill)
         this.pcb_hole_id = inserted_hole.pcb_hole_id!
       } else {
@@ -102,7 +102,7 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
           soldermask_margin: soldermaskMargin,
           is_covered_with_solder_mask: isCoveredWithSolderMask,
           subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-          pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
+          pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
         } as PcbHolePill)
         this.pcb_hole_id = inserted_hole.pcb_hole_id!
       }
@@ -118,7 +118,7 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
         soldermask_margin: soldermaskMargin,
         is_covered_with_solder_mask: isCoveredWithSolderMask,
         subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-        pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
+        pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
       } as PCBHole)
       this.pcb_hole_id = inserted_hole.pcb_hole_id!
     } else if (props.shape === "rect") {
@@ -134,7 +134,7 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
         soldermask_margin: soldermaskMargin,
         is_covered_with_solder_mask: isCoveredWithSolderMask,
         subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-        pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
+        pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
       } as PcbHoleRect)
       this.pcb_hole_id = inserted_hole.pcb_hole_id!
     } else {
@@ -149,7 +149,7 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
         soldermask_margin: soldermaskMargin,
         is_covered_with_solder_mask: isCoveredWithSolderMask,
         subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-        pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
+        pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
       } as PcbHoleCircle)
       this.pcb_hole_id = inserted_hole.pcb_hole_id!
     }
