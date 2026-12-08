@@ -8,8 +8,9 @@ import { mat4 } from "gl-matrix"
  * Circuit JSON's right-handed board-world frame: +X right, +Y top, +Z above.
  *
  * The model offset and emitted rotation use XYZ Euler order (Rx · Ry · Rz).
- * The board placement applies Rz(pcbRotation), then the bottom-layer Ry(180)
- * flip, to the model-local directions. This matches the footprint flipY().
+ * Model-local directions receive the offset, then the bottom-layer Ry(180)
+ * flip, then Rz(pcbRotation). This matches PrimitiveComponent's footprint
+ * placement: compose(parentTransform, flipY(), localTransform).
  */
 export const composeCadModelRotation = ({
   layer,

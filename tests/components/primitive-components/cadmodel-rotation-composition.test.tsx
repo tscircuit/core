@@ -1,53 +1,89 @@
 import { expect, test } from "bun:test"
-import { mat4, vec3 } from "gl-matrix"
+import { loadCadComponentMesh } from "circuit-json-to-gltf"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("CAD model local orientation follows PCB placement on both layers", () => {
+test("tilted STEP models turn with footprint pads on both layers", async () => {
+  const { circuit, staticAssetsServerUrl } = getTestFixture({
+    withStaticAssetsServer: true,
+  })
+  const url = `${staticAssetsServerUrl}/models/SMA_Amphenol_132289_EdgeMount.step`
+  const offset = { x: 90, y: 0, z: 0 }
   for (const layer of ["top", "bottom"] as const) {
-    for (const pcbRotation of [0, 90, 180, 270]) {
-      const { circuit } = getTestFixture()
+    for (const angle of [0, 90, 180, 270]) {
       circuit.add(
-        <board width={20} height={20} routingDisabled>
+        <board width={30} height={30} routingDisabled>
           <resistor
-            name="R1"
+            name="JSX"
             resistance={1000}
             footprint="0402"
             layer={layer}
-            pcbRotation={pcbRotation}
-            cadModel={
-              <cadmodel
-                modelUrl="https://example.com/model.step"
-                rotationOffset={{ x: 90, y: 0, z: 0 }}
-              />
-            }
+            pcbRotation={angle}
+            cadModel={<cadmodel modelUrl={url} rotationOffset={offset} />}
+          />
+          <resistor
+            name="OBJECT"
+            resistance={1000}
+            footprint="0402"
+            layer={layer}
+            pcbRotation={angle}
+            cadModel={{ stepUrl: url, rotationOffset: offset }}
           />
         </board>,
       )
-      circuit.render()
-      const rotation = circuit.db.cad_component.list()[0].rotation!
-      const transform = mat4.create()
-      mat4.rotateX(transform, transform, (rotation.x * Math.PI) / 180)
-      mat4.rotateY(transform, transform, (rotation.y * Math.PI) / 180)
-      mat4.rotateZ(transform, transform, (rotation.z * Math.PI) / 180)
-
-      // Local Y is the model's up direction after its 90-degree X offset.
-      const up = vec3.transformMat4(vec3.create(), [0, 1, 0], transform)
-      expect(up[0]).toBeCloseTo(0, 5)
-      expect(up[1]).toBeCloseTo(0, 5)
-      expect(up[2]).toBeCloseTo(layer === "top" ? 1 : -1, 5)
-
-      // Local X follows the footprint through the Y flip and PCB rotation.
-      const along = vec3.transformMat4(vec3.create(), [1, 0, 0], transform)
-      const side = layer === "top" ? 1 : -1
-      expect(along[0]).toBeCloseTo(
-        side * Math.cos((pcbRotation * Math.PI) / 180),
-        5,
-      )
-      expect(along[1]).toBeCloseTo(
-        side * Math.sin((pcbRotation * Math.PI) / 180),
-        5,
-      )
-      expect(along[2]).toBeCloseTo(0, 5)
     }
   }
-})
+  circuit.render()
+  const references = new Map<
+    string,
+    {
+      positions: ArrayLike<number>
+      x: number
+      y: number
+      dx: number
+      dy: number
+    }
+  >()
+  for (const pcb of circuit.db.pcb_component.list()) {
+    const cad = circuit.db.cad_component.getWhere({
+      pcb_component_id: pcb.pcb_component_id,
+    })!
+    const pads = circuit.db.pcb_smtpad.list({
+      pcb_component_id: pcb.pcb_component_id,
+    })
+    const p1 = pads.find((pad) => pad.port_hints?.includes("1"))!
+    const p2 = pads.find((pad) => pad.port_hints?.includes("2"))!
+    if (p1.shape === "polygon" || p2.shape === "polygon")
+      throw new Error("Expected positioned pads")
+    const dx = p2.x - p1.x
+    const dy = p2.y - p1.y
+    const mesh = await loadCadComponentMesh(cad, { pcbComponent: pcb })
+    const key = `${pcb.layer}:${cad.model_step_url}`
+    const reference = references.get(key)
+    if (!reference) {
+      references.set(key, {
+        positions: mesh.positions,
+        x: pcb.center.x,
+        y: pcb.center.y,
+        dx,
+        dy,
+      })
+      continue
+    }
+    const lengthSquared = reference.dx ** 2 + reference.dy ** 2
+    const cos = (dx * reference.dx + dy * reference.dy) / lengthSquared
+    const sin = (dy * reference.dx - dx * reference.dy) / lengthSquared
+    expect(mesh.positions.length).toBe(reference.positions.length)
+    let maxError = 0
+    for (let i = 0; i < mesh.positions.length; i += 3) {
+      const x = reference.positions[i]! - reference.x
+      const y = reference.positions[i + 1]! - reference.y
+      maxError = Math.max(
+        maxError,
+        Math.abs(mesh.positions[i]! - pcb.center.x - (cos * x - sin * y)),
+        Math.abs(mesh.positions[i + 1]! - pcb.center.y - (sin * x + cos * y)),
+        Math.abs(mesh.positions[i + 2]! - reference.positions[i + 2]!),
+      )
+    }
+    expect(maxError).toBeLessThan(1e-5)
+  }
+}, 60_000)
