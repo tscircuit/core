@@ -109,7 +109,6 @@ import { NormalComponent_doInitialMissingManufacturerPartNumberWarning } from ".
 import { NormalComponent_doInitialComponentAvailabilityWarning } from "./NormalComponent_doInitialComponentAvailabilityWarning"
 import { NormalComponent_doInitialSupplierFootprintMismatchWarning } from "./NormalComponent_doInitialSupplierFootprintMismatchWarning"
 import { canMergePortDefinitions } from "./utils/canMergePortDefinitions"
-import { getPartsEngineCacheKey } from "./utils/getPartsEngineCacheKey"
 import { getPrimaryPortsFromPortHintGroups } from "./utils/getPrimaryPortsFromPortHintGroups"
 import { inferInternallyConnectedPinNamesFromPorts } from "./utils/inferInternallyConnectedPinNamesFromPorts"
 import { isBlobUrl } from "./utils/isBlobUrl"
@@ -2295,6 +2294,23 @@ export class NormalComponent<
     }cachebust_origin=${encodeURIComponent(origin)}`
   }
 
+  private _getPartsEngineCacheKey(
+    source_component: any,
+    footprinterString?: string,
+  ): string {
+    // The key is everything findPart is given, so no value it searches by can
+    // be missing. Only the ids that point at other elements of this build are
+    // dropped: they change when another part is added or removed.
+    const {
+      source_component_id,
+      source_group_id,
+      subcircuit_id,
+      internally_connected_source_port_ids,
+      ...partSpec
+    } = source_component
+    return JSON.stringify({ ...partSpec, footprinterString })
+  }
+
   protected async _getSupplierPartNumbers(
     partsEngine: any,
     source_component: any,
@@ -2302,11 +2318,10 @@ export class NormalComponent<
   ) {
     if (this.props.doNotPlace) return {}
     const cacheEngine = this.root?.platform?.localCacheEngine
-    const findPartParams = {
-      sourceComponent: source_component,
+    const cacheKey = this._getPartsEngineCacheKey(
+      source_component,
       footprinterString,
-    }
-    const cacheKey = getPartsEngineCacheKey(findPartParams)
+    )
     if (cacheEngine) {
       const cached = await cacheEngine.getItem(cacheKey)
       if (cached) {
@@ -2315,7 +2330,12 @@ export class NormalComponent<
         } catch {}
       }
     }
-    const result = await Promise.resolve(partsEngine.findPart(findPartParams))
+    const result = await Promise.resolve(
+      partsEngine.findPart({
+        sourceComponent: source_component,
+        footprinterString,
+      }),
+    )
 
     // Validate the result format
     if (typeof result === "string") {
