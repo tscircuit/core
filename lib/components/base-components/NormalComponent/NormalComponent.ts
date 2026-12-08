@@ -109,6 +109,7 @@ import { NormalComponent_doInitialMissingManufacturerPartNumberWarning } from ".
 import { NormalComponent_doInitialComponentAvailabilityWarning } from "./NormalComponent_doInitialComponentAvailabilityWarning"
 import { NormalComponent_doInitialSupplierFootprintMismatchWarning } from "./NormalComponent_doInitialSupplierFootprintMismatchWarning"
 import { canMergePortDefinitions } from "./utils/canMergePortDefinitions"
+import { getPartsEngineCacheKey } from "./utils/getPartsEngineCacheKey"
 import { getPrimaryPortsFromPortHintGroups } from "./utils/getPrimaryPortsFromPortHintGroups"
 import { inferInternallyConnectedPinNamesFromPorts } from "./utils/inferInternallyConnectedPinNamesFromPorts"
 import { isBlobUrl } from "./utils/isBlobUrl"
@@ -2294,20 +2295,6 @@ export class NormalComponent<
     }cachebust_origin=${encodeURIComponent(origin)}`
   }
 
-  private _getPartsEngineCacheKey(
-    source_component: any,
-    footprinterString?: string,
-  ): string {
-    return JSON.stringify({
-      ftype: source_component.ftype,
-      name: source_component.name,
-      manufacturer_part_number: source_component.manufacturer_part_number,
-      standard: source_component.standard,
-      pin_count: source_component.pin_count,
-      footprinterString,
-    })
-  }
-
   protected async _getSupplierPartNumbers(
     partsEngine: any,
     source_component: any,
@@ -2315,10 +2302,11 @@ export class NormalComponent<
   ) {
     if (this.props.doNotPlace) return {}
     const cacheEngine = this.root?.platform?.localCacheEngine
-    const cacheKey = this._getPartsEngineCacheKey(
-      source_component,
+    const findPartParams = {
+      sourceComponent: source_component,
       footprinterString,
-    )
+    }
+    const cacheKey = getPartsEngineCacheKey(findPartParams)
     if (cacheEngine) {
       const cached = await cacheEngine.getItem(cacheKey)
       if (cached) {
@@ -2327,12 +2315,7 @@ export class NormalComponent<
         } catch {}
       }
     }
-    const result = await Promise.resolve(
-      partsEngine.findPart({
-        sourceComponent: source_component,
-        footprinterString,
-      }),
-    )
+    const result = await Promise.resolve(partsEngine.findPart(findPartParams))
 
     // Validate the result format
     if (typeof result === "string") {
