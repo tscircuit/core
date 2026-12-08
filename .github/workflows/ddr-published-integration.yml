@@ -1,0 +1,103 @@
+name: Published DDR integration verification
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/ddr-published-integration.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: Native ${{ matrix.board }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        board: [h3, a64, stmp157, orangecrab, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bc7713b7920883a4de8bddfe94f9018a431e359
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fa96fec147d21c541622e36985372a5478bfaee7
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install independent packages and the same benchmark
+        run: |
+          for checkout in base head; do
+            (cd "$checkout" && bun install --backend copyfile)
+            (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 '@tscircuit/core-ddr-benchmark@github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819' --backend copyfile)
+          done
+      - name: Verify published bytes and selected runtimes
+        run: |
+          curl --fail --silent --show-error --location 'https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.74.tgz' --output bus-published.tgz
+          echo 'ffc355139c4d1dae57c6e9ef7cf94665a8230724  bus-published.tgz' | sha1sum --check
+          tar -xOzf bus-published.tgz package/dist/index.js > bus-published-index.js
+          bun - <<'JS'
+          import { statSync, readFileSync, realpathSync } from 'node:fs'
+          import { createHash } from 'node:crypto'
+          const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+          const bundleHashes = {}
+          for (const name of ['bus-lanes-solver', 'capacity-autorouter']) {
+            const paths = ['base', 'head'].map(checkout => realpathSync(`${checkout}/node_modules/@tscircuit/${name}/dist/index.js`))
+            const stats = paths.map(path => statSync(path))
+            if (stats[0].ino === stats[1].ino && stats[0].dev === stats[1].dev) throw Error('Shared writable bundle')
+            bundleHashes[name] = paths.map(path => sha256(readFileSync(path)))
+          }
+          if (bundleHashes['bus-lanes-solver'][0] !== '66279936a0903325746f9ad4b507d6e8c4294039ead33753d808828218589ebf') throw Error('Preview Bus baseline changed')
+          if (bundleHashes['capacity-autorouter'][0] !== 'f1797d0533621c3f01c8ad9f08549d762930cae179c4a15104e01fd47ab8aea1') throw Error('Preview autorouter baseline changed')
+          if (bundleHashes['bus-lanes-solver'][1] !== sha256(readFileSync('bus-published-index.js'))) throw Error('Executed Bus differs from published archive')
+          if (bundleHashes['capacity-autorouter'][1] !== 'b6106ca6a103c18e3c43db24a88669d76ff41cc2a1fe700e8b02a72b4acb22e1') throw Error('Published autorouter differs from verified npm archive')
+          const bus = JSON.parse(readFileSync('head/node_modules/@tscircuit/bus-lanes-solver/package.json'))
+          const autorouter = JSON.parse(readFileSync('head/node_modules/@tscircuit/capacity-autorouter/package.json'))
+          if (bus.version !== '0.0.74' || autorouter.version !== '0.0.1171') throw Error('Wrong published version selected')
+          const busBundle = readFileSync('head/node_modules/@tscircuit/bus-lanes-solver/dist/index.js', 'utf8')
+          const autorouterBundle = readFileSync('head/node_modules/@tscircuit/capacity-autorouter/dist/index.js', 'utf8')
+          if (!busBundle.includes('hasLaterBusRequest') || !busBundle.includes('reserveEscapeSites')) throw Error('Missing Bus reservation options')
+          if (!/isFixed&&.{0,280}?\.from\.port\.portId===.{0,80}?\.to\.port\.portId/.test(autorouterBundle)) throw Error('Missing fixed-via loop guard')
+          console.log('VERIFIED_PUBLISHED_PACKAGES:' + JSON.stringify({ bus: bus.version, autorouter: autorouter.version, bundleHashes }))
+          JS
+      - name: Run the same ten native circuits with unchanged budgets
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          benchmark="$GITHUB_WORKSPACE/head/node_modules/@tscircuit/core-ddr-benchmark/scripts"
+          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/base" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/base" --timeout 120 > base-run.log 2>&1
+          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/head" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/head" --timeout 120 > head-run.log 2>&1
+          bun "$benchmark/report.ts" results/head/results.json results/base/results.json results/comparison.md
+          cat results/comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Require no lost connectivity or physical validity
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          bun - <<'JS'
+          import { createHash } from 'node:crypto'
+          const base = await Bun.file('results/base/results.json').json()
+          const head = await Bun.file('results/head/results.json').json()
+          const before = base.cases[0], after = head.cases[0], board = process.env.BOARD
+          if (base.benchmarkRevision !== head.benchmarkRevision || base.fixtureHashes[board] !== head.fixtureHashes[board] || base.timeoutSeconds !== 120 || head.timeoutSeconds !== 120) throw Error('Incomparable inputs or budgets')
+          if (after.assessment.connectedNets < before.assessment.connectedNets || after.assessment.requestedNets !== before.assessment.requestedNets) throw Error('Lost connections')
+          const excluded = new Set(['missing_traces', 'disconnected_ports', 'ddr_constraints', 'ddr_matching', 'ddr_package_matching', 'ddr_delay_matching'])
+          const physical = Object.entries(after.assessment.findings).filter(([name]) => !excluded.has(name)).reduce((sum, [, count]) => sum + count, 0)
+          if (physical || after.assessment.geometryErrors.length) throw Error('Physical or geometry findings')
+          const copperHashes = []
+          for (const variant of ['base', 'head']) {
+            const circuit = await Bun.file(`results/${variant}/${board}/circuit.json`).json()
+            copperHashes.push(createHash('sha256').update(JSON.stringify(circuit.filter(element => ['pcb_trace', 'pcb_via'].includes(element.type)))).digest('hex'))
+          }
+          const row = { board, beforeConnected: before.assessment.connectedNets, afterConnected: after.assessment.connectedNets, requested: after.assessment.requestedNets, physical, beforeVias: before.assessment.vias, afterVias: after.assessment.vias, beforeWireMm: before.assessment.wireLengthMm, afterWireMm: after.assessment.wireLengthMm, beforeSeconds: before.wallMs / 1000, afterSeconds: after.wallMs / 1000, beforePeakMiB: before.peakRssMb, afterPeakMiB: after.peakRssMb, beforeFindings: before.assessment.findings, afterFindings: after.assessment.findings, copperHashes }
+          await Bun.write('results/accepted.json', JSON.stringify(row, null, 2))
+          console.log('ACCEPTED_NATIVE_ROW:' + JSON.stringify(row))
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published-ddr-metrics-${{ matrix.board }}
+          path: results/accepted.json
+          retention-days: 14
