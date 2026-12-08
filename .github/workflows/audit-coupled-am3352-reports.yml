@@ -15,7 +15,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: tscircuit/bus-lanes-solver
-          run-id: 48142191528
+          run-id: 48149300282
           pattern: am3352-*
           path: fix
       - uses: actions/download-artifact@v4
@@ -38,7 +38,7 @@ jobs:
                   for side in ['main','pr']:
                       r=d[side].get('report') or {}
                       v=r.get('validation') or {}
-                      out['records'].append({'side':side,'solved':r.get('solved'),'status':r.get('status'),'seconds':(r.get('solveMilliseconds') or 0)/1000,'iterations':r.get('iterations'),'inputHash':r.get('inputSha256'),'failureCode':r.get('failureCode'),'error':r.get('error'),'valid':v.get('valid'),'complete':v.get('complete'),'matched':v.get('matched'),'issues':v.get('issues')})
+                      out['records'].append({'side':side,'solved':r.get('solved'),'status':r.get('status'),'seconds':(r.get('solveMilliseconds') or 0)/1000,'iterations':r.get('iterations'),'inputHash':r.get('inputSha256'),'failureCode':r.get('failureCode'),'error':r.get('error'),'valid':v.get('valid'),'complete':v.get('complete'),'matched':v.get('matched'),'issues':v.get('issues'), 'busSkews':[{'name':b.get('busId'),'skewMm':b.get('skewMm'),'toleranceMm':b.get('toleranceMm'),'matched':b.get('matched')} for b in v.get('busLengths',[])], 'pairSkews':[{'name':b.get('busId'),'skewMm':b.get('skewMm'),'toleranceMm':b.get('toleranceMm'),'matched':b.get('matched')} for b in v.get('pairLengths',[])], 'pairGapChecks':[b.get('matched') for b in (v.get('quality') or {}).get('pairGaps',[])], 'exteriorPairGapChecks':[b.get('matched') for b in (v.get('quality') or {}).get('exteriorPairGaps',[])]})
                   print('AM_PAIRED_RECORD:'+json.dumps(out))
           PY
       - uses: actions/upload-artifact@v4
