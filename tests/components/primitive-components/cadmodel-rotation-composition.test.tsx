@@ -60,6 +60,33 @@ test("tilted STEP models turn with footprint pads on both layers", async () => {
     const key = `${pcb.layer}:${cad.model_step_url}`
     const reference = references.get(key)
     if (!reference) {
+      // Compare the starting pose with the same STEP mesh before the authored
+      // X offset and layer flip. Coordinates are board-world millimetres;
+      // subtract the CAD origin to compare directions without translation.
+      const unrotated = await loadCadComponentMesh(
+        { ...cad, rotation: { x: 0, y: 0, z: 0 } },
+        { pcbComponent: pcb },
+      )
+      expect(mesh.positions.length).toBe(unrotated.positions.length)
+      let startingPoseError = 0
+      for (let i = 0; i < mesh.positions.length; i += 3) {
+        const x = unrotated.positions[i]! - cad.position.x
+        const y = unrotated.positions[i + 1]! - cad.position.y
+        const z = unrotated.positions[i + 2]! - cad.position.z
+        let expectedX = x
+        let expectedZ = y
+        if (pcb.layer === "bottom") {
+          expectedX = -x
+          expectedZ = -y
+        }
+        startingPoseError = Math.max(
+          startingPoseError,
+          Math.abs(mesh.positions[i]! - cad.position.x - expectedX),
+          Math.abs(mesh.positions[i + 1]! - cad.position.y + z),
+          Math.abs(mesh.positions[i + 2]! - cad.position.z - expectedZ),
+        )
+      }
+      expect(startingPoseError).toBeLessThan(1e-5)
       references.set(key, {
         positions: mesh.positions,
         x: pcb.center.x,
