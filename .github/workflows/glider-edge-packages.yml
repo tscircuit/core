@@ -18,12 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 62e2ac33d3dc75fe025571535369d9ce79505185
+          ref: afbd8a536fbf99348195126d451a8aedce21d665
           path: base
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 62e2ac33d3dc75fe025571535369d9ce79505185
+          ref: 1a48270e2bc513dea8579de38b5abee6d68dd438
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -33,7 +33,7 @@ jobs:
         run: |
           for checkout in base head; do
             bus_preview='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@eadbdec'
-            if [ "$checkout" = head ]; then bus_preview='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@d27d138'; fi
+            if [ "$checkout" = head ]; then bus_preview='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@aacfc07'; fi
             (cd "$checkout" && bun install --backend copyfile)
             (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 "@tscircuit/bus-lanes-solver@$bus_preview" "@tscircuit/capacity-autorouter@https://npm-releases.tscircuit.com/npm-tarballs/47941011696-1/tscircuit-capacity-autorouter-0.0.1169.tgz" "@tscircuit/core-ddr-benchmark@github:ShiboSoftwareDev/core-ddr-benchmark#5e0b15b0d65b3cb64ceb5cfd092c456224dedccd" --backend copyfile)
           done
@@ -76,7 +76,7 @@ jobs:
             const copper=circuit.filter(x=>['pcb_trace','pcb_via'].includes(x.type))
             hashes.push(createHash('sha256').update(JSON.stringify(copper)).digest('hex'))
           }
-          const row={board,beforeConnected:before.assessment.connectedNets,afterConnected:after.assessment.connectedNets,requested:after.assessment.requestedNets,physical,beforeSeconds:before.wallMs/1000,afterSeconds:after.wallMs/1000,beforePeakMiB:before.peakRssMb,afterPeakMiB:after.peakRssMb,beforeFindings:before.assessment.findings,afterFindings:after.assessment.findings,copperHashes:hashes}
+          const row={board,beforeConnected:before.assessment.connectedNets,afterConnected:after.assessment.connectedNets,requested:after.assessment.requestedNets,physical,beforeVias:before.assessment.vias,afterVias:after.assessment.vias,beforeWireMm:before.assessment.wireLengthMm,afterWireMm:after.assessment.wireLengthMm,beforeSeconds:before.wallMs/1000,afterSeconds:after.wallMs/1000,beforePeakMiB:before.peakRssMb,afterPeakMiB:after.peakRssMb,beforeFindings:before.assessment.findings,afterFindings:after.assessment.findings,copperHashes:hashes}
           await Bun.write('results/accepted.json',JSON.stringify(row,null,2))
           console.log('ACCEPTED_NATIVE_ROW:'+JSON.stringify(row))
           JS
@@ -86,7 +86,7 @@ jobs:
           bun - <<'JS'
           import {convertCircuitJsonToPcbSvg} from './head/node_modules/circuit-to-svg'
           const circuit=await Bun.file('results/base/glider/circuit.json').json()
-          await Bun.write('results/glider-before.svg',convertCircuitJsonToPcbSvg(circuit,{backgroundColor:'white',showDebugObjects:true,viewport:{minX:-32,minY:-35,maxX:-6,maxY:-6}}))
+          await Bun.write('results/glider-before.svg',convertCircuitJsonToPcbSvg(circuit,{backgroundColor:'white',showDebugObjects:true,viewport:{minX:-32,minY:-38,maxX:-6,maxY:8}}))
           JS
       - name: Store actual baseline visualization
         if: matrix.board == 'glider'
