@@ -1,0 +1,72 @@
+name: Audit imported-region copper before accepting snapshots
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-imported-copper-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1170b124eea419bf981860aed464a058af38fc64
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cc333964f6d08900a69248e4cf9e126cbb567e96
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Capture emitted test copper without changing circuit inputs
+        run: |
+          for checkout in base head; do
+            (cd "$checkout" && bun install --backend copyfile)
+            (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 --backend copyfile)
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ['base','head']:
+            path=Path(name)/'tests/fixtures/extend-expect-circuit-snapshot.ts'
+            text=path.read_text()
+            marker='    return saveSvgSnapshotOfCircuitJson({'
+            capture='    fs.mkdirSync("snapshot-copper", { recursive: true })\n    fs.writeFileSync(path.join("snapshot-copper", path.basename(args[0]) + ".json"), JSON.stringify(circuitJson))\n\n'
+            assert marker in text
+            path.write_text(text.replace(marker,capture+marker,1))
+          PY
+          for checkout in base head; do
+            (cd "$checkout" && BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro116-arduino-uno-reroute-lower-mid.test.tsx tests/repros/repro116-arduino-uno-reroute.test.tsx tests/features/autoroutingphase-imported-circuit-json-reroute-builtin.test.tsx --timeout 120000)
+          done
+      - name: Compare actual connectivity and physical findings
+        run: |
+          mkdir -p results
+          bun - <<'JS'
+          import {readdirSync} from 'node:fs'
+          import * as checks from './head/node_modules/@tscircuit/checks/dist/index.js'
+          const rules=['checkEachPcbTraceNonOverlapping','checkPadTraceClearance','checkViaTraceClearance','checkViaPadClearance','checkDifferentNetViaSpacing','checkTracesAreContiguous','checkViasInPads','checkHoleTraceClearance','checkSourceTracesMatchPcbTraceThickness','checkEachPcbPortConnectedToPcbTraces']
+          const rows=[]
+          for(const file of readdirSync('head/snapshot-copper')){
+            const pair=[]
+            for(const revision of ['base','head']){
+              const json=await Bun.file(revision+'/snapshot-copper/'+file).json()
+              const findings=Object.fromEntries(rules.map(name=>[name,checks[name](json,{minClearance:0.1}).length]))
+              pair.push({revision,traces:json.filter(x=>x.type==='pcb_trace').length,vias:json.filter(x=>x.type==='pcb_via').length,findings})
+            }
+            const added=rules.filter(name=>pair[1].findings[name]>pair[0].findings[name])
+            const row={test:file,pair,addedFindingCategories:added}
+            console.log('IMPORTED_COPPER_AUDIT:'+JSON.stringify(row))
+            rows.push(row)
+          }
+          await Bun.write('results/imported-copper-audit.json',JSON.stringify(rows,null,2))
+          if(rows.length!==3||rows.some(x=>x.addedFindingCategories.length))throw Error('Imported-region copper needs investigation before snapshot updates')
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imported-region-copper-audit
+          path: results/
