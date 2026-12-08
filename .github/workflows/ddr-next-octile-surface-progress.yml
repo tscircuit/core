@@ -2,7 +2,7 @@ name: Prefer progress on equal-cost surface search labels
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
-    paths: [.github/workflows/ddr-next-octile-progress-progress.yml]
+    paths: [.github/workflows/ddr-next-octile-surface-progress.yml]
 permissions:
   contents: read
 jobs:
