@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   measure:
-    name: OrangeCrab ${{ matrix.request }}
+    name: OrangeCrab ${{ matrix.variant }}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 20
     strategy:
@@ -15,6 +15,7 @@ jobs:
       max-parallel: 2
       matrix:
         request: [coupling]
+        variant: [ceiling_only, both]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,27 +58,35 @@ jobs:
               assert count == 3
           path.write_text(text)
           PYTHON
-      - name: Give each existing candidate search its own budget
+      - name: Apply only the selected root fixes
+        env:
+          FIX_BUDGET: ${{ matrix.variant }}
         run: |
           python3 - <<'PYTHON'
           from pathlib import Path
-          import re, hashlib
+          import re, hashlib, os
           path = Path("core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js")
           source = path.read_text()
           assert hashlib.sha256(source.encode()).hexdigest() == '66279936a0903325746f9ad4b507d6e8c4294039ead33753d808828218589ebf'
-          start = source.index('function tuneSmoothLengths(')
-          end = source.index('\nfunction ', start+1)
-          segment = source[start:end]
-          assert segment.count('let attempted = 0;') == 1
-          segment = segment.replace('let attempted = 0;', '', 1)
-          segment, count = re.subn(r'\n\s*attempted = 0;', '', segment)
-          assert count == 1
-          segment, count = re.subn(r'(function\* candidates\([^{}]+?\)\s*\{)', r'\1\n    let attempted = 0;', segment)
-          assert count == 1
-          source = source[:start] + segment + source[end:]
-          ceiling = r'\s+const ceilings = new Map\([\s\S]+?throw Error\("Package refinement increased the bus length target"\);?'
-          source, count = re.subn(ceiling, '', source)
-          assert count == 1
+          if os.environ['FIX_BUDGET'] == 'both':
+              start = source.index('function tuneSmoothLengths(')
+              end = source.index('\nfunction ', start+1)
+              segment = source[start:end]
+              assert segment.count('let attempted = 0;') == 1
+              segment = segment.replace('let attempted = 0;', '', 1)
+              segment, count = re.subn(r'\n\s*attempted = 0;', '', segment)
+              assert count == 1
+              segment, count = re.subn(r'(function\* candidates\([^{}]+?\)\s*\{)', r'\1\n    let attempted = 0;', segment)
+              assert count == 1
+              source = source[:start] + segment + source[end:]
+          message = 'throw Error("Package refinement increased the bus length target")'
+          assert source.count(message) == 1
+          end = source.index(message)
+          start = source.rfind('const ceilings = new Map(', 0, end)
+          assert 0 < end - start < 2000
+          end += len(message)
+          if source[end:end+1] == ';': end += 1
+          source = source[:start] + source[end:]
           path.write_text(source)
           print('CANDIDATE_BUS_HASH',hashlib.sha256(source.encode()).hexdigest())
           PYTHON
@@ -85,7 +94,7 @@ jobs:
         env:
           BOARD: orangecrab
         run: |
-          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/native" --timeout 120 > native.log 2>&1
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/native" --timeout 120 > native.log 2>&1 || (tail -50 native.log; exit 1)
       - name: Capture pipeline boundaries without changing routing decisions
         env:
           BOARD: orangecrab
@@ -93,7 +102,7 @@ jobs:
         run: |
           mkdir -p results/pipeline
           python3 analysis/scripts/analysis/capture-native-bus-pipeline.py
-          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/diagnostic" --timeout 120 > diagnostic.log 2>&1
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/diagnostic" --timeout 120 > diagnostic.log 2>&1 || (tail -50 diagnostic.log; exit 1)
       - name: Measure requested matching and coupling at each boundary
         env:
           BOARD: orangecrab
@@ -104,7 +113,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: orangecrab-root-fixes-${{ matrix.request }}
+          name: orangecrab-root-fixes-${{ matrix.variant }}
           path: |
             results/timing.json
             results/native/results.json
@@ -119,3 +128,5 @@ jobs:
 # Accept the equivalent minified De Morgan form of the source guard.
 
 # The verified Bus release preserves readable source identifiers and spacing.
+
+# The length ceiling is scoped to its own method, not the whole bundled graph.
