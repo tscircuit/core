@@ -4,12 +4,11 @@ import type { LocalCacheEngine } from "lib/local-cache-engine"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 /**
- * The parts engine cache key leaves out the values a parts engine searches
- * by. When the cache outlives a build (e.g. a cache kept on disk), editing a
- * capacitor's capacitance or its voltage rating returns the part that was
- * found for the old values, and the parts engine is not asked again.
+ * The parts engine cache key holds the values a parts engine searches by.
+ * When the cache outlives a build (e.g. a cache kept on disk), editing a
+ * capacitor's capacitance or its voltage rating asks the parts engine again.
  */
-test("repro: parts engine cache returns the old part after a capacitor's capacitance or voltage rating changes", async () => {
+test("repro: parts engine cache finds a new part after a capacitor's capacitance or voltage rating changes", async () => {
   const cache = new Map<string, string>()
   const localCacheEngine: LocalCacheEngine = {
     getItem: (key) => cache.get(key) ?? null,
@@ -52,18 +51,14 @@ test("repro: parts engine cache returns the old part after a capacitor's capacit
   expect(findPartCalls).toBe(1)
 
   // The capacitance is edited.
-  // BUG: the parts engine is not asked again and the 100nF part comes back.
-  // Expected ["220nF-16V"] and 2 calls.
   expect(
     await buildAndGetPart({ capacitance: "220nF", maxVoltageRating: "16V" }),
-  ).toEqual(["100nF-16V"])
-  expect(findPartCalls).toBe(1)
+  ).toEqual(["220nF-16V"])
+  expect(findPartCalls).toBe(2)
 
   // Only the voltage rating differs from the first build.
-  // BUG: the parts engine is not asked again and the 16V part comes back.
-  // Expected ["100nF-50V"] and 3 calls.
   expect(
     await buildAndGetPart({ capacitance: "100nF", maxVoltageRating: "50V" }),
-  ).toEqual(["100nF-16V"])
-  expect(findPartCalls).toBe(1)
+  ).toEqual(["100nF-50V"])
+  expect(findPartCalls).toBe(3)
 })
