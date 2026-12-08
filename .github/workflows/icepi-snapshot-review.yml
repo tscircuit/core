@@ -1,0 +1,49 @@
+name: Review native routing snapshot changes
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-snapshot-review.yml]
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc333964f6d08900a69248e4cf9e126cbb567e96
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --backend copyfile
+      - name: Retain existing snapshots and run their actual tests
+        run: |
+          mkdir -p snapshot-review/before
+          cp tests/repros/__snapshots__/repro116-arduino-uno-reroute-lower-mid-pcb.snap.svg snapshot-review/before/
+          cp tests/repros/__snapshots__/repro116-arduino-uno-reroute-pcb.snap.svg snapshot-review/before/
+          cp tests/repros/__snapshots__/repro-native-a13-user-flow-pcb.snap.svg snapshot-review/before/
+          cp tests/repros/__snapshots__/repro-native-h616-user-flow-pcb.snap.svg snapshot-review/before/
+          cp tests/features/__snapshots__/autoroutingphase-imported-circuit-json-reroute-builtin-pcb.snap.svg snapshot-review/before/
+          BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro116-arduino-uno-reroute-lower-mid.test.tsx tests/repros/repro116-arduino-uno-reroute.test.tsx tests/repros/repro-native-a13-user-flow.test.tsx tests/repros/repro-native-h616-user-flow.test.tsx tests/features/autoroutingphase-imported-circuit-json-reroute-builtin.test.tsx --timeout 120000
+      - name: Store generated snapshots for review
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
+            const files=['tests/repros/__snapshots__/repro116-arduino-uno-reroute-lower-mid-pcb.snap.svg','tests/repros/__snapshots__/repro116-arduino-uno-reroute-pcb.snap.svg','tests/repros/__snapshots__/repro-native-a13-user-flow-pcb.snap.svg','tests/repros/__snapshots__/repro-native-h616-user-flow-pcb.snap.svg','tests/features/__snapshots__/autoroutingphase-imported-circuit-json-reroute-builtin-pcb.snap.svg']
+            fs.mkdirSync('snapshot-review/after',{recursive:true})
+            for(const file of files){
+              const content=fs.readFileSync(file,'utf8'),before=fs.readFileSync('snapshot-review/before/'+path.basename(file),'utf8')
+              fs.writeFileSync('snapshot-review/after/'+path.basename(file),content)
+              const {data}=await github.rest.git.createBlob({...context.repo,content,encoding:'utf-8'})
+              const shapes=s=>s.match(/<(path|line|circle|rect|polyline|polygon|ellipse|g)\b[^>]*>/g)?.map(x=>x.replace(/\s(?:data-[\w-]+|id)="[^"]*"/g,''))??[]
+              const oldShapes=shapes(before),newShapes=shapes(content)
+              console.log('SNAPSHOT_REVIEW:'+JSON.stringify({path:file,blob:data.sha,bytes:Buffer.byteLength(content),beforeBytes:Buffer.byteLength(before),exactGeometryTags:JSON.stringify(oldShapes)===JSON.stringify(newShapes),beforeShapes:oldShapes.length,afterShapes:newShapes.length}))
+            }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-routing-snapshot-review
+          path: snapshot-review/
