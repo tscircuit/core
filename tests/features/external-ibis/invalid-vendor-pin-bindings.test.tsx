@@ -17,11 +17,7 @@ test("IBIS references and model selections must name mapped vendor pins", async 
         />
         <simulation.ibismodel
           componentRef=".U1"
-          ibisModelAsset={{
-            project_relative_path: "models/model.ibs",
-            url: "https://example.com/model.ibs",
-            mimetype: "text/plain",
-          }}
+          ibisModelUrl="models/model.ibs"
           ibisComponentName="BUFFER"
           ibisPinNameToPortLabel={{ "1": "DATA" }}
           {...invalidBinding}
