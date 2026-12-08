@@ -1,5 +1,5 @@
 import { parseCableString, type CableConnector } from "@tscircuit/cableprinter"
-import type { CadCable, CadCableWire } from "circuit-json"
+import type { CadCableWire } from "circuit-json"
 import type { AssemblyCable } from "./AssemblyCable"
 import { AssemblyCableWire } from "./AssemblyCableWire"
 
@@ -17,7 +17,7 @@ const contactCount = (connector: CableConnector) =>
  */
 export function resolveAssemblyCableWires(
   cable: AssemblyCable,
-  cableprinterString: CadCable["cableprinter_string"],
+  cableprinterString: string,
 ): ResolvedAssemblyCableWire[] {
   if (cable.children.some((child) => !(child instanceof AssemblyCableWire)))
     throw new Error(

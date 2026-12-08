@@ -37,7 +37,7 @@ test("authored waypoints reject coincident points and reversing bends", async ()
   await circuit.renderUntilSettled()
   const rendered = circuit.db.cad_cable.list()[0]!
   const tangentHeight =
-    rendered.path[1]!.z - rendered.from_connector_pin1_position!.z
+    rendered.path![1]!.z - rendered.from_connector_pin1_position!.z
   const harness = circuit.selectOne(".HARNESS")
   if (!(harness instanceof AssemblyCable)) throw new Error("Missing cable")
   harness.setProps({

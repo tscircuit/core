@@ -77,7 +77,7 @@ test("assembly.cable renders an explicitly selected model between different endp
     await circuit.renderUntilSettled()
     const cable = circuit.db.cad_cable.list()[0]!
     expect(cable.cableprinter_string).toBe(model)
-    expect(cable.path.length).toBeGreaterThan(2)
+    expect(cable.path!.length).toBeGreaterThan(2)
     expect(
       circuit.db.source_component
         .list()

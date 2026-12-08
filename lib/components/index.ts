@@ -132,6 +132,7 @@ export { PcbSoldermaskOpening } from "./primitive-components/PcbSoldermaskOpenin
 export { AssemblyPrintedPart } from "./primitive-components/AssemblyPrintedPart"
 
 export { AssemblyCable } from "./primitive-components/AssemblyCable"
+export { AssemblyCableBranch } from "./primitive-components/AssemblyCableBranch"
 export { AssemblyCableWire } from "./primitive-components/AssemblyCableWire"
 
 export { AssemblyDrawingPage } from "./primitive-components/AssemblyDrawingPage"

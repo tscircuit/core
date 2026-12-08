@@ -124,8 +124,8 @@ test("inferred JST pin 1 sides follow emitted pins across rotations and PCB laye
           expect(pin1!.x).toBeCloseTo(centerOfTip.x, 4)
           expect(pin1!.y).toBeCloseTo(centerOfTip.y, 4)
           const tipForPosition =
-            end === "A" ? cable.path[0]! : cable.path.at(-1)!
-          const adjacent = end === "A" ? cable.path[1]! : cable.path.at(-2)!
+            end === "A" ? cable.path![0]! : cable.path!.at(-1)!
+          const adjacent = end === "A" ? cable.path![1]! : cable.path!.at(-2)!
           const axial = [
             adjacent.x - tipForPosition.x,
             adjacent.y - tipForPosition.y,
@@ -147,7 +147,7 @@ test("inferred JST pin 1 sides follow emitted pins across rotations and PCB laye
               0,
             ),
           ).toBeCloseTo(
-            -parseCableString(cable.cableprinter_string).connectorA.bodyDepth,
+            -parseCableString(cable.cableprinter_string!).connectorA.bodyDepth,
             5,
           )
           const housing = scene.boxes.find(
@@ -164,20 +164,20 @@ test("inferred JST pin 1 sides follow emitted pins across rotations and PCB laye
             ),
           )
           expect(Math.max(...projection) - Math.min(...projection)).toBeCloseTo(
-            parseCableString(cable.cableprinter_string).connectorA.bodyWidth,
+            parseCableString(cable.cableprinter_string!).connectorA.bodyWidth,
             5,
           )
           const wire = scene.boxes.find(
             (box) => box.label === "CABLE / wire-1",
           )!
-          const tip = end === "A" ? cable.path[0]! : cable.path.at(-1)!
+          const tip = end === "A" ? cable.path![0]! : cable.path!.at(-1)!
           const cap = wire
             .mesh!.triangles.flatMap((triangle) => triangle.vertices)
             .filter(
               (vertex) =>
                 Math.abs(vertex.y - tip.z) < 1e-6 &&
                 Math.hypot(vertex.x - tip.x, vertex.z - tip.y) <
-                  parseCableString(cable.cableprinter_string).connectorA
+                  parseCableString(cable.cableprinter_string!).connectorA
                     .bodyWidth /
                     2 +
                     1,

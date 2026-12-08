@@ -43,6 +43,6 @@ test("forward cable references stay inside their nearest device and emit indepen
       ]),
     ).size,
   ).toBe(4)
-  expect(cables[0]!.path[0]!.y).toBeCloseTo(-20, 4)
-  expect(cables[1]!.path[0]!.y).toBeCloseTo(20, 4)
+  expect(cables[0]!.path![0]!.y).toBeCloseTo(-20, 4)
+  expect(cables[1]!.path![0]!.y).toBeCloseTo(20, 4)
 })
