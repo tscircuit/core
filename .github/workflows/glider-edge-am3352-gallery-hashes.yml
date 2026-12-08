@@ -27,7 +27,7 @@ jobs:
           bun - <<'JS'
           import {am3352SamplePlacements} from './scripts/am3352-samples'
           const workers=am3352SamplePlacements.map(({name})=>{
-            const child=Bun.spawn(['bun','scripts/benchmark.ts','--worker',name,'--solver',process.cwd()+'/lib/index.ts','--timeout-seconds','3600','--routes-directory','routes'],{stdout:Bun.file('private-'+name+'.log'),stderr:'stdout'})
+            const child=Bun.spawn(['bun','scripts/benchmark.ts','--worker',name,'--solver',process.cwd()+'/lib/index.ts','--timeout-seconds','3600','--routes-directory','routes'],{stdout:Bun.file('private-'+name+'.log'),stderr:Bun.file('private-'+name+'.err.log')})
             return {name,child}
           })
           const results=await Promise.all(workers.map(async({name,child})=>({name,exitCode:await child.exited})))
