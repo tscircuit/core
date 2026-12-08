@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: ce57fd69c92fca76d15bd4893eb7d41a7a839c6e
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: ce57fd69c92fca76d15bd4893eb7d41a7a839c6e
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
@@ -70,7 +70,7 @@ jobs:
           const candidates=[]
           for(const placement of am3352SamplePlacements){
             const {metadata}=await loadAm3352Sample(placement.name)
-            const saved=await Bun.file(`captures/coupled-gallery-${placement.name}/routes/${placement.name}.json`).json()
+            const saved=await Bun.file(`captures/coupled-gallery-${placement.name}/results/routes/${placement.name}.json`).json()
             if(!saved.solved || saved.failed || saved.error) throw Error('Refusing failed routing artifact')
             candidates.push({metadata,solver:{...saved,getOutput:()=>saved.output}})
           }

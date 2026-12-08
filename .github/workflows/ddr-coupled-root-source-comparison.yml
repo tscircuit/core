@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: ce57fd69c92fca76d15bd4893eb7d41a7a839c6e
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
           path: head-bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
