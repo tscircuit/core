@@ -270,5 +270,5 @@ test("compact USB-PD motherboard power and control diagram", async () => {
   expect(input.fill).toBe(io)
   await expect(
     convertCircuitJsonToSystemSvg(json, { width: 1250 }),
-  ).toMatchSvgSnapshot(import.meta.path)
+  ).toMatchSvgSnapshot(import.meta.path, undefined, { diffThresholdPercent: 0 })
 })
