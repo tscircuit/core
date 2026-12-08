@@ -9,11 +9,7 @@ test("IBIS pin names cannot bind the same physical port through aliases", async 
       <chip name="U1" footprint="soic4" pinLabels={{ pin1: "DATA" }} />
       <simulation.ibismodel
         componentRef=".U1"
-        ibisModelAsset={{
-          project_relative_path: "models/chip.ibs",
-          url: "https://example.com/chip.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="models/chip.ibs"
         ibisComponentName="DRIVER"
         ibisPinNameToPortLabel={{ "1": "pin1", "2": "DATA" }}
       />
