@@ -1,0 +1,33 @@
+name: Inspect native package validation differences
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-package-diagnostics.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47958666561
+          name: native-packages-glider
+          path: glider
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47958666561
+          name: native-packages-imx6
+          path: imx6
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs')
+            for(const board of ['glider','imx6'])for(const variant of ['base','head']){
+              const result=JSON.parse(fs.readFileSync(board+'/'+variant+'/results.json','utf8'))
+              const row=result.cases[0]
+              console.log(JSON.stringify({board,variant,dependencies:result.dependencies,status:row.status,progress:row.progress,findings:row.assessment.findings}))
+            }
