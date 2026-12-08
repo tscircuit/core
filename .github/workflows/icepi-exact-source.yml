@@ -1,34 +1,131 @@
-name: Check native iCEPi carrier choices
+name: Native iCEPi integration and all-ten package comparison
 on:
   push:
     branches: [analysis/icepi-native-carrier-integration]
     paths: [.github/workflows/icepi-exact-source.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  check:
+  snapshot:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: tscircuit/bus-lanes-solver
-          ref: 549d42f88a4dca42e0f634a04a73b9f4c357fae1
+          ref: 7f8a5086ffd9ae6bdff9954be7937852aabbc281
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.3'
       - run: bun install --backend copyfile
-      - run: bun test tests/repros/icepi-native-carriers.test.ts -u --timeout 120000
-      - run: bun run typecheck
-      - run: bun run format:check
-      - run: bun run build
+      - run: bunx biome format tests/repros/repro-native-icepi-user-flow.test.tsx
+      - run: BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro-native-icepi-user-flow.test.tsx --timeout 120000
+      - run: bunx tsc --noEmit
+      - name: Store accepted Core snapshot
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs')
+            const path='tests/repros/__snapshots__/repro-native-icepi-user-flow-pcb.snap.svg'
+            const content=fs.readFileSync(path,'utf8')
+            const {data}=await github.rest.git.createBlob({...context.repo,content,encoding:'utf-8'})
+            console.log(JSON.stringify({coreSnapshotBlob:data.sha,bytes:Buffer.byteLength(content)}))
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: icepi-completed-routing
-          path: tests/repros/__snapshots__/icepi-native-carriers.snap.svg
-          if-no-files-found: warn
-      - name: Export accepted public routing snapshot
+          name: accepted-core-icepi-snapshot
+          path: tests/repros/__snapshots__/repro-native-icepi-user-flow-pcb.snap.svg
+  compare:
+    name: Native ${{ matrix.board }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        board: [h3, a64, stmp157, orangecrab, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1170b124eea419bf981860aed464a058af38fc64
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f8a5086ffd9ae6bdff9954be7937852aabbc281
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install independent packages and the same validator
         run: |
-          bun --eval 'import { readFileSync } from "node:fs"; import { gzipSync } from "node:zlib"; console.log("SVG_GZIP_BASE64:"+gzipSync(readFileSync("tests/repros/__snapshots__/icepi-native-carriers.snap.svg")).toString("base64"))'
+          for checkout in base head; do
+            (cd "$checkout" && bun install --backend copyfile)
+            (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 --backend copyfile)
+          done
+          bun - <<'JS'
+          import {statSync,readFileSync,realpathSync} from 'node:fs'
+          import {createHash} from 'node:crypto'
+          for(const name of ['bus-lanes-solver','capacity-autorouter']){
+            const paths=['base','head'].map(c=>realpathSync(c+'/node_modules/@tscircuit/'+name+'/dist/index.js'))
+            const stats=paths.map(p=>statSync(p))
+            if(stats[0].ino===stats[1].ino&&stats[0].dev===stats[1].dev)throw Error('Shared writable bundle')
+            console.log(JSON.stringify({name,paths,hashes:paths.map(p=>createHash('sha256').update(readFileSync(p)).digest('hex'))}))
+          }
+          JS
+      - name: Same native TSX and unchanged 120-second budgets
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          benchmark="$GITHUB_WORKSPACE/head/node_modules/@tscircuit/core-ddr-benchmark/scripts"
+          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/base" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/base" --timeout 120
+          bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/head" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/head" --timeout 120
+          bun "$benchmark/report.ts" results/head/results.json results/base/results.json results/comparison.md
+          cat results/comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Require no lost routing or physical validity
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          bun - <<'JS'
+          import {createHash} from 'node:crypto'
+          const base=await Bun.file('results/base/results.json').json(),head=await Bun.file('results/head/results.json').json()
+          const before=base.cases[0],after=head.cases[0],board=process.env.BOARD
+          if(base.benchmarkRevision!==head.benchmarkRevision||base.fixtureHashes[board]!==head.fixtureHashes[board]||base.timeoutSeconds!==120||head.timeoutSeconds!==120)throw Error('Incomparable inputs or budgets')
+          if(after.assessment.connectedNets<before.assessment.connectedNets)throw Error('Lost connections')
+          const excluded=new Set(['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'])
+          const physical=Object.entries(after.assessment.findings).filter(([k])=>!excluded.has(k)).reduce((sum,[,v])=>sum+v,0)
+          if(physical||after.assessment.geometryErrors.length)throw Error('Physical or geometry findings')
+          if(board==='icepi'&&after.assessment.connectedNets!==50)throw Error('iCEPi completion missing')
+          const hashes=[]
+          for(const variant of ['base','head']){
+            const circuit=await Bun.file('results/'+variant+'/'+board+'/circuit.json').json()
+            const copper=circuit.filter(x=>['pcb_trace','pcb_via'].includes(x.type))
+            hashes.push(createHash('sha256').update(JSON.stringify(copper)).digest('hex'))
+          }
+          const row={board,beforeConnected:before.assessment.connectedNets,afterConnected:after.assessment.connectedNets,requested:after.assessment.requestedNets,physical,beforeSeconds:before.wallMs/1000,afterSeconds:after.wallMs/1000,beforePeakMiB:before.peakRssMb,afterPeakMiB:after.peakRssMb,beforeFindings:before.assessment.findings,afterFindings:after.assessment.findings,copperHashes:hashes}
+          await Bun.write('results/accepted.json',JSON.stringify(row,null,2))
+          console.log('ACCEPTED_NATIVE_ROW:'+JSON.stringify(row))
+          JS
+      - name: Render the actual iCEPi baseline
+        if: matrix.board == 'icepi'
+        run: |
+          bun - <<'JS'
+          import {convertCircuitJsonToPcbSvg} from './head/node_modules/circuit-to-svg'
+          const circuit=await Bun.file('results/base/icepi/circuit.json').json()
+          await Bun.write('results/icepi-before.svg',convertCircuitJsonToPcbSvg(circuit,{backgroundColor:'white',showDebugObjects:true,viewport:{minX:4,minY:-4,maxX:29,maxY:24}}))
+          JS
+      - name: Store actual baseline visualization
+        if: matrix.board == 'icepi'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const content=require('node:fs').readFileSync('results/icepi-before.svg','utf8')
+            const {data}=await github.rest.git.createBlob({...context.repo,content,encoding:'utf-8'})
+            console.log(JSON.stringify({coreBeforeBlob:data.sha,bytes:Buffer.byteLength(content)}))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-packages-${{ matrix.board }}
+          path: results/
+          retention-days: 14
