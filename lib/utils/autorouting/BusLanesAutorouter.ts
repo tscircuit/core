@@ -1,4 +1,7 @@
-import { BusLanesPipelineSolver } from "@tscircuit/bus-lanes-solver"
+import {
+  type BusLanesPipelineOptions,
+  BusLanesPipelineSolver,
+} from "@tscircuit/bus-lanes-solver"
 import { getBusLanesInputFromSrj } from "./get-bus-lanes-input-from-srj"
 import type {
   GenericLocalAutorouter,
@@ -9,7 +12,9 @@ import type {
 } from "./GenericLocalAutorouter"
 import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
 /** Adapter preserves board coordinates (mm, +X right, +Y up). A failed planar
- * solve emits an error; it never falls back to a router that can insert vias. */
+ * solve emits an error; it never falls back to a router that can insert vias.
+ * Beside its request, Core tells the router what the later routing phases
+ * will route and the route the previous phase's router planned for it. */
 export class BusLanesAutorouter implements GenericLocalAutorouter {
   isRouting = false
   private solver: BusLanesPipelineSolver
@@ -18,8 +23,17 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     event: AutorouterEvent["type"]
     callback: (event: AutorouterEvent) => void
   }> = []
-  constructor(public input: SimpleRouteJson) {
-    this.solver = new BusLanesPipelineSolver(getBusLanesInputFromSrj(input))
+  constructor(
+    public input: SimpleRouteJson,
+    options: Pick<
+      BusLanesPipelineOptions,
+      "laterRoutingRequests" | "plannedRoute"
+    > = {},
+  ) {
+    this.solver = new BusLanesPipelineSolver(
+      getBusLanesInputFromSrj(input),
+      options,
+    )
   }
   on(
     event: "complete",
@@ -68,7 +82,11 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
         }
         if (this.solver.solved) {
           this.isRouting = false
-          this.emit({ type: "complete", traces: this.solver.traces })
+          this.emit({
+            type: "complete",
+            traces: this.solver.traces,
+            nextRequestPlannedRoute: this.solver.nextRequestPlannedRoute,
+          })
           return
         }
         this.emit({

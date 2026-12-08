@@ -1,7 +1,9 @@
 import type {
+  SimpleRouteBus,
   SimpleRouteConnection,
   SimpleRouteDifferentialPair,
   SimpleRouteJson,
+  SrjConnectionName,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import { getSrjOutlineForRoutingBounds } from "lib/utils/autorouting/get-srj-outline-for-routing-bounds"
 import { expandSrjBoundsToIncludeConnectionPoints } from "lib/utils/autorouting/expand-srj-bounds-to-include-connection-points"
@@ -48,6 +50,49 @@ export function Group_hasPhasedAutorouting(
   return false
 }
 
+/**
+ * The buses a phase routes: each bus trimmed to the phase's connections, with
+ * breakout exit targets for members whose global half routes elsewhere.
+ */
+export function getRoutingPhaseBuses(
+  simpleRouteJson: SimpleRouteJson,
+  routingPhaseConnectionNames: Set<SrjConnectionName>,
+): SimpleRouteBus[] {
+  const srjConnectionByName = new Map(
+    simpleRouteJson.connections.map((connection) => [
+      connection.name,
+      connection,
+    ]),
+  )
+  return (simpleRouteJson.buses ?? [])
+    .map((bus) => {
+      const routingPhaseBusConnectionNames = bus.connectionNames.filter(
+        (connectionName) => routingPhaseConnectionNames.has(connectionName),
+      )
+      const connectionExitTargets = Object.fromEntries(
+        routingPhaseBusConnectionNames.flatMap((connectionName) => {
+          const connection = srjConnectionByName.get(connectionName)
+          if (!connection) return []
+          const pairedBreakoutExitTarget = getPairedBreakoutExitTarget(
+            simpleRouteJson,
+            connection,
+          )
+          return pairedBreakoutExitTarget
+            ? [[connectionName, pairedBreakoutExitTarget]]
+            : []
+        }),
+      )
+      return {
+        ...bus,
+        connectionNames: routingPhaseBusConnectionNames,
+        ...(Object.keys(connectionExitTargets).length > 0
+          ? { connectionExitTargets }
+          : {}),
+      }
+    })
+    .filter((bus) => bus.connectionNames.length > 0)
+}
+
 export function Group_filterSimpleRouteJsonForPhase(
   simpleRouteJson: SimpleRouteJson,
   phasePlan: RoutingPhasePlan,
@@ -87,48 +132,29 @@ export function Group_filterSimpleRouteJsonForPhase(
     ]),
   )
 
-  const buses = (simpleRouteJson.buses ?? [])
-    .map((bus) => {
-      const connectionNames = bus.connectionNames.filter((connectionName) =>
-        includedConnectionNames.has(connectionName),
+  // A breakout splits each member into local escapes and a global bridge.
+  // Compare within the same physical routing cohort, as differential-pair
+  // conversion does in getDifferentialPairSrjConnectionNamesByCohortOrThrow.
+  for (const bus of simpleRouteJson.buses ?? []) {
+    if (bus.maxLengthSkew === undefined) continue
+    const phaseBusMemberCount = bus.connectionNames.filter((connectionName) =>
+      includedConnectionNames.has(connectionName),
+    ).length
+    const cohortBusMemberCount = bus.connectionNames.filter(
+      (connectionName) =>
+        srjConnectionByName.get(connectionName)?.routingPcbGroupId ===
+        phasePlan.routingPcbGroupId,
+    ).length
+    if (
+      phaseBusMemberCount > 0 &&
+      phaseBusMemberCount !== cohortBusMemberCount
+    ) {
+      throw new RoutingPhasePreparationError(
+        `Length-matched bus "${bus.name || "unnamed bus"}" cannot be split across autorouting phases. Assign the complete bus to one routingPhaseIndex.`,
       )
-      // A breakout splits each member into local escapes and a global bridge.
-      // Compare within the same physical routing cohort, as differential-pair
-      // conversion does in getDifferentialPairSrjConnectionNamesByCohortOrThrow.
-      const cohortConnectionNames = bus.connectionNames.filter(
-        (connectionName) =>
-          srjConnectionByName.get(connectionName)?.routingPcbGroupId ===
-          phasePlan.routingPcbGroupId,
-      )
-      if (
-        bus.maxLengthSkew !== undefined &&
-        connectionNames.length > 0 &&
-        connectionNames.length !== cohortConnectionNames.length
-      ) {
-        throw new RoutingPhasePreparationError(
-          `Length-matched bus "${bus.name || "unnamed bus"}" cannot be split across autorouting phases. Assign the complete bus to one routingPhaseIndex.`,
-        )
-      }
-      const connectionExitTargets = Object.fromEntries(
-        connectionNames.flatMap((connectionName) => {
-          const connection = srjConnectionByName.get(connectionName)
-          if (!connection) return []
-          const pairedTarget = getPairedBreakoutExitTarget(
-            simpleRouteJson,
-            connection,
-          )
-          return pairedTarget ? [[connectionName, pairedTarget]] : []
-        }),
-      )
-      return {
-        ...bus,
-        connectionNames,
-        ...(Object.keys(connectionExitTargets).length > 0
-          ? { connectionExitTargets }
-          : {}),
-      }
-    })
-    .filter((bus) => bus.connectionNames.length > 0)
+    }
+  }
+  const buses = getRoutingPhaseBuses(simpleRouteJson, includedConnectionNames)
 
   const bounds = expandSrjBoundsToIncludeConnectionPoints({
     bounds: phasePlan.routingBounds ?? simpleRouteJson.bounds,
