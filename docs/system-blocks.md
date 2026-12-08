@@ -50,8 +50,7 @@ run separately. A final rerouting sweep shortens remaining detours when it
 improves the same score.
 
 Wires are routed first and never bend to reach their text. Each label then takes
-the clear slot nearest its wire's midpoint: inline on a horizontal run,
-otherwise beside the wire. An attachment slides along its block face, without
+a clear slot near its wire’s midpoint, preferably beside the wire. An attachment slides along its block face, without
 passing its neighbors, when that straightens the wire. Only a self-loop reserves
 its label before routing. Pages expand to contain labels and outer detours.
 Routing is deterministic and has no browser or DOM requirement. Optimization
@@ -65,29 +64,10 @@ centers and route points are absolute page coordinates. PCB positions and sizes
 do not affect the system layout. The SVG renderer receives resolved geometry;
 no additional graph layout is necessary.
 
-Core rounds bends with circle-derived cubic Bézier segments, targeting a radius
-of 12 diagram mm. It removes redundant collinear waypoints and reduces the radius
-when adjacent segments are short or rounding would intersect a block, group
-heading, or label. Corners with no clearance and exact reversals remain angular.
-Same-block connections use parallel stems and a semicircular return, represented
-by two quarter-circle cubics, when the existing attachments, bounds, and clearance
-allow it. Otherwise they retain ordinary corner rounding. The return is checked
-against blocks, group headings, and labels, including labels inside the loop.
-
-Rounding follows endpoint optimization and orthogonal routing. It preserves the
-chosen attachment points and label positions, and compares neighboring wires in
-their rounded form, so nested corners keep concentric fillets instead of leaving
-the outer wire angular. Curves may use the label's extra horizontal padding
-while staying outside its estimated text bounds. Wire clearance targets 3 mm;
-where the original corner is closer, rounding preserves that existing clearance
-instead of rejecting a curve that moves away from its neighbor.
-
-The emitted route stores absolute `cubic_bezier_control_points` on each curved
-segment's endpoint. Arc pieces span at most 90 degrees, with matching tangent
-directions at joins and a maximum radial error of about 0.0273%. Rounded geometry
-stays within the original corner bounds, preserving the resolved page bounds.
-Use `circuit-json` 0.0.544 and `circuit-to-svg` 0.0.456 or later to retain and render
-these controls. No additional TSX props are required.
+Connections between different blocks use right-angle corners and straight
+horizontal or vertical runs. Same-block connections use parallel stems and a
+semicircular return when space permits. The emitted route stores absolute
+`cubic_bezier_control_points` on the endpoint of each curved segment.
 
 Connections use component names in `from` and `to`. Their `direction` is
 `forward` (default), `both`, or `none`. Parallel connections, feedback cycles,
@@ -162,12 +142,12 @@ landing order for the USB, audio, and debug connections.
 
 ### Compact pages and fixed positions
 
-Use `density="compact"` for datasheet figures. Blocks use tighter padding and
+System pages use compact spacing by default. Blocks have tight padding and
 shorter gaps, wires have orthogonal corners, and labels prefer a clear space
 beside the wire. Short descriptions work well as the second line of a block.
 
 ```tsx
-<systemblock.page name="power" density="compact">
+<systemblock.page name="power">
   <systemblock.component name="input" displayName="PD IN" x={-55} y={0} fill="#e9eff7" />
   <systemblock.component name="switch" displayName="Input switch" description="TPS16630" y={0} />
   <systemblock.component name="output" displayName="PD OUT" y={0} />
@@ -182,5 +162,4 @@ Each supplied axis pins the component center relative to the enclosing page or
 group center, with +X right and +Y up. Unspecified axes follow automatic layout
 and avoid sibling boxes. Two overlapping fully pinned siblings produce an error
 naming both. Width and height are independent, positive dimensions. Numbers are
-diagram mm and strings such as `"2cm"` accept units. Pins and box sizes work
-with either density. Groups grow to contain their children.
+diagram mm and strings such as `"2cm"` accept units. Groups grow to contain their children.

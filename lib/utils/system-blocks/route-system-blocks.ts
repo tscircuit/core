@@ -43,7 +43,7 @@ const facesAway = (side: number, center: Point, point: Point) =>
   ][side] < 0
 
 /** Length of the straight stub between a block face and its first bend, in mm. */
-const PORT_STUB_LENGTH = 6
+const PORT_STUB_LENGTH = 3
 
 /** Total horizontal padding around connection text, in diagram mm. */
 export const SYSTEM_CONNECTION_LABEL_HORIZONTAL_PADDING = 3
@@ -77,9 +77,7 @@ export function routeSystemBlocks(
   tree: SystemBlockTree,
   bounds: Map<SystemBlockComponent | SystemBlockGroup, SystemBlockBounds>,
   initialRoutes: Map<SystemBlockConnection, SystemConnectionRoute>,
-  compact = false,
 ): Map<SystemBlockConnection, SystemConnectionRoute> {
-  const stubLength = compact ? 3 : PORT_STUB_LENGTH
   const obstacles: SystemRoutingObstacle[] = [...bounds].map(
     ([block, box]) => ({
       left: box.center.x - box.width / 2 - 2,
@@ -187,9 +185,10 @@ export function routeSystemBlocks(
               x: box.center.x + offset,
               y: box.center.y + (sign * box.height) / 2,
             }
+        const stub = port.other ? PORT_STUB_LENGTH : 6
         port.escape = horizontal
-          ? { x: port.point.x + sign * stubLength, y: port.point.y }
-          : { x: port.point.x, y: port.point.y + sign * stubLength }
+          ? { x: port.point.x + sign * stub, y: port.point.y }
+          : { x: port.point.x, y: port.point.y + sign * stub }
       })
     }
   }
@@ -373,8 +372,8 @@ export function routeSystemBlocks(
               : undefined
         return neighbor
           ? {
-              x: point.x + Math.sign(neighbor.x - point.x) * stubLength,
-              y: point.y + Math.sign(neighbor.y - point.y) * stubLength,
+              x: point.x + Math.sign(neighbor.x - point.x) * PORT_STUB_LENGTH,
+              y: point.y + Math.sign(neighbor.y - point.y) * PORT_STUB_LENGTH,
             }
           : point
       })
@@ -587,6 +586,7 @@ export function routeSystemBlocks(
         proposals++
         const a = perimeter[i],
           b = perimeter[(i + 1) % perimeter.length]
+        if (!a.other || !b.other) continue
         const swap = () => {
           ;[a.point, b.point] = [b.point, a.point]
           ;[a.escape, b.escape] = [b.escape, a.escape]
@@ -635,7 +635,6 @@ export function routeSystemBlocks(
     const width = getSystemConnectionLabelWidth(label)
     const center = placeSystemConnectionLabel({
       route: resolved.route,
-      compact,
       width,
       obstacles,
       labels: placedLabels,

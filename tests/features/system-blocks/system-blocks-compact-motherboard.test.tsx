@@ -1,23 +1,17 @@
+import { readFileSync } from "node:fs"
 import { expect, test } from "bun:test"
 import { systemblock } from "lib"
 import { convertCircuitJsonToSystemSvg } from "circuit-to-svg"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 import { assertSystemGeometry } from "./assert-system-geometry"
 
-function renderMotherboard(
-  density: "standard" | "compact",
-  controlRowPitch: number,
-) {
+function renderMotherboard(controlRowPitch: number) {
   const { circuit } = getTestFixture()
   const power = "#fdf1df"
   const wire = { color: "#374151", lineStyle: "solid" } as const
   const io = "#e9eff7"
   circuit.add(
-    <systemblock.page
-      name="motherboard"
-      displayName="USB-PD motherboard"
-      density={density}
-    >
+    <systemblock.page name="motherboard" displayName="USB-PD motherboard">
       <systemblock.group name="power" displayName="POWER">
         <systemblock.component
           name="input"
@@ -274,48 +268,42 @@ function renderMotherboard(
   return { json, page: circuit.db.system_block_page.list()[0] }
 }
 
-test("compact USB-PD motherboard power and control diagram", async () => {
-  const { json } = renderMotherboard("compact", 13)
+test("USB-PD motherboard power and control diagram", async () => {
+  const { json } = renderMotherboard(13)
   await expect(
     convertCircuitJsonToSystemSvg(json, { width: 1250 }),
   ).toMatchSvgSnapshot(import.meta.path, undefined, { diffThresholdPercent: 0 })
 
-  // The standard boxes need taller rows. Use the same pins and diagram-mm
-  // scale in both panels so the density setting is the only difference.
-  const panels = (["standard", "compact"] as const).map((density) => {
-    const { json, page } = renderMotherboard(density, 24)
-    return {
-      density,
-      width: page.width,
-      height: page.height,
-      svg: convertCircuitJsonToSystemSvg(json, {
-        width: page.width,
-        height: page.height,
-      }),
-    }
+  // The left panel is the previous renderer and layout at the wider 24 mm
+  // row pitch. Render today's layout at the identical pitch and diagram scale.
+  const before = readFileSync(
+    new URL("./fixtures/motherboard-before.svg", import.meta.url),
+    "utf8",
+  )
+  const { json: comparisonJson, page } = renderMotherboard(24)
+  const after = convertCircuitJsonToSystemSvg(comparisonJson, {
+    width: page.width,
+    height: page.height,
   })
-  const gap = 8
-  const heading = 10
-  const width = panels[0].width + gap + panels[1].width
-  const height = heading + Math.max(...panels.map((p) => p.height))
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 5}" height="${height * 5}" viewBox="0 0 ${width} ${height}">
-    <title>USB-PD motherboard at standard and compact densities</title>
+  const [, beforeWidth, beforeHeight] = before.match(
+    /viewBox="0 0 ([\d.]+) ([\d.]+)"/,
+  )!
+  const right = Number(beforeWidth) + 8
+  const width = right + page.width
+  const height = 10 + Math.max(Number(beforeHeight), page.height)
+  const comparison = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 5}" height="${height * 5}" viewBox="0 0 ${width} ${height}">
+    <title>USB-PD motherboard before and after the default layout change</title>
     <rect width="100%" height="100%" fill="white"/>
-    ${panels
-      .map(
-        (
-          panel,
-          i,
-        ) => `<g transform="translate(${i === 0 ? 0 : panels[0].width + gap} 0)">
-      <text x="${panel.width / 2}" y="6" font-family="Arial, sans-serif" font-size="5" text-anchor="middle">${panel.density === "standard" ? "Standard" : "Compact"}</text>
-      <g transform="translate(0 ${heading})">${panel.svg}</g>
-    </g>`,
-      )
-      .join("")}
+    <g font-family="Arial, sans-serif" font-size="5" text-anchor="middle">
+      <text x="${Number(beforeWidth) / 2}" y="6">Previous layout</text>
+      <text x="${right + page.width / 2}" y="6">New default</text>
+    </g>
+    <g transform="translate(0 10)">${before}</g>
+    <g transform="translate(${right} 10)">${after}</g>
   </svg>`
-  await expect(svg).toMatchSvgSnapshot(
+  await expect(comparison).toMatchSvgSnapshot(
     import.meta.path,
-    "system-blocks-motherboard-densities",
+    "system-blocks-motherboard-before-after",
     { diffThresholdPercent: 0 },
   )
 })

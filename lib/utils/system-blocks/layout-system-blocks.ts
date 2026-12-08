@@ -9,7 +9,6 @@ import type { SystemBlockPageProps } from "@tscircuit/props"
 import type { Point } from "circuit-json"
 import { applyToPoint, compose, scale, translate } from "transformation-matrix"
 import type { SystemBlockName, SystemBlockTree } from "./collect-system-blocks"
-import { roundSystemBlockConnections } from "./round-system-block-connections"
 import {
   routeSystemBlocks,
   getSystemConnectionLabelWidth,
@@ -18,6 +17,7 @@ import {
 } from "./route-system-blocks"
 
 import type { SystemBlockGroup } from "lib/components/primitive-components/SystemBlockGroup"
+import { roundSystemBlockSelfLoops } from "./round-system-block-self-loops"
 import { placePinnedSystemBlocks } from "./place-pinned-system-blocks"
 import { SystemBlockComponent } from "lib/components/primitive-components/SystemBlockComponent"
 import type { SystemBlockConnection } from "lib/components/primitive-components/SystemBlockConnection"
@@ -39,7 +39,6 @@ type ContainerLayout = {
 export function layoutSystemBlocks(
   tree: SystemBlockTree,
   direction: SystemBlockPageProps["direction"],
-  density: SystemBlockPageProps["density"],
 ) {
   const degrees = new Map<SystemBlockName, number>()
   for (const {
@@ -48,13 +47,7 @@ export function layoutSystemBlocks(
     degrees.set(from, (degrees.get(from) ?? 0) + 1)
     degrees.set(to, (degrees.get(to) ?? 0) + 1)
   }
-  const layout = layoutContainer(
-    tree,
-    undefined,
-    direction ?? "right",
-    degrees,
-    density === "compact",
-  )
+  const layout = layoutContainer(tree, undefined, direction ?? "right", degrees)
   const toPage = compose(
     translate(-layout.width / 2, layout.height / 2),
     scale(1, -1),
@@ -94,16 +87,11 @@ export function layoutSystemBlocks(
       }
     }
   }
-  const compact = density === "compact"
-  const orthogonal = routeSystemBlocks(
+  const routes = roundSystemBlockSelfLoops(
     tree,
     layout.bounds,
-    layout.routes,
-    compact,
+    routeSystemBlocks(tree, layout.bounds, layout.routes),
   )
-  const routes = compact
-    ? orthogonal
-    : roundSystemBlockConnections(tree, layout.bounds, orthogonal)
   let width = layout.width,
     height = layout.height
   // Outer detours and relocated label rectangles remain in the same frame.
@@ -130,16 +118,14 @@ export function layoutSystemBlocks(
 }
 
 /** Estimate diagram-mm text bounds before Dagre ranks boxes and reserves label slots. */
-function measureSystemBlock(block: SystemBlockComponent, compact: boolean) {
+function measureSystemBlock(block: SystemBlockComponent, degree: number) {
   const props = block._parsedProps
   const title = props.displayName ?? props.name
   const description = props.description ?? ""
-  const naturalWidth = compact
-    ? Math.max(title.length * 1.7, description.length * 1.3) + 4
-    : title.length * 1.5 + 8
-  const width =
-    props.width ?? Math.max(compact ? 18 : 32, Math.min(62, naturalWidth))
-  const available = Math.max(1, width - (compact ? 3 : 8))
+  const naturalWidth =
+    Math.max(title.length * 1.7, description.length * 1.3) + 4
+  const width = props.width ?? Math.max(18, Math.min(62, naturalWidth))
+  const available = Math.max(1, width - 3)
   const lines = (text: string, glyphWidth: number) =>
     text
       .split(/\r?\n/)
@@ -149,20 +135,16 @@ function measureSystemBlock(block: SystemBlockComponent, compact: boolean) {
           Math.max(1, Math.ceil((line.length * glyphWidth) / available)),
         0,
       )
-  // Standard pages historically fit long titles into a single title slot.
-  // Keep that sizing for older designs without explicit dimensions.
-  const titleLines =
-    compact || props.width !== undefined ? lines(title, 1.7) : 1
-  const descriptionLines =
-    compact || props.width !== undefined
-      ? description
-        ? lines(description, 1.3)
-        : 0
-      : Math.ceil(description.length / (available / 1.3))
-  const baseHeight = compact
-    ? 7 + descriptionLines * 3.5
-    : Math.max(18, 12 + descriptionLines * 3.5)
-  return { width, height: props.height ?? baseHeight + (titleLines - 1) * 4 }
+  const titleLines = lines(title, 1.7)
+  const descriptionLines = description ? lines(description, 1.3) : 0
+  const baseHeight = 7 + descriptionLines * 3.5
+  // Budget a 4 mm landing pitch for fanout before routing picks block faces.
+  const portHeight = 4 * degree
+  return {
+    width,
+    height:
+      props.height ?? Math.max(baseHeight + (titleLines - 1) * 4, portHeight),
+  }
 }
 
 /** Container-local diagram mm: top-left origin, +X right, +Y down; all centers are points. */
@@ -171,7 +153,6 @@ function layoutContainer(
   parent: SystemBlockGroup | undefined,
   direction: NonNullable<SystemBlockPageProps["direction"]>,
   degrees: Map<SystemBlockName, number>,
-  compact: boolean,
 ): ContainerLayout {
   const children: SystemLayoutBlock[] = [
     ...tree.groups,
@@ -188,11 +169,11 @@ function layoutContainer(
     rankdir: ({ right: "LR", left: "RL", down: "TB", up: "BT" } as const)[
       direction
     ],
-    nodesep: compact ? 7 : parent ? 12 : 18,
-    ranksep: compact ? 12 : 18,
-    edgesep: compact ? 5 : 8,
-    marginx: compact ? 4 : 8,
-    marginy: compact ? 4 : 8,
+    nodesep: 7,
+    ranksep: 12,
+    edgesep: 5,
+    marginx: 4,
+    marginy: 4,
   })
   for (const block of children) {
     if (!(block instanceof SystemBlockComponent)) {
@@ -201,12 +182,14 @@ function layoutContainer(
         block as SystemBlockGroup,
         direction,
         degrees,
-        compact,
       )
       groupLayouts.set(block as SystemBlockGroup, child)
       graph.setNode(block.name, { width: child.width, height: child.height })
     } else {
-      graph.setNode(block.name, measureSystemBlock(block, compact))
+      graph.setNode(
+        block.name,
+        measureSystemBlock(block, degrees.get(block.name) ?? 0),
+      )
     }
   }
   const childFor = (
@@ -289,8 +272,8 @@ function layoutContainer(
             : {},
       }
     })
-    const margin = compact ? 4 : 8
-    placePinnedSystemBlocks(boxes, compact ? 7 : 12)
+    const margin = 4
+    placePinnedSystemBlocks(boxes, 7)
     width = Math.max(
       minimumWidth,
       ...boxes.map((b) => 2 * (Math.abs(b.center.x) + b.width / 2 + margin)),

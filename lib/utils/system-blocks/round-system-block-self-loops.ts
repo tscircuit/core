@@ -2,11 +2,6 @@ import type { Point, SystemBlockRoutePoint } from "circuit-json"
 import type { SystemBlockTree } from "./collect-system-blocks"
 import { createSystemBlockSelfLoop } from "./create-system-block-self-loop"
 import {
-  limitSystemWireFillets,
-  sampleSystemBlockRoute,
-} from "./limit-system-wire-fillets"
-import {
-  resolveSystemBlockRouteTrims,
   roundSystemBlockRoute,
   type SystemBlockRouteObstacle,
 } from "./round-system-block-route"
@@ -21,15 +16,17 @@ import type { SystemBlockConnection } from "lib/components/primitive-components/
 import type { SystemBlockGroup } from "lib/components/primitive-components/SystemBlockGroup"
 
 /**
- * Round optimized wires in page-centered mm (+X right, +Y up, +Z out of page).
+ * Round same-block returns in page-centered mm (+X right, +Y up, +Z out of page).
  * Endpoints and controls are absolute points. Protect neighboring wire envelopes
  * as well as blocks and labels, so rounding preserves the router's clearances.
  */
-export function roundSystemBlockConnections(
+export function roundSystemBlockSelfLoops(
   tree: SystemBlockTree,
   bounds: Map<SystemBlockComponent | SystemBlockGroup, SystemBlockBounds>,
   routes: Map<SystemBlockConnection, SystemConnectionRoute>,
 ): Map<SystemBlockConnection, SystemConnectionRoute> {
+  if (!tree.connections.some((c) => c._parsedProps.from === c._parsedProps.to))
+    return routes
   const obstacles: SystemBlockRouteObstacle[] = [...bounds].map(
     ([block, box]) => {
       const group = tree.groups.includes(block as SystemBlockGroup)
@@ -73,23 +70,9 @@ export function roundSystemBlockConnections(
     })
   }
   const rounded = new Map(routes)
-  const wires: {
-    connection: SystemBlockConnection
-    route: Point[]
-    trims: number[]
-  }[] = []
-  const loops: Point[][] = []
   for (const [connection, resolved] of routes) {
     const { from, to } = tree.endpoints.get(connection)!
-    if (from !== to) {
-      wires.push({
-        connection,
-        ...(({ points, trims }) => ({ route: points, trims }))(
-          resolveSystemBlockRouteTrims(resolved.route, obstacles),
-        ),
-      })
-      continue
-    }
+    if (from !== to) continue
     const wireObstacles: SystemBlockRouteObstacle[] = []
     for (const [other, { route }] of rounded) {
       if (other === connection) continue
@@ -121,15 +104,6 @@ export function roundSystemBlockConnections(
       createSystemBlockSelfLoop(resolved.route, bounds.get(from)!, blocked) ??
       roundSystemBlockRoute(resolved.route, obstacles, wireObstacles)
     rounded.set(connection, { ...resolved, route: loop })
-    loops.push(sampleSystemBlockRoute(loop))
   }
-  // Blocks and labels bound each fillet on its own. Wires bound one another
-  // only as rounded shapes, so parallel wires can turn a corner side by side.
-  limitSystemWireFillets(wires, loops)
-  for (const { connection, route, trims } of wires)
-    rounded.set(connection, {
-      ...routes.get(connection)!,
-      route: roundSystemBlockRoute(route, [], [], trims),
-    })
   return rounded
 }

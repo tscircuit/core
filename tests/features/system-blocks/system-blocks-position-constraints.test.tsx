@@ -6,7 +6,7 @@ import { assertSystemGeometry } from "./assert-system-geometry"
 test("reserve fixed boxes before partially pinned and free siblings in any declaration order", () => {
   const { circuit } = getTestFixture()
   circuit.add(
-    <systemblock.page name="positions" density="compact">
+    <systemblock.page name="positions">
       <systemblock.component name="free" />
       <systemblock.component name="row" y="2cm" width={12} />
       <systemblock.component name="column" x={-18} height={14} />
