@@ -1,0 +1,103 @@
+name: Coupled root fixes completed AM3352 gallery
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/coupled-root-am3352-gallery.yml]
+permissions:
+  contents: read
+env:
+  BUN_JSC_forceRAMSize: '2147483648'
+  BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+jobs:
+  route:
+    name: Gallery ${{ matrix.sample }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        sample: [control, control-inner1, right, left, above, inner-layers, inner-layers-right, inner-layers-left, inner-layers-above, inner-layers-complete-ca, outer-layers]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: ce57fd69c92fca76d15bd4893eb7d41a7a839c6e
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - run: bun install --ignore-scripts --backend copyfile
+      - name: Fresh completed routing with the unmodified benchmark harness
+        env:
+          SAMPLE: ${{ matrix.sample }}
+        run: |
+          ./benchmark.sh --worker "$SAMPLE" --solver "$GITHUB_WORKSPACE/lib/index.ts" --timeout-seconds 3600 --routes-directory "$GITHUB_WORKSPACE/results/routes" --output "$GITHUB_WORKSPACE/results/report.json" | tee results.log
+          test -f "results/routes/$SAMPLE.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-gallery-${{ matrix.sample }}
+          path: |
+            results/
+            results.log
+          retention-days: 14
+  render:
+    needs: route
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: ce57fd69c92fca76d15bd4893eb7d41a7a839c6e
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - run: bun install --ignore-scripts --backend copyfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coupled-gallery-*
+          path: captures
+      - name: Independently validate all eleven completed outputs before exporting
+        run: |
+          bun - <<'TS'
+          import { exportAm3352RoutedSnapshots } from './scripts/snapshot-routed-am3352'
+          import { loadAm3352Sample,am3352SamplePlacements } from './scripts/am3352-samples'
+          const candidates=[]
+          for(const placement of am3352SamplePlacements){
+            const {metadata}=await loadAm3352Sample(placement.name)
+            const saved=await Bun.file(`captures/coupled-gallery-${placement.name}/routes/${placement.name}.json`).json()
+            if(!saved.solved || saved.failed || saved.error) throw Error('Refusing failed routing artifact')
+            candidates.push({metadata,solver:{...saved,getOutput:()=>saved.output}})
+          }
+          const reports=await exportAm3352RoutedSnapshots(candidates,'gallery')
+          await Bun.write('gallery/validation.json',JSON.stringify(reports,null,2))
+          TS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accepted-am3352-gallery
+          path: gallery/
+          retention-days: 14
+      - name: Publish only accepted completed PNGs to the analysis branch
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs')
+            const owner='tscircuit',repo='core',branch='analysis/glider-edge-access-verification'
+            const {data:ref}=await github.rest.git.getRef({owner,repo,ref:'heads/'+branch})
+            const {data:parent}=await github.rest.git.getCommit({owner,repo,commit_sha:ref.object.sha})
+            const entries=[]
+            const files=fs.readdirSync('gallery').filter(name=>name.endsWith('.png') || name==='validation.json')
+            if(files.filter(name=>name.endsWith('.png')).length!==11)throw Error('Expected eleven accepted gallery images')
+            for(const name of files){
+              const {data:blob}=await github.rest.git.createBlob({owner,repo,content:fs.readFileSync('gallery/'+name).toString('base64'),encoding:'base64'})
+              entries.push({path:'analysis/coupled-root-am3352-gallery/'+name,mode:'100644',type:'blob',sha:blob.sha})
+            }
+            const {data:tree}=await github.rest.git.createTree({owner,repo,base_tree:parent.tree.sha,tree:entries})
+            const {data:commit}=await github.rest.git.createCommit({owner,repo,message:'Retain eleven freshly validated completed AM3352 routing images',tree:tree.sha,parents:[parent.sha]})
+            await github.rest.git.updateRef({owner,repo,ref:'heads/'+branch,sha:commit.sha,force:false})
+            core.info('ACCEPTED_GALLERY_COMMIT:'+commit.sha)
