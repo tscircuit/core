@@ -1,0 +1,114 @@
+name: Completed AM3352 gallery for pending edge escapes
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/glider-edge-am3352-gallery.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  route:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 70
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [left, above, control, right, outer-layers, inner-layers, inner-layers-left, inner-layers-right, inner-layers-above, inner-layers-complete-ca, control-inner1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 0af81374dd6facc92db7cb131b97d352b49ea0e6
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d27d138525492fdca37cc723262ce9ca4c0b109c
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - run: |
+          (cd base && bun install --ignore-scripts --backend copyfile)
+          (cd head && bun install --ignore-scripts --backend copyfile)
+      - name: Retain fresh accepted copper under the unchanged sample budget
+        env:
+          SAMPLE: ${{ matrix.sample }}
+        run: |
+          bun base/scripts/benchmark.ts --worker "$SAMPLE" --solver "$GITHUB_WORKSPACE/head/lib/index.ts" --timeout-seconds 3600 --routes-directory routes > report.log 2>&1
+          cat report.log
+          test -f "routes/$SAMPLE.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: glider-edge-am3352-${{ matrix.sample }}
+          path: |
+            routes/*.json
+            report.log
+  gallery:
+    needs: route
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d27d138525492fdca37cc723262ce9ca4c0b109c
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - run: bun install --ignore-scripts --backend copyfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: glider-edge-am3352-*
+          path: captures
+      - name: Validate every completed board before rendering review images
+        run: |
+          bun - <<'JS'
+          import {readdir} from 'node:fs/promises'
+          import {loadAm3352Sample} from './scripts/am3352-samples'
+          import {exportAm3352RoutedSnapshots} from './scripts/snapshot-routed-am3352'
+          const candidates=[]
+          const pending=['captures'], names=new Set()
+          while(pending.length) {
+            const directory=pending.pop()
+            for(const entry of await readdir(directory,{withFileTypes:true})) {
+              const path=directory+'/'+entry.name
+              if(entry.isDirectory()){pending.push(path);continue}
+              if(!entry.name.endsWith('.json'))continue
+              const saved=await Bun.file(path).json()
+              if(!saved.solved||!saved.validation?.valid)throw Error('Unaccepted capture')
+              const name=entry.name.slice(0,-5)
+              if(names.has(name))throw Error('Duplicate completed sample')
+              names.add(name)
+              const {metadata}=await loadAm3352Sample(name)
+              const input=saved.input,traces=saved.traces
+              candidates.push({metadata,solver:{solved:true,failed:false,error:null,input,traces,getOutput:()=>({...input,traces:[...(input.traces??[]),...traces]})}})
+            }
+          }
+          if(candidates.length!==11)throw Error('Missing completed benchmark captures')
+          const reports=await exportAm3352RoutedSnapshots(candidates,'gallery')
+          await Bun.write('gallery/validation.json',JSON.stringify(reports,null,2))
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glider-edge-am3352-review-gallery
+          path: gallery/
+      - name: Make each validated image available for review
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs')
+            const files=fs.readdirSync('gallery').filter(name=>name.endsWith('-solved.png')).sort()
+            if(files.length!==11)throw Error('Expected eleven completed review images')
+            for(const name of files){
+              const bytes=fs.readFileSync('gallery/'+name)
+              const {data}=await github.rest.git.createBlob({...context.repo,content:bytes.toString('base64'),encoding:'base64'})
+              console.log('COMPLETED_REVIEW_IMAGE:'+JSON.stringify({name,sha:data.sha,bytes:bytes.length}))
+            }
