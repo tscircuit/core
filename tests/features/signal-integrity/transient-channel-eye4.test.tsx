@@ -27,21 +27,13 @@ test("eye diagram records update when a channel bit rate changes", async () => {
       />
       <simulation.ibismodel
         componentRef=".DRIVER"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="DRIVER"
         ibisPinNameToPortLabel={{ "1": "DATA", "2": "FAST" }}
       />
       <simulation.ibismodel
         componentRef=".RECEIVER"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="RECEIVER"
         ibisPinNameToPortLabel={{ "1": "DATA", "2": "FAST" }}
       />
