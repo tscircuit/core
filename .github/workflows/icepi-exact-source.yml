@@ -12,24 +12,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7f8a5086ffd9ae6bdff9954be7937852aabbc281
+          ref: 718c8bca97fc24e1bd1e2cd14056ac6d164124b0
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.3'
       - run: bun install --backend copyfile
       - run: bunx biome format tests/repros/repro-native-icepi-user-flow.test.tsx
-      - run: BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro-native-icepi-user-flow.test.tsx --timeout 120000
+      - run: BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro-native-icepi-user-flow.test.tsx tests/repros/repro-native-a13-user-flow.test.tsx tests/repros/repro-native-h616-user-flow.test.tsx --timeout 120000
       - run: bunx tsc --noEmit
       - name: Store accepted Core snapshot
         uses: actions/github-script@v7
         with:
           script: |
             const fs=require('node:fs')
-            const path='tests/repros/__snapshots__/repro-native-icepi-user-flow-pcb.snap.svg'
-            const content=fs.readFileSync(path,'utf8')
-            const {data}=await github.rest.git.createBlob({...context.repo,content,encoding:'utf-8'})
-            console.log(JSON.stringify({coreSnapshotBlob:data.sha,bytes:Buffer.byteLength(content)}))
+            for(const name of ['icepi','a13','h616']) {
+              const path='tests/repros/__snapshots__/repro-native-'+name+'-user-flow-pcb.snap.svg'
+              const content=fs.readFileSync(path,'utf8')
+              const {data}=await github.rest.git.createBlob({...context.repo,content,encoding:'utf-8'})
+              console.log('FINAL_NATIVE_SNAPSHOT:'+JSON.stringify({path,sha:data.sha,bytes:Buffer.byteLength(content)}))
+            }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -52,7 +54,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 7f8a5086ffd9ae6bdff9954be7937852aabbc281
+          ref: 718c8bca97fc24e1bd1e2cd14056ac6d164124b0
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
