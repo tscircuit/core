@@ -1,4 +1,4 @@
-name: Audit imported-region copper before accepting snapshots
+name: Isolate published autorouter changes in imported copper
 on:
   push:
     branches: [analysis/icepi-native-carrier-integration]
@@ -29,6 +29,8 @@ jobs:
             (cd "$checkout" && bun install --backend copyfile)
             (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 --backend copyfile)
           done
+          (cd base && bun add --dev --exact @tscircuit/capacity-autorouter@0.0.1169 --backend copyfile)
+          sha256sum base/node_modules/@tscircuit/capacity-autorouter/dist/index.js head/node_modules/@tscircuit/capacity-autorouter/dist/index.js
           python3 - <<'PY'
           from pathlib import Path
           for name in ['base','head']:
