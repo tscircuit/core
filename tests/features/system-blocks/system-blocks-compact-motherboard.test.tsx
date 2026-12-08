@@ -4,7 +4,10 @@ import { convertCircuitJsonToSystemSvg } from "circuit-to-svg"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 import { assertSystemGeometry } from "./assert-system-geometry"
 
-test("compact USB-PD motherboard power and control diagram", async () => {
+function renderMotherboard(
+  density: "standard" | "compact",
+  controlRowPitch: number,
+) {
   const { circuit } = getTestFixture()
   const power = "#fdf1df"
   const wire = { color: "#374151", lineStyle: "solid" } as const
@@ -13,7 +16,7 @@ test("compact USB-PD motherboard power and control diagram", async () => {
     <systemblock.page
       name="motherboard"
       displayName="USB-PD motherboard"
-      density="compact"
+      density={density}
     >
       <systemblock.group name="power" displayName="POWER">
         <systemblock.component
@@ -123,7 +126,7 @@ test("compact USB-PD motherboard power and control diagram", async () => {
           displayName="PC port"
           fill={io}
           x={-99}
-          y={13}
+          y={controlRowPitch}
           width={22}
         />
         <systemblock.component
@@ -139,7 +142,7 @@ test("compact USB-PD motherboard power and control diagram", async () => {
           displayName="UART"
           fill={io}
           x={-99}
-          y={-13}
+          y={-controlRowPitch}
           width={22}
         />
         <systemblock.component
@@ -156,7 +159,7 @@ test("compact USB-PD motherboard power and control diagram", async () => {
           displayName="CH338F hub"
           description="USB 2.0, six ports used"
           x={19}
-          y={13}
+          y={controlRowPitch}
           width={38}
         />
         <systemblock.component
@@ -173,7 +176,7 @@ test("compact USB-PD motherboard power and control diagram", async () => {
           description="Watchdog · latch"
           fill="#fbe9e9"
           x={19}
-          y={-13}
+          y={-controlRowPitch}
           width={38}
         />
         <systemblock.component
@@ -268,7 +271,51 @@ test("compact USB-PD motherboard power and control diagram", async () => {
   expect(input.center.y - powerGroup.center.y).toBeCloseTo(10)
   expect(input.width).toBe(22)
   expect(input.fill).toBe(io)
+  return { json, page: circuit.db.system_block_page.list()[0] }
+}
+
+test("compact USB-PD motherboard power and control diagram", async () => {
+  const { json } = renderMotherboard("compact", 13)
   await expect(
     convertCircuitJsonToSystemSvg(json, { width: 1250 }),
   ).toMatchSvgSnapshot(import.meta.path, undefined, { diffThresholdPercent: 0 })
+
+  // The standard boxes need taller rows. Use the same pins and diagram-mm
+  // scale in both panels so the density setting is the only difference.
+  const panels = (["standard", "compact"] as const).map((density) => {
+    const { json, page } = renderMotherboard(density, 24)
+    return {
+      density,
+      width: page.width,
+      height: page.height,
+      svg: convertCircuitJsonToSystemSvg(json, {
+        width: page.width,
+        height: page.height,
+      }),
+    }
+  })
+  const gap = 8
+  const heading = 10
+  const width = panels[0].width + gap + panels[1].width
+  const height = heading + Math.max(...panels.map((p) => p.height))
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 5}" height="${height * 5}" viewBox="0 0 ${width} ${height}">
+    <title>USB-PD motherboard at standard and compact densities</title>
+    <rect width="100%" height="100%" fill="white"/>
+    ${panels
+      .map(
+        (
+          panel,
+          i,
+        ) => `<g transform="translate(${i === 0 ? 0 : panels[0].width + gap} 0)">
+      <text x="${panel.width / 2}" y="6" font-family="Arial, sans-serif" font-size="5" text-anchor="middle">${panel.density === "standard" ? "Standard" : "Compact"}</text>
+      <g transform="translate(0 ${heading})">${panel.svg}</g>
+    </g>`,
+      )
+      .join("")}
+  </svg>`
+  await expect(svg).toMatchSvgSnapshot(
+    import.meta.path,
+    "system-blocks-motherboard-densities",
+    { diffThresholdPercent: 0 },
+  )
 })
