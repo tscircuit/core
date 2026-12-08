@@ -129,6 +129,42 @@ export function layoutSystemBlocks(
   return { width, height, bounds: layout.bounds, routes }
 }
 
+/** Estimate diagram-mm text bounds before Dagre ranks boxes and reserves label slots. */
+function measureSystemBlock(block: SystemBlockComponent, compact: boolean) {
+  const props = block._parsedProps
+  const title = props.displayName ?? props.name
+  const description = props.description ?? ""
+  const naturalWidth = compact
+    ? Math.max(title.length * 1.7, description.length * 1.3) + 4
+    : title.length * 1.5 + 8
+  const width =
+    props.width ?? Math.max(compact ? 18 : 32, Math.min(62, naturalWidth))
+  const available = Math.max(1, width - (compact ? 3 : 8))
+  const lines = (text: string, glyphWidth: number) =>
+    text
+      .split(/\r?\n/)
+      .reduce(
+        (total, line) =>
+          total +
+          Math.max(1, Math.ceil((line.length * glyphWidth) / available)),
+        0,
+      )
+  // Standard pages historically fit long titles into a single title slot.
+  // Keep that sizing for older designs without explicit dimensions.
+  const titleLines =
+    compact || props.width !== undefined ? lines(title, 1.7) : 1
+  const descriptionLines =
+    compact || props.width !== undefined
+      ? description
+        ? lines(description, 1.3)
+        : 0
+      : Math.ceil(description.length / (available / 1.3))
+  const baseHeight = compact
+    ? 7 + descriptionLines * 3.5
+    : Math.max(18, 12 + descriptionLines * 3.5)
+  return { width, height: props.height ?? baseHeight + (titleLines - 1) * 4 }
+}
+
 /** Container-local diagram mm: top-left origin, +X right, +Y down; all centers are points. */
 function layoutContainer(
   tree: SystemBlockTree,
@@ -170,40 +206,7 @@ function layoutContainer(
       groupLayouts.set(block as SystemBlockGroup, child)
       graph.setNode(block.name, { width: child.width, height: child.height })
     } else {
-      const {
-        name,
-        displayName,
-        description,
-        width: authoredWidth,
-        height: authoredHeight,
-      } = block._parsedProps
-      const width =
-        authoredWidth ??
-        (compact
-          ? Math.max(
-              18,
-              Math.min(
-                62,
-                Math.max(
-                  (displayName ?? name).length * 1.7,
-                  (description?.length ?? 0) * 1.3,
-                ) + 4,
-              ),
-            )
-          : Math.max(32, Math.min(62, (displayName ?? name).length * 1.5 + 8)))
-      const descriptionLines = description
-        ? Math.ceil(
-            description.length / (Math.max(1, width - (compact ? 3 : 8)) / 1.3),
-          )
-        : 0
-      graph.setNode(name, {
-        width,
-        height:
-          authoredHeight ??
-          (compact
-            ? 7 + descriptionLines * 3.5
-            : Math.max(18, 12 + descriptionLines * 3.5)),
-      })
+      graph.setNode(block.name, measureSystemBlock(block, compact))
     }
   }
   const childFor = (
