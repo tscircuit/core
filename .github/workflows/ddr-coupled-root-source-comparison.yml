@@ -1,0 +1,119 @@
+name: Coupled bus root fixes through Core
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/ddr-coupled-root-source-comparison.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: DDR ${{ matrix.board }} ${{ matrix.request }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        board: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+        request: [unchanged]
+        include:
+          - board: orangecrab
+            request: coupled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: head-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d17c956ee488c46a682cd5c97d1581da9becd31b
+          path: base-bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: ce57fd69c92fca76d15bd4893eb7d41a7a839c6e
+          path: head-bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Isolate files and pin identical dependency graphs
+        run: |
+          (cd base-bus && bun install --ignore-scripts --backend copyfile)
+          cp base-bus/bun.lock head-bus/bun.lock
+          (cd head-bus && bun install --frozen-lockfile --ignore-scripts --backend copyfile)
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --frozen-lockfile --backend copyfile)
+          (cd base-bus && bunx --no-install tsup)
+          (cd head-bus && bunx --no-install tsup)
+          sha256sum base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp base-bus/dist/index.js base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp head-bus/dist/index.js head-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          records={}
+          for side in ['base','head']:
+              path=Path(f'{side}-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js')
+              records[side]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'inode':path.stat().st_ino}
+          assert records['base']['inode']!=records['head']['inode']
+          print('EXECUTED_BUS_BUILDS:'+json.dumps(records))
+          PY
+      - name: Use unchanged TSX, or the same explicit coupled request on both sides
+        env:
+          REQUEST: ${{ matrix.request }}
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          if os.environ['REQUEST']=='coupled':
+              for side in ['base','head']:
+                  p=Path(f'{side}-core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/orangecrab.tsx')
+                  text=p.read_text()
+                  for name in ['U4_byte0','U4_byte1']:
+                      old=f'name="{name}"'
+                      assert text.count(old)==1
+                      text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
+                  text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089}',text)
+                  assert count==3
+                  p.write_text(text)
+          PY
+      - name: Fresh base and head Core routing with the existing 120-second budget
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          for side in base head; do
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || (tail -50 "$side.log"; exit 1)
+          done
+      - name: Compare actual exported connectivity, physical findings and source timing
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-root-${{ matrix.board }}-${{ matrix.request }}
+          path: |
+            results/comparison.json
+            results/*/results.json
+            results/*/*/assessment.json
+            results/*/*/circuit.json
+            base.log
+            head.log
+          retention-days: 14
