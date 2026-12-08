@@ -18,6 +18,7 @@ import type { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
 import { getAxisAlignedSizeFromRotatedRect } from "lib/utils/pcb/get-axis-aligned-size-from-rotated-rect"
 import { getPolygonSolderPasteContours } from "lib/utils/pcb/get-polygon-solder-paste-contours"
+import { isTransformReflected } from "lib/utils/is-transform-reflected"
 
 export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
   pcb_smtpad_id: string | null = null
@@ -171,7 +172,9 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         ? 0
         : normalizedRotationDegrees
     const transformRotationBeforeFlip = finalRotationDegrees
-    const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
+    // Footprint flips and bottom-side group flips are both reflections; use
+    // the transform itself so the two cancel when combined.
+    const isFlipped = isTransformReflected(globalTransform)
     const pcbLayer = this.resolvePcbLayer()
 
     if (isFlipped) {
