@@ -58,7 +58,7 @@ jobs:
         run: |
           ln -s "$GITHUB_WORKSPACE/core/node_modules" bus/node_modules
           bun analysis/scripts/analysis/summarize-native-timing.ts "$GITHUB_WORKSPACE" > results/timing.json
-          cat results/timing.json
+          bun -e 'console.log("NATIVE_TIMING_ROW:" + JSON.stringify(await Bun.file("results/timing.json").json()))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -68,3 +68,5 @@ jobs:
             results/native/results.json
             results/native/*/assessment.json
           retention-days: 14
+
+# Resolve selected package entrypoints, including Fanout source exports.

@@ -39,5 +39,5 @@ const captures = readdirSync(join(root, "results/pipeline")).sort().map(file => 
   }
   return report
 })
-const bundles = Object.fromEntries(["bus-lanes-solver", "capacity-autorouter", "fanout-solver"].map(name => [name, createHash("sha256").update(readFileSync(join(root, `core/node_modules/@tscircuit/${name}/dist/index.js`))).digest("hex")]))
+const bundles = Object.fromEntries(["bus-lanes-solver", "capacity-autorouter", "fanout-solver"].map(name => [name, createHash("sha256").update(readFileSync(Bun.resolveSync(`@tscircuit/${name}`, join(root, "core")))).digest("hex")]))
 console.log(JSON.stringify({ board, runs, diagnosticPreservesCopper: runs[0].copperHash === runs[1].copperHash, bundles, captures }, null, 2))
