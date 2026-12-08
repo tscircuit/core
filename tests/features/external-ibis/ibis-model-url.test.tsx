@@ -32,7 +32,7 @@ test("Project-relative IBIS model URLs emit Circuit JSON assets", async () => {
   ).toEqual([
     {
       project_relative_path: "models/chip.ibs",
-      url: "./models/chip.ibs",
+      url: "models/chip.ibs",
       mimetype: "text/plain",
     },
     {

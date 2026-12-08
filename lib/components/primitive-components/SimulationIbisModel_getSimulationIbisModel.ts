@@ -23,18 +23,16 @@ export function SimulationIbisModel_getSimulationIbisModel(
   declaration: SimulationIbisModel,
 ): SimulationIbisModelInput {
   const props = declaration._parsedProps
-  let projectRelativePath = props.ibisModelUrl
-  if (projectRelativePath.startsWith("./")) {
-    projectRelativePath = projectRelativePath.slice(2)
-  }
+  // Static imports resolve to "/path" or "./path"; both are project-root relative
+  const projectRelativePath = props.ibisModelUrl.replace(/^\.?\//, "")
   const asset = simulation_ibis_model
     .innerType()
     .shape.ibis_model_asset.safeParse({
       project_relative_path: projectRelativePath,
-      url: props.ibisModelUrl,
+      url: projectRelativePath,
       mimetype: "text/plain",
     })
-  if (!asset.success) {
+  if (!asset.success || projectRelativePath.split("/").includes("..")) {
     throw new Error(
       `IBIS model for "${props.componentRef}" requires a project-relative ibisModelUrl.`,
     )
