@@ -26,29 +26,33 @@ test("parts engine cache returns the stale part after resistance changes", async
     },
   }
 
-  const build = async (resistance: string) => {
-    const { circuit } = getTestFixture({
-      platform: { localCacheEngine, partsEngine },
-    })
-    circuit.add(
-      <board width="10mm" height="10mm">
-        <resistor name="R1" resistance={resistance} footprint="0402" />
-      </board>,
-    )
-    await circuit.renderUntilSettled()
-    const [r1] = circuit.db.source_component.list()
-    return r1 as Extract<typeof r1, { ftype: "simple_resistor" }>
-  }
-
   // Build 1: 10k, cache empty, parts engine is called
-  const first = await build("10k")
+  const { circuit: circuit1 } = getTestFixture({
+    platform: { localCacheEngine, partsEngine },
+  })
+  circuit1.add(
+    <board width="10mm" height="10mm">
+      <resistor name="R1" resistance="10k" footprint="0402" />
+    </board>,
+  )
+  await circuit1.renderUntilSettled()
+  const first = circuit1.db.source_component.getWhere({ name: "R1" }) as any
   expect(first.resistance).toBe(10000)
   expect(first.supplier_part_numbers).toEqual({
     jlcpcb: ["part-for-10000-ohm"],
   })
 
-  // Build 2: same project, R1 edited to 1k
-  const second = await build("1k")
+  // Build 2: same project and cache, R1 edited to 1k
+  const { circuit: circuit2 } = getTestFixture({
+    platform: { localCacheEngine, partsEngine },
+  })
+  circuit2.add(
+    <board width="10mm" height="10mm">
+      <resistor name="R1" resistance="1k" footprint="0402" />
+    </board>,
+  )
+  await circuit2.renderUntilSettled()
+  const second = circuit2.db.source_component.getWhere({ name: "R1" }) as any
   expect(second.resistance).toBe(1000)
 
   // BUG: the 10k part is returned for the 1k resistor.
