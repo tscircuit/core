@@ -41,12 +41,12 @@ test("pinheader rightAngle is not sent to the parts engine, so right-angle and s
 
   await circuit.renderUntilSettled()
 
-  const sourceRightAngle = circuit.db.source_component
-    .list()
-    .find((c) => c.name === "J_RA") as Record<string, any>
-  const sourceStraight = circuit.db.source_component
-    .list()
-    .find((c) => c.name === "J_STRAIGHT") as Record<string, any>
+  const sourceRightAngle = circuit.db.source_component.getWhere({
+    name: "J_RA",
+  }) as Record<string, any>
+  const sourceStraight = circuit.db.source_component.getWhere({
+    name: "J_STRAIGHT",
+  }) as Record<string, any>
 
   // Should be true / false: rightAngle never reaches the source component
   expect(sourceRightAngle.is_right_angle).toBeUndefined()
@@ -68,10 +68,10 @@ test("pinheader rightAngle is not sent to the parts engine, so right-angle and s
   expect(rightAngleCall.footprinterString).toBe("pinrow4_p2.54_nopinlabels")
   expect(straightCall.footprinterString).toBe("pinrow4_p2.54_nopinlabels")
 
-  // Apart from the name and ids, the two requests are identical
-  const strip = ({ name, source_component_id, ...rest }: Record<string, any>) =>
-    rest
-  expect(strip(rightAngleCall.sourceComponent)).toEqual(
-    strip(straightCall.sourceComponent),
-  )
+  // Apart from the name and id, the two requests are identical
+  expect(rightAngleCall.sourceComponent).toEqual({
+    ...straightCall.sourceComponent,
+    name: "J_RA",
+    source_component_id: rightAngleCall.sourceComponent.source_component_id,
+  })
 })
