@@ -1,0 +1,93 @@
+name: Completed AM3352 gallery for native carrier choices
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-am3352-gallery.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  route:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 70
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [left, above, control, right, outer-layers, inner-layers, inner-layers-left, inner-layers-right, inner-layers-above, inner-layers-complete-ca, control-inner1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 52356406cd66dbee3282331dc87345f60232b4c3
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 2034eb6be5986837ffd0d5fec66d4e1151476d17
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - run: |
+          (cd base && bun install --ignore-scripts --backend copyfile)
+          (cd head && bun install --ignore-scripts --backend copyfile)
+      - name: Retain fresh accepted copper under the unchanged sample budget
+        env:
+          SAMPLE: ${{ matrix.sample }}
+        run: |
+          bun base/scripts/benchmark.ts --worker "$SAMPLE" --solver "$GITHUB_WORKSPACE/head/lib/index.ts" --timeout-seconds 3600 --routes-directory routes > report.log 2>&1
+          cat report.log
+          test -f "routes/$SAMPLE.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icepi-carrier-am3352-${{ matrix.sample }}
+          path: |
+            routes/*.json
+            report.log
+  gallery:
+    needs: route
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 2034eb6be5986837ffd0d5fec66d4e1151476d17
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - run: bun install --ignore-scripts --backend copyfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: icepi-carrier-am3352-*
+          path: captures
+      - name: Validate every completed board before rendering review images
+        run: |
+          bun - <<'JS'
+          import {readdir} from 'node:fs/promises'
+          import {loadAm3352Sample} from './scripts/am3352-samples'
+          import {exportAm3352RoutedSnapshots} from './scripts/snapshot-routed-am3352'
+          const candidates=[]
+          for(const dir of await readdir('captures'))for(const name of await readdir('captures/'+dir)) {
+            if(!name.endsWith('.json'))continue
+            const saved=await Bun.file('captures/'+dir+'/'+name).json()
+            if(!saved.solved||!saved.validation?.valid)throw Error('Unaccepted capture')
+            const {metadata}=await loadAm3352Sample(name.slice(0,-5))
+            const input=saved.input,traces=saved.traces
+            candidates.push({metadata,solver:{solved:true,failed:false,error:null,input,traces,getOutput:()=>({...input,traces:[...(input.traces??[]),...traces]})}})
+          }
+          if(candidates.length!==11)throw Error('Missing completed benchmark captures')
+          const reports=await exportAm3352RoutedSnapshots(candidates,'gallery')
+          await Bun.write('gallery/validation.json',JSON.stringify(reports,null,2))
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icepi-carrier-am3352-review-gallery
+          path: gallery/
