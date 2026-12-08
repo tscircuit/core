@@ -1,0 +1,59 @@
+name: Balanced iMX6 native package timing control
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-balanced-imx6.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1170b124eea419bf981860aed464a058af38fc64
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 718c8bca97fc24e1bd1e2cd14056ac6d164124b0
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Prepare independent exact package installations before timing
+        run: |
+          for checkout in base head; do
+            (cd "$checkout" && bun install --backend copyfile)
+            (cd "$checkout" && bun add --dev --exact @tscircuit/checks@0.0.285 --backend copyfile)
+          done
+          sha256sum base/node_modules/@tscircuit/bus-lanes-solver/dist/index.js head/node_modules/@tscircuit/bus-lanes-solver/dist/index.js base/node_modules/@tscircuit/capacity-autorouter/dist/index.js head/node_modules/@tscircuit/capacity-autorouter/dist/index.js
+      - name: Fresh base-head-head-base renders with identical TSX and budgets
+        run: |
+          benchmark="$GITHUB_WORKSPACE/head/node_modules/@tscircuit/core-ddr-benchmark/scripts"
+          index=0
+          for checkout in base head head base; do
+            index=$((index+1))
+            bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/$checkout" --circuit imx6 --out "$GITHUB_WORKSPACE/results/$index-$checkout" --timeout 120
+          done
+          bun - <<'JS'
+          import {readdirSync} from 'node:fs'
+          const rows=[]
+          for(const directory of readdirSync('results')){
+            const result=await Bun.file('results/'+directory+'/results.json').json()
+            const row=result.cases[0]
+            rows.push({directory,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,connected:row.assessment.connectedNets,findings:row.assessment.findings,fixture:result.fixtureHashes.imx6,runner:result.benchmarkRevision})
+          }
+          console.log('BALANCED_IMX6:'+JSON.stringify(rows))
+          if(rows.length!==4||rows.some(x=>x.connected!==42||x.fixture!==rows[0].fixture||x.runner!==rows[0].runner))throw Error('Timing control changed routing or inputs')
+          await Bun.write('results/summary.json',JSON.stringify(rows,null,2))
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balanced-imx6-package-control
+          path: |
+            results/*/results.json
+            results/summary.json
