@@ -2298,17 +2298,31 @@ export class NormalComponent<
     source_component: any,
     footprinterString?: string,
   ): string {
-    // The key is everything findPart is given, so no value it searches by can
-    // be missing. Only the ids that point at other elements of this build are
-    // dropped: they change when another part is added or removed.
-    const {
-      source_component_id,
-      source_group_id,
-      subcircuit_id,
-      internally_connected_source_port_ids,
-      ...partSpec
-    } = source_component
-    return JSON.stringify({ ...partSpec, footprinterString })
+    return JSON.stringify({
+      ftype: source_component.ftype,
+      name: source_component.name,
+      manufacturer_part_number: source_component.manufacturer_part_number,
+      standard: source_component.standard,
+      pin_count: source_component.pin_count,
+      footprinterString,
+      // The values a parts engine searches by. A field the component does
+      // not have is undefined, and JSON.stringify leaves it out of the key.
+      resistance: source_component.resistance,
+      capacitance: source_component.capacitance,
+      max_voltage_rating: source_component.max_voltage_rating,
+      max_resistance: source_component.max_resistance,
+      inductance: source_component.inductance,
+      voltage: source_component.voltage,
+      frequency: source_component.frequency,
+      load_capacitance: source_component.load_capacitance,
+      color: source_component.color,
+      transistor_type: source_component.transistor_type,
+      mosfet_mode: source_component.mosfet_mode,
+      channel_type: source_component.channel_type,
+      gender: source_component.gender,
+      pitch: source_component.pitch,
+      is_right_angle: source_component.is_right_angle,
+    })
   }
 
   protected async _getSupplierPartNumbers(
