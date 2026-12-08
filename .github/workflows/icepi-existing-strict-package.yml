@@ -1,0 +1,24 @@
+name: Inspect existing strict-copper package
+on:
+  push:
+    branches: [analysis/icepi-native-carrier-integration]
+    paths: [.github/workflows/icepi-existing-strict-package.yml]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const url = "https://npm-releases.tscircuit.com/npm-tarballs/47772791913-1/tscircuit-capacity-autorouter-0.0.1169.tgz"
+            const response = await fetch(url)
+            if (!response.ok) throw new Error("Package download failed: " + response.status)
+            const bytes = Buffer.from(await response.arrayBuffer())
+            const blob = await github.rest.git.createBlob({
+              ...context.repo,
+              content: bytes.toString("base64"),
+              encoding: "base64",
+            })
+            console.log("EXISTING_STRICT_PACKAGE:" + JSON.stringify({sha:blob.data.sha,bytes:bytes.length,url,head:"628de9904690b1d2aa9d7c0b81baf263a62557ec"}))
