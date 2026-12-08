@@ -51,6 +51,14 @@ jobs:
           bun-version: '1.4.3'
       - name: Isolate files and pin identical dependency graphs
         run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['base','head']:
+              for package in ['bus','core']:
+                  p=Path(f'{side}-{package}/bunfig.toml')
+                  text=p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true')
+                  p.write_text(text)
+          PY
           (cd base-bus && bun install --ignore-scripts --backend copyfile)
           cp base-bus/bun.lock head-bus/bun.lock
           (cd head-bus && bun install --frozen-lockfile --ignore-scripts --backend copyfile)
