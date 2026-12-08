@@ -1,4 +1,4 @@
-name: Review Glider integration OrangeCrab snapshots
+name: Review native exit-preservation snapshots
 on:
   push:
     branches: [analysis/glider-edge-access-verification]
@@ -25,14 +25,15 @@ jobs:
           cp tests/repros/__snapshots__/repro-native-orangecrab-user-flow-pcb.snap.svg before/repro-native-orangecrab-user-flow.svg
           cp tests/repros/__snapshots__/repro-orangecrab-data-chip-select-pcb.snap.svg before/repro-orangecrab-data-chip-select.svg
           cp tests/repros/__snapshots__/repro-orangecrab-ddr-clock-trunks-pcb.snap.svg before/repro-orangecrab-ddr-clock-trunks.svg
+          cp tests/repros/__snapshots__/repro-h3-ddr-later-phase-failure-pcb.snap.svg before/repro-h3-ddr-later-phase-failure.svg
       - name: Run only changed snapshot tests
-        run: BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro-orangecrab-ddr-clock-termination.test.tsx tests/repros/repro-native-orangecrab-user-flow.test.tsx tests/repros/repro-orangecrab-data-chip-select.test.tsx tests/repros/repro-orangecrab-ddr-clock-trunks.test.tsx --timeout 120000
+        run: BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro-orangecrab-ddr-clock-termination.test.tsx tests/repros/repro-native-orangecrab-user-flow.test.tsx tests/repros/repro-orangecrab-data-chip-select.test.tsx tests/repros/repro-orangecrab-ddr-clock-trunks.test.tsx tests/repros/repro-h3-ddr-later-phase-failure.test.tsx --timeout 120000
       - name: Export reviewed snapshots
         uses: actions/github-script@v7
         with:
           script: |
             const fs=require('node:fs')
-            for(const name of ["repro-orangecrab-ddr-clock-termination","repro-native-orangecrab-user-flow","repro-orangecrab-data-chip-select","repro-orangecrab-ddr-clock-trunks"]){
+            for(const name of ["repro-h3-ddr-later-phase-failure","repro-orangecrab-ddr-clock-termination","repro-native-orangecrab-user-flow","repro-orangecrab-data-chip-select","repro-orangecrab-ddr-clock-trunks"]){
               for(const variant of ['before','after']){
                 const path=variant==='before'?'before/'+name+'.svg':'tests/repros/__snapshots__/'+name+'-pcb.snap.svg'
                 const content=fs.readFileSync(path,'utf8')
@@ -52,3 +53,4 @@ jobs:
             tests/repros/__snapshots__/repro-native-orangecrab-user-flow-pcb.snap.svg
             tests/repros/__snapshots__/repro-orangecrab-data-chip-select-pcb.snap.svg
             tests/repros/__snapshots__/repro-orangecrab-ddr-clock-trunks-pcb.snap.svg
+            tests/repros/__snapshots__/repro-h3-ddr-later-phase-failure-pcb.snap.svg
