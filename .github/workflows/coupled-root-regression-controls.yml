@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [budget_only, ceiling_only, per_lane]
+        variant: [per_pass]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +40,7 @@ jobs:
             budget_only) git -C bus show d17c956ee488c46a682cd5c97d1581da9becd31b:lib/bus-lanes-pipeline-solver.ts > bus/lib/bus-lanes-pipeline-solver.ts ;;
             ceiling_only) git -C bus show d17c956ee488c46a682cd5c97d1581da9becd31b:lib/smooth-length-tuning.ts > bus/lib/smooth-length-tuning.ts ;;
             per_lane) cp analysis/scripts/analysis/smooth-per-lane-candidate.ts bus/lib/smooth-length-tuning.ts ;;
+            per_pass) cp analysis/scripts/analysis/smooth-per-pass-candidate.ts bus/lib/smooth-length-tuning.ts; cp analysis/scripts/analysis/pipeline-refined-ceiling-candidate.ts bus/lib/bus-lanes-pipeline-solver.ts ;;
           esac
           cd bus
           bun install --ignore-scripts --backend copyfile
@@ -48,7 +49,7 @@ jobs:
           cd bus
           bun test tests/repros/mt8395-core-full-routing.test.ts
       - name: Validate OrangeCrab and H616 when evaluating per-lane budgets
-        if: matrix.variant == 'per_lane'
+        if: matrix.variant == 'per_pass'
         run: |
           cd bus
           bun test tests/repros/orangecrab-coupled-matching.test.ts tests/h616-eight-layer-escape-sites.test.ts --update-snapshots
