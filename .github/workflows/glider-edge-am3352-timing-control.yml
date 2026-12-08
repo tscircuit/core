@@ -39,7 +39,7 @@ jobs:
           import {statSync,readFileSync,realpathSync} from 'node:fs'
           import {runBenchmarkProcess} from './base/scripts/pr-benchmark/run-pair'
           const root=process.cwd(),rows=[]
-          const bundles=['base','head'].map(variant=>realpathSync(root+'/'+variant+'/node_modules/@tscircuit/fanout-solver/dist/index.js'))
+          const bundles=['base','head'].map(variant=>realpathSync(root+'/'+variant+'/node_modules/@tscircuit/fanout-solver/lib/index.ts'))
           const stats=bundles.map(path=>statSync(path))
           if(stats[0].ino===stats[1].ino&&stats[0].dev===stats[1].dev)throw Error('Shared writable dependency')
           console.log('DEPENDENCY_HASHES:'+JSON.stringify(bundles.map(path=>createHash('sha256').update(readFileSync(path)).digest('hex'))))
