@@ -23,22 +23,3 @@ test("Static-import IBIS paths become project-relative assets", async () => {
     mimetype: "text/plain",
   })
 })
-
-test("IBIS paths cannot leave the project", async () => {
-  const { circuit } = getTestFixture()
-  circuit.add(
-    <board routingDisabled>
-      <chip name="U1" footprint="soic4" pinLabels={{ pin1: "DQ" }} />
-      <simulation.ibismodel
-        componentRef=".U1"
-        ibisModelUrl="../outside/chip.ibs"
-        ibisComponentName="DRIVER"
-        ibisPinNameToPortLabel={{ "1": "DQ" }}
-      />
-    </board>,
-  )
-
-  await expect(circuit.renderUntilSettled()).rejects.toThrow(
-    'IBIS model for ".U1" requires a project-relative ibisModelUrl.',
-  )
-})

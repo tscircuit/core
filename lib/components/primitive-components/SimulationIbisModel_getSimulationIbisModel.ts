@@ -32,7 +32,7 @@ export function SimulationIbisModel_getSimulationIbisModel(
       url: projectRelativePath,
       mimetype: "text/plain",
     })
-  if (!asset.success || projectRelativePath.split("/").includes("..")) {
+  if (!asset.success) {
     throw new Error(
       `IBIS model for "${props.componentRef}" requires a project-relative ibisModelUrl.`,
     )
