@@ -2,6 +2,8 @@ import type { PartsEngine } from "@tscircuit/props"
 
 type FindPartParams = Parameters<PartsEngine["findPart"]>[0]
 
+const PARTS_ENGINE_CACHE_KEY_PREFIX = "parts-engine-find-part:v1:"
+
 /**
  * Fields of a source component that point at other elements of the same
  * build: the component's own id, its group, its subcircuit and its ports.
@@ -30,11 +32,11 @@ export const getPartsEngineCacheKey = ({
   sourceComponent,
   ...otherParams
 }: FindPartParams): string =>
-  JSON.stringify({
+  `${PARTS_ENGINE_CACHE_KEY_PREFIX}${JSON.stringify({
     sourceComponent: Object.fromEntries(
       Object.entries(sourceComponent).filter(
         ([field]) => !BUILD_REFERENCE_FIELDS.has(field),
       ),
     ),
     ...otherParams,
-  })
+  })}`
