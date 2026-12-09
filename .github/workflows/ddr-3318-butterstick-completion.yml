@@ -1,4 +1,4 @@
-name: Test ButterStick native branch completion on the published3318 stack
+name: Verify completed native branch joins through Core3318
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
