@@ -1,4 +1,4 @@
-name: Balanced AM3352 left and control timing check
+name: Confirm final scoped AM3352 timing in reverse order
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 42ad6d1188737c513d3809c981ecdb468b2e7794
+          ref: c18b03843c10d89a6c318068f1574dd14138d0a4
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
