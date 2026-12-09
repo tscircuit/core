@@ -1424,7 +1424,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         .map((trace) => trace.pcb_trace_id),
     )
     const fixedTraceIds = new Set(manualPcbTraceIds)
-    const phaseLockedTraceIds = new Set<PcbTraceId>()
+    const exportedTraceIds = new Set<PcbTraceId>()
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
 
@@ -1442,7 +1442,6 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       if (skippedRemainingPhases.has(routingPhasePlan)) continue
       if (!usesPreviousStageOutput) {
         previousStageOutputSimpleRouteJson = undefined
-        phaseLockedTraceIds.clear()
       }
       if (
         usesPreviousStageOutput &&
@@ -1522,13 +1521,6 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           ],
         }
       } else if (!usesPreviousStageOutput && hasPhasedAutorouting) {
-        // Keep earlier phase exports valid during ordinary built-in routing.
-        if (!phaseAutorouterConfig.algorithmFn) {
-          for (const trace of outputTraces) {
-            if (!trace.isFixed && !fixedTraceIds.has(trace.pcb_trace_id))
-              phaseLockedTraceIds.add(trace.pcb_trace_id)
-          }
-        }
         const phaseInput = Group_filterSimpleRouteJsonForPhase(
           baseSimpleRouteJson,
           routingPhasePlan,
@@ -1570,10 +1562,17 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       // Keep completed phases and manual paths immutable without losing
       // their trace topology in subsequent routing phases.
       if (!isTestPointPhase) {
-        simpleRouteJson = withFixedTraces(
-          simpleRouteJson,
-          new Set([...fixedTraceIds, ...phaseLockedTraceIds]),
-        )
+        simpleRouteJson = withFixedTraces(simpleRouteJson, fixedTraceIds)
+      }
+      // Protect exported routes only in the solver input. A later explicit
+      // reroute must still be able to move them.
+      const preloadedTraces = simpleRouteJson.traces
+      if (
+        !isReroutePhase &&
+        !phaseAutorouterConfig.algorithmFn &&
+        !localAutorouterStrategy.followUpAutorouter
+      ) {
+        simpleRouteJson = withFixedTraces(simpleRouteJson, exportedTraceIds)
       }
       simpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
         simpleRouteJson,
@@ -2036,7 +2035,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         } else if (usesPreviousStageOutput) {
           stageOutputTraces =
             getAccumulatedPcbTracesWithStageOutputReplacements({
-              accumulatedPcbTraces: simpleRouteJson.traces ?? [],
+              accumulatedPcbTraces: preloadedTraces ?? [],
               stageOutputPcbTraces: traces,
             })
         }
@@ -2092,6 +2091,15 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             phaseAutorouterConfig.preset ?? "",
           ),
         })
+
+        // Breakout and fanout stages hand unfinished connections to the next solver.
+        if (
+          savedPhasePaths.pcbTracePaths?.length &&
+          !routingPhasePlan.fanoutRegionPcbGroupId &&
+          !transformedSimpleRouteJson
+        ) {
+          for (const trace of traces) exportedTraceIds.add(trace.pcb_trace_id)
+        }
 
         // Create source_traces for interconnect ports that were connected via
         // off-board paths during routing. This allows DRC to understand that
@@ -2166,16 +2174,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             outputTraces.length,
             ...getAccumulatedPcbTracesWithStageOutputReplacements({
               accumulatedPcbTraces: outputTraces,
-              // Fanout can return its preloaded traces. Keep temporary locks
-              // out of the copper used by a later explicit reroute.
-              stageOutputPcbTraces: stageOutputTraces.map((trace) => {
-                if (
-                  trace.isFixed &&
-                  phaseLockedTraceIds.has(trace.pcb_trace_id)
-                )
-                  return { ...trace, isFixed: false }
-                return trace
-              }),
+              stageOutputPcbTraces: stageOutputTraces,
             }),
           )
         }
