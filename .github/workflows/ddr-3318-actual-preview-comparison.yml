@@ -1,0 +1,104 @@
+name: Verify actual native-branch preview on ten Core DDR boards
+on:
+  push:
+    branches: [analysis/ddr-native-layer-domains]
+    paths: [.github/workflows/ddr-3318-actual-preview-comparison.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ${{ vars.BENCHMARK_RUNNER || 'blacksmith-8vcpu-ubuntu-2404-arm' }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        board: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 730ebcbfc96ae9607c6736fda25c7f19335b3aa6
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ed2ea028e5f2c24a63977317f0bb725aa7f46d8e
+          path: head-core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the actual preview and isolate identical other dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              p=Path(side+'-core/package.json');d=json.loads(p.read_text())
+              d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/capacity-autorouter':'0.0.1171','@tscircuit/fanout-solver':'0.0.104','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+              p.write_text(json.dumps(d,indent=2)+'\n')
+              p=Path(side+'-core/bunfig.toml')
+              p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PY
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --backend copyfile)
+          bun - <<'TS'
+          import {statSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {resolve} from 'node:path';
+          const records=[];
+          for(const side of ['base','head']){
+            const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve(side+'-core'));
+            const bytes=new Uint8Array(await Bun.file(bus).arrayBuffer());
+            const text=new TextDecoder().decode(bytes);
+            const metadata=await Bun.file(resolve(side+'-core/node_modules/@tscircuit/bus-lanes-solver/package.json')).json();
+            const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve(side+'-core'));
+            const arHash=createHash('sha256').update(new Uint8Array(await Bun.file(ar).arrayBuffer())).digest('hex');
+            if(arHash!=='b6106ca6a103c18e3c43db24a88669d76ff41cc2a1fe700e8b02a72b4acb22e1')throw Error('Autorouter changed');
+            records.push({side,bus,inode:statSync(bus).ino,sha256:createHash('sha256').update(bytes).digest('hex'),version:metadata.version,fanout:metadata.devDependencies?.['@tscircuit/fanout-solver'],nativeBranches:text.includes('parentConnectionName'),joinedGeometryCheck:text.includes('Completed branch joins cannot satisfy geometry and matching')});
+          }
+          const [base,head]=records;
+          if(base.inode===head.inode||base.sha256===head.sha256||!head.nativeBranches||!head.joinedGeometryCheck)throw Error('Missing preview or shared package files');
+          if(head.fanout!=='github:tscircuit/fanout-solver#989b83417132c0c845588f21183499e6b15fcdcf')throw Error('Wrong bundled fanout');
+          console.log('ACTUAL_NATIVE_PREVIEW_RUNTIME:'+JSON.stringify({records,matchesSourceBuild:head.sha256==='8e16356ba6eb4e5531ec801b25cc139bad716f5e16a11f7db87e63042c98d795'}));
+          TS
+      - name: Fresh unchanged native TSX renders with the standard budget
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          for side in base head; do
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1
+          done
+      - name: Publish aggregate comparisons only
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: unchanged
+        run: |
+          compare_status=0
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts > comparison-private.log 2>&1 || compare_status=$?
+          python3 - <<'REPORT'
+          from pathlib import Path
+          import json,re
+          raw=json.loads(Path('results/comparison.json').read_text())
+          public={'board':raw['board'],'request':raw['request'],'records':[],'regressions':raw['regressions']}
+          for r in raw['records']:
+              record={k:r[k] for k in ['side','status','connected','requested','seconds','peakMiB','physicalFindings','copperHash','dependencies','bundles']}
+              record['sourceTimingMet']=sum(c['status']=='met' for c in r['constraints'])
+              record['sourceTimingTotal']=len(r['constraints'])
+              record['failureMessages']=[re.sub(r'[-+]?\d+(?:\.\d+)?','N',re.sub(r'(?:source|pcb)_[a-zA-Z0-9_]+','ID',str(error))) for error in r['errors']]
+              public['records'].append(record)
+          Path('results/actual-preview-public.json').write_text(json.dumps(public,indent=2))
+          print('ACTUAL_PREVIEW_DDR_COMPARISON:'+json.dumps(public))
+          REPORT
+          exit "$compare_status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-preview-ddr-${{ matrix.board }}
+          path: results/actual-preview-public.json
+          if-no-files-found: warn
