@@ -28,6 +28,23 @@ index 886a216..1f26177 100644
          })
      const negotiatePairs = this.useNegotiation
      const paired = new Set(
+diff --git a/lib/carrier-compaction-view.ts b/lib/carrier-compaction-view.ts
+index 05f044d..80e1eb4 100644
+--- a/lib/carrier-compaction-view.ts
++++ b/lib/carrier-compaction-view.ts
+@@ -78,6 +78,12 @@ export function carrierCompactionView(input: SimpleRouteJson, traces: Trace[]) {
+     join: (result: Trace[]) =>
+       traces.map((trace, i) => ({
+         ...trace,
++        curvedSegments: [
++          ...(trace.curvedSegments ?? []).filter(index => index <= runs[i].start),
++          ...(result[i].curvedSegments ?? []).map(index => index + runs[i].start),
++          ...(trace.curvedSegments ?? []).filter(index => index > runs[i].end).map(index => index + result[i].route.length - carriers[i].route.length),
++        ],
++        coupledSection: result[i].coupledSection?.map(index => index + runs[i].start) as [number,number] | undefined,
+         route: [
+           ...trace.route.slice(0, runs[i].start),
+           ...result[i].route,
 diff --git a/lib/copper-conflict-index.ts b/lib/copper-conflict-index.ts
 index 5fb9f5d..35cfb3c 100644
 --- a/lib/copper-conflict-index.ts
@@ -122,7 +139,7 @@ index 1327df9..2fd52d6 100644
        iteration >= units.length * 2 &&
        iteration - lastClosureRepair >= units.length * 4 &&
 diff --git a/lib/prepare-multi-terminal-fanouts.ts b/lib/prepare-multi-terminal-fanouts.ts
-index d53f710..72453d7 100644
+index d53f710..4ce7074 100644
 --- a/lib/prepare-multi-terminal-fanouts.ts
 +++ b/lib/prepare-multi-terminal-fanouts.ts
 @@ -1,16 +1,16 @@
@@ -134,7 +151,7 @@ index d53f710..72453d7 100644
    type BusLanesPipelineOptions,
  } from "./bus-lanes-pipeline-solver"
 -import { initialSignalDogbones } from "./initial-signal-dogbones"
-+import { signalDogboneOptions } from "./repair-bus-dogbones"
++import { signalDogboneOptions, signalWidth } from "./repair-bus-dogbones"
  import { isUnroutedComponentPad } from "./is-unrouted-component-pad"
  import type { Connection, SimpleRouteJson, Trace } from "./types"
  
@@ -146,7 +163,7 @@ index d53f710..72453d7 100644
  export function* prepareMultiTerminalFanouts({
    input,
    connections,
-@@ -23,162 +23,70 @@ export function* prepareMultiTerminalFanouts({
+@@ -23,162 +23,71 @@ export function* prepareMultiTerminalFanouts({
    void,
    { connections: Connection[]; traces: Trace[]; escapes: Trace[] }
  > {
@@ -253,6 +270,7 @@ index d53f710..72453d7 100644
 +      connections.find(
 +        (connection) => connection.name === trace.connection_name,
 +      )!.source_trace_id ?? trace.connection_name,
++    route: trace.route.map(point=>point.route_type==='wire'?{...point,width:signalWidth(input,connections.find(connection=>connection.name===trace.connection_name)!)}:point),
 +  })) as Trace[]
 +  const preparedByName = new Map<Connection["name"], Connection>()
 +  for (const connection of result.connections) {
@@ -358,10 +376,26 @@ index d53f710..72453d7 100644
 +  return {connections: prepared, traces, escapes}
  }
 diff --git a/lib/route-multi-terminal-buses.ts b/lib/route-multi-terminal-buses.ts
-index a8b01c0..f5c91f7 100644
+index a8b01c0..8be650b 100644
 --- a/lib/route-multi-terminal-buses.ts
 +++ b/lib/route-multi-terminal-buses.ts
-@@ -134,140 +134,27 @@ export function* routeMultiTerminalBuses(
+@@ -1,3 +1,6 @@
++import {carrierCompactionView} from "./carrier-compaction-view"
++import {finishSurfaceTiming} from "./finish-surface-timing"
++import {joinedSignalGeometryIsValid} from "./joined-signal-geometry"
+ import {
+   BusLanesPipelineSolver,
+   type BusLanesPipelineOptions,
+@@ -7,7 +10,7 @@ import {
+   getRouteViaSpanLayers,
+ } from "@tscircuit/fanout-solver"
+ import { distance } from "./geometry"
+-import { busLengthReports } from "./route-lengths"
++import { busLengthReports, pairLengthReports } from "./route-lengths"
+ import { getSignalPathEndpoints } from "./measure-signal-path"
+ import { effectiveCarrierLayers } from "./effective-carrier-layers"
+ import { selectBranchAttachment } from "./select-branch-attachment"
+@@ -134,140 +137,38 @@ export function* routeMultiTerminalBuses(
      options,
    })
    connections = prepared.connections
@@ -495,7 +529,7 @@ index a8b01c0..f5c91f7 100644
 +      expanded.push({...connection,name,source_trace_id:connection.source_trace_id??connection.name,pointsToConnect:[attachment,terminal]})
      }
 -    groups = [...branches.values()]
--  }
+   }
 -  const traces = joinMultiTerminalEscapes({
 -    traces: completed,
 -    escapes: prepared.escapes,
@@ -509,7 +543,6 @@ index a8b01c0..f5c91f7 100644
 -    )
 -  ) {
 -    throw Error("Completed branch paths do not meet their length constraints")
-   }
 +  const branchBuses=(input.buses??[]).map(bus=>({
 +    busId:bus.busId+'__taps',name:bus.name+' taps',
 +    connectionNames:[...parents].filter(([,parent])=>bus.connectionNames.includes(parent)).map(([name])=>name),
@@ -518,8 +551,19 @@ index a8b01c0..f5c91f7 100644
 +  const solver=new BusLanesPipelineSolver({...input,connections:expanded,traces:[...(input.traces??[]),...prepared.traces],buses:[...(input.buses??[]),...branchBuses]},options)
 +  while(!solver.solved&&!solver.failed){solver.step();yield}
 +  if(!solver.solved)throw Error(solver.error??'Branched routing failed')
-+  const traces=joinMultiTerminalEscapes({traces:[...prepared.traces,...solver.traces.map(trace=>({...trace,connection_name:parents.get(trace.connection_name!)??trace.connection_name}))],escapes:prepared.escapes})
-+  if(busLengthReports(input,traces).some(report=>!report.aboveMinimumLength||!report.withinLengthLimit||(report.toleranceMm!==null&&!report.matched)))throw Error('Completed branch paths do not meet their length constraints')
++  let traces=joinMultiTerminalEscapes({traces:[...prepared.traces,...solver.traces.map(trace=>({...trace,connection_name:parents.get(trace.connection_name!)??trace.connection_name}))],escapes:prepared.escapes})
++  if(traces.some(trace=>!joinedSignalGeometryIsValid({input,trace,smoothTuning:options.smoothTuning}))) {
++    const namesByTraceId=new Map(solver.traces.map(trace=>[trace.pcb_trace_id,trace.connection_name!]))
++    const fixed=traces.filter(trace=>!namesByTraceId.has(trace.pcb_trace_id))
++    const movable=traces.filter(trace=>namesByTraceId.has(trace.pcb_trace_id)).map(trace=>({...trace,connection_name:namesByTraceId.get(trace.pcb_trace_id)!}))
++    const view=carrierCompactionView({...input,connections:expanded,buses:[...(input.buses??[]),...branchBuses],traces:[...(input.traces??[]),...fixed]},movable)
++    if(!view)throw Error('Completed branch carriers cannot be refined')
++    const finished=yield*finishSurfaceTiming({native:view.input,pending:view.input,retained:[],traces:view.carriers,escapes:[]},options,{preserveTiming:true})
++    if(!finished)throw Error('Completed branch joins cannot satisfy geometry and matching')
++    const byName=new Map([...finished.retained,...finished.traces].map(trace=>[trace.connection_name!,trace]))
++    traces=[...fixed,...view.join(view.carriers.map(trace=>byName.get(trace.connection_name!)!)).map(trace=>({...trace,connection_name:parents.get(trace.connection_name!)??trace.connection_name}))]
+   }
++  if([...busLengthReports(input,traces),...pairLengthReports(input,traces)].some(report=>!report.aboveMinimumLength||!report.withinLengthLimit||(report.toleranceMm!==null&&!report.matched)))throw Error('Completed branch paths do not meet their length constraints')
    return traces
  }
 diff --git a/lib/select-route-candidates.ts b/lib/select-route-candidates.ts
