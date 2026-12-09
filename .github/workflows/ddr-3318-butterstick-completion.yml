@@ -1,4 +1,4 @@
-name: Verify final native branch packages on all ten boards
+name: Verify scoped native branch retry on all ten Core boards
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
@@ -15,6 +15,9 @@ jobs:
       max-parallel: 3
       matrix:
         include:
+          - board: butterstick
+            request: unchanged
+            variant: routing
           - board: orangecrab
             request: unchanged
             variant: routing
@@ -31,9 +34,6 @@ jobs:
             request: unchanged
             variant: routing
           - board: h616
-            request: unchanged
-            variant: routing
-          - board: butterstick
             request: unchanged
             variant: routing
           - board: glider
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 42ad6d1188737c513d3809c981ecdb468b2e7794
+          ref: c18b03843c10d89a6c318068f1574dd14138d0a4
           path: head-bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -164,6 +164,9 @@ jobs:
               public['records'][-1]['failureMessages']=[re.sub(r'[-+]?\d+(?:\.\d+)?','N',re.sub(r'(?:source|pcb)_[a-zA-Z0-9_]+','ID',str(error))) for error in r['errors']]
           Path('results/public-comparison.json').write_text(json.dumps(public,indent=2))
           print('BUTTERSTICK_COMPLETION_COMPARISON:'+json.dumps(public))
+          if public['board']=='butterstick':
+              head=next(r for r in public['records'] if r['side']=='head')
+              assert head['connected']>=46 and head['physicalFindings']==0, 'No verified ButterStick completion gain'
           REPORT
           exit "$compare_status"
       - uses: actions/upload-artifact@v4
