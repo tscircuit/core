@@ -87,6 +87,22 @@ export class SchematicTable extends PrimitiveComponent<
 
     const anchorPos = this._getGlobalSchematicPositionBeforeLayout()
 
+    // Cells are laid out from the table's top-left corner. circuit-to-svg draws
+    // a table without an anchor centered on anchor_position.
+    const anchor = props.anchor ?? "center"
+    const totalWidth = colWidths.reduce((a, b) => a + b, 0)
+    const totalHeight = rowHeights.reduce((a, b) => a + b, 0)
+    const tableLeft = anchor.includes("right")
+      ? anchorPos.x - totalWidth
+      : anchor.includes("left")
+        ? anchorPos.x
+        : anchorPos.x - totalWidth / 2
+    const tableTop = anchor.includes("bottom")
+      ? anchorPos.y + totalHeight
+      : anchor.includes("top")
+        ? anchorPos.y
+        : anchorPos.y + totalHeight / 2
+
     const table = db.schematic_table.insert({
       anchor_position: anchorPos,
       column_widths: colWidths,
@@ -130,8 +146,8 @@ export class SchematicTable extends PrimitiveComponent<
             end_column_index: j + colSpan - 1,
             text: cellProps.text ?? cellProps.children,
             center: {
-              x: anchorPos.x + xOffset + cellWidth / 2,
-              y: anchorPos.y - yOffset - cellHeight / 2,
+              x: tableLeft + xOffset + cellWidth / 2,
+              y: tableTop - yOffset - cellHeight / 2,
             },
             width: cellWidth,
             height: cellHeight,
