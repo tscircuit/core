@@ -15,7 +15,7 @@ jobs:
           - repository: tscircuit/fanout-solver
             ref: 8ebdee5a98607b40fb98d2e707bba69e81f8e9b1
           - repository: tscircuit/bus-lanes-solver
-            ref: 42ad6d1188737c513d3809c981ecdb468b2e7794
+            ref: c18b03843c10d89a6c318068f1574dd14138d0a4
     steps:
       - uses: actions/checkout@v4
         with:
