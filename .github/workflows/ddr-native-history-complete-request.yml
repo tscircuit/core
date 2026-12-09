@@ -58,17 +58,6 @@ jobs:
               for package in ['bus','core']:
                   p=Path(f'{side}-{package}/bunfig.toml')
                   text=p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true')
-                  # Range over the union is exact here: the existing CA
-                  # spread is <=1mm and CK P/N skew <=0.254mm, both tighter
-                  # than the 2.54mm cross-reference bound.
-                  ca=re.search(r'<bus\s+name="DDR3_CTRL_LM1_0"\s+connections=\{\[(.*?)\]\}',text,re.S)
-                  assert ca
-                  names=re.findall(r'"([^"]+)"',ca.group(1))
-                  assert len(names)==25
-                  names+=['N020_RAM_CK__U4_PATH','N021_RAM_CK__U4_PATH']
-                  declaration='      <bus\n        name="U4_address_command_to_clock"\n        routingPhaseIndex={0}\n        maxLengthSkew={2.54}\n        connections={['+','.join('"'+name+'"' for name in names)+']}\n      />\n'
-                  assert text.count('    </board>')==1
-                  text=text.replace('    </board>',declaration+'    </board>')
                   p.write_text(text)
           PY
           (cd base-bus && bun install --ignore-scripts --backend copyfile)
@@ -109,6 +98,17 @@ jobs:
                       text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
                   text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089}',text)
                   assert count==3
+                  # Range over the union is exact here: the existing CA
+                  # spread is <=1mm and CK P/N skew <=0.254mm, both tighter
+                  # than the 2.54mm cross-reference bound.
+                  ca=re.search(r'<bus\s+name="DDR3_CTRL_LM1_0"\s+connections=\{\[(.*?)\]\}',text,re.S)
+                  assert ca
+                  names=re.findall(r'"([^"]+)"',ca.group(1))
+                  assert len(names)==25
+                  names+=['N020_RAM_CK__U4_PATH','N021_RAM_CK__U4_PATH']
+                  declaration='      <bus\n        name="U4_address_command_to_clock"\n        routingPhaseIndex={0}\n        maxLengthSkew={2.54}\n        connections={['+','.join('"'+name+'"' for name in names)+']}\n      />\n'
+                  assert text.count('    </board>')==1
+                  text=text.replace('    </board>',declaration+'    </board>')
                   p.write_text(text)
           PY
       - name: Fresh base and head Core routing with the existing 120-second budget
