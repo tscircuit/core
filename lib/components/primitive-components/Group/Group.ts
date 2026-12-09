@@ -1925,6 +1925,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           } else {
             autorouter = localAutorouterStrategy.create({
               simpleRouteJson,
+              hasLaterBusRequest: routingStages
+                .slice(routingStageIndex + 1)
+                .some((stage) => stage.strategy.name === "bus_lanes"),
               onSolverEnded: (event) =>
                 this.root?.emit("solver:ended", {
                   ...event,

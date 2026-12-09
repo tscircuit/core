@@ -22,6 +22,7 @@ import type { RootCircuit } from "lib/RootCircuit"
 import {
   getSavedPhaseRouteContacts,
   getSavedRoutePointLayers,
+  getSavedWireRadius,
   SAVED_ROUTE_CONTACT_TOLERANCE,
 } from "./get-saved-route-contacts"
 import { getSourceTraceIdForRoutedTrace } from "./get-source-trace-id-for-routed-trace"
@@ -362,7 +363,13 @@ export function getValidatedCompleteSavedPaths(savedPhase: SavedPhasePaths) {
       if (point.route_type === "via") {
         return { ...endpoint, layers: getSavedRoutePointLayers(point, input) }
       }
-      return { ...endpoint, layers: [endpoint.layer] }
+      if (point.route_type === "through_pad")
+        return { ...endpoint, layers: [endpoint.layer] }
+      const radius =
+        side === "start"
+          ? getSavedWireRadius(point, route[1]!)
+          : getSavedWireRadius(route.at(-2)!, point)
+      return { ...endpoint, layers: [endpoint.layer], radius }
     })
     const [start, end] = endpoints
     const closed =
