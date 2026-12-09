@@ -1,4 +1,4 @@
-name: Verify native branched routing with eleven fresh paired AM3352 solves
+name: Verify scoped native branch retry on eleven fresh AM3352 pairs
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 42ad6d1188737c513d3809c981ecdb468b2e7794
+          ref: c18b03843c10d89a6c318068f1574dd14138d0a4
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
