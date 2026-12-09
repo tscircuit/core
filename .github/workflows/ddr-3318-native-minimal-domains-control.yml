@@ -1,4 +1,4 @@
-name: Compare minimal shared-domain fix with existing lane negotiation
+name: Compare corrected shared-domain ablation with existing negotiation
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
