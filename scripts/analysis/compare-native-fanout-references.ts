@@ -15,8 +15,9 @@ for (const side of ["base", "control", "head"]) {
   records.push({ side, board, request, status: row.status, connected: row.assessment.connectedNets, requested: row.assessment.requestedNets, seconds: row.wallMs / 1000, peakMiB: row.peakRssMb, physicalFindings, geometryErrors: row.assessment.geometryErrors, findings: row.assessment.findings, constraints: row.assessment.ddrConstraints, skew: row.assessment.ddrSkew, delays: row.assessment.ddrDelayMatching, packageMatching: row.assessment.ddrPackageMatching, errors: row.progress.errors, copperHash: createHash("sha256").update(JSON.stringify(copper)).digest("hex"), dependencies: results.dependencies, bundles: { bus: createHash("sha256").update(new Uint8Array(await Bun.file(bus).arrayBuffer())).digest("hex"), busInode: statSync(bus).ino, autorouter: createHash("sha256").update(new Uint8Array(await Bun.file(autorouter).arrayBuffer())).digest("hex") } })
 }
 
-const publicRecords=records.map(r=>({side:r.side,status:r.status,connected:r.connected,requested:r.requested,seconds:r.seconds,peakMiB:r.peakMiB,physicalFindings:r.physicalFindings,copperHash:r.copperHash,bundles:r.bundles,sourceTimingMet:r.constraints.filter(c=>c.status==="met").length,sourceTimingTotal:r.constraints.length}))
+const publicRecords=records.map(r=>({side:r.side,errors:r.errors,status:r.status,connected:r.connected,requested:r.requested,seconds:r.seconds,peakMiB:r.peakMiB,physicalFindings:r.physicalFindings,copperHash:r.copperHash,bundles:r.bundles,sourceTimingMet:r.constraints.filter(c=>c.status==="met").length,sourceTimingTotal:r.constraints.length}))
 const report={variant:process.env.REFERENCE_VARIANT,records:publicRecords}
 await Bun.write("results/orientation-public.json",JSON.stringify(report,null,2))
+await Bun.write("results/native-completion-records.json",JSON.stringify(records,null,2))
 console.log("NATIVE_REFERENCE_CONTROL:"+JSON.stringify(report))
-if(records[2].connected<46||records[2].physicalFindings>records[0].physicalFindings)throw Error("No verified branch-orientation improvement")
+if(records[2].connected!==55||records[2].physicalFindings>records[0].physicalFindings)throw Error("No verified branch-orientation improvement")
