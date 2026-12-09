@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import type { PcbTraceRoutePoint } from "circuit-json"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test.failing("pcbtrace route via is a through via by default", async () => {
+test("pcbtrace route via is a through via by default", async () => {
   const { circuit } = getTestFixture()
   const route = [
     { route_type: "wire", x: -6, y: 0, width: 0.3, layer: "top" },

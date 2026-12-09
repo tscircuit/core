@@ -1,7 +1,7 @@
 import { type PcbTraceRoutePoint, pcb_trace_route_point } from "circuit-json"
 import { applyToPoint } from "transformation-matrix"
 import { z } from "zod"
-import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
+import { getAutoroutedViaLayers } from "lib/utils/getViaSpanLayers"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
@@ -99,10 +99,13 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
         y: point.y,
         hole_diameter: point.hole_diameter ?? holeDiameter,
         outer_diameter: point.outer_diameter ?? padDiameter,
-        layers: getViaSpanLayers({
+        layers: getAutoroutedViaLayers({
           fromLayer: point.from_layer,
           toLayer: point.to_layer,
           layerCount: subcircuit._getSubcircuitLayerCount(),
+          allowBlindAndBuriedVias: this.getInheritedProperty(
+            "allowBlindAndBuriedVias",
+          ),
         }),
         from_layer: point.from_layer,
         to_layer: point.to_layer,

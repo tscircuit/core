@@ -53,7 +53,7 @@ test("pcbtrace materializes route vias with explicit dimensions or PCB style def
       y: routeVia.y,
       outer_diameter: routeVia.outer_diameter ?? 0.9,
       hole_diameter: routeVia.hole_diameter ?? 0.45,
-      layers: ["bottom", "inner2", "inner1"],
+      layers: ["top", "inner1", "inner2", "bottom"],
       from_layer: "bottom",
       to_layer: "inner1",
       tented_on_top: true,
