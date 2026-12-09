@@ -1,10 +1,10 @@
-name: Verify scoped native branch retry on eleven fresh AM3352 pairs
+name: Verify native branched routing with eleven fresh paired AM3352 solves
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
     paths: [.github/workflows/ddr-3318-native-branches-am3352.yml]
 permissions:
-  contents: read
+  contents: write
 env:
   BUN_JSC_forceRAMSize: '2147483648'
   BUN_JSC_miniVMHeapGrowthFactor: '1.05'
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: c18b03843c10d89a6c318068f1574dd14138d0a4
+          ref: cecaed4cf7d44a73e820fcc55303f388139532d9
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -121,3 +121,23 @@ jobs:
               records.append({'sample':pair[0]['sample'],'identicalOutput':pair[0]['outputHash']==pair[1]['outputHash']})
           print('ACCEPTED_NATIVE_BRANCHES_AM3352:'+json.dumps({'accepted':11,'comparisons':records}))
           PY
+
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs');
+            const path=require('node:path');
+            const entries=[];
+            for(const folder of fs.readdirSync('reports')) {
+              for(const name of fs.readdirSync(path.join('reports',folder))) {
+                if(!name.endsWith('-solved.png') && name!=='validation.json') continue;
+                const file=path.join('reports',folder,name);
+                const {data:blob}=await github.rest.git.createBlob({...context.repo,content:fs.readFileSync(file).toString('base64'),encoding:'base64'});
+                entries.push({path:`analysis/native-branches-am3352-gallery/${folder}/${name}`,mode:'100644',type:'blob',sha:blob.sha});
+              }
+            }
+            if(entries.filter(e=>e.path.endsWith('-solved.png')).length!==11) throw Error('Eleven completed images required');
+            const {data:tree}=await github.rest.git.createTree({...context.repo,tree:entries});
+            const {data:commit}=await github.rest.git.createCommit({...context.repo,message:'Validated eleven fresh native-branch AM3352 outputs',tree:tree.sha,parents:[context.sha]});
+            await github.rest.git.createRef({...context.repo,ref:`refs/heads/analysis/native-branches-am3352-${context.runId}`,sha:commit.sha});
+            core.info(`ACCEPTED_GALLERY_COMMIT:${commit.sha}`);
