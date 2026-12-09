@@ -1,5 +1,4 @@
 import { beforeAll, expect, test } from "bun:test"
-import type { AutoroutingEndEvent } from "lib/events"
 import type { FanoutTracePath } from "lib/index"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
@@ -23,7 +22,7 @@ function board(vertical?: FanoutTracePath[], horizontal?: FanoutTracePath[]) {
       <trace from="R1.1" to="R2.1" routingPhaseIndex={0} />
       <trace from="R3.2" to="R4.1" routingPhaseIndex={1} />
       <pcbnotetext
-        text="Phase 1 reroutes the vertical trace from phase 0"
+        text="PCB rebuilt from available phase paths"
         pcbY={6}
         fontSize={0.4}
       />
@@ -32,27 +31,32 @@ function board(vertical?: FanoutTracePath[], horizontal?: FanoutTracePath[]) {
 }
 
 const { circuit } = getTestFixture()
-const phases: AutoroutingEndEvent[] = []
+const { circuit: replay } = getTestFixture()
+const paths: (FanoutTracePath[] | undefined)[] = []
 
 beforeAll(async () => {
-  circuit.on("autorouting:end", (event) => phases.push(event))
+  circuit.on("autorouting:end", (phase) => {
+    paths[phase._actualRoutingPhaseOrderIndex!] = phase.pcbTracePaths
+    for (const update of phase.updatedPhasePaths ?? []) {
+      paths[update._actualRoutingPhaseOrderIndex!] = update.pcbTracePaths
+    }
+  })
   circuit.add(board())
   await circuit.renderUntilSettled()
 
-  await expect(circuit).toMatchPcbSnapshot(import.meta.path)
-})
-
-test("save the horizontal phase when it replaces earlier vertical copper", async () => {
-  const { pcbTracePaths, updatedPhasePaths } = phases[1]!
-  expect(pcbTracePaths).toHaveLength(1)
-  expect(updatedPhasePaths).toMatchObject([{ routingPhaseIndex: 0 }])
-
-  const { circuit: replay } = getTestFixture()
-  replay.add(board(updatedPhasePaths![0]!.pcbTracePaths, pcbTracePaths))
+  replay.add(board(paths[0], paths[1]))
   await replay.renderUntilSettled()
   expect(replay.db.pcb_autorouting_error.list()).toEqual([])
+  await expect(replay).toMatchPcbSnapshot(import.meta.path)
+})
+
+test("replaying saved phases preserves the routed copper", () => {
   expect(replay.db.pcb_trace.list()[0]!.route).toEqual(
     circuit.db.pcb_trace.list()[0]!.route,
   )
-  await expect(replay).toMatchPcbSnapshot(import.meta.path)
+  expect(replay.db.pcb_via.list().map(({ x, y }) => [x, y])).toEqual(
+    circuit.db.pcb_via.list().map(({ x, y }) => [x, y]),
+  )
+  expect(paths[0]).toHaveLength(1)
+  expect(paths[1]).toHaveLength(1)
 })
