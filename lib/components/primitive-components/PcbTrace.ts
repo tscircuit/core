@@ -92,13 +92,13 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
   doInitialPcbFootprintLayout(): void {
     if (!this.pcb_trace_id) return
     const { db } = this.root!
-    const pcbTrace = db.pcb_trace.get(this.pcb_trace_id)!
-    const layerCount = this.getSubcircuit()._getSubcircuitLayerCount()
+    const pcb_trace = db.pcb_trace.get(this.pcb_trace_id)!
+    const subcircuit = this.getSubcircuit()
     const { holeDiameter, padDiameter } = getViaDiameterDefaults(
       this.getInheritedMergedProperty("pcbStyle"),
     )
     // Explicit vias have all rendered by this phase, regardless of JSX order.
-    for (const [routeIndex, point] of pcbTrace.route.entries()) {
+    for (const [routeIndex, point] of pcb_trace.route.entries()) {
       if (point.route_type !== "via") continue
       if (this._materializedRouteViaIndices.has(routeIndex)) continue
       if (
@@ -109,7 +109,7 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
         continue
       }
       db.pcb_via.insert({
-        pcb_trace_id: pcbTrace.pcb_trace_id,
+        pcb_trace_id: pcb_trace.pcb_trace_id,
         x: point.x,
         y: point.y,
         hole_diameter: point.hole_diameter ?? holeDiameter,
@@ -117,14 +117,14 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
         layers: getViaSpanLayers({
           fromLayer: point.from_layer,
           toLayer: point.to_layer,
-          layerCount,
+          layerCount: subcircuit._getSubcircuitLayerCount(),
         }),
         from_layer: point.from_layer,
         to_layer: point.to_layer,
         tented_on_top: point.tented_on_top,
         tented_on_bottom: point.tented_on_bottom,
-        subcircuit_id: pcbTrace.subcircuit_id,
-        pcb_group_id: pcbTrace.pcb_group_id,
+        subcircuit_id: pcb_trace.subcircuit_id,
+        pcb_group_id: pcb_trace.pcb_group_id,
       })
     }
   }
