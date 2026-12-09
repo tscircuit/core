@@ -1426,6 +1426,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const fixedTraceIds = new Set(manualPcbTraceIds)
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
+    type PhasePathInput = Parameters<typeof getAutoroutingPhasePcbTracePaths>[0]
+    const phasePathInputs = new Map<number, PhasePathInput>()
 
     for (const [
       routingStageIndex,
@@ -2065,7 +2067,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           })
         }
 
-        const savedPhasePaths = getAutoroutingPhasePcbTracePaths({
+        const phaseInput = {
           group:
             (this.selectAll("group") as Group[]).find(
               (group) =>
@@ -2079,7 +2081,41 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           isFanout: ["fanout", "single_layer_fanout", "dogbone"].includes(
             phaseAutorouterConfig.preset ?? "",
           ),
-        })
+        }
+
+        // Save replaced copper with its original phase's ports and coordinate frame.
+        const updatedPhasePaths = []
+        for (const [order, previous] of phasePathInputs) {
+          if (!phaseInput.traces.some((trace) => trace.__replaces_pcb_trace_id))
+            break
+          const previousTraceIds = new Set(
+            previous.traces.map((trace) => trace.pcb_trace_id),
+          )
+          const replacements = phaseInput.traces.filter(
+            (trace) =>
+              trace.__replaces_pcb_trace_id &&
+              previousTraceIds.has(trace.__replaces_pcb_trace_id),
+          )
+          if (!replacements.length) continue
+          previous.traces = getAccumulatedPcbTracesWithStageOutputReplacements({
+            accumulatedPcbTraces: previous.traces,
+            stageOutputPcbTraces: replacements,
+          })
+          phaseInput.traces = phaseInput.traces.filter(
+            (trace) => !replacements.includes(trace),
+          )
+          const stage = routingStages[order]!
+          const { routingPhaseIndex, phaseName } = stage.routingPhasePlan
+          updatedPhasePaths.push({
+            routingPhaseIndex,
+            _actualRoutingPhaseOrderIndex: order,
+            phaseStageIndex:
+              phaseName === undefined ? undefined : stage.phaseStageIndex,
+            ...getAutoroutingPhasePcbTracePaths(previous),
+          })
+        }
+        phasePathInputs.set(routingStageIndex, phaseInput)
+        const savedPhasePaths = getAutoroutingPhasePcbTracePaths(phaseInput)
 
         // Create source_traces for interconnect ports that were connected via
         // off-board paths during routing. This allows DRC to understand that
@@ -2189,6 +2225,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
 
         this.root?.emit("autorouting:end", {
           ...savedPhasePaths,
+          ...(updatedPhasePaths.length ? { updatedPhasePaths } : {}),
           ...(computeCostSummary !== undefined ? { computeCostSummary } : {}),
           type: "autorouting:end",
           subcircuit_id: this.subcircuit_id,

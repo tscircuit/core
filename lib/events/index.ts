@@ -116,6 +116,15 @@ export interface AutoroutingEndEvent extends AutoroutingExecutionMetadata {
   pcbTracePaths?: FanoutTracePath[]
   /** Why this stage could not be represented by pcbTracePaths. */
   pcbTracePathsUnavailableReason?: string
+  /** Replacements for earlier stages, saved using their original ports. */
+  updatedPhasePaths?: Pick<
+    AutoroutingEndEvent,
+    | "routingPhaseIndex"
+    | "_actualRoutingPhaseOrderIndex"
+    | "phaseStageIndex"
+    | "pcbTracePaths"
+    | "pcbTracePathsUnavailableReason"
+  >[]
   type: "autorouting:end"
   subcircuit_id: string
   componentDisplayName: string

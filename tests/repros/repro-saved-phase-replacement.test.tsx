@@ -42,9 +42,17 @@ beforeAll(async () => {
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
 
-test.failing(
-  "save the horizontal phase when it replaces earlier vertical copper",
-  () => {
-    expect(phases[1]!.pcbTracePaths).toHaveLength(1)
-  },
-)
+test("save the horizontal phase when it replaces earlier vertical copper", async () => {
+  const { pcbTracePaths, updatedPhasePaths } = phases[1]!
+  expect(pcbTracePaths).toHaveLength(1)
+  expect(updatedPhasePaths).toMatchObject([{ routingPhaseIndex: 0 }])
+
+  const { circuit: replay } = getTestFixture()
+  replay.add(board(updatedPhasePaths![0]!.pcbTracePaths, pcbTracePaths))
+  await replay.renderUntilSettled()
+  expect(replay.db.pcb_autorouting_error.list()).toEqual([])
+  expect(replay.db.pcb_trace.list()[0]!.route).toEqual(
+    circuit.db.pcb_trace.list()[0]!.route,
+  )
+  await expect(replay).toMatchPcbSnapshot(import.meta.path)
+})
