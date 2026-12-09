@@ -16,7 +16,7 @@ jobs:
           - repo: fanout-solver
             ref: 989b83417132c0c845588f21183499e6b15fcdcf
           - repo: bus-lanes-solver
-            ref: cecaed4cf7d44a73e820fcc55303f388139532d9
+            ref: d38ef4f29d0f3447f780841af5aaaf0bfcdabac3
     steps:
       - uses: actions/checkout@v4
         with:
