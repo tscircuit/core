@@ -1,4 +1,4 @@
-name: Verify completed native branch joins through Core3318
+name: Compare coordinated native branches on all ten Core DDR boards
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
@@ -15,7 +15,34 @@ jobs:
       max-parallel: 3
       matrix:
         include:
+          - board: orangecrab
+            request: unchanged
+            variant: routing
+          - board: h3
+            request: unchanged
+            variant: routing
+          - board: a64
+            request: unchanged
+            variant: routing
+          - board: stmp157
+            request: unchanged
+            variant: routing
+          - board: a13
+            request: unchanged
+            variant: routing
+          - board: h616
+            request: unchanged
+            variant: routing
           - board: butterstick
+            request: unchanged
+            variant: routing
+          - board: glider
+            request: unchanged
+            variant: routing
+          - board: imx6
+            request: unchanged
+            variant: routing
+          - board: icepi
             request: unchanged
             variant: routing
     steps:
@@ -71,9 +98,6 @@ jobs:
           (cd head-core && bun install --frozen-lockfile --backend copyfile)
           git -C head-bus apply --directory=node_modules/@tscircuit/fanout-solver ../analysis/scripts/analysis/butterstick-completion-fanout.patch
           git -C head-bus apply ../analysis/scripts/analysis/butterstick-completion-bus.patch
-          if [ '${{ matrix.variant }}' = routing-prepared ]; then
-            git -C head-bus apply ../analysis/scripts/analysis/prepared-visibility-dependency.patch
-          fi
           python3 - <<'PROOF'
           from pathlib import Path
           import hashlib,json
@@ -130,6 +154,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: butterstick-3318-${{ matrix.variant }}
+          name: native-branch-3318-${{ matrix.board }}
           path: results/public-comparison.json
           retention-days: 14
