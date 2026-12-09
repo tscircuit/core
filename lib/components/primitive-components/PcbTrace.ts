@@ -1,4 +1,9 @@
-import { type PcbTraceRoutePoint, pcb_trace_route_point } from "circuit-json"
+import {
+  type PcbTraceRoutePoint,
+  type PcbTraceRoutePointVia,
+  type PcbVia,
+  pcb_trace_route_point,
+} from "circuit-json"
 import { applyToPoint } from "transformation-matrix"
 import { z } from "zod"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
@@ -13,6 +18,22 @@ export const pcbTraceProps = z.object({
 })
 
 export type PcbTraceProps = z.infer<typeof pcbTraceProps>
+
+/**
+ * Compare positions in the same right-handed PCB frame (footprint-local for
+ * import, board-world for render), in mm with +X right, +Y top, and +Z above.
+ */
+export function pcbViaCoversRouteVia(
+  via: PcbVia,
+  point: PcbTraceRoutePointVia,
+): boolean {
+  return (
+    via.x === point.x &&
+    via.y === point.y &&
+    via.layers.includes(point.from_layer) &&
+    via.layers.includes(point.to_layer)
+  )
+}
 
 export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
   pcb_trace_id: string | null = null
@@ -86,15 +107,29 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
       pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
     })
     this.pcb_trace_id = pcb_trace.pcb_trace_id
+  }
 
+  doInitialPcbFootprintLayout(): void {
+    if (!this.pcb_trace_id) return
+    const { db } = this.root!
+    const pcbTrace = db.pcb_trace.get(this.pcb_trace_id)!
+    const layerCount = this.getSubcircuit()._getSubcircuitLayerCount()
     const { holeDiameter, padDiameter } = getViaDiameterDefaults(
       this.getInheritedMergedProperty("pcbStyle"),
     )
-    for (const [routeIndex, point] of transformedRoute.entries()) {
+    // Explicit vias have all rendered by this phase, regardless of JSX order.
+    for (const [routeIndex, point] of pcbTrace.route.entries()) {
       if (point.route_type !== "via") continue
       if (this._materializedRouteViaIndices.has(routeIndex)) continue
+      if (
+        db.pcb_via
+          .list()
+          .some((via) => !via.pcb_trace_id && pcbViaCoversRouteVia(via, point))
+      ) {
+        continue
+      }
       db.pcb_via.insert({
-        pcb_trace_id: pcb_trace.pcb_trace_id,
+        pcb_trace_id: pcbTrace.pcb_trace_id,
         x: point.x,
         y: point.y,
         hole_diameter: point.hole_diameter ?? holeDiameter,
@@ -102,14 +137,14 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
         layers: getViaSpanLayers({
           fromLayer: point.from_layer,
           toLayer: point.to_layer,
-          layerCount: subcircuit._getSubcircuitLayerCount(),
+          layerCount,
         }),
         from_layer: point.from_layer,
         to_layer: point.to_layer,
         tented_on_top: point.tented_on_top,
         tented_on_bottom: point.tented_on_bottom,
-        subcircuit_id: pcb_trace.subcircuit_id,
-        pcb_group_id: pcb_trace.pcb_group_id,
+        subcircuit_id: pcbTrace.subcircuit_id,
+        pcb_group_id: pcbTrace.pcb_group_id,
       })
     }
   }

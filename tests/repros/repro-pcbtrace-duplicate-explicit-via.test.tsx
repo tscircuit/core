@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("pcbtrace duplicates a through via at a layer transition", async () => {
+test("pcbtrace reuses a through via at a layer transition", async () => {
   const { circuit } = getTestFixture()
   circuit.add(
     <board width={20} height={10} layers={4}>
@@ -40,9 +40,7 @@ test("pcbtrace duplicates a through via at a layer transition", async () => {
   const viasAtTransition = circuit.db.pcb_via
     .list()
     .filter((via) => via.x === 0 && via.y === 0)
-  // The route transition currently creates an extra drill at the same point.
   expect(viasAtTransition).toMatchObject([
-    { layers: ["top", "inner1"], pcb_trace_id: expect.any(String) },
     { layers: ["top", "inner1", "inner2", "bottom"] },
   ])
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {

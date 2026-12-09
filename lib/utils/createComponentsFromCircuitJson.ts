@@ -26,7 +26,10 @@ import { PcbNotePath } from "lib/components/primitive-components/PcbNotePath"
 import { PcbNoteRect } from "lib/components/primitive-components/PcbNoteRect"
 import { PcbNoteText } from "lib/components/primitive-components/PcbNoteText"
 import { PcbSoldermaskOpening } from "lib/components/primitive-components/PcbSoldermaskOpening"
-import { PcbTrace } from "lib/components/primitive-components/PcbTrace"
+import {
+  PcbTrace,
+  pcbViaCoversRouteVia,
+} from "lib/components/primitive-components/PcbTrace"
 import { PcbVia } from "lib/components/primitive-components/PcbVia"
 import { PlatedHole } from "lib/components/primitive-components/PlatedHole"
 import { Port } from "lib/components/primitive-components/Port/Port"
@@ -749,12 +752,7 @@ export const createComponentsFromCircuitJson = (
         if (point.route_type !== "via") continue
         if (
           circuitJson.some(
-            (via) =>
-              via.type === "pcb_via" &&
-              via.x === point.x &&
-              via.y === point.y &&
-              via.layers.includes(point.from_layer) &&
-              via.layers.includes(point.to_layer),
+            (via) => via.type === "pcb_via" && pcbViaCoversRouteVia(via, point),
           )
         ) {
           pcbTrace._materializedRouteViaIndices.add(routeIndex)
