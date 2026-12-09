@@ -1,0 +1,549 @@
+diff --git a/lib/bus-lanes-pipeline-solver.ts b/lib/bus-lanes-pipeline-solver.ts
+index cf75948..a0f1220 100644
+--- a/lib/bus-lanes-pipeline-solver.ts
++++ b/lib/bus-lanes-pipeline-solver.ts
+@@ -1210,6 +1210,12 @@ export class BusLanesPipelineSolver extends BaseSolver {
+     )
+     const partnerLayers = new Map<ConnectionName, string[]>()
+     for (const connection of this.routingInput.connections) {
++      // Existing open PR275's fixed-handoff domain support, used only as a private dependency control.
++      if(connection.pointsToConnect.every(point=>point.layers!==undefined)){
++        const reachable=effectiveCarrierLayers(this.routingInput,connection).filter(layer=>connection.pointsToConnect.every(point=>point.layers!.includes(layer)))
++        if(reachable.length>1)terminalLayers.set(connection.name,reachable)
++        continue
++      }
+       const explicitPadLayer = connection.pointsToConnect.every((point) =>
+         this.routingInput.allowedLayers?.includes(point.layer),
+       )
+diff --git a/lib/bus-lanes-solver.ts b/lib/bus-lanes-solver.ts
+index 886a216..1f26177 100644
+--- a/lib/bus-lanes-solver.ts
++++ b/lib/bus-lanes-solver.ts
+@@ -336,7 +336,7 @@ export class BusLanesSolver extends BaseSolver {
+           b: p,
+           layer: p.layer,
+           radius: this.widths.get(c.name)! / 2,
+-          owners: [c.name],
++          owners: [c.name, c.source_trace_id ?? c.name],
+         })
+     const negotiatePairs = this.useNegotiation
+     const paired = new Set(
+diff --git a/lib/copper-conflict-index.ts b/lib/copper-conflict-index.ts
+index 5fb9f5d..35cfb3c 100644
+--- a/lib/copper-conflict-index.ts
++++ b/lib/copper-conflict-index.ts
+@@ -133,6 +133,7 @@ export class CopperConflictIndex {
+         const j = candidates ? candidates[k] : k
+         const d = second[j],
+           bj = j * 4
++        if (c.owners.some(owner=>owner&&d.owners.includes(owner))) continue
+         if (
+           c.layer !== d.layer ||
+           a.bounds[ai + 1] + clearance < b.bounds[bj] ||
+diff --git a/lib/negotiate-lanes.ts b/lib/negotiate-lanes.ts
+index 1327df9..2fd52d6 100644
+--- a/lib/negotiate-lanes.ts
++++ b/lib/negotiate-lanes.ts
+@@ -227,6 +227,7 @@ export function* negotiateLanes({
+       const layerCost = (layer: string) => {
+         let cost = layer === connection.pointsToConnect[0].layer ? 0 : 0.25
+         for (const other of routed.values()) {
++          if((connection.source_trace_id??connection.name)===other.source_trace_id)continue
+           if ((other.route[0] as Wire).layer !== layer) continue
+           const hit = projected.some((trace) =>
+             conflicts.firstConflict(
+@@ -346,6 +347,7 @@ export function* negotiateLanes({
+       // Port of compact-bays/route-controls.ts: search every reachable signal
+       // layer and compare actual routes, rather than projecting a guessed path.
+       let bestChoice: { trace: Trace; score: number } | undefined
++      let fewestConflicts = Infinity
+       for (const candidateLayer of available) {
+         for (const point of connection.pointsToConnect)
+           point.layer = candidateLayer
+@@ -354,10 +356,24 @@ export function* negotiateLanes({
+             ? scene
+             : new VectorScene(input, connection, width, sceneCopper)
+         let candidateSearch: GridVisibilitySearch
++        let clearCompletion = false
++        if(routed.size===connections.length-1){
++        candidateSearch = new GridVisibilitySearch(
++          new VectorScene(input, connection, width, [...sceneCopper,...routedCopper]),
++          connection.pointsToConnect[0],connection.pointsToConnect[1],[],0,undefined,
++          {maxLength:hardLengthLimitsMm.get(connection.name)!,checkReachability:true},
++        )
++        try {
++          while(!candidateSearch.solved&&!candidateSearch.failed){candidateSearch.step();yield progressRoutes}
++        } finally {if(!candidateSearch.solved&&!candidateSearch.failed)candidateSearch.cancel()}
++        if(!histories.has(candidateLayer))histories.set(candidateLayer,new Float32Array(candidateSearch.cellCount))
++        searches.set(candidateLayer,candidateSearch)
++          clearCompletion=candidateSearch.solved
++        }
+         let paretoLength = false
+         // Most lanes need one cost per grid point. Retain cost/length
+         // alternatives only if that first bounded search cannot finish.
+-        do {
++        if (!clearCompletion) do {
+           candidateSearch = new GridVisibilitySearch(
+             candidateScene,
+             connection.pointsToConnect[0],
+@@ -496,6 +512,7 @@ export function* negotiateLanes({
+             continue
+           let hits = 0
+           for (const other of routed.values()) {
++            if((connection.source_trace_id??connection.name)===other.source_trace_id)continue
+             if ((other.route[0] as Wire).layer !== candidateLayer) continue
+             const hit = conflicts.firstConflict(
+               path,
+@@ -521,8 +538,9 @@ export function* negotiateLanes({
+             },
+           }
+           candidates.add(connection.name, [choice.trace])
+-          if (!bestChoice || score < bestChoice.score) bestChoice = choice
++          if(hits<fewestConflicts || (hits===fewestConflicts&&(!bestChoice||score<bestChoice.score))){bestChoice=choice;fewestConflicts=hits}
+         }
++        if(clearCompletion)break
+       }
+       if (!bestChoice && analyticFallback) {
+         const analytic = routeAnalyticLane({
+@@ -582,6 +600,7 @@ export function* negotiateLanes({
+       for (let b = 0; b < a; b++) {
+         const first = lanes[a],
+           second = lanes[b]
++        if(first.source_trace_id&&first.source_trace_id===second.source_trace_id)continue
+         const layer = (first.route[0] as Wire).layer
+         if (layer !== (second.route[0] as Wire).layer) continue
+         const required =
+@@ -634,7 +653,6 @@ export function* negotiateLanes({
+     if (
+       missing > 0 &&
+       missing <= 3 &&
+-      !flexibleTerminals &&
+       closureAttempts < 6 &&
+       iteration >= units.length * 2 &&
+       iteration - lastClosureRepair >= units.length * 4 &&
+diff --git a/lib/prepare-multi-terminal-fanouts.ts b/lib/prepare-multi-terminal-fanouts.ts
+index d53f710..72453d7 100644
+--- a/lib/prepare-multi-terminal-fanouts.ts
++++ b/lib/prepare-multi-terminal-fanouts.ts
+@@ -1,16 +1,16 @@
++import { initialSignalDogbones } from "./initial-signal-dogbones"
+ import { distance } from "./geometry"
+ import { effectiveCarrierLayers } from "./effective-carrier-layers"
+ import {
+   BusLanesPipelineSolver,
+   type BusLanesPipelineOptions,
+ } from "./bus-lanes-pipeline-solver"
+-import { initialSignalDogbones } from "./initial-signal-dogbones"
++import { signalDogboneOptions } from "./repair-bus-dogbones"
+ import { isUnroutedComponentPad } from "./is-unrouted-component-pad"
+ import type { Connection, SimpleRouteJson, Trace } from "./types"
+ 
+-/** Reserve actual escapes for every terminal of a fresh branched net before
+- * unrelated carriers can close its pad exits. Geometry is board-world mm,
+- * +X right and +Y up. Supplied copper and physical pads stay immutable. */
++/** Reserve every fresh branched terminal together before routing its carriers.
++ * Sites remain on the native package grids; all coordinates are board-world mm. */
+ export function* prepareMultiTerminalFanouts({
+   input,
+   connections,
+@@ -23,162 +23,70 @@ export function* prepareMultiTerminalFanouts({
+   void,
+   { connections: Connection[]; traces: Trace[]; escapes: Trace[] }
+ > {
+-  const traces: Trace[] = []
+-  const generatedEscapes: Trace[] = []
+   const branched = connections.filter(
+     (connection) => connection.pointsToConnect.length > 2,
+   )
+   if (
++    !branched.length ||
+     input.traces?.length ||
+-    branched.some(
+-      (connection) =>
+-        new Set(connection.pointsToConnect.map((point) => point.layer)).size <
+-        2,
+-    ) ||
+     branched.some((connection) =>
+       connection.pointsToConnect.some(
+         (point) => !isUnroutedComponentPad(input, connection, point),
+       ),
+     )
+   )
+-    return { connections, traces, escapes: generatedEscapes }
+-  const prepared = structuredClone(connections)
+-  for (const connection of prepared.filter(
+-    (connection) => connection.pointsToConnect.length > 2,
+-  )) {
+-    const nativeLayers = new Set(
+-      connection.pointsToConnect.map((point) => point.layer),
+-    )
+-    const allowed = effectiveCarrierLayers(input, connection)
+-    const targetLayer =
+-      allowed.find((layer) => !nativeLayers.has(layer)) ?? allowed[0]
+-    if (!targetLayer)
+-      throw Error("No permitted carrier for a branched connection")
+-    for (
+-      let terminalIndex = 0;
+-      terminalIndex < connection.pointsToConnect.length;
+-      terminalIndex += 2
+-    ) {
+-      const terminals = [
+-        connection.pointsToConnect[terminalIndex],
+-        connection.pointsToConnect[terminalIndex + 1] ??
+-          connection.pointsToConnect[0],
+-      ]
+-      const result = initialSignalDogbones(
+-        {
+-          ...input,
+-          connections: [{ ...connection, pointsToConnect: terminals }],
+-          buses: [],
+-          differentialPairs: [],
+-          traces,
+-        },
+-        {
+-          targetLayers: new Map([[connection.name, targetLayer]]),
+-          viaDiameter: input.minViaPadDiameter ?? 0.6,
+-          viaHoleDiameter: input.minViaHoleDiameter ?? 0.3,
+-          traceWidth:
+-            connection.nominalTraceWidth ??
+-            connection.width ??
+-            input.minTraceWidth,
+-          clearance:
+-            input.minTraceToPadEdgeClearance ??
+-            input.defaultObstacleMargin ??
+-            0.075,
+-          boardEdgeClearance: input.minBoardEdgeClearance,
+-          holeToHoleClearance: input.minViaHoleEdgeToViaHoleEdgeClearance,
+-        },
+-        0,
++    return { connections, traces: [], escapes: [] }
++  const targets = new Map(
++    connections.map((connection) => {
++      const native = new Set(
++        connection.pointsToConnect.map((point) => point.layer),
+       )
+-      const escapes: Trace[] = result.traces.map((trace) => ({
+-        ...trace,
+-        pcb_trace_id: `multi_terminal_escape_${terminalIndex}_${trace.pcb_trace_id}`,
+-        source_trace_id: connection.source_trace_id ?? connection.name,
+-      })) as Trace[]
+-      for (const [
+-        index,
+-        point,
+-      ] of result.connections[0].pointsToConnect.entries()) {
+-        if (terminalIndex + index >= connection.pointsToConnect.length) continue
+-        const escape = escapes.find(
+-          (trace) => distance(trace.route[0], terminals[index]) < 1e-8,
++      const allowed = effectiveCarrierLayers(input, connection)
++      const layer =
++        allowed.find((candidate) => !native.has(candidate)) ?? allowed[0]
++      if (!layer) throw Error("No permitted carrier for a branched connection")
++      return [connection.name, layer]
++    }),
++  )
++  const request = { ...input, connections }
++  const result = initialSignalDogbones(
++    request,
++    signalDogboneOptions(request, targets),
++    0,
++  )
++  const traces = result.traces.map((trace) => ({
++    ...trace,
++    source_trace_id:
++      connections.find(
++        (connection) => connection.name === trace.connection_name,
++      )!.source_trace_id ?? trace.connection_name,
++  })) as Trace[]
++  const preparedByName = new Map<Connection["name"], Connection>()
++  for (const connection of result.connections) {
++    const original = connections.find(
++      (candidate) => candidate.name === connection.name,
++    )!
++    preparedByName.set(connection.name, {
++      ...connection,
++      pointsToConnect: connection.pointsToConnect.map((point, index) => {
++        const escape = traces.find(
++          (trace) =>
++            trace.connection_name === connection.name &&
++            distance(trace.route[0], original.pointsToConnect[index]) < 1e-8,
+         )
+-        const via = escape?.route.find((point) => point.route_type === "via")
+-        connection.pointsToConnect[terminalIndex + index] = {
++        const via = escape?.route.find((at) => at.route_type === "via")
++        return {
+           ...point,
+-          layer: "layer" in point ? point.layer : targetLayer,
++          layer: "layer" in point ? point.layer : targets.get(connection.name)!,
+           ...(via?.route_type === "via" ? { layers: via.layers } : {}),
+         }
+-      }
+-      traces.push(...escapes)
+-      generatedEscapes.push(...escapes)
+-    }
++      }),
++    } as Connection)
++    yield
+   }
+-  // Finish the local termination branches while their package exits are still
+-  // clear. The global carrier then connects the two primary handoffs around
+-  // these completed local fanouts, rather than trapping a later branch.
+-  const terminalCount = Math.max(
+-    ...prepared.map((connection) => connection.pointsToConnect.length),
++  const prepared = connections.map(
++    (connection) => preparedByName.get(connection.name) ?? connection,
+   )
+-  for (let terminalIndex = 2; terminalIndex < terminalCount; terminalIndex++) {
+-    const branches = prepared
+-      .filter((connection) => connection.pointsToConnect[terminalIndex])
+-      .map((connection) => {
+-        const terminal = connection.pointsToConnect[terminalIndex]
+-        const attachment = connection.pointsToConnect
+-          .slice(0, 2)
+-          .sort((a, b) => distance(a, terminal) - distance(b, terminal))[0]
+-        // An escaped through via also exists on the terminal's layer, so the
+-        // branch can join it there without another via.
+-        const layer = attachment.layers?.includes(terminal.layer)
+-          ? terminal.layer
+-          : attachment.layer
+-        return {
+-          ...connection,
+-          pointsToConnect: [{ ...attachment, layer }, terminal],
+-        }
+-      })
+-    const names = new Set(branches.map((connection) => connection.name))
+-    const solver = new BusLanesPipelineSolver(
+-      {
+-        ...input,
+-        connections: branches,
+-        traces,
+-        differentialPairs: [],
+-        buses: input.buses
+-          ?.filter((bus) => bus.connectionNames.some((name) => names.has(name)))
+-          .map((bus) => ({
+-            busId: bus.busId,
+-            name: bus.name,
+-            connectionNames: bus.connectionNames.filter((name) =>
+-              names.has(name),
+-            ),
+-            allowedLayers: bus.allowedLayers,
+-            traceWidth: bus.traceWidth,
+-            preferredLayer: bus.preferredLayer,
+-            preferredLayers: bus.preferredLayers,
+-          })),
+-      },
+-      options,
+-    )
+-    while (!solver.solved && !solver.failed) {
+-      solver.step()
+-      yield
+-    }
+-    if (!solver.solved)
+-      throw Error(solver.error ?? "Local termination routing failed")
+-    traces.push(
+-      ...solver.traces.map((trace) => ({
+-        ...trace,
+-        pcb_trace_id: `multi_terminal_local_${terminalIndex}_${trace.pcb_trace_id}`,
+-      })),
+-    )
+-  }
+-  return {
+-    connections: prepared.map((connection) => ({
+-      ...connection,
+-      pointsToConnect: connection.pointsToConnect.slice(0, 2),
+-    })),
+-    traces,
+-    escapes: generatedEscapes,
+-  }
++  const escapes = [...traces]
++  return {connections: prepared, traces, escapes}
+ }
+diff --git a/lib/route-multi-terminal-buses.ts b/lib/route-multi-terminal-buses.ts
+index a8b01c0..f5c91f7 100644
+--- a/lib/route-multi-terminal-buses.ts
++++ b/lib/route-multi-terminal-buses.ts
+@@ -134,140 +134,27 @@ export function* routeMultiTerminalBuses(
+     options,
+   })
+   connections = prepared.connections
+-  const completed: Trace[] = [...prepared.traces]
+-  const physicalLayers = getCopperLayerNames(input.layerCount)
+-  let groups: Connection[][] = [
+-    connections.map((connection) => ({
+-      ...connection,
+-      pointsToConnect: connection.pointsToConnect.slice(0, 2),
+-    })),
+-  ]
+-  const terminalCount = Math.max(
+-    ...connections.map((connection) => connection.pointsToConnect.length),
+-  )
+-  for (let terminalIndex = 1; terminalIndex < terminalCount; terminalIndex++) {
+-    for (const group of groups) {
+-      const names = new Set(group.map((connection) => connection.name))
+-      const request = {
+-        ...input,
+-        connections: group,
+-        traces: [...(input.traces ?? []), ...completed],
+-        buses: input.buses
+-          ?.map((bus) => {
+-            const requested = {
+-              ...bus,
+-              lengthMatchingPaths: bus.lengthMatchingPaths?.map((path) => ({
+-                ...path,
+-                ...getSignalPathEndpoints({ input, path }),
+-              })),
+-              connectionNames: bus.connectionNames.filter((name) =>
+-                names.has(name),
+-              ),
+-            }
+-            if (terminalIndex > 1) {
+-              requested.minLength = undefined
+-              requested.maxLength = undefined
+-              requested.maxLengthSkew = undefined
+-              requested.skewReference = undefined
+-              requested.referenceConnectionNames = undefined
+-              requested.lengthMatchingPaths = undefined
+-            }
+-            return requested
+-          })
+-          .filter((bus) => bus.connectionNames.length > 0),
+-        differentialPairs: input.differentialPairs?.filter((pair) =>
+-          pair.connectionNames.every((name) => names.has(name)),
+-        ),
+-      }
+-      const solver = new BusLanesPipelineSolver(request, options)
+-      while (!solver.solved && !solver.failed) {
+-        solver.step()
+-        yield
+-      }
+-      if (!solver.solved)
+-        throw Error(solver.error ?? "Multi-terminal routing failed")
+-      for (const trace of solver.traces) {
+-        completed.push({
+-          ...trace,
+-          pcb_trace_id: `multi_terminal_${terminalIndex}_${trace.pcb_trace_id}`,
+-        })
+-      }
+-    }
+-    const branches = new Map<CopperLayer, Connection[]>()
+-    for (const connection of connections) {
+-      const terminal = connection.pointsToConnect[terminalIndex + 1]
+-      if (!terminal) continue
+-      if (!effectiveCarrierLayers(input, connection).includes(terminal.layer))
+-        throw Error("No permitted surface layer for a multi-terminal branch")
+-      const attachments: Terminal[] = completed
+-        .filter((trace) => trace.connection_name === connection.name)
+-        .flatMap((trace) => {
+-          const vias: Terminal[] = trace.route.flatMap((point) => {
+-            if (point.route_type !== "via") return []
+-            const layers = getRouteViaSpanLayers({
+-              fromLayer: point.from_layer,
+-              toLayer: point.to_layer,
+-              layers: point.layers,
+-              layerNames: physicalLayers,
+-              allowBlindAndBuriedVias: input.allowBlindAndBuriedVias ?? false,
+-            })
+-            if (!layers.includes(terminal.layer)) return []
+-            return [{ x: point.x, y: point.y, layer: terminal.layer, layers }]
+-          })
+-          return [
+-            ...vias,
+-            ...trace.route.flatMap((point) =>
+-              point.route_type === "wire" && point.layer === terminal.layer
+-                ? [point]
+-                : [],
+-            ),
+-          ]
+-        })
+-      const carrierLayers = effectiveCarrierLayers(input, connection)
+-      attachments.sort((a, b) => {
+-        const reachesAnotherCarrierA = !!a.layers?.some(
+-          (layer) => layer !== terminal.layer && carrierLayers.includes(layer),
+-        )
+-        const reachesAnotherCarrierB = !!b.layers?.some(
+-          (layer) => layer !== terminal.layer && carrierLayers.includes(layer),
+-        )
+-        return (
+-          Number(reachesAnotherCarrierB) - Number(reachesAnotherCarrierA) ||
+-          Math.hypot(a.x - terminal.x, a.y - terminal.y) -
+-            Math.hypot(b.x - terminal.x, b.y - terminal.y)
+-        )
+-      })
+-      if (!attachments.length)
+-        throw Error("No routed copper for a multi-terminal branch")
+-      const attachment = yield* selectBranchAttachment({
+-        input: { ...input, traces: [...(input.traces ?? []), ...completed] },
+-        connection,
+-        terminal,
+-        attachments,
+-      })
+-      const branch = {
+-        ...connection,
+-        pointsToConnect: [attachment, terminal],
+-      }
+-      const group = branches.get(terminal.layer) ?? []
+-      group.push(branch)
+-      branches.set(terminal.layer, group)
++  const parents = new Map<string, string>()
++  const expanded: Connection[] = []
++  for (const connection of connections) {
++    expanded.push({...connection,pointsToConnect:connection.pointsToConnect.slice(0,2)})
++    for(let index=2;index<connection.pointsToConnect.length;index++) {
++      const terminal=connection.pointsToConnect[index]
++      const attachment=[...connection.pointsToConnect.slice(0,2)].sort((a,b)=>distance(a,terminal)-distance(b,terminal))[0]
++      const name=connection.name+'__tap_'+index
++      parents.set(name,connection.name)
++      expanded.push({...connection,name,source_trace_id:connection.source_trace_id??connection.name,pointsToConnect:[attachment,terminal]})
+     }
+-    groups = [...branches.values()]
+-  }
+-  const traces = joinMultiTerminalEscapes({
+-    traces: completed,
+-    escapes: prepared.escapes,
+-  })
+-  if (
+-    busLengthReports(input, traces).some(
+-      (report) =>
+-        !report.aboveMinimumLength ||
+-        !report.withinLengthLimit ||
+-        (report.toleranceMm !== null && !report.matched),
+-    )
+-  ) {
+-    throw Error("Completed branch paths do not meet their length constraints")
+   }
++  const branchBuses=(input.buses??[]).map(bus=>({
++    busId:bus.busId+'__taps',name:bus.name+' taps',
++    connectionNames:[...parents].filter(([,parent])=>bus.connectionNames.includes(parent)).map(([name])=>name),
++    allowedLayers:bus.allowedLayers,traceWidth:bus.traceWidth,preferredLayer:bus.preferredLayer,preferredLayers:bus.preferredLayers,
++  })).filter(bus=>bus.connectionNames.length)
++  const solver=new BusLanesPipelineSolver({...input,connections:expanded,traces:[...(input.traces??[]),...prepared.traces],buses:[...(input.buses??[]),...branchBuses]},options)
++  while(!solver.solved&&!solver.failed){solver.step();yield}
++  if(!solver.solved)throw Error(solver.error??'Branched routing failed')
++  const traces=joinMultiTerminalEscapes({traces:[...prepared.traces,...solver.traces.map(trace=>({...trace,connection_name:parents.get(trace.connection_name!)??trace.connection_name}))],escapes:prepared.escapes})
++  if(busLengthReports(input,traces).some(report=>!report.aboveMinimumLength||!report.withinLengthLimit||(report.toleranceMm!==null&&!report.matched)))throw Error('Completed branch paths do not meet their length constraints')
+   return traces
+ }
+diff --git a/lib/select-route-candidates.ts b/lib/select-route-candidates.ts
+index 7212a2f..a58fcfa 100644
+--- a/lib/select-route-candidates.ts
++++ b/lib/select-route-candidates.ts
+@@ -213,6 +213,7 @@ export class RouteCandidatePool {
+     }
+     for (const first of a.traces)
+       for (const second of b.traces) {
++        if(first.source_trace_id&&first.source_trace_id===second.source_trace_id)continue
+         if ((first.route[0] as Wire).layer !== (second.route[0] as Wire).layer)
+           continue
+         const required =
+diff --git a/lib/vector-scene.ts b/lib/vector-scene.ts
+index 95b7d23..47d8b43 100644
+--- a/lib/vector-scene.ts
++++ b/lib/vector-scene.ts
+@@ -148,7 +148,7 @@ export function routeCopper(t: Trace): Copper[] {
+     b: p,
+     radius: (p as any).width / 2,
+     layer: (p as any).layer,
+-    owners: [t.connection_name ?? ""],
++    owners: [t.connection_name ?? "", t.source_trace_id ?? ""],
+   }))
+ }
+ const intersectsRect = (a: Point, b: Point, r: NonNullable<Copper["rect"]>) => {
