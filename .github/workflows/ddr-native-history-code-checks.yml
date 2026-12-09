@@ -1,0 +1,74 @@
+name: Check projected congestion indexing with the existing Bus test plans
+on:
+  push:
+    branches: [analysis/ddr-native-layer-domains]
+    paths: [.github/workflows/ddr-native-history-code-checks.yml]
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Existing Bus shard ${{ matrix.node }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
+          path: bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Apply exactly the production patch and install isolated files
+        run: |
+          git -C bus apply ../analysis/scripts/analysis/native-history-stride.patch
+          cd bus
+          bun install --backend copyfile
+          sha256sum lib/route-surface-bridge.ts
+      - name: Run the unchanged balanced test plan
+        working-directory: bus
+        env:
+          NODE_COUNT: 6
+        run: |
+          bun scripts/generate-balanced-test-plan.ts
+          mapfile -t test_files < .bun-test-plan/testplans/testplan${{ matrix.node }}.txt
+          test "${#test_files[@]}" -gt 0
+          bun test "${test_files[@]}" --timeout 120000
+  package:
+    name: Types, format and package build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
+          path: bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the final production source
+        run: |
+          git -C bus apply ../analysis/scripts/analysis/native-history-stride.patch
+          cd bus
+          bun install --backend copyfile
+          bun run typecheck
+          bun run format:check
+          bun run test:package
