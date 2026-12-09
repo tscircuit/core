@@ -1,0 +1,910 @@
+[
+  {
+    "side": "base",
+    "sample": "outer-layers",
+    "seconds": 1176.1774134519999,
+    "iterations": 5180381,
+    "inputHash": "de3fd915f3c7d8c9bf4fd3c9b197596ba5e08c1be328f9c5223d7ab78736588f",
+    "solved": true,
+    "valid": true,
+    "matched": true,
+    "requested": 47,
+    "routed": 47,
+    "outputHash": "c115c81d36b34bbf15a6ed5540a1c33d5c5b027c2f27b126bc5ac4004f0eb7ad",
+    "validation": {
+      "valid": true,
+      "complete": true,
+      "matched": true,
+      "fixedPowerTraces": 161,
+      "fixedPowerVias": 161,
+      "fixedPowerPadJoins": 161,
+      "fixedDrc": {
+        "valid": true,
+        "checkedTraceCount": 161,
+        "checkedSegmentCount": 183,
+        "checkedViaCount": 161,
+        "issues": []
+      },
+      "combinedDrc": {
+        "valid": true,
+        "checkedTraceCount": 208,
+        "checkedSegmentCount": 15944,
+        "checkedViaCount": 261,
+        "issues": []
+      },
+      "busLengths": [
+        {
+          "busId": "DDR_BYTE0",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.635,
+          "skewMm": 0.6349990100204721,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_14",
+              "carrierLengthMm": 37.629710676404265,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676404265
+            },
+            {
+              "name": "source_trace_30",
+              "carrierLengthMm": 37.629710676397835,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676397835
+            },
+            {
+              "name": "source_trace_3",
+              "carrierLengthMm": 37.62971067640418,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067640418
+            },
+            {
+              "name": "source_trace_40",
+              "carrierLengthMm": 37.629710676397806,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676397806
+            },
+            {
+              "name": "source_trace_17",
+              "carrierLengthMm": 37.62971067644028,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067644028
+            },
+            {
+              "name": "source_trace_41",
+              "carrierLengthMm": 37.39568785682101,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.39568785682101
+            },
+            {
+              "name": "source_trace_4",
+              "carrierLengthMm": 37.62971067640413,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067640413
+            },
+            {
+              "name": "source_trace_31",
+              "carrierLengthMm": 36.994711666457974,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 36.994711666457974
+            },
+            {
+              "name": "source_trace_29",
+              "carrierLengthMm": 37.62971067640415,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067640415
+            },
+            {
+              "name": "source_trace_15",
+              "carrierLengthMm": 37.629710676478446,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676478446
+            },
+            {
+              "name": "source_trace_16",
+              "carrierLengthMm": 37.62218756628669,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62218756628669
+            }
+          ]
+        },
+        {
+          "busId": "DDR_BYTE1",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.635,
+          "skewMm": 0.6349989999999792,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_28",
+              "carrierLengthMm": 34.207294923999086,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 34.207294923999086
+            },
+            {
+              "name": "source_trace_12",
+              "carrierLengthMm": 33.572295923999256,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999256
+            },
+            {
+              "name": "source_trace_39",
+              "carrierLengthMm": 33.572295923999135,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999135
+            },
+            {
+              "name": "source_trace_2",
+              "carrierLengthMm": 33.57229592399929,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399929
+            },
+            {
+              "name": "source_trace_25",
+              "carrierLengthMm": 33.5722959239992,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.5722959239992
+            },
+            {
+              "name": "source_trace_1",
+              "carrierLengthMm": 33.57229592399911,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399911
+            },
+            {
+              "name": "source_trace_38",
+              "carrierLengthMm": 33.57229592399926,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399926
+            },
+            {
+              "name": "source_trace_11",
+              "carrierLengthMm": 33.572295923999235,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999235
+            },
+            {
+              "name": "source_trace_13",
+              "carrierLengthMm": 33.572295923999164,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999164
+            },
+            {
+              "name": "source_trace_27",
+              "carrierLengthMm": 33.69929592399912,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.69929592399912
+            },
+            {
+              "name": "source_trace_26",
+              "carrierLengthMm": 33.57229592399913,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399913
+            }
+          ]
+        }
+      ],
+      "pairLengths": [
+        {
+          "busId": "pair_0",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.127,
+          "skewMm": 0.007523110191755222,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_15",
+              "carrierLengthMm": 37.629710676478446,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676478446
+            },
+            {
+              "name": "source_trace_16",
+              "carrierLengthMm": 37.62218756628669,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62218756628669
+            }
+          ]
+        },
+        {
+          "busId": "pair_1",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.127,
+          "skewMm": 0.12699999999998823,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_27",
+              "carrierLengthMm": 33.69929592399912,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.69929592399912
+            },
+            {
+              "name": "source_trace_26",
+              "carrierLengthMm": 33.57229592399913,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399913
+            }
+          ]
+        },
+        {
+          "busId": "pair_2",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.127,
+          "skewMm": 0.1269999999999385,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_32",
+              "carrierLengthMm": 40.52680772489453,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 40.52680772489453
+            },
+            {
+              "name": "source_trace_33",
+              "carrierLengthMm": 40.39980772489459,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 40.39980772489459
+            }
+          ]
+        }
+      ],
+      "quality": {
+        "signalCount": 47,
+        "footprint": {
+          "bounds": {
+            "minX": -10.450000000000001,
+            "maxX": 9.981226469300003,
+            "minY": -34.65,
+            "maxY": -1.2499999999999971,
+            "widthMm": 20.431226469300004,
+            "heightMm": 33.4,
+            "areaMm2": 682.4029640746201
+          },
+          "allCopperBounds": {
+            "minX": -10.450000000000001,
+            "maxX": 9.981226469300003,
+            "minY": -34.65,
+            "maxY": 7.401000000000001,
+            "widthMm": 20.431226469300004,
+            "heightMm": 42.051,
+            "areaMm2": 859.1535042605345
+          },
+          "layers": [
+            {
+              "layer": "top",
+              "minX": -9.85,
+              "maxX": 7.950000000000002,
+              "minY": -34.576122999999995,
+              "maxY": -1.5999999999999985,
+              "widthMm": 17.8,
+              "heightMm": 32.976122999999994,
+              "areaMm2": 586.9749893999999
+            },
+            {
+              "layer": "inner1",
+              "minX": -9.85,
+              "maxX": 7.65,
+              "minY": -33.25,
+              "maxY": -2.35,
+              "widthMm": 17.5,
+              "heightMm": 30.9,
+              "areaMm2": 540.75
+            },
+            {
+              "layer": "inner2",
+              "minX": -9.85,
+              "maxX": 7.65,
+              "minY": -33.25,
+              "maxY": -2.35,
+              "widthMm": 17.5,
+              "heightMm": 30.9,
+              "areaMm2": 540.75
+            },
+            {
+              "layer": "bottom",
+              "minX": -10.450000000000001,
+              "maxX": 9.981226469300003,
+              "minY": -34.65,
+              "maxY": -1.2499999999999971,
+              "widthMm": 20.431226469300004,
+              "heightMm": 33.4,
+              "areaMm2": 682.4029640746201
+            }
+          ],
+          "middleRegionMaxCenterOffsetMm": 10.450000000000001,
+          "middleRegionVacancy": {
+            "layers": [
+              {
+                "layer": "bottom",
+                "envelopeAreaMm2": 266.0785796628144,
+                "unoccupiedAreaMm2": 72.53626072282496,
+                "unoccupiedFraction": 0.27261217650344444,
+                "largestFreeRectangleMm2": 7.7579418311667725,
+                "gridResolutionMm": 0.1
+              },
+              {
+                "layer": "top",
+                "envelopeAreaMm2": 230.50945410000006,
+                "unoccupiedAreaMm2": 73.7456268799211,
+                "unoccupiedFraction": 0.31992452182863024,
+                "largestFreeRectangleMm2": 15.193971650729052,
+                "gridResolutionMm": 0.1
+              }
+            ],
+            "envelopeAreaMm2": 496.58803376281446,
+            "unoccupiedAreaMm2": 146.28188760274605
+          }
+        },
+        "totalPlanarLengthMm": 1779.5018272386037,
+        "maxDetourRatio": 2.400587640463169,
+        "meanDetourRatio": 1.7660167205397288,
+        "ordinaryTurns": 1394,
+        "shortJogs": 771,
+        "acuteCorners": 0,
+        "sharpCurveCorners": 0,
+        "illegalOrdinaryCorners": 0,
+        "nonOctilinearOrdinarySegments": 0,
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520428,
+            "maxEdgeGapMm": 0.13774691183756904,
+            "maxSamplingErrorMm": 0.0009999872941176477,
+            "sharedCopperMm": [
+              28.623804490987514,
+              28.806058458431675
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800683,
+            "maxEdgeGapMm": 0.13774631975933455,
+            "maxSamplingErrorMm": 0.0009999999999999985,
+            "sharedCopperMm": [
+              28.336582801692337,
+              28.336582801692323
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999754,
+            "maxEdgeGapMm": 0.13774631975933582,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              30.239758337473397,
+              30.604266272361716
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774691183756904,
+            "maxSamplingErrorMm": 0.0009999872941176477,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774631975933455,
+            "maxSamplingErrorMm": 0.0009999999999999985,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13776431508497755,
+            "maxSamplingErrorMm": 0.001,
+            "separatedExteriorLengthMm": 0
+          }
+        ],
+        "issues": []
+      },
+      "issues": []
+    }
+  },
+  {
+    "side": "head",
+    "sample": "outer-layers",
+    "seconds": 1039.350369941,
+    "iterations": 5180381,
+    "inputHash": "de3fd915f3c7d8c9bf4fd3c9b197596ba5e08c1be328f9c5223d7ab78736588f",
+    "solved": true,
+    "valid": true,
+    "matched": true,
+    "requested": 47,
+    "routed": 47,
+    "outputHash": "c115c81d36b34bbf15a6ed5540a1c33d5c5b027c2f27b126bc5ac4004f0eb7ad",
+    "validation": {
+      "valid": true,
+      "complete": true,
+      "matched": true,
+      "fixedPowerTraces": 161,
+      "fixedPowerVias": 161,
+      "fixedPowerPadJoins": 161,
+      "fixedDrc": {
+        "valid": true,
+        "checkedTraceCount": 161,
+        "checkedSegmentCount": 183,
+        "checkedViaCount": 161,
+        "issues": []
+      },
+      "combinedDrc": {
+        "valid": true,
+        "checkedTraceCount": 208,
+        "checkedSegmentCount": 15944,
+        "checkedViaCount": 261,
+        "issues": []
+      },
+      "busLengths": [
+        {
+          "busId": "DDR_BYTE0",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.635,
+          "skewMm": 0.6349990100204721,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_14",
+              "carrierLengthMm": 37.629710676404265,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676404265
+            },
+            {
+              "name": "source_trace_30",
+              "carrierLengthMm": 37.629710676397835,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676397835
+            },
+            {
+              "name": "source_trace_3",
+              "carrierLengthMm": 37.62971067640418,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067640418
+            },
+            {
+              "name": "source_trace_40",
+              "carrierLengthMm": 37.629710676397806,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676397806
+            },
+            {
+              "name": "source_trace_17",
+              "carrierLengthMm": 37.62971067644028,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067644028
+            },
+            {
+              "name": "source_trace_41",
+              "carrierLengthMm": 37.39568785682101,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.39568785682101
+            },
+            {
+              "name": "source_trace_4",
+              "carrierLengthMm": 37.62971067640413,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067640413
+            },
+            {
+              "name": "source_trace_31",
+              "carrierLengthMm": 36.994711666457974,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 36.994711666457974
+            },
+            {
+              "name": "source_trace_29",
+              "carrierLengthMm": 37.62971067640415,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62971067640415
+            },
+            {
+              "name": "source_trace_15",
+              "carrierLengthMm": 37.629710676478446,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676478446
+            },
+            {
+              "name": "source_trace_16",
+              "carrierLengthMm": 37.62218756628669,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62218756628669
+            }
+          ]
+        },
+        {
+          "busId": "DDR_BYTE1",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.635,
+          "skewMm": 0.6349989999999792,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_28",
+              "carrierLengthMm": 34.207294923999086,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 34.207294923999086
+            },
+            {
+              "name": "source_trace_12",
+              "carrierLengthMm": 33.572295923999256,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999256
+            },
+            {
+              "name": "source_trace_39",
+              "carrierLengthMm": 33.572295923999135,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999135
+            },
+            {
+              "name": "source_trace_2",
+              "carrierLengthMm": 33.57229592399929,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399929
+            },
+            {
+              "name": "source_trace_25",
+              "carrierLengthMm": 33.5722959239992,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.5722959239992
+            },
+            {
+              "name": "source_trace_1",
+              "carrierLengthMm": 33.57229592399911,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399911
+            },
+            {
+              "name": "source_trace_38",
+              "carrierLengthMm": 33.57229592399926,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399926
+            },
+            {
+              "name": "source_trace_11",
+              "carrierLengthMm": 33.572295923999235,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999235
+            },
+            {
+              "name": "source_trace_13",
+              "carrierLengthMm": 33.572295923999164,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.572295923999164
+            },
+            {
+              "name": "source_trace_27",
+              "carrierLengthMm": 33.69929592399912,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.69929592399912
+            },
+            {
+              "name": "source_trace_26",
+              "carrierLengthMm": 33.57229592399913,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399913
+            }
+          ]
+        }
+      ],
+      "pairLengths": [
+        {
+          "busId": "pair_0",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.127,
+          "skewMm": 0.007523110191755222,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_15",
+              "carrierLengthMm": 37.629710676478446,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.629710676478446
+            },
+            {
+              "name": "source_trace_16",
+              "carrierLengthMm": 37.62218756628669,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 37.62218756628669
+            }
+          ]
+        },
+        {
+          "busId": "pair_1",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.127,
+          "skewMm": 0.12699999999998823,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_27",
+              "carrierLengthMm": 33.69929592399912,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.69929592399912
+            },
+            {
+              "name": "source_trace_26",
+              "carrierLengthMm": 33.57229592399913,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 33.57229592399913
+            }
+          ]
+        },
+        {
+          "busId": "pair_2",
+          "minLengthMm": null,
+          "aboveMinimumLength": true,
+          "maxLengthMm": null,
+          "withinLengthLimit": true,
+          "toleranceMm": 0.127,
+          "skewMm": 0.1269999999999385,
+          "matched": true,
+          "lengths": [
+            {
+              "name": "source_trace_32",
+              "carrierLengthMm": 40.52680772489453,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 40.52680772489453
+            },
+            {
+              "name": "source_trace_33",
+              "carrierLengthMm": 40.39980772489459,
+              "fixedLengthMm": 0,
+              "totalLengthMm": 40.39980772489459
+            }
+          ]
+        }
+      ],
+      "quality": {
+        "signalCount": 47,
+        "footprint": {
+          "bounds": {
+            "minX": -10.450000000000001,
+            "maxX": 9.981226469300003,
+            "minY": -34.65,
+            "maxY": -1.2499999999999971,
+            "widthMm": 20.431226469300004,
+            "heightMm": 33.4,
+            "areaMm2": 682.4029640746201
+          },
+          "allCopperBounds": {
+            "minX": -10.450000000000001,
+            "maxX": 9.981226469300003,
+            "minY": -34.65,
+            "maxY": 7.401000000000001,
+            "widthMm": 20.431226469300004,
+            "heightMm": 42.051,
+            "areaMm2": 859.1535042605345
+          },
+          "layers": [
+            {
+              "layer": "top",
+              "minX": -9.85,
+              "maxX": 7.950000000000002,
+              "minY": -34.576122999999995,
+              "maxY": -1.5999999999999985,
+              "widthMm": 17.8,
+              "heightMm": 32.976122999999994,
+              "areaMm2": 586.9749893999999
+            },
+            {
+              "layer": "inner1",
+              "minX": -9.85,
+              "maxX": 7.65,
+              "minY": -33.25,
+              "maxY": -2.35,
+              "widthMm": 17.5,
+              "heightMm": 30.9,
+              "areaMm2": 540.75
+            },
+            {
+              "layer": "inner2",
+              "minX": -9.85,
+              "maxX": 7.65,
+              "minY": -33.25,
+              "maxY": -2.35,
+              "widthMm": 17.5,
+              "heightMm": 30.9,
+              "areaMm2": 540.75
+            },
+            {
+              "layer": "bottom",
+              "minX": -10.450000000000001,
+              "maxX": 9.981226469300003,
+              "minY": -34.65,
+              "maxY": -1.2499999999999971,
+              "widthMm": 20.431226469300004,
+              "heightMm": 33.4,
+              "areaMm2": 682.4029640746201
+            }
+          ],
+          "middleRegionMaxCenterOffsetMm": 10.450000000000001,
+          "middleRegionVacancy": {
+            "layers": [
+              {
+                "layer": "bottom",
+                "envelopeAreaMm2": 266.0785796628144,
+                "unoccupiedAreaMm2": 72.53626072282496,
+                "unoccupiedFraction": 0.27261217650344444,
+                "largestFreeRectangleMm2": 7.7579418311667725,
+                "gridResolutionMm": 0.1
+              },
+              {
+                "layer": "top",
+                "envelopeAreaMm2": 230.50945410000006,
+                "unoccupiedAreaMm2": 73.7456268799211,
+                "unoccupiedFraction": 0.31992452182863024,
+                "largestFreeRectangleMm2": 15.193971650729052,
+                "gridResolutionMm": 0.1
+              }
+            ],
+            "envelopeAreaMm2": 496.58803376281446,
+            "unoccupiedAreaMm2": 146.28188760274605
+          }
+        },
+        "totalPlanarLengthMm": 1779.5018272386037,
+        "maxDetourRatio": 2.400587640463169,
+        "meanDetourRatio": 1.7660167205397288,
+        "ordinaryTurns": 1394,
+        "shortJogs": 771,
+        "acuteCorners": 0,
+        "sharpCurveCorners": 0,
+        "illegalOrdinaryCorners": 0,
+        "nonOctilinearOrdinarySegments": 0,
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520428,
+            "maxEdgeGapMm": 0.13774691183756904,
+            "maxSamplingErrorMm": 0.0009999872941176477,
+            "sharedCopperMm": [
+              28.623804490987514,
+              28.806058458431675
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800683,
+            "maxEdgeGapMm": 0.13774631975933455,
+            "maxSamplingErrorMm": 0.0009999999999999985,
+            "sharedCopperMm": [
+              28.336582801692337,
+              28.336582801692323
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999754,
+            "maxEdgeGapMm": 0.13774631975933582,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              30.239758337473397,
+              30.604266272361716
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774691183756904,
+            "maxSamplingErrorMm": 0.0009999872941176477,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774631975933455,
+            "maxSamplingErrorMm": 0.0009999999999999985,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13776431508497755,
+            "maxSamplingErrorMm": 0.001,
+            "separatedExteriorLengthMm": 0
+          }
+        ],
+        "issues": []
+      },
+      "issues": []
+    }
+  }
+]
