@@ -1,0 +1,92 @@
+diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
+index 7a6a3af..a88f71e 100644
+--- a/lib/route-surface-bridge.ts
++++ b/lib/route-surface-bridge.ts
+@@ -487,6 +487,9 @@ export function* routeSurfaceBridge(
+     }
+     return softLands[cell] === 1 ? 0 : softPenalty
+   }
++  const attachmentCost = (path: Point[]): number =>
++    length(path) *
++    (hasSoft && !softScenes[0].pathVisible(path) ? 1 + softPenalty : 1)
+   const attachments = pads.map((pad, end) => {
+     const result = new Map<number, Point[]>(),
+       cx = Math.round((pad.x - minX) / step),
+@@ -499,8 +502,8 @@ export function* routeSurfaceBridge(
+         const cell = x + y * columns,
+           at = point(cell),
+           path = connectors(end ? at : pad, end ? pad : at)
+-            .sort((a, b) => length(a) - length(b))
+-            .find((candidate) => scenes[0].pathVisible(candidate))
++            .filter((candidate) => scenes[0].pathVisible(candidate))
++            .sort((a, b) => attachmentCost(a) - attachmentCost(b))[0]
+         if (path) result.set(cell, path)
+       }
+     return result
+@@ -523,32 +526,37 @@ export function* routeSurfaceBridge(
+     costs = new Float64Array(size * maxVias * 2)
+   costs.fill(Infinity)
+   for (const [cell, attachment] of attachments[0]) {
+-    const g = length(attachment)
+-    if (g > maxLength + 1e-8) continue
++    const g = attachmentCost(attachment)
++    if (length(attachment) > maxLength + 1e-8) continue
+     costs[cell] = g
+     queue.push({
+       id: cell,
+       cell,
+       count: 0,
+       g,
+-      routeLength: g,
++      routeLength: length(attachment),
+       f: g + distance(point(cell), pads[1]),
+       attachment,
+     })
+   }
++  let best: SurfaceBridgeRoute | null = null
++  let bestCost = Infinity
+   let expanded = 0
+   while (queue.length && expanded < (options.maxExpansions ?? 1_500_000)) {
+     const current = queue.pop()
+     if (current.g > costs[current.id] + 1e-9) continue
++    if (best && current.f >= bestCost - 1e-9) return best
+     if (++expanded % 64 === 0) yield
+     if (
+       current.count % 2 === 0 &&
+       carrierLayers.includes(current.count === 0 ? surface : bridge) &&
+       attachments[1].has(current.cell)
+     ) {
++      const goal = attachments[1].get(current.cell)!
++      const cost = current.g + attachmentCost(goal)
+       const result = materialize(
+         current,
+-        attachments[1].get(current.cell)!,
++        goal,
+         point,
+         input,
+         connection,
+@@ -562,10 +570,13 @@ export function* routeSurfaceBridge(
+       )
+       if (
+         result &&
++        cost < bestCost &&
+         length(joinSignalEscapes(result.carrier, result.escapes).route) <=
+           maxLength + 1e-8
+-      )
+-        return result
++      ) {
++        best = result
++        bestCost = cost
++      }
+     }
+     const x = current.cell % columns,
+       y = Math.floor(current.cell / columns),
+@@ -640,7 +651,7 @@ export function* routeSurfaceBridge(
+       }
+     }
+   }
+-  return null
++  return best
+ }
+ 
+ /** Retain the requested resolution while the whole raster fits the memory
