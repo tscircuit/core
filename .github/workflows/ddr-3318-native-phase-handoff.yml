@@ -17,7 +17,10 @@ jobs:
         include:
           - board: butterstick
             request: unchanged
-            variant: diagnostic
+            variant: full
+          - board: butterstick
+            request: unchanged
+            variant: minimal
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,6 +91,9 @@ jobs:
           print('ACTUAL_FANOUT_PIN:'+b)
           RESOLUTION
           (cd base-bus && bunx --no-install tsup)
+          if [ "${{ matrix.variant }}" = "minimal" ]; then
+            git -C head-bus apply "../analysis/scripts/analysis/native-existing-negotiation.patch"
+          fi
           (cd head-bus && bunx --no-install tsup)
           sha256sum base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
           cat >> head-bus/dist/index.js <<'JS'
