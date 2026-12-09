@@ -125,3 +125,5 @@ jobs:
             results/native-completion-records.json
             results/head/butterstick/circuit.json
             results/control/butterstick/circuit.json
+
+# Recheck final joined geometry after the single native reservation pass.
