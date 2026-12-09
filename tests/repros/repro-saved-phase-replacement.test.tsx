@@ -32,6 +32,7 @@ function board(
 const { circuit } = getTestFixture()
 const { circuit: replay } = getTestFixture()
 const paths: (FanoutTracePath[] | undefined)[] = []
+const replayRouters: (string | undefined)[] = []
 
 beforeAll(async () => {
   circuit.on("autorouting:end", (phase) => {
@@ -43,13 +44,17 @@ beforeAll(async () => {
     import.meta.path.replace(".test.tsx", "-original.test.tsx"),
   )
 
+  replay.on("autorouting:start", (phase) =>
+    replayRouters.push(phase.autorouterName),
+  )
   replay.add(board("PCB rebuilt from available phase paths", paths))
   await replay.renderUntilSettled()
   expect(replay.db.pcb_autorouting_error.list()).toEqual([])
   await expect(replay).toMatchPcbSnapshot(import.meta.path)
 })
 
-test.failing("replaying saved phases preserves the routed copper", () => {
+test("replaying saved phases preserves the routed copper", () => {
+  expect(replayRouters).toEqual(["precomputed", "precomputed"])
   expect(replay.db.pcb_trace.list()[0]!.route).toEqual(
     circuit.db.pcb_trace.list()[0]!.route,
   )
