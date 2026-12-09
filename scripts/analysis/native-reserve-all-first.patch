@@ -67,3 +67,12 @@
    if (!prepared) return null
    connections = prepared.connections
    const branchParents = new Map<ConnectionName, ConnectionName>()
+@@ -354,7 +326,7 @@
+     escapes: prepared.escapes,
+   })
+   if (
+-    prepareTogether &&
++    prepared.escapes.length > 0 &&
+     traces.some(
+       (trace) =>
+         !joinedSignalGeometryIsValid({
