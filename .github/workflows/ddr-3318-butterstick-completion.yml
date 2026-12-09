@@ -1,4 +1,4 @@
-name: Validate shared-package branch allocation on all ten boards
+name: Verify final native branch packages on all ten boards
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
@@ -45,6 +45,12 @@ jobs:
           - board: icepi
             request: unchanged
             variant: routing
+          - board: a13
+            request: unchanged
+            variant: reverse-control
+          - board: imx6
+            request: unchanged
+            variant: reverse-control
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 1c2cc7438a0d06de2db812bf77e2d0c6b4820dc3
+          ref: 42ad6d1188737c513d3809c981ecdb468b2e7794
           path: head-bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -92,12 +98,10 @@ jobs:
           PY
           (cd base-bus && bun install --ignore-scripts --backend copyfile)
           cp base-bus/bun.lock head-bus/bun.lock
-          (cd head-bus && bun install --frozen-lockfile --ignore-scripts --backend copyfile)
+          (cd head-bus && bun install --ignore-scripts --backend copyfile)
           (cd base-core && bun install --backend copyfile)
           cp base-core/bun.lock head-core/bun.lock
           (cd head-core && bun install --frozen-lockfile --backend copyfile)
-          git -C head-bus apply --directory=node_modules/@tscircuit/fanout-solver ../analysis/scripts/analysis/butterstick-completion-fanout.patch
-          git -C head-bus apply ../analysis/scripts/analysis/butterstick-completion-bus.patch
           python3 - <<'PROOF'
           from pathlib import Path
           import hashlib,json
@@ -109,6 +113,13 @@ jobs:
           assert records['base']['sha256']!=records['head']['sha256']
           print('ISOLATED_FANOUT_SOURCE:'+json.dumps(records))
           PROOF
+          python3 - <<'RESOLUTION'
+          import json
+          from pathlib import Path
+          b=json.loads(Path('head-bus/package.json').read_text())['devDependencies']['@tscircuit/fanout-solver']
+          assert b=='github:tscircuit/fanout-solver#8ebdee5a98607b40fb98d2e707bba69e81f8e9b1'
+          print('ACTUAL_FANOUT_PIN:'+b)
+          RESOLUTION
           (cd base-bus && bunx --no-install tsup)
           (cd head-bus && bunx --no-install tsup)
           sha256sum base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
@@ -129,7 +140,9 @@ jobs:
           BOARD: ${{ matrix.board }}
           REQUEST: ${{ matrix.request }}
         run: |
-          for side in base head; do
+          order="base head"
+          if [ "${{ matrix.variant }}" = "reverse-control" ]; then order="head base"; fi
+          for side in $order; do
             bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || exit 1
           done
       - name: Compare actual exported connectivity, physical findings and source timing
@@ -156,6 +169,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-branch-3318-${{ matrix.board }}
+          name: native-branch-3318-${{ matrix.board }}-${{ matrix.variant }}
           path: results/public-comparison.json
           retention-days: 14
