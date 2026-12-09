@@ -1,0 +1,45 @@
+--- a/lib/grid-visibility.ts
++++ b/lib/grid-visibility.ts
+@@ -413,6 +413,7 @@
+   private travel?: Float64Array
+   private maxLength = Infinity
+   private best!: Float64Array
++  private closed?: Uint8Array
+   private parent!: Int32Array
+   private blocked: Uint8Array
+   private softMargin: number
+@@ -935,6 +936,9 @@
+     const scratch = this.scratchLease.scratch
+     this.heap = scratch.heap
+     this.best = scratch.best
++    if (!this.lengthFrontier && penalty >= 0 &&
++        !history?.some((cost) => cost < 0 || !Number.isFinite(cost)))
++      this.closed = new Uint8Array(n)
+     this.parent = scratch.parent
+     this.travel = Number.isFinite(this.maxLength) ? scratch.travel : undefined
+     this.startPath = a.path
+@@ -974,6 +978,7 @@
+     this.heap.clear()
+     this.lengthFrontier?.clear()
+     this.best.fill(Infinity)
++    this.closed?.fill(0)
+     for (const attachment of this.startAttachments) {
+       const travelled = length(attachment.path)
+       if (travelled > this.maxLength + 1e-8) continue
+@@ -1168,6 +1173,7 @@
+       const curId = currentLabel?.node ?? heap.id,
+         curG = currentLabel?.cost ?? heap.g
+       if (!lengthFrontier && curG !== best[curId]) continue
++      if (this.closed) this.closed[curId] = 1
+       this.expanded++
+       if (
+         this.attachmentResult &&
+@@ -1209,7 +1215,7 @@
+       for (const { dx, dy, offset, cost, bit, reverse } of this.neighbors) {
+         if (x + dx < 0 || x + dx >= nx || y + dy < 0 || y + dy >= ny) continue
+         const id = curId + offset
+-        if (blocked[id]) continue
++        if (blocked[id] || this.closed?.[id]) continue
+         // Occupancy of an orthogonal neighbor does not prove that this
+         // diagonal intersects copper, especially around circular via barrels.
+         // The exact continuous edge check below decides every diagonal.
