@@ -30,6 +30,8 @@ export class Fuse extends NormalComponent<typeof fuseProps, PassivePorts> {
 
     const voltage = parseAndConvertSiUnit(rawVoltage, "V").value
 
+    if (voltage == null) return `${formatSiUnit(current)}A`
+
     return `${formatSiUnit(current)}A / ${formatSiUnit(voltage)}V`
   }
 
@@ -46,7 +48,9 @@ export class Fuse extends NormalComponent<typeof fuseProps, PassivePorts> {
 
     if (props.schShowRatings !== false) {
       display_current_rating = `${formatSiUnit(currentRating)}A`
-      display_voltage_rating = `${formatSiUnit(voltageRating)}V`
+      if (voltageRating != null) {
+        display_voltage_rating = `${formatSiUnit(voltageRating)}V`
+      }
     }
 
     const source_component = db.source_component.insert({
