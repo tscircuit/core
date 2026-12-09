@@ -15,7 +15,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const runId=48335781419
+            const runId=48343295120
             for(let poll=0;poll<160;poll++){
               const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:runId})
               if(run.status==='completed'){
@@ -27,7 +27,7 @@ jobs:
             throw Error('Fresh paired benchmark has not completed')
       - uses: actions/download-artifact@v4
         with:
-          run-id: 48335781419
+          run-id: 48343295120
           github-token: ${{ github.token }}
           pattern: native-branches-am3352-*
           path: accepted
@@ -50,7 +50,7 @@ jobs:
               files.push({path:'analysis/native-branches-am3352-gallery/'+sample+'-solved.png',content:png.toString('base64'),encoding:'base64'})
               reports.push({sample,pngSha256:crypto.createHash('sha256').update(png).digest('hex'),records:pair})
             }
-            const report={runId:48335781419,base:'0e3e62e4c8ff949fa17a4962935cd5f648a654e1',head:'42ad6d1188737c513d3809c981ecdb468b2e7794',accepted:11,reports}
+            const report={runId:48343295120,base:'0e3e62e4c8ff949fa17a4962935cd5f648a654e1',head:'c18b03843c10d89a6c318068f1574dd14138d0a4',accepted:11,reports}
             files.push({path:'analysis/native-branches-am3352-gallery/validation.json',content:JSON.stringify(report,null,2)+'\n',encoding:'utf-8'})
             const blobs=[]
             for(const file of files){
@@ -65,7 +65,7 @@ jobs:
               const {data:commit}=await github.rest.git.createCommit({...context.repo,message:'Retain eleven freshly accepted native-branch AM3352 images',tree:tree.sha,parents:[ref.object.sha]})
               try {
                 await github.rest.git.updateRef({...context.repo,ref:'heads/'+branch,sha:commit.sha,force:false})
-                core.info('ACCEPTED_NATIVE_BRANCH_GALLERY:'+JSON.stringify({commit:commit.sha,accepted:11,run:48335781419}))
+                core.info('ACCEPTED_NATIVE_BRANCH_GALLERY:'+JSON.stringify({commit:commit.sha,accepted:11,run:48343295120}))
                 return
               }catch(error){
                 if(attempt===2)throw error
