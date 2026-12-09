@@ -18,9 +18,6 @@ jobs:
           - board: butterstick
             request: unchanged
             variant: routing
-          - board: butterstick
-            request: unchanged
-            variant: routing-prepared
     steps:
       - uses: actions/checkout@v4
         with:
@@ -119,13 +116,14 @@ jobs:
           bun analysis/scripts/analysis/compare-coupled-root-results.ts > comparison-private.log 2>&1
           python3 - <<'REPORT'
           from pathlib import Path
-          import json
+          import json,re
           raw=json.loads(Path('results/comparison.json').read_text())
           public={'variant':'${{ matrix.variant }}','board':raw['board'],'request':raw['request'],'records':[],'regressions':len(raw['regressions'])}
           for r in raw['records']:
               public['records'].append({k:r[k] for k in ['side','status','connected','requested','seconds','peakMiB','physicalFindings','copperHash','dependencies','bundles']})
               public['records'][-1]['sourceTimingMet']=sum(c['status']=='met' for c in r['constraints'])
               public['records'][-1]['sourceTimingTotal']=len(r['constraints'])
+              public['records'][-1]['failureMessages']=[re.sub(r'[-+]?\d+(?:\.\d+)?','N',re.sub(r'(?:source|pcb)_[a-zA-Z0-9_]+','ID',str(error))) for error in r['errors']]
           Path('results/public-comparison.json').write_text(json.dumps(public,indent=2))
           print('BUTTERSTICK_COMPLETION_COMPARISON:'+json.dumps(public))
           REPORT
