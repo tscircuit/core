@@ -1,4 +1,4 @@
-name: Compare coordinated native branches on all ten Core DDR boards
+name: Validate shared-package branch allocation on all ten boards
 on:
   push:
     branches: [analysis/ddr-native-layer-domains]
@@ -137,12 +137,13 @@ jobs:
           BOARD: ${{ matrix.board }}
           REQUEST: ${{ matrix.request }}
         run: |
-          bun analysis/scripts/analysis/compare-coupled-root-results.ts > comparison-private.log 2>&1
+          compare_status=0
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts > comparison-private.log 2>&1 || compare_status=$?
           python3 - <<'REPORT'
           from pathlib import Path
           import json,re
           raw=json.loads(Path('results/comparison.json').read_text())
-          public={'variant':'${{ matrix.variant }}','board':raw['board'],'request':raw['request'],'records':[],'regressions':len(raw['regressions'])}
+          public={'variant':'${{ matrix.variant }}','board':raw['board'],'request':raw['request'],'records':[],'regressions':raw['regressions']}
           for r in raw['records']:
               public['records'].append({k:r[k] for k in ['side','status','connected','requested','seconds','peakMiB','physicalFindings','copperHash','dependencies','bundles']})
               public['records'][-1]['sourceTimingMet']=sum(c['status']=='met' for c in r['constraints'])
@@ -151,6 +152,7 @@ jobs:
           Path('results/public-comparison.json').write_text(json.dumps(public,indent=2))
           print('BUTTERSTICK_COMPLETION_COMPARISON:'+json.dumps(public))
           REPORT
+          exit "$compare_status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
