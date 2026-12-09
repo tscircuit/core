@@ -1,12 +1,8 @@
-import {
-  type PcbTraceRoutePoint,
-  type PcbTraceRoutePointVia,
-  type PcbVia,
-  pcb_trace_route_point,
-} from "circuit-json"
+import { type PcbTraceRoutePoint, pcb_trace_route_point } from "circuit-json"
 import { applyToPoint } from "transformation-matrix"
 import { z } from "zod"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
+import { pcbViaCoversRouteVia } from "lib/utils/pcb/pcb-via-covers-route-via"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
@@ -18,22 +14,6 @@ export const pcbTraceProps = z.object({
 })
 
 export type PcbTraceProps = z.infer<typeof pcbTraceProps>
-
-/**
- * Compare positions in the same right-handed PCB frame (footprint-local for
- * import, board-world for render), in mm with +X right, +Y top, and +Z above.
- */
-export function pcbViaCoversRouteVia(
-  via: PcbVia,
-  point: PcbTraceRoutePointVia,
-): boolean {
-  return (
-    via.x === point.x &&
-    via.y === point.y &&
-    via.layers.includes(point.from_layer) &&
-    via.layers.includes(point.to_layer)
-  )
-}
 
 export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
   pcb_trace_id: string | null = null

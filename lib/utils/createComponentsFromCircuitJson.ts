@@ -26,10 +26,7 @@ import { PcbNotePath } from "lib/components/primitive-components/PcbNotePath"
 import { PcbNoteRect } from "lib/components/primitive-components/PcbNoteRect"
 import { PcbNoteText } from "lib/components/primitive-components/PcbNoteText"
 import { PcbSoldermaskOpening } from "lib/components/primitive-components/PcbSoldermaskOpening"
-import {
-  PcbTrace,
-  pcbViaCoversRouteVia,
-} from "lib/components/primitive-components/PcbTrace"
+import { PcbTrace } from "lib/components/primitive-components/PcbTrace"
 import { PcbVia } from "lib/components/primitive-components/PcbVia"
 import { PlatedHole } from "lib/components/primitive-components/PlatedHole"
 import { Port } from "lib/components/primitive-components/Port/Port"
@@ -51,6 +48,7 @@ import type { PrimitiveComponent } from "../components/base-components/Primitive
 import { createPinrowSilkscreenText } from "./createPinrowSilkscreenText"
 import { getImportedInternallyConnectedPinNames } from "./get-imported-internally-connected-pin-names"
 import { joinImportedCourtyardOutlines } from "./join-imported-courtyard-outlines"
+import { pcbViaCoversRouteVia } from "./pcb/pcb-via-covers-route-via"
 
 type SchematicPrimitiveWithStrokeWidth = Extract<
   AnyCircuitElement,
