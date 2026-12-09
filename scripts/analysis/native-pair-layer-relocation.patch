@@ -1,0 +1,28 @@
+--- a/lib/negotiate-lanes.ts
++++ b/lib/negotiate-lanes.ts
+@@ -219,7 +219,9 @@
+             unit.connections.every((c) =>
+               terminalLayers.get(c.name)?.includes(layer),
+             ) &&
+-            (partnerLayer === undefined || layer === partnerLayer),
++            (partnerLayer === undefined ||
++              layer === partnerLayer ||
++              terminalLayers.get(partnerName!)?.includes(layer)),
+         ) ?? [connection.pointsToConnect[0].layer]
+       const projected = previous.length
+         ? previous
+@@ -625,6 +627,14 @@
+         point.layer = (bestChoice.trace.route[0] as Wire).layer
+       candidates.add(connection.name, [bestChoice.trace])
+       routed.set(connection.name, bestChoice.trace)
++      if (partnerName && partnerLayer !== undefined &&
++          partnerLayer !== (bestChoice.trace.route[0] as Wire).layer) {
++        routed.delete(partnerName)
++        const peer = units.find((candidate) => candidate.connections.some((member) => member.name === partnerName))!
++        const pendingPeer = queue.indexOf(peer)
++        if (pendingPeer >= 0) queue.splice(pendingPeer, 1)
++        queue.unshift(peer)
++      }
+     }
+     const selected = candidates.select(unitNames, matchingGroups)
+     if (selected) {
