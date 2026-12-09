@@ -1,0 +1,35 @@
+name: Check exact native branch package revisions
+on:
+  push:
+    branches: [analysis/ddr-native-layer-domains]
+    paths: [.github/workflows/ddr-3318-native-package-checks.yml]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: fanout-solver
+            ref: 989b83417132c0c845588f21183499e6b15fcdcf
+          - repo: bus-lanes-solver
+            ref: cecaed4cf7d44a73e820fcc55303f388139532d9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --backend copyfile
+      - run: bun run format:check
+      - run: bun run typecheck
+      - run: bun run build
+      - name: Verify Bus ownership and refined route annotations
+        if: matrix.repo == 'bus-lanes-solver'
+        run: bun test tests/branched-copper-ownership.test.ts tests/refined-carrier-annotations.test.ts tests/native-pair-pad-ownership.test.ts
