@@ -58,18 +58,16 @@ jobs:
           (cd bus && bun install --ignore-scripts --backend copyfile)
           if [ "${{ matrix.side }}" != "main-pair-policy" ]; then
             python3 analysis/scripts/analysis/install-assigned-pair-layer-control.py
-            (cd bus && bunx --no-install tsup)
           fi
+          (cd bus && bunx --no-install tsup)
           if [ "${{ matrix.side }}" = "assigned-pair-layer-closed-halo" ]; then python3 analysis/scripts/analysis/install-closed-via-presence-control.py; python3 analysis/scripts/analysis/install-regional-halo-context-only.py; fi
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'BUILD'
           import { cpSync, readFileSync } from 'node:fs'
           import { dirname, resolve } from 'node:path'
           import { createHash } from 'node:crypto'
-          if ('${{ matrix.side }}' !== 'main-pair-policy') {
-            const bus = Bun.resolveSync('@tscircuit/bus-lanes-solver', resolve('core'))
-            cpSync('bus/dist/index.js', bus)
-          }
+          const selectedBus = Bun.resolveSync('@tscircuit/bus-lanes-solver', resolve('core'))
+          cpSync('bus/dist/index.js', selectedBus)
           const selected = Bun.resolveSync('@tscircuit/capacity-autorouter', resolve('core'))
           cpSync('autorouter/dist', dirname(selected), { recursive: true })
           const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
