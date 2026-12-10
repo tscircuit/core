@@ -1,0 +1,41 @@
+name: Check the routing-disabled TI snapshot on base and head
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-coupling-layout-isolation.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: TI layout ${{ matrix.side }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: base
+            ref: 730ebcbfc96ae9607c6736fda25c7f19335b3aa6
+          - side: head
+            ref: 375db03802393d23dc861fe9de25e05bbd88d4ce
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - run: bun install --backend copyfile
+      - name: Repeat the existing assertion without changing its snapshot
+        run: |
+          bun - <<'TS'
+          const reports=[]
+          for(let round=0;round<2;round++){
+            const child=Bun.spawn([process.execPath,'test','tests/repros/repro156-ti-multisheet-autolayout.test.tsx','--timeout','120000'],{stdout:'inherit',stderr:'inherit'})
+            const exitCode=await child.exited
+            reports.push({side:'${{ matrix.side }}',round,exitCode})
+          }
+          console.log('TI_LAYOUT_ISOLATION:'+JSON.stringify(reports))
+          if(reports.some(report=>report.exitCode!==0))process.exit(1)
+          TS
