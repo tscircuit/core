@@ -1,0 +1,71 @@
+name: Isolate Core matched-bus compatibility
+'on':
+  push:
+    branches:
+    - analysis/native-coupling-source-verification
+    paths:
+    - .github/workflows/native-core-pair-compatibility.yml
+permissions:
+  contents: read
+jobs:
+  control:
+    name: ${{ matrix.test }} ${{ matrix.variant }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+        - test: tests/features/autorouter-bus-lanes-am3352.test.tsx
+          variant: current
+        - test: tests/features/autorouter-bus-lanes-am3352.test.tsx
+          variant: old-pair
+        - test: tests/features/autorouter-bus-lanes-am3352.test.tsx
+          variant: old-finish
+        - test: tests/repros/repro-h3-ddr-later-phase-failure.test.tsx
+          variant: current
+        - test: tests/repros/repro-h3-ddr-later-phase-failure.test.tsx
+          variant: old-pair
+        - test: tests/repros/repro-h3-ddr-later-phase-failure.test.tsx
+          variant: old-finish
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        path: analysis
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        ref: 730ebcbfc96ae9607c6736fda25c7f19335b3aa6
+        path: base-core
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        ref: 730ebcbfc96ae9607c6736fda25c7f19335b3aa6
+        path: head-core
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: tscircuit/bus-lanes-solver
+        ref: 68c49e1162a66264857458affeb6340fb50bd7e4
+        path: base-bus
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: tscircuit/bus-lanes-solver
+        ref: b27c7c85343e805962750ba43b65109a178879ea
+        path: head-bus
+        persist-credentials: false
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.3
+    - name: Isolate exact source and common dependency versions
+      run: "python3 - <<'PY'\nfrom pathlib import Path\nimport json\nfor side in ['base','head']:\n    p=Path(f'{side}-core/package.json');d=json.loads(p.read_text())\n    d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/capacity-autorouter':'0.0.1171','@tscircuit/fanout-solver':'0.0.104','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})\n    p.write_text(json.dumps(d,indent=2)+'\\n')\nfor side in ['base','head']:\n    for package in ['bus','core']:\n        p=Path(f'{side}-{package}/bunfig.toml')\n        text=p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true')\n        p.write_text(text)\nPY\n(cd base-bus && bun install --ignore-scripts --backend copyfile)\ncp base-bus/bun.lock head-bus/bun.lock\n(cd head-bus && bun install --ignore-scripts --backend copyfile)\n(cd base-core && bun\
+        \ install --backend copyfile)\ncp base-core/bun.lock head-core/bun.lock\n(cd head-core && bun install --backend copyfile)\npython3 - <<'PROOF'\nfrom pathlib import Path\nimport hashlib,json\nrecords={}\nfor side in ['base','head']:\n    p=Path(f'{side}-bus/node_modules/@tscircuit/fanout-solver/lib/route-local-signal-dogbones.ts')\n    records[side]={'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}\nassert records['base']['inode']!=records['head']['inode']\nassert records['base']['sha256']!=records['head']['sha256']\nprint('ISOLATED_FANOUT_SOURCE:'+json.dumps(records))\nPROOF\npython3 - <<'RESOLUTION'\nimport json\nfrom pathlib import Path\nb=json.loads(Path('head-bus/package.json').read_text())['devDependencies']['@tscircuit/fanout-solver']\nassert b=='github:tscircuit/fanout-solver#f25fba16bc8aa99756b8cde0ae18f236cba4cf02'\nprint('ACTUAL_FANOUT_PIN:'+b)\nRESOLUTION\npython3 analysis/scripts/analysis/instrument-native-coupling.py\npython3 analysis/scripts/analysis/apply-core-pair-compatibility-control.py\n\
+        (cd base-bus && bunx --no-install tsup)\n(cd head-bus && bunx --no-install tsup)\nsha256sum base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js\ncp base-bus/dist/index.js base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js\ncp head-bus/dist/index.js head-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js\npython3 - <<'PY'\nfrom pathlib import Path\nimport hashlib,json\nrecords={}\nfor side in ['base','head']:\n    path=Path(f'{side}-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js')\n    records[side]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'inode':path.stat().st_ino}\nassert records['base']['inode']!=records['head']['inode']\nprint('EXECUTED_BUS_BUILDS:'+json.dumps(records))\nPY\n"
+      env:
+        VARIANT: ${{ matrix.variant }}
+    - name: Run unchanged Core regressions on isolated base and candidate source
+      env:
+        TEST_FILE: ${{ matrix.test }}
+      run: "for side in base head; do\n  status=0\n  (cd \"$side-core\" && bun test \"$TEST_FILE\" --timeout 120000 > \"../$side-test.log\" 2>&1) || status=$?\n  SIDE=\"$side\" TEST_STATUS=\"$status\" python3 - <<'REPORT'\nfrom pathlib import Path\nimport os,json\nside=os.environ['SIDE'];lines=Path(side+'-test.log').read_text().splitlines()\nprint('CORE_TEST_CONTROL:'+json.dumps({'side':side,'exit':int(os.environ['TEST_STATUS']),'test':os.environ['TEST_FILE'],'result':[line for line in lines if '(pass)' in line or '(fail)' in line or line.startswith('Expected:') or line.startswith('Received:')][:8]}))\nREPORT\ndone"
