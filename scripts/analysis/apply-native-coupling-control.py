@@ -26,6 +26,17 @@ elif candidate=='grouped-carriers':
     begin=s.index('    timed = new Set(');end=s.index('    frozen = new Set(',begin)
     s=s[:begin]+"    timed = new Set(native.buses?.filter(bus => !paired.size || bus.minLength !== undefined || bus.maxLength !== undefined || bus.maxLengthSkew !== undefined).flatMap(bus => bus.connectionNames) ?? []),\n"+s[end:]
     p.write_text(s)
+elif candidate=='coupled-checkpoints':
+    p=Path('head-bus/lib/negotiate-surface-routes.ts');s=p.read_text()
+    begin=s.index('    timed = new Set(');end=s.index('    frozen = new Set(',begin)
+    s=s[:begin]+"    timed = new Set(native.buses?.filter(bus => !paired.size || bus.minLength !== undefined || bus.maxLength !== undefined || bus.maxLengthSkew !== undefined).flatMap(bus => bus.connectionNames) ?? []),\n"+s[end:]
+    old='!timed.has(targets[index].name) && (options.maxUntimedVias ?? 4) >= 4'
+    assert s.count(old)==1
+    s=s.replace(old,'frozen.size > 0 && '+old)
+    old='component.length <= (options.maxClosureSize ?? 3) &&'
+    assert s.count(old)==1
+    s=s.replace(old,'paired.size > 0 && '+old)
+    p.write_text(s)
 elif candidate!='current':
     raise ValueError(candidate)
 print('CONTROL_CANDIDATE:'+candidate)
