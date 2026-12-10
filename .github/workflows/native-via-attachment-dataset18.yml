@@ -1,0 +1,68 @@
+name: Fixed native via attachment Dataset18 paired comparison
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-via-attachment-dataset18.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 3220bc5f13c3d6cb10691f56ba8699d04cc82079
+          path: base-autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 3220bc5f13c3d6cb10691f56ba8699d04cc82079
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Apply the same routing candidate
+        run: |
+          python3 analysis/scripts/analysis/install-native-via-attachment-control.py
+      - name: Install separate package files and build both implementations
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          for root in ['base-autorouter', 'autorouter']:
+              p=Path(root)/'bunfig.toml'
+              p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PYTHON
+          (cd base-autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          cp base-autorouter/bun.lock autorouter/bun.lock
+          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          bun - <<'TS'
+          import {statSync,readFileSync} from 'node:fs'
+          import {createHash} from 'node:crypto'
+          const paths=['base-autorouter','autorouter'].map(side=>`${side}/node_modules/tiny-hypergraph/package.json`)
+          if(statSync(paths[0]).ino===statSync(paths[1]).ino)throw Error('Shared package files')
+          const hashes=['base-autorouter','autorouter'].map(side=>createHash('sha256').update(readFileSync(`${side}/dist/index.js`)).digest('hex'))
+          console.log('DATASET18_EXECUTED_BUNDLES:'+JSON.stringify(hashes))
+          if(hashes[0]===hashes[1])throw Error('Candidate changes were not built')
+          TS
+      - name: Same official Dataset18 harness with one worker and one routing thread
+        run: |
+          for side in base-autorouter autorouter; do
+            (cd "$side" && bun scripts/benchmark/index.ts --dataset srj18 --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --concurrency 1 --threads 1 > benchmark.log 2>&1)
+          done
+      - name: Compare completed routing, DRC, vias, lint and timing
+        if: always()
+        run: bun analysis/scripts/analysis/report-joint-dataset18.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-joint-repair-dataset18
+          path: public-dataset18.json
+          retention-days: 14
