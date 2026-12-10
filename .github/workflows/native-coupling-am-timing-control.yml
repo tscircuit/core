@@ -38,14 +38,14 @@ jobs:
           cmp base/scripts/benchmark.ts head/scripts/benchmark.ts
           cmp base/scripts/am3352-samples.ts head/scripts/am3352-samples.ts
           cmp base/scripts/validate-am3352-sample.ts head/scripts/validate-am3352-sample.ts
-      - name: Fresh base head head base with the existing 3600-second sample limits
+      - name: Fresh head base base head with the existing 3600-second sample limits
         run: |
           bun - <<'TS'
           import {runBenchmarkProcess} from './base/scripts/pr-benchmark/run-pair'
           import {resolve} from 'node:path'
           import {createHash} from 'node:crypto'
           const rows=[]
-          for(const [round,side] of ['base','head','head','base'].entries()){
+          for(const [round,side] of ['head','base','base','head'].entries()){
             const directory=resolve('private-routes/'+round)
             const result=await runBenchmarkProcess([resolve(side+'/scripts/benchmark.ts'),'--worker','inner-layers-left','--timeout-seconds','3600','--solver',resolve(side+'/lib/index.ts'),'--routes-directory',directory],resolve(side),3720000)
             const report=result.report,v=report?.validation
