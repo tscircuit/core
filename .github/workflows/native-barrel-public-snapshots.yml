@@ -14,11 +14,12 @@ jobs:
       matrix:
         test:
           - tests/repro/pipeline9-paper-ddr3-allwinner-h3-k51.test.ts
+          - tests/repro/pipeline9-butterstick-ddr-fixed-copper.test.ts
     steps:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/tscircuit-autorouter
-          ref: 9ab67dffaec1fe30dd3ec642ee0df8b28d812b7a
+          ref: 70b0e708f6d51751c930ace3a436c7a238624db4
           path: autorouter
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
