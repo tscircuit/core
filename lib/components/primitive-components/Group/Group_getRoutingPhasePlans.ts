@@ -9,6 +9,7 @@ import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
 import { getSavedAutoroutingPhaseTraces } from "./get-saved-autorouting-phase-traces"
 import { getTracesCoveredBySavedPhase } from "./get-traces-covered-by-saved-phase"
 import { getPresetAutoroutingConfig } from "lib/utils/autorouting/getPresetAutoroutingConfig"
+import { getLocalAutorouterStrategy } from "lib/utils/autorouting/local-autorouter-strategies"
 import type { AutoroutingPhase } from "../AutoroutingPhase"
 import { getSavedFanoutTraces } from "../Breakout/get-saved-fanout-traces"
 import type { Breakout } from "../Breakout/Breakout"
@@ -754,16 +755,25 @@ export function Group_getRoutingPhasePlans(
     plans[0]?.routingPhaseIndex === null
   ) {
     const reroutePlan = plans[0]
-    return [
-      ...breakoutPlans,
-      {
-        routingPhaseIndex: null,
-        isImplicitRemainingPhase: true,
-        nets: [...reroutePlan.nets],
-        traces: [...reroutePlan.traces],
-      },
-      reroutePlan,
-    ]
+    plans.unshift({
+      routingPhaseIndex: null,
+      isImplicitRemainingPhase: true,
+      nets: [...reroutePlan.nets],
+      traces: [...reroutePlan.traces],
+    })
+  }
+
+  // Only whole-connection plans can finish a route. Breakout plans hand
+  // partial connections to another phase, even when using the same solver.
+  for (const plan of plans) {
+    const config = plan.autorouter
+      ? getPresetAutoroutingConfig(plan.autorouter, group.root?.platform)
+      : group._getAutorouterConfig()
+    // A callback replaces the preset solver and has no completion contract.
+    plan.completesTraces =
+      !plan.algorithmFn &&
+      !config.algorithmFn &&
+      getLocalAutorouterStrategy(config.preset).routesToCompletion === true
   }
 
   return [...breakoutPlans, ...plans]
