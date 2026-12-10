@@ -17,7 +17,7 @@ jobs:
           - side: current-main
             autorouter: e43ddb4dc95e4b52cb9abf4908edcf640dc685c1
           - side: physical-native-attachments
-            autorouter: 9ab67dffaec1fe30dd3ec642ee0df8b28d812b7a
+            autorouter: 81d29a9e121205db236027079868cf7d036e90d2
     steps:
       - uses: actions/checkout@v4
         with:
