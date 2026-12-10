@@ -1,0 +1,148 @@
+name: ButterStick native pad routing with existing terminal Fanout
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/butterstick-native-tap-pad-layers.yml]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    name: ButterStick ${{ matrix.side }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: native-pad-existing-terminal-escapes
+            autorouter: 3220bc5f13c3d6cb10691f56ba8699d04cc82079
+            mesh: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 375db03802393d23dc861fe9de25e05bbd88d4ce
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: ${{ matrix.autorouter }}
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Include mesh boundaries and retain existing owned barrels
+        if: matrix.mesh
+        run: |
+          python3 analysis/scripts/analysis/install-closed-via-presence-control.py
+          python3 analysis/scripts/analysis/install-owned-via-region-control.py
+      - name: Keep existing Fanout copper for nets whose later pads need another layer
+        run: python3 analysis/scripts/analysis/install-native-tap-pad-layer-control.py
+      - name: Build exact source implementations in independent package files
+        run: |
+          (cd core && bun install --backend copyfile)
+          (cd bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
+          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          import {readFileSync,cpSync} from 'node:fs'
+          import {dirname,resolve} from 'node:path'
+          const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
+          const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve('core'))
+          if(hash(bus)!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Unexpected installed Bus baseline')
+          cpSync('bus/dist/index.js',bus)
+          if(hash(bus)!==hash('bus/dist/index.js'))throw Error('Selected Bus differs from the built candidate')
+          const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
+          cpSync('autorouter/dist',dirname(ar),{recursive:true})
+          if(hash(ar)!==hash('autorouter/dist/index.js'))throw Error('Actual selected autorouter is not the built revision')
+          const versions=Object.fromEntries(['checks','props','capacity-autorouter','fanout-solver'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
+          console.log('WHOLE_BOARD_EXECUTED_BUILDS:'+JSON.stringify({side:'${{ matrix.side }}',autorouterCommit:'${{ matrix.autorouter }}',busSha256:hash(bus),autorouterSha256:hash(ar),versions}))
+          TS
+      - name: Observe the accepted Bus without changing routing decisions
+        run: |
+          python3 analysis/scripts/analysis/install-coupled-bus-observer.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('core/lib/private-bus-observer.ts')
+          s=p.read_text()
+          p.write_text('import {writeFileSync} from "node:fs"\n'+s.replace('  const traces = [...(input.traces ?? []), ...this.traces]', '  writeFileSync(process.env.PRIVATE_BUS_INPUT!,JSON.stringify(input))\n  const traces = [...(input.traces ?? []), ...this.traces]'))
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
+          source=p.read_text()
+          assert source.count('maxLengthSkew={0.254}')==4
+          p.write_text(source.replace('maxLengthSkew={0.254}','maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'))
+          p=Path('core/lib/utils/autorouting/CapacityMeshAutorouter.ts')
+          source=p.read_text()
+          marker='    onSolverStarted?.({\n'
+          assert source.count(marker)==1
+          observer='''    if ((input.traces?.length ?? 0) > 0) {
+            writeFileSync(process.env.BUTTERSTICK_REMAINDER_CAPTURE!, JSON.stringify({input, options:solverOptions}))
+            const solver = this.solver
+            const getOutput = solver.getOutputSimplifiedPcbTraces.bind(solver)
+            solver.getOutputSimplifiedPcbTraces = () => {
+              const traces = getOutput()
+              if (solver.solved) writeFileSync(process.env.PRIVATE_REMAINDER_OUTPUT!,JSON.stringify({input,traces}))
+              return traces
+            }
+          }
+          '''
+          p.write_text('import { writeFileSync } from "node:fs"\n'+source.replace(marker,observer+marker))
+          PY
+      - name: Fresh native TSX through Core at the existing 120-second budget
+        run: |
+          PRIVATE_BUS_INPUT="$GITHUB_WORKSPACE/private-bus-input.json" PRIVATE_REMAINDER_OUTPUT="$GITHUB_WORKSPACE/private-remainder-output.json" BUTTERSTICK_REMAINDER_CAPTURE="$GITHUB_WORKSPACE/private-remainder.json" bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
+      - name: Report full-board connectivity and retained constraints honestly
+        run: |
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          const {validateRoutedCopperDrc}=await import('./bus/node_modules/@tscircuit/fanout-solver/lib/validate-routed-copper-drc.ts')
+          const {getConnectivityMapFromSimpleRouteJson}=await import('./autorouter/lib/utils/getConnectivityMapFromSimpleRouteJson.ts')
+          let independentAudit = {completed:false}
+          if(await Bun.file('private-remainder-output.json').exists()) {
+            const {input,traces:generated}=await Bun.file('private-remainder-output.json').json()
+            const busInput=await Bun.file('private-bus-input.json').json()
+            const originalFixed=input.traces
+            const auditInput={...input,connections:[...busInput.connections,...input.connections]}
+            const connMap=getConnectivityMapFromSimpleRouteJson(auditInput)
+            const roots=new Map(auditInput.connections.map(c=>[connMap.getNetConnectedToId(c.name),c.name]))
+            const {combinePreloadedAndRoutedTraces}=await import('./autorouter/lib/utils/combinePreloadedAndRoutedTraces.ts')
+            const combined=combinePreloadedAndRoutedTraces(originalFixed,generated)
+            const traces=combined.map(trace=>({...trace,connection_name:roots.get(connMap.getNetConnectedToId(trace.connection_name))??trace.connection_name}))
+            const drc=validateRoutedCopperDrc({inputSrj:auditInput,routedSrj:{...auditInput,traces},clearance:input.minTraceToPadEdgeClearance,allowBlindAndBuriedVias:false})
+            independentAudit={completed:true,originalFixedPaths:originalFixed.length,generatedPaths:generated.length,checkedPaths:traces.length,physicalFindings:drc.issues.length,lockedPathsRetained:originalFixed.filter(t=>t.isFixed).every(t=>combined.some(out=>out.pcb_trace_id===t.pcb_trace_id&&JSON.stringify(out.route)===JSON.stringify(t.route)))}
+          }
+          const results=await Bun.file('results/results.json').json()
+          const row=results.cases[0]
+          const log=await Bun.file('results/butterstick/render.log').text()
+          const selections=[...log.matchAll(/PHYSICAL_BARREL_PAIR_SELECTION:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const bus=[...log.matchAll(/ACTUAL_PACKAGE_BUS_PROOF:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const circuit=await Bun.file('results/butterstick/circuit.json').json()
+          const copper=circuit.filter((element:{type:string})=>['pcb_trace','pcb_via'].includes(element.type))
+          const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,value])=>sum+Number(value),0)
+          const tapPreparation=[...log.matchAll(/TAP_FANOUT_PREPARATION:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const report={tapPreparation,independentAudit,side:'${{ matrix.side }}',autorouterCommit:'${{ matrix.autorouter }}',connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,geometryErrors:row.assessment.geometryErrors.length,sourceTimingMet:row.assessment.ddrConstraints.filter((constraint:{status:string})=>constraint.status==='met').length,sourceTimingTotal:row.assessment.ddrConstraints.length,copperHash:createHash('sha256').update(JSON.stringify(copper)).digest('hex'),bus,ready:false,fullBoardRoutingGate:row.assessment.connectedNets===55&&physical===0&&independentAudit.completed&&independentAudit.physicalFindings===0}
+          report.physicalBarrelSelections=selections
+          const failures=row.progress.errors.map((error:unknown)=>String(error).replace(/(?:source|pcb)_[A-Za-z0-9_]+/g,'ID'))
+          console.log('BUTTERSTICK_WHOLE_BOARD_CONTROL:'+JSON.stringify({...report,failures}))
+          await Bun.write('public-summary.json',JSON.stringify(report,null,2))
+          if(physical||row.assessment.geometryErrors.length)throw Error('Physical correctness regressed')
+          if(!independentAudit.completed||independentAudit.physicalFindings!==0||!independentAudit.lockedPathsRetained)throw Error('Complete independent copper audit did not pass')
+          if(row.assessment.connectedNets!==55)throw Error('Control did not complete all55 nets')
+          if(!bus.some(proof=>proof.connected===94&&proof.skewMet===6&&proof.pairsMet===4&&proof.physicalFindings===0))throw Error('The matched and coupled Bus did not complete inside the original budget')
+          TS
+      - name: Diagnose the exact fresh remaining request separately from the benchmark
+        if: always()
+        run: bun analysis/scripts/analysis/diagnose-fresh-butterstick-remainder.ts
