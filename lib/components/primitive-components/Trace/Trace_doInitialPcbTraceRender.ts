@@ -18,7 +18,7 @@ import {
   getAutoroutedViaLayers,
   getBoardAvailableLayers,
 } from "lib/utils/getViaSpanLayers"
-import { getObstaclesFromCircuitJson } from "lib/utils/obstacles/getObstaclesFromCircuitJson"
+import { getObstaclesFromCircuitJsonWithCutoutClearance } from "lib/utils/obstacles/getObstaclesFromCircuitJson"
 import { pairs } from "lib/utils/pairs"
 import { getRoutePointPosition } from "lib/utils/pcb-trace-route-point-utils"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
@@ -355,8 +355,14 @@ export function Trace_doInitialPcbTraceRender(trace: Trace) {
 
   // Cache the PCB obstacles, they'll be needed for each segment between
   // ports/hints
-  const [obstacles, errGettingObstacles] = tryNow(
-    () => getObstaclesFromCircuitJson(trace.root!.db.toArray() as any), // Remove as any when autorouting-dataset gets updated
+  const boardForClearance = board ?? trace.root?.db.pcb_board.list()[0]
+  const boardEdgeClearance = boardForClearance?.min_board_edge_clearance
+  const cutoutBoardEdgeClearance = Math.max(0, boardEdgeClearance ?? 0)
+  const [obstacles, errGettingObstacles] = tryNow(() =>
+    getObstaclesFromCircuitJsonWithCutoutClearance({
+      circuitJson: trace.root!.db.toArray(),
+      cutoutBoardEdgeClearance,
+    }),
   )
 
   if (errGettingObstacles) {
