@@ -13,13 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         test:
-          - tests/repro/pipeline9-paper-ddr3-allwinner-h3-k51.test.ts
+          - tests/repro/pipeline9-icepi-ddr-gap-ports.test.ts
           - tests/repro/pipeline9-butterstick-ddr-fixed-copper.test.ts
     steps:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/tscircuit-autorouter
-          ref: 70b0e708f6d51751c930ace3a436c7a238624db4
+          ref: 81d29a9e121205db236027079868cf7d036e90d2
           path: autorouter
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2

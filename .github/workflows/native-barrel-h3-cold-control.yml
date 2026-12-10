@@ -1,0 +1,31 @@
+name: Cold existing H3 native routing control
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-barrel-h3-cold-control.yml]
+permissions:
+  contents: read
+jobs:
+  cold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [e43ddb4dc95e4b52cb9abf4908edcf640dc685c1, 81d29a9e121205db236027079868cf7d036e90d2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --backend copyfile
+      - name: Run the unchanged public H3 test in a fresh process
+        run: |
+          status=0
+          bun test tests/repro/pipeline9-paper-ddr3-allwinner-h3-k51.test.ts --timeout 9999999 > /tmp/h3-test.log 2>&1 || status=$?
+          tail -30 /tmp/h3-test.log
+          exit "$status"
