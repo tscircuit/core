@@ -1,12 +1,12 @@
-import type { Group } from "./Group"
-import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
-import type { IGroup } from "./IGroup"
-import {
-  repositionPcbComponentTo,
-  repositionPcbGroupTo,
-} from "@tscircuit/circuit-json-util"
 import { length } from "circuit-json"
+import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
+import {
+  repositionPcbComponentWithCourtyardPills,
+  repositionPcbGroupWithCourtyardPills,
+} from "lib/utils/courtyard/transform-pcb-courtyard-pill"
 import { CssGrid } from "minicssgrid"
+import type { Group } from "./Group"
+import type { IGroup } from "./IGroup"
 
 interface GridConfig {
   cols?: number
@@ -303,17 +303,25 @@ function positionChildren(params: {
       coordinates.height / 2
 
     if (child.pcb_component_id) {
-      repositionPcbComponentTo(allCircuitJson, child.pcb_component_id, {
-        x: targetX,
-        y: targetY,
-      })
+      repositionPcbComponentWithCourtyardPills(
+        allCircuitJson,
+        child.pcb_component_id,
+        {
+          x: targetX,
+          y: targetY,
+        },
+      )
     } else {
       const groupChild = child as IGroup
       if (groupChild.pcb_group_id && groupChild.source_group_id) {
-        repositionPcbGroupTo(allCircuitJson, groupChild.source_group_id, {
-          x: targetX,
-          y: targetY,
-        })
+        repositionPcbGroupWithCourtyardPills(
+          allCircuitJson,
+          groupChild.source_group_id,
+          {
+            x: targetX,
+            y: targetY,
+          },
+        )
       }
     }
   }

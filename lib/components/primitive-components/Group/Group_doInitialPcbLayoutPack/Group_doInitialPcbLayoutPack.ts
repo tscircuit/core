@@ -1,3 +1,4 @@
+import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import {
   type InputComponent,
   type InputObstacle,
@@ -8,10 +9,10 @@ import {
   convertPackOutputToPackInput,
   getGraphicsFromPackOutput,
 } from "calculate-packing"
-import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { type LayerRef, length } from "circuit-json"
 import Debug from "debug"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
+import { mergeCourtyardPillBoundsIntoPackOutput } from "lib/utils/courtyard/transform-pcb-courtyard-pill"
 import { solvePackSolverWithTimeout } from "lib/utils/packing/solvePackSolverWithTimeout"
 import type { Group } from "../Group"
 import { applyComponentConstraintClusters } from "./applyComponentConstraintClusters"
@@ -206,6 +207,7 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
       staticPcbComponentIds: Array.from(staticPcbComponentIds),
     },
   )
+  mergeCourtyardPillBoundsIntoPackOutput(initialPackOutput, db)
 
   const packInput: PackInput = {
     ...convertPackOutputToPackInput(initialPackOutput),

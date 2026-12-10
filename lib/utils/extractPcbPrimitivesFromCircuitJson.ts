@@ -1,7 +1,7 @@
-import { transformPCBElements } from "@tscircuit/circuit-json-util"
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import type { PcbComponent } from "circuit-json"
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
+import { transformPcbElementsWithCourtyardPills } from "lib/utils/courtyard/transform-pcb-courtyard-pill"
 import { createComponentsFromCircuitJson } from "lib/utils/createComponentsFromCircuitJson"
 import { compose, inverse, rotate, translate } from "transformation-matrix"
 
@@ -47,8 +47,9 @@ export const extractPcbPrimitivesFromCircuitJson = ({
 
   const clonedRelativeElements = structuredClone(relativeElements)
 
-  // Transform all PCB elements using the standard transformation utility
-  transformPCBElements(
+  // Transform all PCB elements (partitioning pcb_courtyard_pill records before
+  // delegating remaining elements to circuit-json-util's transformPCBElements).
+  const transformedRelativeElements = transformPcbElementsWithCourtyardPills(
     clonedRelativeElements,
     absoluteToComponentRelativeTransform,
   )
@@ -60,6 +61,6 @@ export const extractPcbPrimitivesFromCircuitJson = ({
       // Rendered footprints must retain missing apertures as well as geometry.
       preserveSolderPaste: true,
     },
-    clonedRelativeElements,
+    transformedRelativeElements,
   )
 }
