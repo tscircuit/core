@@ -9,7 +9,7 @@ b="""        if (localAutorouterStrategy.preserveOutputTraces) {
             ...(simpleRouteJson.differentialPairs ?? []).flatMap(pair => pair.connectionNames),
             ...(simpleRouteJson.buses ?? [])
               .filter(bus => bus.minLength !== undefined || bus.maxLength !== undefined || bus.maxLengthSkew !== undefined)
-              .flatMap(bus => [...bus.connectionNames, ...(bus.referenceConnectionNames ?? [])]),
+              .flatMap(bus => [...bus.connectionNames, ...(bus.lengthMatchToConnectionNames ?? [])]),
           ])
           for (const trace of traces) {
             if (localAutorouterStrategy.name === "bus_lanes" &&
