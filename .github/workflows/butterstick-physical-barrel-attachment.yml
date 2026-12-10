@@ -1,4 +1,4 @@
-name: Latest Core physical through-barrel attachment
+name: Latest Core through-barrel and exact boundary-site control
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         side: [physical-barrel]
-        strict: [false, true]
+        strict: [true]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,6 +52,7 @@ jobs:
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile)
           cp analysis/scripts/analysis/native-through-barrel-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+          python3 analysis/scripts/analysis/install-closed-via-presence-control.py
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'BUILD'
           import { cpSync, readFileSync } from 'node:fs'
