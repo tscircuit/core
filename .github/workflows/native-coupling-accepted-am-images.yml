@@ -16,7 +16,7 @@ jobs:
         with:
           script: |
             for(let poll=0;poll<170;poll++){
-              const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:48521846588})
+              const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:48504894097})
               if(run.status==='completed'){
                 if(run.conclusion!=='success')throw Error('Source comparison did not pass')
                 return
@@ -28,7 +28,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: tscircuit/core
-          run-id: 48521846588
+          run-id: 48504894097
           pattern: native-coupling-am3352-*
           path: gallery
       - name: Export only eleven validated completed AM3352 PNGs for inspection
