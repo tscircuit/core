@@ -122,11 +122,6 @@ jobs:
               assert original.count('maxLengthSkew={0.254}')==4
               updated=original.replace('maxLengthSkew={0.254}', 'maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}')
               p.write_text(updated)
-              manifest=p.parents[1]/'manifest.json'
-              data=json.loads(manifest.read_text())
-              fixture=next(row for row in data['circuits'] if row['id']=='butterstick')
-              fixture['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-              manifest.write_text(json.dumps(data,indent=2)+'\n')
               records[side]={'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
           assert records['base']['inode']!=records['head']['inode']
           assert records['base']['sha256']==records['head']['sha256']
