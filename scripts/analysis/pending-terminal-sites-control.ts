@@ -15,7 +15,7 @@ function getUnrequestedTerminalReservations(input: SimpleRouteJson): Obstacle[] 
     while(!step.done) step = search.next()
     for(const site of step.value[0]) {
       const via = site.escape.route.find(point => point.route_type === 'via')!
-      reservations.push({type:'rect',shape:'circle',center:{x:via.x,y:via.y},width:input.minViaPadDiameter ?? .3,height:input.minViaPadDiameter ?? .3,layers,connectedTo:pad.connectedTo})
+      reservations.push({type:'rect',shape:'circle',center:{x:via.x,y:via.y},width:input.minViaPadDiameter ?? .3,height:input.minViaPadDiameter ?? .3,layers,connectedTo:pad.connectedTo.filter(id => !ports.has(id))})
       traces.push(site.escape)
       if(visit(index+1)) return true
       reservations.pop()

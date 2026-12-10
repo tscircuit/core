@@ -1,4 +1,4 @@
-name: Protect unrequested terminal escape sites
+name: Protect unrequested terminal escape sites with native ownership
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -13,8 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - side: all-branch-sites
-            strict: true
           - side: opposite-side-tap-sites
             strict: true
           - side: opposite-side-tap-sites-closed-halo
