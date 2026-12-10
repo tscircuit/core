@@ -1,5 +1,7 @@
+// Temporary pcb_courtyard_pill transform adapters until @tscircuit/circuit-json-util#344 is published.
 import {
   type CircuitJsonUtilObjects,
+  buildSubtree,
   repositionPcbComponentTo,
   repositionPcbGroupTo,
   transformPCBElements,
@@ -12,7 +14,6 @@ import type {
   PcbCourtyardPill,
   PcbGroup,
   Point,
-  SourceComponentBase,
   SourceGroup,
 } from "circuit-json"
 import { sampleLocalPillOutline } from "lib/utils/courtyard/sample-local-pill-outline"
@@ -22,17 +23,10 @@ const QUARTER_TURN_AXIS_EPSILON = 1e-6
 
 /**
  * Transforms a `pcb_courtyard_pill` element between right-handed 2D PCB frames
- * (`+X` right, `+Y` top, `+Z` above the board, units in mm).
- *
- * `pill.center` and sampled contour vertices are points (picking up translation),
- * while linear matrix column `(matrix.a, matrix.b)` transforms the pill's
- * pre-transform `+X` width direction without translation.
- *
- * Because `pcb_courtyard_pill` carries no `ccw_rotation` field:
- * - 0°/180° transforms update `center` in place and preserve `width`/`height`.
- * - 90°/270° transforms update `center` in place and swap `width` and `height`.
- * - Non-quarter-turn transforms sample the pill contour into a counter-clockwise
- *   `pcb_courtyard_outline` record.
+ * (`+X` right, `+Y` top, `+Z` above the board, units in mm). `pill.center` and
+ * contour vertices are points; `(matrix.a, matrix.b)` transforms the `+X` width
+ * direction without translation. Non-quarter-turn angles return a sampled
+ * counter-clockwise `pcb_courtyard_outline` for stateless element-array callers.
  */
 export function transformPcbCourtyardPillElement(
   pill: PcbCourtyardPill,
@@ -49,7 +43,6 @@ export function transformPcbCourtyardPillElement(
     x: preTransformCenterX,
     y: preTransformCenterY,
   })
-
   const axisScale = Math.hypot(matrix.a, matrix.b) || 1
 
   if (Math.abs(matrix.b) <= QUARTER_TURN_AXIS_EPSILON * axisScale) {
@@ -67,23 +60,18 @@ export function transformPcbCourtyardPillElement(
     return pill
   }
 
-  const localOutlineVertices = sampleLocalPillOutline({
+  const transformedOutlineVertices = sampleLocalPillOutline({
     width: pill.width,
     height: pill.height,
     radius: clampedRadius,
-  })
-  const transformedOutlineVertices = localOutlineVertices.map((localVertex) => {
+  }).map((localVertex) => {
     const transformedPoint = applyToPoint(matrix, {
       x: preTransformCenterX + localVertex.x,
       y: preTransformCenterY + localVertex.y,
     })
-    return {
-      x: transformedPoint.x,
-      y: transformedPoint.y,
-    }
+    return { x: transformedPoint.x, y: transformedPoint.y }
   })
-  const linearDeterminant = matrix.a * matrix.d - matrix.b * matrix.c
-  if (linearDeterminant < 0) {
+  if (matrix.a * matrix.d - matrix.b * matrix.c < 0) {
     transformedOutlineVertices.reverse()
   }
 
@@ -100,61 +88,37 @@ export function transformPcbCourtyardPillElement(
 
 /**
  * Partitions `pcb_courtyard_pill` records out before delegating remaining PCB
- * elements to `@tscircuit/circuit-json-util`'s `transformPCBElements`, avoiding
- * both stranded pills today and double-transforms if `circuit-json-util` adds
- * `pcb_courtyard_pill` support later.
- *
- * When `db` is provided and an arbitrary-angle matrix converts a pill into a
- * `pcb_courtyard_outline`, replaces the record inside `db` as well.
+ * elements to `transformPCBElements`, preventing double-transforms once
+ * `@tscircuit/circuit-json-util` adds native `pcb_courtyard_pill` handling.
  */
 export function transformPcbElementsWithCourtyardPills(
   elements: AnyCircuitElement[],
   matrix: Matrix,
-  db?: CircuitJsonUtilObjects,
 ): AnyCircuitElement[] {
   if (!elements.some((element) => element.type === "pcb_courtyard_pill")) {
     return transformPCBElements(elements, matrix)
   }
 
-  const otherElements: AnyCircuitElement[] = []
-  for (const element of elements) {
-    if (element.type !== "pcb_courtyard_pill") {
-      otherElements.push(element)
-    }
-  }
-  const transformedOtherElements = transformPCBElements(otherElements, matrix)
+  const nonPillElements = elements.filter(
+    (element) => element.type !== "pcb_courtyard_pill",
+  )
+  const transformedNonPillElements = transformPCBElements(
+    nonPillElements,
+    matrix,
+  )
 
-  let otherIndex = 0
-  return elements.map((element) => {
-    if (element.type !== "pcb_courtyard_pill") {
-      const nextOther = transformedOtherElements[otherIndex]!
-      otherIndex++
-      return nextOther
-    }
-
-    const transformedCourtyard = transformPcbCourtyardPillElement(
-      element,
-      matrix,
-    )
-    if (transformedCourtyard.type === "pcb_courtyard_outline" && db) {
-      db.pcb_courtyard_pill.delete(element.pcb_courtyard_pill_id)
-      return db.pcb_courtyard_outline.insert({
-        pcb_component_id: transformedCourtyard.pcb_component_id,
-        pcb_group_id: transformedCourtyard.pcb_group_id,
-        subcircuit_id: transformedCourtyard.subcircuit_id,
-        layer: transformedCourtyard.layer,
-        outline: transformedCourtyard.outline,
-      })
-    }
-    return transformedCourtyard
-  })
+  let nonPillIndex = 0
+  return elements.map((element) =>
+    element.type === "pcb_courtyard_pill"
+      ? transformPcbCourtyardPillElement(element, matrix)
+      : transformedNonPillElements[nonPillIndex++]!,
+  )
 }
 
 /**
- * Merges `pcb_courtyard_pill` axis-aligned boxes (board-world mm, `+X` right,
- * `+Y` top) into `PackOutput` component courtyard bounds so packing respects
- * pill courtyards even before `calculate-packing` reads `pcb_courtyard_pill`.
- * Idempotent union if `calculate-packing` already included the pill.
+ * Unions `pcb_courtyard_pill` axis-aligned boxes (board-world mm, `+X` right,
+ * `+Y` top) into `PackOutput` component courtyards until `calculate-packing`
+ * reads `pcb_courtyard_pill` directly.
  */
 export function mergeCourtyardPillBoundsIntoPackOutput(
   packOutput: PackOutput,
@@ -163,24 +127,12 @@ export function mergeCourtyardPillBoundsIntoPackOutput(
   const courtyardPills = db.pcb_courtyard_pill.list()
   if (courtyardPills.length === 0) return
 
-  const pillsByComponentId = new Map<
-    PcbComponent["pcb_component_id"],
-    PcbCourtyardPill[]
-  >()
-  for (const pill of courtyardPills) {
-    if (!pill.pcb_component_id) continue
-    const existing = pillsByComponentId.get(pill.pcb_component_id)
-    if (existing) {
-      existing.push(pill)
-    } else {
-      pillsByComponentId.set(pill.pcb_component_id, [pill])
-    }
-  }
-
   for (const packedComponent of packOutput.components) {
     if (!packedComponent.center) continue
-    const componentPills = pillsByComponentId.get(packedComponent.componentId)
-    if (!componentPills || componentPills.length === 0) continue
+    const componentPills = courtyardPills.filter(
+      (pill) => pill.pcb_component_id === packedComponent.componentId,
+    )
+    if (componentPills.length === 0) continue
 
     let minX = Infinity
     let minY = Infinity
@@ -188,26 +140,14 @@ export function mergeCourtyardPillBoundsIntoPackOutput(
     let maxY = -Infinity
 
     if (packedComponent.courtyard) {
-      const existingCenterX =
+      const cx =
         packedComponent.center.x + packedComponent.courtyard.offsetFromCenter.x
-      const existingCenterY =
+      const cy =
         packedComponent.center.y + packedComponent.courtyard.offsetFromCenter.y
-      minX = Math.min(
-        minX,
-        existingCenterX - packedComponent.courtyard.width / 2,
-      )
-      maxX = Math.max(
-        maxX,
-        existingCenterX + packedComponent.courtyard.width / 2,
-      )
-      minY = Math.min(
-        minY,
-        existingCenterY - packedComponent.courtyard.height / 2,
-      )
-      maxY = Math.max(
-        maxY,
-        existingCenterY + packedComponent.courtyard.height / 2,
-      )
+      minX = cx - packedComponent.courtyard.width / 2
+      maxX = cx + packedComponent.courtyard.width / 2
+      minY = cy - packedComponent.courtyard.height / 2
+      maxY = cy + packedComponent.courtyard.height / 2
     }
 
     for (const pill of componentPills) {
@@ -229,9 +169,8 @@ export function mergeCourtyardPillBoundsIntoPackOutput(
 }
 
 /**
- * Repositions a PCB component in board-world mm (`+X` right, `+Y` top) while
- * keeping any owned `pcb_courtyard_pill` records translated in lockstep if
- * `repositionPcbComponentTo` did not move them.
+ * Excludes `pcb_courtyard_pill` from `repositionPcbComponentTo` and translates
+ * owned pills deterministically by the component's board-world mm delta.
  */
 export function repositionPcbComponentWithCourtyardPills(
   circuitJson: AnyCircuitElement[],
@@ -245,148 +184,81 @@ export function repositionPcbComponentWithCourtyardPills(
   )
   if (!pcbComponent) return
 
-  const previousComponentCenter = {
-    x: pcbComponent.center.x,
-    y: pcbComponent.center.y,
-  }
-  const ownedPillsWithPreviousCenters = circuitJson
-    .filter(
-      (element): element is PcbCourtyardPill =>
-        element.type === "pcb_courtyard_pill" &&
-        element.pcb_component_id === pcbComponentId,
-    )
-    .map((pill) => ({
-      pill,
-      previousCenter: { x: pill.center.x, y: pill.center.y },
-    }))
+  const previousX = pcbComponent.center.x
+  const previousY = pcbComponent.center.y
+  repositionPcbComponentTo(
+    circuitJson.filter((element) => element.type !== "pcb_courtyard_pill"),
+    pcbComponentId,
+    newCenter,
+  )
 
-  repositionPcbComponentTo(circuitJson, pcbComponentId, newCenter)
-
-  const deltaX = pcbComponent.center.x - previousComponentCenter.x
-  const deltaY = pcbComponent.center.y - previousComponentCenter.y
+  const deltaX = pcbComponent.center.x - previousX
+  const deltaY = pcbComponent.center.y - previousY
   if (deltaX === 0 && deltaY === 0) return
 
-  for (const { pill, previousCenter } of ownedPillsWithPreviousCenters) {
+  for (const element of circuitJson) {
     if (
-      pill.center.x === previousCenter.x &&
-      pill.center.y === previousCenter.y
+      element.type === "pcb_courtyard_pill" &&
+      element.pcb_component_id === pcbComponentId
     ) {
-      pill.center = {
-        x: previousCenter.x + deltaX,
-        y: previousCenter.y + deltaY,
+      element.center = {
+        x: element.center.x + deltaX,
+        y: element.center.y + deltaY,
       }
     }
   }
-}
-
-const collectDescendantSourceGroupIds = (
-  circuitJson: AnyCircuitElement[],
-  rootSourceGroupId: SourceGroup["source_group_id"],
-): Set<SourceGroup["source_group_id"]> => {
-  const groupIds = new Set<SourceGroup["source_group_id"]>([rootSourceGroupId])
-  let added = true
-  while (added) {
-    added = false
-    for (const element of circuitJson) {
-      if (
-        element.type === "source_group" &&
-        element.parent_source_group_id &&
-        groupIds.has(element.parent_source_group_id) &&
-        !groupIds.has(element.source_group_id)
-      ) {
-        groupIds.add(element.source_group_id)
-        added = true
-      }
-    }
-  }
-  return groupIds
 }
 
 /**
- * Repositions a PCB group in board-world mm (`+X` right, `+Y` top) while
- * translating descendant `pcb_courtyard_pill` records in lockstep if
- * `repositionPcbGroupTo` left them unmoved.
+ * Excludes `pcb_courtyard_pill` from `repositionPcbGroupTo` and translates
+ * descendant pills deterministically by the group subtree's board-world mm delta.
  */
 export function repositionPcbGroupWithCourtyardPills(
   circuitJson: AnyCircuitElement[],
   sourceGroupId: SourceGroup["source_group_id"],
   newCenter: Point,
 ): void {
-  const sourceGroupIds = collectDescendantSourceGroupIds(
-    circuitJson,
-    sourceGroupId,
-  )
-  const pcbGroupIds = new Set<PcbGroup["pcb_group_id"]>()
-  const sourceComponentIds = new Set<
-    SourceComponentBase["source_component_id"]
-  >()
-  for (const element of circuitJson) {
-    if (
-      element.type === "pcb_group" &&
-      element.source_group_id &&
-      sourceGroupIds.has(element.source_group_id)
-    ) {
-      pcbGroupIds.add(element.pcb_group_id)
-    } else if (
-      element.type === "source_component" &&
-      element.source_group_id &&
-      sourceGroupIds.has(element.source_group_id)
-    ) {
-      sourceComponentIds.add(element.source_component_id)
+  const sourceGroupIds = [sourceGroupId]
+  for (let index = 0; index < sourceGroupIds.length; index++) {
+    const parentId = sourceGroupIds[index]!
+    for (const element of circuitJson) {
+      if (
+        element.type === "source_group" &&
+        element.parent_source_group_id === parentId
+      ) {
+        sourceGroupIds.push(element.source_group_id)
+      }
     }
   }
 
-  const groupPcbComponents = circuitJson.filter(
-    (element): element is PcbComponent =>
-      element.type === "pcb_component" &&
-      ((element.pcb_group_id !== undefined &&
-        pcbGroupIds.has(element.pcb_group_id)) ||
-        (element.source_component_id !== undefined &&
-          sourceComponentIds.has(element.source_component_id))),
+  const subtreeElements = new Set(
+    sourceGroupIds.flatMap((groupId) =>
+      buildSubtree(circuitJson, { source_group_id: groupId }),
+    ),
   )
-  const groupPcbComponentIds = new Set(
-    groupPcbComponents.map((component) => component.pcb_component_id),
+  const referenceAnchor = Array.from(subtreeElements).find(
+    (element): element is PcbComponent | PcbGroup =>
+      element.type === "pcb_component" || element.type === "pcb_group",
+  )
+  if (!referenceAnchor) return
+
+  const previousX = referenceAnchor.center.x
+  const previousY = referenceAnchor.center.y
+  repositionPcbGroupTo(
+    circuitJson.filter((element) => element.type !== "pcb_courtyard_pill"),
+    sourceGroupId,
+    newCenter,
   )
 
-  const referenceAnchor =
-    groupPcbComponents[0] ??
-    circuitJson.find(
-      (element): element is PcbGroup =>
-        element.type === "pcb_group" &&
-        element.source_group_id === sourceGroupId,
-    )
-  const previousAnchorCenter = referenceAnchor
-    ? { x: referenceAnchor.center.x, y: referenceAnchor.center.y }
-    : null
-
-  const groupPillsWithPreviousCenters = circuitJson
-    .filter(
-      (element): element is PcbCourtyardPill =>
-        element.type === "pcb_courtyard_pill" &&
-        (groupPcbComponentIds.has(element.pcb_component_id) ||
-          (element.pcb_group_id !== undefined &&
-            pcbGroupIds.has(element.pcb_group_id))),
-    )
-    .map((pill) => ({
-      pill,
-      previousCenter: { x: pill.center.x, y: pill.center.y },
-    }))
-
-  repositionPcbGroupTo(circuitJson, sourceGroupId, newCenter)
-
-  if (!referenceAnchor || !previousAnchorCenter) return
-  const deltaX = referenceAnchor.center.x - previousAnchorCenter.x
-  const deltaY = referenceAnchor.center.y - previousAnchorCenter.y
+  const deltaX = referenceAnchor.center.x - previousX
+  const deltaY = referenceAnchor.center.y - previousY
   if (deltaX === 0 && deltaY === 0) return
 
-  for (const { pill, previousCenter } of groupPillsWithPreviousCenters) {
-    if (
-      pill.center.x === previousCenter.x &&
-      pill.center.y === previousCenter.y
-    ) {
-      pill.center = {
-        x: previousCenter.x + deltaX,
-        y: previousCenter.y + deltaY,
+  for (const element of subtreeElements) {
+    if (element.type === "pcb_courtyard_pill") {
+      element.center = {
+        x: element.center.x + deltaX,
+        y: element.center.y + deltaY,
       }
     }
   }

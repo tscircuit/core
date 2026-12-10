@@ -99,7 +99,7 @@ export const applyPackOutput = (
             (elm) =>
               "pcb_component_id" in elm && elm.pcb_component_id === memberId,
           )
-        transformPcbElementsWithCourtyardPills(related, transformMatrix, db)
+        transformPcbElementsWithCourtyardPills(related, transformMatrix)
         updateCadRotation({
           db,
           pcbComponentId: memberId,
@@ -142,7 +142,7 @@ export const applyPackOutput = (
           (elm) =>
             "pcb_component_id" in elm && elm.pcb_component_id === componentId,
         )
-      transformPcbElementsWithCourtyardPills(related, transformMatrix, db)
+      transformPcbElementsWithCourtyardPills(related, transformMatrix)
       updateCadRotation({
         db,
         pcbComponentId: componentId,
@@ -222,7 +222,7 @@ export const applyPackOutput = (
       }
     }
 
-    transformPcbElementsWithCourtyardPills(relatedElements, transformMatrix, db)
+    transformPcbElementsWithCourtyardPills(relatedElements, transformMatrix)
     db.pcb_group.update(pcbGroup.pcb_group_id, { center })
   }
 
