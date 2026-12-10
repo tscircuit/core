@@ -1,4 +1,4 @@
-name: Fixed native via attachment Dataset18 paired comparison
+name: Native-only via attachment Dataset18 paired comparison
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -59,7 +59,7 @@ jobs:
           done
       - name: Compare completed routing, DRC, vias, lint and timing
         if: always()
-        run: bun analysis/scripts/analysis/report-joint-dataset18.ts
+        run: bun analysis/scripts/analysis/report-native-via-dataset18.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:

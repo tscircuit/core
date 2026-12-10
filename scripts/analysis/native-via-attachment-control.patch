@@ -40,37 +40,49 @@
              drcEvaluator: this.cachedReferenceDrcEvaluator!,
            },
          )
-@@ -913,6 +923,7 @@
+@@ -912,7 +922,12 @@
+     const viaHoleClearance =
        params.originalSrj.minViaHoleEdgeToViaHoleEdgeClearance ??
        RELAXED_DRC_OPTIONS.viaClearance
++    const hasNativePreloadedTraces =
++      params.updatedPreloadedTraces.length > 0 ||
++      (params.originalSrj.traces?.length ?? 0) > 0
++    const clearanceTolerance = hasNativePreloadedTraces ? 1e-8 : undefined
      const evaluateInitialDrc = createPipeline9AutoroutingDrcEvaluator({
-+      clearanceTolerance: 1e-8,
++      clearanceTolerance,
        includeBoardClearance: true,
        inputSrj: params.originalSrj,
        srjWithPointPairs: params.srjWithPointPairs,
-@@ -1476,6 +1487,7 @@
+@@ -974,9 +989,6 @@
+     }
+     // Preserve the initial Circuit JSON repair order. An obstacle-only
+     // handoff's incomplete result continues with fixed copper in its score.
+-    const hasNativePreloadedTraces =
+-      params.updatedPreloadedTraces.length > 0 ||
+-      (params.originalSrj.traces?.length ?? 0) > 0
+     currentDrc.errors = prioritizeCircuitJsonDrcErrors(currentDrc.errors)
+     currentDrc.errorsWithCenters = prioritizeCircuitJsonDrcErrors(
+       currentDrc.errorsWithCenters,
+@@ -1476,6 +1488,7 @@
        route: getConnectivityMapFromSimpleRouteJson(params.srjWithPointPairs),
      }
      const evaluateCandidateDrc = createPipeline9AutoroutingDrcEvaluator({
-+      clearanceTolerance: 1e-8,
++      clearanceTolerance,
        includeBoardClearance: true,
        includeBoardClearanceMeasurements: true,
        includeMissingConnectionPorts: true,
-@@ -1797,13 +1809,6 @@
-       (params.originalSrj.traces?.length ?? 0) > 0
+@@ -1798,9 +1811,8 @@
      ) {
        this.pipelineDef.splice(1, 1)
--    }
--    // Resolve hole clearance before detour repair, without moving preloaded copper.
--    if (
--      params.updatedPreloadedTraces.length > 0 ||
--      !params.obstacles.some((obstacle) => obstacle.isNonPlatedHole)
--    ) {
--      this.currentPipelineStepIndex = 1
      }
-     this.activeSubSolver =
-       this.pipelineDef[this.currentPipelineStepIndex]!.createSolver()
-@@ -2347,6 +2352,7 @@
+-    // Resolve hole clearance before detour repair, without moving preloaded copper.
+     if (
+-      params.updatedPreloadedTraces.length > 0 ||
++      !hasNativePreloadedTraces &&
+       !params.obstacles.some((obstacle) => obstacle.isNonPlatedHole)
+     ) {
+       this.currentPipelineStepIndex = 1
+@@ -2347,6 +2359,7 @@
      return (
        this.combinedOutput ??
        this.exactRepairSolver?.getOutput() ??
