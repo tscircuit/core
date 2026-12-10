@@ -1,0 +1,61 @@
+name: Balanced AM3352 unchanged-copper timing control
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-coupling-am-timing-control.yml]
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 250
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 68c49e1162a66264857458affeb6340fb50bd7e4
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4a2cc755afc22d19b2d7c0a3f93d782a09c18878
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install isolated source dependencies with the common lock graph
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path(side+'/bunfig.toml');p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PY
+          (cd base && bun install --ignore-scripts --backend copyfile)
+          cp base/bun.lock head/bun.lock
+          (cd head && bun install --ignore-scripts --backend copyfile)
+          cmp base/scripts/benchmark.ts head/scripts/benchmark.ts
+          cmp base/scripts/am3352-samples.ts head/scripts/am3352-samples.ts
+          cmp base/scripts/validate-am3352-sample.ts head/scripts/validate-am3352-sample.ts
+      - name: Fresh base head head base with the existing 3600-second sample limits
+        run: |
+          bun - <<'TS'
+          import {runBenchmarkProcess} from './base/scripts/pr-benchmark/run-pair'
+          import {resolve} from 'node:path'
+          import {createHash} from 'node:crypto'
+          const rows=[]
+          for(const [round,side] of ['base','head','head','base'].entries()){
+            const directory=resolve('private-routes/'+round)
+            const result=await runBenchmarkProcess([resolve(side+'/scripts/benchmark.ts'),'--worker','inner-layers-left','--timeout-seconds','3600','--solver',resolve(side+'/lib/index.ts'),'--routes-directory',directory],resolve(side),3720000)
+            const report=result.report,v=report?.validation
+            if(result.error||!report?.solved||!v?.valid||!v?.complete||!v?.matched||!report.inputUnchanged||!report.fixedPowerPreserved)throw Error('Timing repeat failed unchanged acceptance checks')
+            const saved=await Bun.file(directory+'/inner-layers-left.json').json()
+            const row={side,round,seconds:report.solveMilliseconds/1000,iterations:report.iterations,inputHash:report.inputSha256,outputHash:createHash('sha256').update(JSON.stringify(saved.output)).digest('hex'),routed:report.routedSignals,requested:report.requestedSignals,valid:v.valid,matched:v.matched}
+            rows.push(row)
+            console.log('BALANCED_NATIVE_AM_TIMING:'+JSON.stringify(row))
+          }
+          if(new Set(rows.map(r=>r.inputHash)).size!==1||new Set(rows.map(r=>r.outputHash)).size!==1)throw Error('Timing controls differ in input or accepted copper')
+          const averages=Object.fromEntries(['base','head'].map(side=>[side,rows.filter(r=>r.side===side).reduce((s,r)=>s+r.seconds,0)/2]))
+          console.log('BALANCED_NATIVE_AM_AVERAGES:'+JSON.stringify(averages))
+          TS
