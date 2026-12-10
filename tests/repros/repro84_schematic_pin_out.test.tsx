@@ -47,7 +47,7 @@ test("repro84 schematic pin out", async () => {
           name="Piezo_x1cxxx7zkpg"
           manufacturerPartNumber="Piezo"
           displayName="Piezo"
-          loadCapacitance="." // hack to remove it from the schematic
+          loadCapacitance={0}
           frequency="440Hz"
         />
         <jumper

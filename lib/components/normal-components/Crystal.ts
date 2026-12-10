@@ -10,7 +10,20 @@ import type {
 } from "circuit-json"
 import { formatSiUnit } from "format-si-unit"
 import { type BaseSymbolName, type Ftype } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+
+const crystalZodProps = crystalProps.extend({
+  frequency: createElectricalSiZodSchema({
+    expectedUnit: "Hz",
+    propName: "frequency",
+  }),
+  loadCapacitance: createElectricalSiZodSchema({
+    expectedUnit: "F",
+    propName: "loadCapacitance",
+    precision: 12,
+  }),
+})
 
 type CrystalPorts = CrystalPinLabels | "X1" | "X2"
 type SourcePortId = SourcePort["source_port_id"]
@@ -35,7 +48,7 @@ export class Crystal extends NormalComponent<
     return {
       schematicSymbolName: symbolName,
       componentName: "Crystal",
-      zodProps: crystalProps,
+      zodProps: crystalZodProps,
       sourceFtype: "simple_crystal" as Ftype,
     }
   }

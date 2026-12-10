@@ -7,8 +7,16 @@ import {
   type Ftype,
   type PolarizedPassivePorts,
 } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { Port } from "../primitive-components/Port"
+
+const powerSourceZodProps = powerSourceProps.extend({
+  voltage: createElectricalSiZodSchema({
+    expectedUnit: "V",
+    propName: "voltage",
+  }),
+})
 
 export class PowerSource extends NormalComponent<
   typeof powerSourceProps,
@@ -21,7 +29,7 @@ export class PowerSource extends NormalComponent<
       schematicSymbolName:
         this.props.symbolName ?? ("power_factor_meter_horz" as BaseSymbolName),
       componentName: "PowerSource",
-      zodProps: powerSourceProps,
+      zodProps: powerSourceZodProps,
       sourceFtype: "simple_power_source" as Ftype,
     }
   }

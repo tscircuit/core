@@ -8,7 +8,27 @@ import type {
 } from "circuit-json"
 import { formatSiUnit } from "format-si-unit"
 import { type BaseSymbolName, type Ftype } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+
+const currentSourceZodProps = currentSourceProps.extend({
+  current: createElectricalSiZodSchema({
+    expectedUnit: "A",
+    propName: "current",
+  }).optional(),
+  frequency: createElectricalSiZodSchema({
+    expectedUnit: "Hz",
+    propName: "frequency",
+  }).optional(),
+  peakToPeakCurrent: createElectricalSiZodSchema({
+    expectedUnit: "A",
+    propName: "peakToPeakCurrent",
+  }).optional(),
+  acMagnitude: createElectricalSiZodSchema({
+    expectedUnit: "A",
+    propName: "acMagnitude",
+  }).optional(),
+})
 
 import type { RenderPhase } from "lib/components/base-components/Renderable"
 import { type WaveShape } from "./VoltageSource"
@@ -28,7 +48,7 @@ export class CurrentSource extends NormalComponent<
     return {
       componentName: "CurrentSource",
       schematicSymbolName: symbolName,
-      zodProps: currentSourceProps,
+      zodProps: currentSourceZodProps,
       sourceFtype: "simple_current_source" as Ftype,
     }
   }

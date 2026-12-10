@@ -5,7 +5,27 @@ import {
 import type { SimulationVoltageSource } from "circuit-json"
 import { formatSiUnit } from "format-si-unit"
 import { type BaseSymbolName, type Ftype } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+
+const voltageSourceZodProps = voltageSourceProps.extend({
+  voltage: createElectricalSiZodSchema({
+    expectedUnit: "V",
+    propName: "voltage",
+  }).optional(),
+  frequency: createElectricalSiZodSchema({
+    expectedUnit: "Hz",
+    propName: "frequency",
+  }).optional(),
+  peakToPeakVoltage: createElectricalSiZodSchema({
+    expectedUnit: "V",
+    propName: "peakToPeakVoltage",
+  }).optional(),
+  acMagnitude: createElectricalSiZodSchema({
+    expectedUnit: "V",
+    propName: "acMagnitude",
+  }).optional(),
+})
 
 import type { RenderPhase } from "lib/components/base-components/Renderable"
 
@@ -27,7 +47,7 @@ export class VoltageSource extends NormalComponent<
       schematicSymbolName: (isSquare
         ? "square_wave"
         : "ac_voltmeter") as BaseSymbolName,
-      zodProps: voltageSourceProps,
+      zodProps: voltageSourceZodProps,
       sourceFtype: "simple_voltage_source" as Ftype,
     }
   }
