@@ -163,7 +163,24 @@ jobs:
           order="base head"
           if [ "${{ matrix.variant }}" = "reverse-control" ]; then order="head base"; fi
           for side in $order; do
-            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || exit 1
+            status=0
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || status=$?
+            if [ "$status" != 0 ]; then
+              SIDE="$side" python3 - <<'DIAGNOSTIC'
+          from pathlib import Path
+          import os,re,json
+          side=os.environ['SIDE']
+          paths=[Path(side+'.log'),Path(f'results/{side}/'+os.environ['BOARD']+'/render.log')]
+          lines=[]
+          for path in paths:
+              if path.exists():
+                  for line in path.read_text().splitlines():
+                      if re.match(r'^(?:error:|Error:|[A-Za-z]+Error:)',line):
+                          lines.append(re.sub(r'(?:source|pcb)_[A-Za-z0-9_]+','ID',line)[:500])
+          print('RUNNER_FAILURE:'+json.dumps({'side':side,'errors':lines[:5]}))
+          DIAGNOSTIC
+              exit "$status"
+            fi
           done
       - name: Compare actual exported connectivity, physical findings and source timing
         env:
