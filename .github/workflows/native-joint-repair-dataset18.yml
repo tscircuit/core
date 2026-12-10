@@ -37,6 +37,12 @@ jobs:
           python3 analysis/scripts/analysis/install-stable-native-routing-control.py
       - name: Install separate package files and build both implementations
         run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          for root in ['base-autorouter', 'autorouter']:
+              p=Path(root)/'bunfig.toml'
+              p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PYTHON
           (cd base-autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           cp base-autorouter/bun.lock autorouter/bun.lock
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
