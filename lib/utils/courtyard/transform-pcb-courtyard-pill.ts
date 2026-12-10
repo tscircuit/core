@@ -2,6 +2,7 @@
 import {
   type CircuitJsonUtilObjects,
   buildSubtree,
+  findBoundsAndCenter,
   repositionPcbComponentTo,
   repositionPcbGroupTo,
   transformPCBElements,
@@ -12,7 +13,6 @@ import type {
   PcbComponent,
   PcbCourtyardOutline,
   PcbCourtyardPill,
-  PcbGroup,
   Point,
   SourceGroup,
 } from "circuit-json"
@@ -224,34 +224,58 @@ export function repositionPcbGroupWithCourtyardPills(
     for (const element of circuitJson) {
       if (
         element.type === "source_group" &&
-        element.parent_source_group_id === parentId
+        element.parent_source_group_id === parentId &&
+        !sourceGroupIds.includes(element.source_group_id)
       ) {
         sourceGroupIds.push(element.source_group_id)
       }
     }
   }
 
-  const subtreeElements = new Set(
-    sourceGroupIds.flatMap((groupId) =>
-      buildSubtree(circuitJson, { source_group_id: groupId }),
+  const subtreeElements = Array.from(
+    new Set(
+      sourceGroupIds.flatMap((groupId) =>
+        buildSubtree(circuitJson, { source_group_id: groupId }),
+      ),
     ),
   )
-  const referenceAnchor = Array.from(subtreeElements).find(
-    (element): element is PcbComponent | PcbGroup =>
-      element.type === "pcb_component" || element.type === "pcb_group",
-  )
-  if (!referenceAnchor) return
-
-  const previousX = referenceAnchor.center.x
-  const previousY = referenceAnchor.center.y
-  repositionPcbGroupTo(
-    circuitJson.filter((element) => element.type !== "pcb_courtyard_pill"),
-    sourceGroupId,
-    newCenter,
+  const circuitJsonWithoutPills = circuitJson.filter(
+    (element) => element.type !== "pcb_courtyard_pill",
   )
 
-  const deltaX = referenceAnchor.center.x - previousX
-  const deltaY = referenceAnchor.center.y - previousY
+  // Pick a descendant pcb_component first: repositionPcbGroupTo mutates
+  // pcb_component.center via transformPCBElements, whereas pcb_group.center is untouched.
+  const anchorComponent = subtreeElements.find(
+    (element): element is PcbComponent => element.type === "pcb_component",
+  )
+  if (anchorComponent) {
+    const previousX = anchorComponent.center.x
+    const previousY = anchorComponent.center.y
+    repositionPcbGroupTo(circuitJsonWithoutPills, sourceGroupId, newCenter)
+    const deltaX = anchorComponent.center.x - previousX
+    const deltaY = anchorComponent.center.y - previousY
+    if (deltaX === 0 && deltaY === 0) return
+
+    for (const element of subtreeElements) {
+      if (element.type === "pcb_courtyard_pill") {
+        element.center = {
+          x: element.center.x + deltaX,
+          y: element.center.y + deltaY,
+        }
+      }
+    }
+    return
+  }
+
+  const nonPillPcbElements = subtreeElements.filter(
+    (element) =>
+      element.type.startsWith("pcb_") && element.type !== "pcb_courtyard_pill",
+  )
+  if (nonPillPcbElements.length === 0) return
+  const { center: currentCenter } = findBoundsAndCenter(nonPillPcbElements)
+  const deltaX = newCenter.x - currentCenter.x
+  const deltaY = newCenter.y - currentCenter.y
+  repositionPcbGroupTo(circuitJsonWithoutPills, sourceGroupId, newCenter)
   if (deltaX === 0 && deltaY === 0) return
 
   for (const element of subtreeElements) {

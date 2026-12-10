@@ -142,6 +142,7 @@ export const applyPackOutput = (
           (elm) =>
             "pcb_component_id" in elm && elm.pcb_component_id === componentId,
         )
+      // Pack rotations are quarter turns (0°/90°/180°/270°), so pills transform in place.
       transformPcbElementsWithCourtyardPills(related, transformMatrix)
       updateCadRotation({
         db,
