@@ -49,7 +49,7 @@ beforeAll(async () => {
   await expect(replay).toMatchPcbSnapshot(import.meta.path)
 })
 
-test.failing("replaying saved phases preserves the routed copper", () => {
+test("replaying saved phases preserves the routed copper", () => {
   expect(replay.db.pcb_trace.list()[0]!.route).toEqual(
     circuit.db.pcb_trace.list()[0]!.route,
   )

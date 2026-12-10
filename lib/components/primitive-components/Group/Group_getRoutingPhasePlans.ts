@@ -63,7 +63,7 @@ function getOrCreateRoutingPhasePlan(
 ): RoutingPhasePlan {
   let plan = plansByPhaseIndex.get(routingPhaseIndex)
   if (!plan) {
-    plan = { routingPhaseIndex, nets: [], traces: [] }
+    plan = { routingPhaseIndex, completesTraces: true, nets: [], traces: [] }
     plansByPhaseIndex.set(routingPhaseIndex, plan)
   }
   return plan
@@ -759,6 +759,7 @@ export function Group_getRoutingPhasePlans(
       {
         routingPhaseIndex: null,
         isImplicitRemainingPhase: true,
+        completesTraces: true,
         nets: [...reroutePlan.nets],
         traces: [...reroutePlan.traces],
       },

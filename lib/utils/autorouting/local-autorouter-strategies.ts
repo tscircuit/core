@@ -41,6 +41,8 @@ export interface LocalAutorouterStrategyContext {
 }
 
 export interface LocalAutorouterStrategy {
+  /** Produces final paths when routing complete connections. */
+  routesToCompletion?: boolean
   /** Keep completed copper fixed in subsequent routing stages. */
   preserveOutputTraces?: boolean
   name: string
@@ -61,6 +63,7 @@ const createTscircuitAutorouterStrategy = (
   strategyOptions: Pick<AutorouterOptions, "useTraceSimplificationSolver">,
 ): LocalAutorouterStrategy => ({
   name,
+  routesToCompletion: true,
   cacheable: true,
   getSolverName: (options) =>
     getAutorouterSolverName({ ...options, ...strategyOptions }),
