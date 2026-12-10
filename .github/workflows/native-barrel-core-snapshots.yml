@@ -1,0 +1,50 @@
+name: Inspect two Core native-routing snapshots
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-barrel-core-snapshots.yml]
+permissions:
+  contents: read
+jobs:
+  snapshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - tests/features/autoroutingphase-fixed-pcb-path.test.tsx
+          - tests/features/pipeline9-preserves-bus-lanes.test.tsx
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c796300ca20087a9a319e5857614d073daccd7e5
+          path: core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the same locked package graph as the official Bun check
+        run: cd core && bun install --backend copyfile
+      - name: Regenerate only the existing test's snapshots with all assertions intact
+        env:
+          TEST_FILE: ${{ matrix.test }}
+        run: |
+          cd core
+          status=0
+          BUN_UPDATE_SNAPSHOTS=1 bun test "$TEST_FILE" --timeout 9999999 > ../snapshot.log 2>&1 || status=$?
+          tail -70 ../snapshot.log
+          exit "$status"
+      - name: Export changed public test SVGs for local visual inspection
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import base64,gzip,hashlib,json,subprocess
+          for line in Path('snapshot.log').read_text().splitlines():
+              if '(pass)' in line or '(fail)' in line: print(line)
+          paths=subprocess.check_output(['git','diff','--name-only','--','*.snap.svg'],cwd='core',text=True).splitlines()
+          for name in paths:
+              data=(Path('core')/name).read_bytes()
+              print('PUBLIC_TEST_SVG:'+json.dumps({'path':name,'sha256':hashlib.sha256(data).hexdigest(),'gzipBase64':base64.b64encode(gzip.compress(data,mtime=0)).decode()}))
+          print('PUBLIC_TEST_SVG_COUNT:'+str(len(paths)))
+          PYTHON
