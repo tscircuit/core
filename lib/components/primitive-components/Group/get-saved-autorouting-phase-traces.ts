@@ -65,8 +65,9 @@ const touchesEndpoint = (
  * Physical board layers do not change with placement.
  *
  * Each connection selects the port supplying the coordinate frame. Complete
- * phases may share pads and join other saved paths. In fanout phases, a free
- * end replaces its source endpoint for the follow-up router.
+ * phases may share pads, join other saved paths and end on an unbroken copper
+ * pour of their net. In fanout phases, a free end replaces its source endpoint
+ * for the follow-up router.
  */
 export function getSavedAutoroutingPhaseTraces(
   phase: AutoroutingPhase,
@@ -126,12 +127,13 @@ export function getSavedAutoroutingPhaseTracesFromPaths({
   if (!isFanout)
     return {
       traces: getValidatedCompleteSavedPaths(savedPhase).map(
-        ({ port, route, connection }, routeIndex) => {
+        ({ port, route, connection, endsOnCopperPour }, routeIndex) => {
           const trace = makeSavedTrace(
             `${traceIdPrefix}_${routeIndex}`,
             connection,
             route,
             input.minTraceWidth,
+            endsOnCopperPour,
           )
           const { db } = port.root!
           const sourceNet = db.source_net.get(
@@ -379,15 +381,20 @@ export function getValidatedCompleteSavedPaths(savedPhase: SavedPhasePaths) {
     if (
       !closed &&
       endpoints.some(
-        (point) => !contacts.isEndpointConnected(routeIndex, point),
+        (point) =>
+          !contacts.isEndpointConnected(routeIndex, point) &&
+          !contacts.isEndpointOnCopperPour(routeIndex, point),
       )
     ) {
       throw new Error(
         `Saved phase path "${selector}" must end at another connection endpoint or join saved copper`,
       )
     }
+    const endsOnCopperPour =
+      !contacts.isEndpointConnected(routeIndex, end) &&
+      contacts.isEndpointOnCopperPour(routeIndex, end)
 
-    return { port, route, connection }
+    return { port, route, connection, endsOnCopperPour }
   })
 
   const copperComponents = new Set(contacts.routeComponents)
@@ -417,6 +424,7 @@ function makeSavedTrace(
   connection: SimpleRouteConnection,
   route: SavedPcbTracePath["route"],
   minTraceWidth: number,
+  endsOnCopperPour = false,
 ): SimplifiedPcbTrace {
   return {
     type: "pcb_trace",
@@ -443,8 +451,16 @@ function makeSavedTrace(
         layer: point.to_layer,
         width: toWidth,
       }
+      const departure = {
+        ...arrival,
+        layer: point.from_layer,
+        width: fromWidth,
+      }
+      // A final via onto a copper pour has no saved copper beyond it.
+      if (endsOnCopperPour && index === route.length - 1)
+        return [departure, point]
       return [
-        { ...arrival, layer: point.from_layer, width: fromWidth },
+        departure,
         point,
         arrival,
         ...(index === route.length - 1 ? [{ ...arrival }] : []),

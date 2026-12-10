@@ -1,13 +1,12 @@
 import { expect, test } from "bun:test"
+import { convertCircuitJsonToPcbSvg } from "circuit-to-svg"
 import type { AutoroutingEndEvent } from "lib/events"
+import type { FanoutTracePath } from "lib/index"
+import { getPcbSvgPixelParity } from "tests/fixtures/get-pcb-svg-pixel-parity"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("export omits saved paths that end in vias to an unbroken plane", async () => {
-  const { circuit } = getTestFixture()
-  const routingEvents: AutoroutingEndEvent[] = []
-  circuit.on("autorouting:end", (event) => routingEvents.push(event))
-
-  circuit.add(
+test("saved routes round-trip vias that end on an unbroken plane", async () => {
+  const board = (pcbTracePaths?: FanoutTracePath[]) => (
     <board
       width={18}
       height={12}
@@ -19,7 +18,7 @@ test("export omits saved paths that end in vias to an unbroken plane", async () 
       <testpoint name="B" footprintVariant="pad" pcbX={5} />
       <copperpour connectsTo="net.GND" layer="inner1" unbroken />
       <net name="GND" routingPhaseIndex={0} />
-      <autoroutingphase phaseIndex={0} />
+      <autoroutingphase phaseIndex={0} pcbTracePaths={pcbTracePaths} />
       <trace from="A.1" to="net.GND" />
       <trace from="B.1" to="net.GND" />
       <pcbnotetext
@@ -27,22 +26,28 @@ test("export omits saved paths that end in vias to an unbroken plane", async () 
         pcbY={5}
         fontSize={0.4}
       />
-      <pcbnotetext
-        text="Copper routed, no saved paths"
-        pcbY={-3}
-        fontSize={0.5}
-      />
-    </board>,
+    </board>
   )
+  const { circuit } = getTestFixture()
+  const routingEvents: AutoroutingEndEvent[] = []
+  circuit.on("autorouting:end", (event) => routingEvents.push(event))
+  circuit.add(board())
   await circuit.renderUntilSettled()
 
-  expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
-  expect(circuit.db.pcb_trace.list()).toHaveLength(2)
-  expect(circuit.db.pcb_via.list()).toHaveLength(2)
   expect(routingEvents).toHaveLength(1)
-  expect(routingEvents[0]?.pcbTracePaths).toBeUndefined()
-  expect(routingEvents[0]?.pcbTracePathsUnavailableReason).toContain(
-    "must end at another connection endpoint",
-  )
-  await expect(circuit).toMatchPcbSnapshot(import.meta.path)
+  const savedPaths = routingEvents[0]?.pcbTracePaths
+  expect(savedPaths).toHaveLength(2)
+
+  const { circuit: replay } = getTestFixture()
+  replay.add(board(savedPaths))
+  await replay.renderUntilSettled()
+  expect(replay.db.pcb_autorouting_error.list()).toEqual([])
+  expect(replay.db.pcb_trace_error.list()).toEqual([])
+  expect(
+    getPcbSvgPixelParity(
+      convertCircuitJsonToPcbSvg(circuit.getCircuitJson()),
+      convertCircuitJsonToPcbSvg(replay.getCircuitJson()),
+    ).foregroundParityPercent,
+  ).toBeGreaterThanOrEqual(99.9)
+  await expect(replay).toMatchPcbSnapshot(import.meta.path)
 })

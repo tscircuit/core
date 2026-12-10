@@ -1,5 +1,7 @@
 import {
+  pointToBoundsDistance,
   pointToSegmentDistance,
+  segmentToBoundsMinDistance,
   segmentToSegmentMinDistance,
 } from "@tscircuit/math-utils"
 import type { PcbPort, Point } from "circuit-json"
@@ -9,6 +11,7 @@ import type {
   SimpleRouteJson,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import { getAutoroutedViaLayers } from "lib/utils/getViaSpanLayers"
+import type { Obstacle } from "lib/utils/obstacles/types"
 import { getRoutePointEndpoint } from "lib/utils/pcb-trace-route-point-utils"
 import type { SavedPcbTracePath } from "./get-saved-pcb-trace-path-transform"
 
@@ -24,6 +27,12 @@ type CopperSegment = {
   layer: string
   node: number
   radius?: number
+}
+type NetCopperPour = {
+  /** Areas the pour reserves for its net in the routing input. */
+  obstacles: readonly Obstacle[]
+  /** Indices of the terminals on the pour's net. */
+  terminalIndices: readonly number[]
 }
 
 export const SAVED_ROUTE_CONTACT_TOLERANCE = 1e-4
@@ -71,7 +80,24 @@ export function getSavedPhaseRouteContacts(
       ],
     })),
   )
-  const contacts = getSavedRouteContacts(routes, terminals, input)
+  const copperPourObstacles = input.obstacles.filter(
+    (obstacle) => obstacle.isCopperPour,
+  )
+  const copperPours = input.connections.flatMap(
+    (connection): NetCopperPour[] => {
+      const obstacles = copperPourObstacles.filter((obstacle) =>
+        connection.pointsToConnect.some(
+          ({ pointId }) => pointId && obstacle.connectedTo.includes(pointId),
+        ),
+      )
+      if (obstacles.length === 0) return []
+      const terminalIndices = [...terminals.keys()].filter(
+        (index) => terminals[index]!.connection === connection,
+      )
+      return [{ obstacles, terminalIndices }]
+    },
+  )
+  const contacts = getSavedRouteContacts(routes, terminals, input, copperPours)
   const terminalsByComponent = new Map<number, (typeof terminals)[number][]>()
   const componentsByConnection = new Map<SimpleRouteConnection, Set<number>>()
   for (const [index, terminal] of terminals.entries()) {
@@ -87,6 +113,7 @@ export function getSavedPhaseRouteContacts(
   return {
     routeComponents: contacts.routeComponents,
     isEndpointConnected: contacts.isEndpointConnected,
+    isEndpointOnCopperPour: contacts.isEndpointOnCopperPour,
     componentsByConnection,
     getRouteTerminals(routeIndex: number) {
       return (
@@ -100,12 +127,14 @@ export function getSavedPhaseRouteContacts(
  * Find physical contacts in board-world mm (+X right, +Y up, +Z above).
  * Each route is already continuous through its declared layer transitions.
  * Wires touch where their copper overlaps on a shared layer. Vias and
- * plated ports join the layers they occupy.
+ * plated ports join the layers they occupy. An unbroken copper pour joins
+ * the saved copper of its own net that lands on it.
  */
 export function getSavedRouteContacts(
   routes: readonly SavedRoute[],
   terminals: readonly CopperContact[],
   board: BoardStack,
+  copperPours: readonly NetCopperPour[] = [],
 ) {
   const segments: CopperSegment[] = []
   for (const [node, route] of routes.entries()) {
@@ -170,7 +199,7 @@ export function getSavedRouteContacts(
   }
 
   const parents = Array.from(
-    { length: routes.length + terminals.length },
+    { length: routes.length + terminals.length + copperPours.length },
     (_, node) => node,
   )
   const component = (node: number) => {
@@ -204,6 +233,38 @@ export function getSavedRouteContacts(
     }
   }
 
+  // Other nets cross a pour through antipads, so only copper that already
+  // reaches one of the pour's terminals is joined where it lands on the pour.
+  const getCopperPourBounds = ({ center, width, height }: Obstacle) => ({
+    minX: center.x - width / 2,
+    minY: center.y - height / 2,
+    maxX: center.x + width / 2,
+    maxY: center.y + height / 2,
+  })
+  for (const [
+    pourIndex,
+    { obstacles, terminalIndices },
+  ] of copperPours.entries()) {
+    const pourNode = routes.length + terminals.length + pourIndex
+    const netComponents = new Set(
+      terminalIndices.map((terminalIndex) =>
+        component(routes.length + terminalIndex),
+      ),
+    )
+    for (const obstacle of obstacles) {
+      const obstacleBounds = getCopperPourBounds(obstacle)
+      const { minX, minY, maxX, maxY } = obstacleBounds
+      for (const segmentIndex of index?.search(minX, minY, maxX, maxY) ?? []) {
+        const { start, end, layer, node } = segments[segmentIndex]!
+        if (node >= routes.length || !obstacle.layers.includes(layer)) continue
+        if (!netComponents.has(component(node))) continue
+        if (segmentToBoundsMinDistance(start, end, obstacleBounds) > tolerance)
+          continue
+        parents[component(node)] = pourNode
+      }
+    }
+  }
+
   return {
     routeComponents: routes.map((_, index) => component(index)),
     terminalComponents: terminals.map((_, index) =>
@@ -221,6 +282,19 @@ export function getSavedRouteContacts(
             contactDistance(point.radius, radius)
         )
       })
+    },
+    isEndpointOnCopperPour(routeIndex: number, point: CopperContact) {
+      return copperPours.some(
+        ({ obstacles }, pourIndex) =>
+          component(routeIndex) ===
+            component(routes.length + terminals.length + pourIndex) &&
+          obstacles.some(
+            (obstacle) =>
+              obstacle.layers.some((layer) => point.layers.includes(layer)) &&
+              pointToBoundsDistance(point, getCopperPourBounds(obstacle)) <=
+                tolerance,
+          ),
+      )
     },
   }
 }
