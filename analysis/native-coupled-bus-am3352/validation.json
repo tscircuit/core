@@ -1,0 +1,3200 @@
+{
+  "sourceRun": 48504894097,
+  "canonicalAcceptanceRun": 48510177206,
+  "finalProductionHead": "c4c101dbfbb67d22b304d3353b34ba38eca4a03d",
+  "productionSourceIdenticalTo": "4a2cc755afc22d19b2d7c0a3f93d782a09c18878",
+  "freshAcceptedSamples": 11,
+  "images": [
+    {
+      "name": "above-solved.png",
+      "bytes": 341234,
+      "sha256": "b5f785f1b1ecb3115dc6cac59c94f1cc55c8aa60a6a62dd463c49097b1e712c5"
+    },
+    {
+      "name": "control-solved.png",
+      "bytes": 306269,
+      "sha256": "fd321dc47d1ad64ca8cab6032e18cbe9208032695bd5388ec137b5679d88a1ed"
+    },
+    {
+      "name": "control-inner1-solved.png",
+      "bytes": 203284,
+      "sha256": "c8ba1f7bdad143fc45d222e4ecf20c5eabe6dd705042823dec87868661a692d1"
+    },
+    {
+      "name": "inner-layers-solved.png",
+      "bytes": 294887,
+      "sha256": "a836071793ce1a7e3eb0d304fe29f6874daa31dcb494f9c0f24edd8652fc6f53"
+    },
+    {
+      "name": "inner-layers-above-solved.png",
+      "bytes": 253396,
+      "sha256": "9888c19c6c8d9c520350ed2c9f36ff1df5cfbcc2f3deda359d0795464d615f3f"
+    },
+    {
+      "name": "inner-layers-complete-ca-solved.png",
+      "bytes": 166235,
+      "sha256": "371c3d1c8a9c27b7f25936d149b18a3f2aaf4182c20cf3cdc427e6a372ab49e9"
+    },
+    {
+      "name": "inner-layers-left-solved.png",
+      "bytes": 93099,
+      "sha256": "b837c2691ffc828b9a69cdf4531d9422b888a8e8ad2eccbb2a8fda1b6a2a3f82"
+    },
+    {
+      "name": "inner-layers-right-solved.png",
+      "bytes": 93512,
+      "sha256": "68a1f336dbbb23be943012d105d80d28fdd7c2f41283bd1cd82040f45d2b2186"
+    },
+    {
+      "name": "left-solved.png",
+      "bytes": 82216,
+      "sha256": "42cebd55f4a15fb4db1c5b3c0e95b803a728fe7b39b89751e9f9c570e3c21777"
+    },
+    {
+      "name": "outer-layers-solved.png",
+      "bytes": 289492,
+      "sha256": "6cece6409c876e2bca6e7c11e76c27cf9ae2f3d64dd1987c7a626c4113275a44"
+    },
+    {
+      "name": "right-solved.png",
+      "bytes": 79804,
+      "sha256": "4c36f84c96a657d92155d837bd0d88fcbfa8c4fde07edf3d63f00109412b8b1e"
+    }
+  ],
+  "rows": [
+    {
+      "side": "base",
+      "sample": "right",
+      "seconds": 20.261851420000003,
+      "iterations": 50037,
+      "inputHash": "78c22c8d818ee2c2abe2eec9c6b6e408161a9d0eaf09afbafc3242e71e8f5778",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "81ff44eb2c0cc0e31f31d2b5bfdcaf3967d736a8f704e8f0f5d76dcd3a43cb8e",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990000000005,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349989999999721,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.09604665360950548,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12180230740349174,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.10264381675825973,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1840.1374450660728,
+        "ordinaryTurns": 633,
+        "areaMm2": 662.2967064000003,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520256,
+            "maxEdgeGapMm": 0.1377463708392489,
+            "maxSamplingErrorMm": 0.000999989557492776,
+            "sharedCopperMm": [
+              26.397388758233337,
+              26.76189669312166
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.119790608748007,
+            "maxEdgeGapMm": 0.13774642407437426,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              37.07657305259913,
+              36.71206511771081
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999904,
+            "maxEdgeGapMm": 0.1377465853954996,
+            "maxSamplingErrorMm": 0.0009999871003939377,
+            "sharedCopperMm": [
+              30.063175580374356,
+              29.880921612930194
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377463708392489,
+            "maxSamplingErrorMm": 0.000999989557492776,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774640520193043,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775071632532215,
+            "maxSamplingErrorMm": 0.0009999552123582066,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "right",
+      "seconds": 20.783918820000004,
+      "iterations": 50037,
+      "inputHash": "78c22c8d818ee2c2abe2eec9c6b6e408161a9d0eaf09afbafc3242e71e8f5778",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "81ff44eb2c0cc0e31f31d2b5bfdcaf3967d736a8f704e8f0f5d76dcd3a43cb8e",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990000000005,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349989999999721,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.09604665360950548,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12180230740349174,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.10264381675825973,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1840.1374450660728,
+        "ordinaryTurns": 633,
+        "areaMm2": 662.2967064000003,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520256,
+            "maxEdgeGapMm": 0.1377463708392489,
+            "maxSamplingErrorMm": 0.000999989557492776,
+            "sharedCopperMm": [
+              26.397388758233337,
+              26.76189669312166
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.119790608748007,
+            "maxEdgeGapMm": 0.13774642407437426,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              37.07657305259913,
+              36.71206511771081
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999904,
+            "maxEdgeGapMm": 0.1377465853954996,
+            "maxSamplingErrorMm": 0.0009999871003939377,
+            "sharedCopperMm": [
+              30.063175580374356,
+              29.880921612930194
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377463708392489,
+            "maxSamplingErrorMm": 0.000999989557492776,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774640520193043,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775071632532215,
+            "maxSamplingErrorMm": 0.0009999552123582066,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "inner-layers",
+      "seconds": 29.909863462,
+      "iterations": 123306,
+      "inputHash": "1b91e6c5207e4b7e132aa5ac246e94777f926c7beab8675adf0356634b8280ad",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "df2d4e967df88d9859755259e7c99a3e495025812036b6571c6c56b103a268f3",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349989999628107,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990109863626,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.0778683245814733,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12688373178988854,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.12699999999976797,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1611.1820981105825,
+        "ordinaryTurns": 749,
+        "areaMm2": 419.08007832973794,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.1198120668452025,
+            "maxEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "sharedCopperMm": [
+              28.991964408025527,
+              29.35647234291384
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520244,
+            "maxEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "sharedCopperMm": [
+              27.73745622122113,
+              27.557546003776967
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999715,
+            "maxEdgeGapMm": 0.13774661959331969,
+            "maxSamplingErrorMm": 0.0009999462698523027,
+            "sharedCopperMm": [
+              22.8092547969279,
+              23.173762731816225
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774661959331969,
+            "maxSamplingErrorMm": 0.0009999583445613146,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "inner-layers",
+      "seconds": 30.014256116000002,
+      "iterations": 123306,
+      "inputHash": "1b91e6c5207e4b7e132aa5ac246e94777f926c7beab8675adf0356634b8280ad",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "df2d4e967df88d9859755259e7c99a3e495025812036b6571c6c56b103a268f3",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349989999628107,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990109863626,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.0778683245814733,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12688373178988854,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.12699999999976797,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1611.1820981105825,
+        "ordinaryTurns": 749,
+        "areaMm2": 419.08007832973794,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.1198120668452025,
+            "maxEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "sharedCopperMm": [
+              28.991964408025527,
+              29.35647234291384
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520244,
+            "maxEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "sharedCopperMm": [
+              27.73745622122113,
+              27.557546003776967
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999715,
+            "maxEdgeGapMm": 0.13774661959331969,
+            "maxSamplingErrorMm": 0.0009999462698523027,
+            "sharedCopperMm": [
+              22.8092547969279,
+              23.173762731816225
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774661959331969,
+            "maxSamplingErrorMm": 0.0009999583445613146,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "inner-layers-above",
+      "seconds": 95.44501766900001,
+      "iterations": 322859,
+      "inputHash": "68a86ef74f8ec9628954e909464c009d98fb2c902a6376e20b3a32d4b5cff555",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "4027f0c2473802eb859404ed909f4445f783b4ef3b96db69b502757bba8e2fe1",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990111390014,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990111496595,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.12691534384289582,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12700000000069167,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.12699999999977507,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2545.3351443600063,
+        "ordinaryTurns": 862,
+        "areaMm2": 941.0520482066099,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520244,
+            "maxEdgeGapMm": 0.13774884330448262,
+            "maxSamplingErrorMm": 0.0009998669591283421,
+            "sharedCopperMm": [
+              47.00024887754556,
+              46.86555840196251
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11283894920607317,
+            "maxEdgeGapMm": 0.13774631975933543,
+            "maxSamplingErrorMm": 0.0009997285684677072,
+            "sharedCopperMm": [
+              46.74294888949943,
+              46.742948889499445
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.10626766261895186,
+            "maxEdgeGapMm": 0.13774859040415244,
+            "maxSamplingErrorMm": 0.0009999999999999788,
+            "sharedCopperMm": [
+              36.15768415200411,
+              36.704446054336586
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377464052019305,
+            "maxSamplingErrorMm": 0.0009998669591283417,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774631975933543,
+            "maxSamplingErrorMm": 0.000999773360260148,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774859040415244,
+            "maxSamplingErrorMm": 0.0009999999999999788,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "inner-layers-above",
+      "seconds": 92.041660541,
+      "iterations": 322859,
+      "inputHash": "68a86ef74f8ec9628954e909464c009d98fb2c902a6376e20b3a32d4b5cff555",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "4027f0c2473802eb859404ed909f4445f783b4ef3b96db69b502757bba8e2fe1",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990111390014,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990111496595,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.12691534384289582,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12700000000069167,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.12699999999977507,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2545.3351443600063,
+        "ordinaryTurns": 862,
+        "areaMm2": 941.0520482066099,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520244,
+            "maxEdgeGapMm": 0.13774884330448262,
+            "maxSamplingErrorMm": 0.0009998669591283421,
+            "sharedCopperMm": [
+              47.00024887754556,
+              46.86555840196251
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11283894920607317,
+            "maxEdgeGapMm": 0.13774631975933543,
+            "maxSamplingErrorMm": 0.0009997285684677072,
+            "sharedCopperMm": [
+              46.74294888949943,
+              46.742948889499445
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.10626766261895186,
+            "maxEdgeGapMm": 0.13774859040415244,
+            "maxSamplingErrorMm": 0.0009999999999999788,
+            "sharedCopperMm": [
+              36.15768415200411,
+              36.704446054336586
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377464052019305,
+            "maxSamplingErrorMm": 0.0009998669591283417,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774631975933543,
+            "maxSamplingErrorMm": 0.000999773360260148,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774859040415244,
+            "maxSamplingErrorMm": 0.0009999999999999788,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "inner-layers-right",
+      "seconds": 64.024990641,
+      "iterations": 159780,
+      "inputHash": "2eaf3dedcd84fbfed10262f4d4c99370a0ca00a7a060f87b7a1cdcba9de37a8e",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "5c17c7df4afb409eec9e582c8fa36d87fed5e808e806678361fba151df60d853",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990100852807,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990000000005,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.12700000996863992,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999996692,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.1270000000000593,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2136.00042561125,
+        "ordinaryTurns": 726,
+        "areaMm2": 788.4588389765593,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520122,
+            "maxEdgeGapMm": 0.13774949948330983,
+            "maxSamplingErrorMm": 0.0009999999999999994,
+            "sharedCopperMm": [
+              35.71589569433908,
+              35.89814966178322
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11028788282196754,
+            "maxEdgeGapMm": 0.1377458210915038,
+            "maxSamplingErrorMm": 0.000999898349810343,
+            "sharedCopperMm": [
+              29.62210271931617,
+              29.804356686760297
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999654,
+            "maxEdgeGapMm": 0.13774694054486897,
+            "maxSamplingErrorMm": 0.0009999847892655934,
+            "sharedCopperMm": [
+              33.0043285351433,
+              32.45756663281082
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774949948330983,
+            "maxSamplingErrorMm": 0.0009999999999999994,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377458210915038,
+            "maxSamplingErrorMm": 0.000999923802246251,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774694054486897,
+            "maxSamplingErrorMm": 0.0009999885011793904,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "inner-layers-right",
+      "seconds": 63.014765457,
+      "iterations": 159780,
+      "inputHash": "2eaf3dedcd84fbfed10262f4d4c99370a0ca00a7a060f87b7a1cdcba9de37a8e",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "5c17c7df4afb409eec9e582c8fa36d87fed5e808e806678361fba151df60d853",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990100852807,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990000000005,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.12700000996863992,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999996692,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.1270000000000593,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2136.00042561125,
+        "ordinaryTurns": 726,
+        "areaMm2": 788.4588389765593,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520122,
+            "maxEdgeGapMm": 0.13774949948330983,
+            "maxSamplingErrorMm": 0.0009999999999999994,
+            "sharedCopperMm": [
+              35.71589569433908,
+              35.89814966178322
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11028788282196754,
+            "maxEdgeGapMm": 0.1377458210915038,
+            "maxSamplingErrorMm": 0.000999898349810343,
+            "sharedCopperMm": [
+              29.62210271931617,
+              29.804356686760297
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999654,
+            "maxEdgeGapMm": 0.13774694054486897,
+            "maxSamplingErrorMm": 0.0009999847892655934,
+            "sharedCopperMm": [
+              33.0043285351433,
+              32.45756663281082
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774949948330983,
+            "maxSamplingErrorMm": 0.0009999999999999994,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377458210915038,
+            "maxSamplingErrorMm": 0.000999923802246251,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774694054486897,
+            "maxSamplingErrorMm": 0.0009999885011793904,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "left",
+      "seconds": 23.326608227,
+      "iterations": 82820,
+      "inputHash": "6042ca0f0889a983a6ccf8f929a6a46b18cc57134e1b9f3b49c19063b936caa5",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "bd218cd45f893a1bfd55142bec60e168771dac06dff42ef62f85ca404aee956a",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990099982108,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.5111457858851267,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.010514368851048062,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999991718,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.10542851386562901,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1915.0507768535251,
+        "ordinaryTurns": 963,
+        "areaMm2": 560.7948094020932,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11994401415765808,
+            "maxEdgeGapMm": 0.13775255617978255,
+            "maxSamplingErrorMm": 0.0009999954904890305,
+            "sharedCopperMm": [
+              38.307008243411346,
+              36.99355332276747
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999840665,
+            "maxEdgeGapMm": 0.13774631975933582,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              45.75834491922093,
+              46.99679983986478
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999654,
+            "maxEdgeGapMm": 0.13774578744764432,
+            "maxSamplingErrorMm": 0.0009999978339065307,
+            "sharedCopperMm": [
+              21.395723920333744,
+              21.03121598544542
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775255617978255,
+            "maxSamplingErrorMm": 0.0009999954904890305,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377467560004318,
+            "maxSamplingErrorMm": 0.001,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377476885484702,
+            "maxSamplingErrorMm": 0.0009999999097164824,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "left",
+      "seconds": 22.724076544,
+      "iterations": 82820,
+      "inputHash": "6042ca0f0889a983a6ccf8f929a6a46b18cc57134e1b9f3b49c19063b936caa5",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "bd218cd45f893a1bfd55142bec60e168771dac06dff42ef62f85ca404aee956a",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990099982108,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.5111457858851267,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.010514368851048062,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999991718,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.10542851386562901,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1915.0507768535251,
+        "ordinaryTurns": 963,
+        "areaMm2": 560.7948094020932,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11994401415765808,
+            "maxEdgeGapMm": 0.13775255617978255,
+            "maxSamplingErrorMm": 0.0009999954904890305,
+            "sharedCopperMm": [
+              38.307008243411346,
+              36.99355332276747
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999840665,
+            "maxEdgeGapMm": 0.13774631975933582,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              45.75834491922093,
+              46.99679983986478
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999654,
+            "maxEdgeGapMm": 0.13774578744764432,
+            "maxSamplingErrorMm": 0.0009999978339065307,
+            "sharedCopperMm": [
+              21.395723920333744,
+              21.03121598544542
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775255617978255,
+            "maxSamplingErrorMm": 0.0009999954904890305,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377467560004318,
+            "maxSamplingErrorMm": 0.001,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377476885484702,
+            "maxSamplingErrorMm": 0.0009999999097164824,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "inner-layers-complete-ca",
+      "seconds": 147.69620927600002,
+      "iterations": 72631,
+      "inputHash": "a6def279fa2d3356a66ee94b1760a76eebb6c6d8e605005ce5903bd2fbca8776",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "d7638e7cbe44bec8dfc83e02d202bddd92982e068fdd53e26bafb5aabe082839",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349901830099256,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349915395707484,
+            "matched": true
+          },
+          {
+            "id": "DDR_ADDR_CTRL_CK",
+            "skewMm": 0.6349937808397854,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.0753588719993914,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 8.526512829121202e-14,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.06638387191047457,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2677.7647226183226,
+        "ordinaryTurns": 806,
+        "areaMm2": 981.1391932301076,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520122,
+            "maxEdgeGapMm": 0.13774884330447296,
+            "maxSamplingErrorMm": 0.0009998466597724927,
+            "sharedCopperMm": [
+              41.48774962799411,
+              42.21676549777075
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800594,
+            "maxEdgeGapMm": 0.1377463197593352,
+            "maxSamplingErrorMm": 0.0009999204318784007,
+            "sharedCopperMm": [
+              45.93699691688228,
+              45.936996916882265
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800367,
+            "maxEdgeGapMm": 0.13774914740787603,
+            "maxSamplingErrorMm": 0.0009998493194082166,
+            "sharedCopperMm": [
+              52.99791595479569,
+              52.815661987351504
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775206974731397,
+            "maxSamplingErrorMm": 0.0009998466597724927,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377463197593352,
+            "maxSamplingErrorMm": 0.0009999204318784007,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774914740787603,
+            "maxSamplingErrorMm": 0.0009996877812434497,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "inner-layers-complete-ca",
+      "seconds": 156.360753301,
+      "iterations": 72631,
+      "inputHash": "a6def279fa2d3356a66ee94b1760a76eebb6c6d8e605005ce5903bd2fbca8776",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "d7638e7cbe44bec8dfc83e02d202bddd92982e068fdd53e26bafb5aabe082839",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349901830099256,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349915395707484,
+            "matched": true
+          },
+          {
+            "id": "DDR_ADDR_CTRL_CK",
+            "skewMm": 0.6349937808397854,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.0753588719993914,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 8.526512829121202e-14,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.06638387191047457,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2677.7647226183226,
+        "ordinaryTurns": 806,
+        "areaMm2": 981.1391932301076,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520122,
+            "maxEdgeGapMm": 0.13774884330447296,
+            "maxSamplingErrorMm": 0.0009998466597724927,
+            "sharedCopperMm": [
+              41.48774962799411,
+              42.21676549777075
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800594,
+            "maxEdgeGapMm": 0.1377463197593352,
+            "maxSamplingErrorMm": 0.0009999204318784007,
+            "sharedCopperMm": [
+              45.93699691688228,
+              45.936996916882265
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800367,
+            "maxEdgeGapMm": 0.13774914740787603,
+            "maxSamplingErrorMm": 0.0009998493194082166,
+            "sharedCopperMm": [
+              52.99791595479569,
+              52.815661987351504
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775206974731397,
+            "maxSamplingErrorMm": 0.0009998466597724927,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377463197593352,
+            "maxSamplingErrorMm": 0.0009999204318784007,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774914740787603,
+            "maxSamplingErrorMm": 0.0009996877812434497,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "above",
+      "seconds": 25.579224395999997,
+      "iterations": 101425,
+      "inputHash": "20fc884f08accd368e4ce049ab3fc180a1926f425787a504dbc4040f651bfa69",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "a15ce9463afe63ab0d054241e53e0411f54edaef98723044030bc3c916b622be",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990000108505,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990000018693,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.12700000000002376,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999991718,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.12699999999998823,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2100.8152298476666,
+        "ordinaryTurns": 747,
+        "areaMm2": 614.3597399162372,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800378,
+            "maxEdgeGapMm": 0.13774884330447518,
+            "maxSamplingErrorMm": 0.0009999797738577034,
+            "sharedCopperMm": [
+              29.086035315171443,
+              28.9513448395893
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11990112693308656,
+            "maxEdgeGapMm": 0.1377475330937794,
+            "maxSamplingErrorMm": 0.0009999081448705343,
+            "sharedCopperMm": [
+              38.44585975166951,
+              38.08135181678118
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999654,
+            "maxEdgeGapMm": 0.13774658539549878,
+            "maxSamplingErrorMm": 0.00099999282722334,
+            "sharedCopperMm": [
+              43.867941596043195,
+              44.59695746581985
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774789892821854,
+            "maxSamplingErrorMm": 0.0009999797738577034,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377475330937794,
+            "maxSamplingErrorMm": 0.0009999081448705343,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775071632532215,
+            "maxSamplingErrorMm": 0.000999969831476809,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "above",
+      "seconds": 24.697494537999997,
+      "iterations": 101425,
+      "inputHash": "20fc884f08accd368e4ce049ab3fc180a1926f425787a504dbc4040f651bfa69",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "a15ce9463afe63ab0d054241e53e0411f54edaef98723044030bc3c916b622be",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990000108505,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990000018693,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.12700000000002376,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999991718,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.12699999999998823,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2100.8152298476666,
+        "ordinaryTurns": 747,
+        "areaMm2": 614.3597399162372,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800378,
+            "maxEdgeGapMm": 0.13774884330447518,
+            "maxSamplingErrorMm": 0.0009999797738577034,
+            "sharedCopperMm": [
+              29.086035315171443,
+              28.9513448395893
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11990112693308656,
+            "maxEdgeGapMm": 0.1377475330937794,
+            "maxSamplingErrorMm": 0.0009999081448705343,
+            "sharedCopperMm": [
+              38.44585975166951,
+              38.08135181678118
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999654,
+            "maxEdgeGapMm": 0.13774658539549878,
+            "maxSamplingErrorMm": 0.00099999282722334,
+            "sharedCopperMm": [
+              43.867941596043195,
+              44.59695746581985
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774789892821854,
+            "maxSamplingErrorMm": 0.0009999797738577034,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377475330937794,
+            "maxSamplingErrorMm": 0.0009999081448705343,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13775071632532215,
+            "maxSamplingErrorMm": 0.000999969831476809,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "control",
+      "seconds": 20.612647375,
+      "iterations": 50026,
+      "inputHash": "b7a4e9d09a22fe0ed131a544548b14eef20fbf4e88b6dc6ffaa11ca44e6bfe59",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "6f00c17df9787273b4af2d743a527abb6bca63934e33f15a8183b0ade24d0edf",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990000675945,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990100064602,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.0778683245814733,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12688373178988854,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.07282965286481868,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1521.3643005075746,
+        "ordinaryTurns": 633,
+        "areaMm2": 376.47346825445,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.1198120668452025,
+            "maxEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "sharedCopperMm": [
+              28.991964408025527,
+              29.35647234291384
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520244,
+            "maxEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "sharedCopperMm": [
+              27.73745622122113,
+              27.557546003776967
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999687,
+            "maxEdgeGapMm": 0.13774550089621196,
+            "maxSamplingErrorMm": 0.0009999518465479817,
+            "sharedCopperMm": [
+              14.733114233214458,
+              14.550860265770297
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774542516830407,
+            "maxSamplingErrorMm": 0.0009999654712014834,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "control",
+      "seconds": 19.7665415,
+      "iterations": 50026,
+      "inputHash": "b7a4e9d09a22fe0ed131a544548b14eef20fbf4e88b6dc6ffaa11ca44e6bfe59",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "6f00c17df9787273b4af2d743a527abb6bca63934e33f15a8183b0ade24d0edf",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990000675945,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990100064602,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.0778683245814733,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12688373178988854,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.07282965286481868,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1521.3643005075746,
+        "ordinaryTurns": 633,
+        "areaMm2": 376.47346825445,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.1198120668452025,
+            "maxEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "sharedCopperMm": [
+              28.991964408025527,
+              29.35647234291384
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520244,
+            "maxEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "sharedCopperMm": [
+              27.73745622122113,
+              27.557546003776967
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999687,
+            "maxEdgeGapMm": 0.13774550089621196,
+            "maxSamplingErrorMm": 0.0009999518465479817,
+            "sharedCopperMm": [
+              14.733114233214458,
+              14.550860265770297
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.137749499483309,
+            "maxSamplingErrorMm": 0.0009999999999999998,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774759192858205,
+            "maxSamplingErrorMm": 0.000999999999999999,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774542516830407,
+            "maxSamplingErrorMm": 0.0009999654712014834,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "inner-layers-left",
+      "seconds": 117.561161184,
+      "iterations": 246073,
+      "inputHash": "1c3db8ee018bc90df7fbbb0c198c42efcc0ca948a6a213338650cf81a51f7ab2",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "cf99a1ea0a3305f4feebcde7b0bb678b7388f251762a0268c020fd058acfee0c",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.634990127295552,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349890283663271,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.1269900000000561,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 5.1525837818644504e-08,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.10542851386563257,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2057.5314197483044,
+        "ordinaryTurns": 987,
+        "areaMm2": 723.0579391153158,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520122,
+            "maxEdgeGapMm": 0.1377491474078193,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              53.2569442435328,
+              52.345674406312035
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.10576782036092679,
+            "maxEdgeGapMm": 0.13774678851177735,
+            "maxSamplingErrorMm": 0.0009999983245894525,
+            "sharedCopperMm": [
+              46.216871536534974,
+              45.67010963420249
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999704,
+            "maxEdgeGapMm": 0.13776188133133993,
+            "maxSamplingErrorMm": 0.000999999795165917,
+            "sharedCopperMm": [
+              25.168173974411143,
+              24.803666039522824
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377491474078193,
+            "maxSamplingErrorMm": 0.001,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774678851177735,
+            "maxSamplingErrorMm": 0.0009999983245894525,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13776188133133993,
+            "maxSamplingErrorMm": 0.000999999795165917,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "inner-layers-left",
+      "seconds": 109.71470799900001,
+      "iterations": 246073,
+      "inputHash": "1c3db8ee018bc90df7fbbb0c198c42efcc0ca948a6a213338650cf81a51f7ab2",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "cf99a1ea0a3305f4feebcde7b0bb678b7388f251762a0268c020fd058acfee0c",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.634990127295552,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349890283663271,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.1269900000000561,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 5.1525837818644504e-08,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.10542851386563257,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 2057.5314197483044,
+        "ordinaryTurns": 987,
+        "areaMm2": 723.0579391153158,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520122,
+            "maxEdgeGapMm": 0.1377491474078193,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              53.2569442435328,
+              52.345674406312035
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.10576782036092679,
+            "maxEdgeGapMm": 0.13774678851177735,
+            "maxSamplingErrorMm": 0.0009999983245894525,
+            "sharedCopperMm": [
+              46.216871536534974,
+              45.67010963420249
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999704,
+            "maxEdgeGapMm": 0.13776188133133993,
+            "maxSamplingErrorMm": 0.000999999795165917,
+            "sharedCopperMm": [
+              25.168173974411143,
+              24.803666039522824
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.1377491474078193,
+            "maxSamplingErrorMm": 0.001,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774678851177735,
+            "maxSamplingErrorMm": 0.0009999983245894525,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13776188133133993,
+            "maxSamplingErrorMm": 0.000999999795165917,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "control-inner1",
+      "seconds": 856.4371240720001,
+      "iterations": 130695,
+      "inputHash": "14b5b318540ce7bac367cf22338abd7f9fffd2f7ce6c2a12f903116f50ca9bde",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "f892fa13205086f61f75ea6dd6710b3caf596e875ca9a52f80f2b3d4856c4a8b",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6350000000001756,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349999999999909,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.04889964467002983,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.004719837709238561,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.03021530790510596,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1725.6746237420473,
+        "ordinaryTurns": 583,
+        "areaMm2": 802.6200000000001,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11349994440292531,
+            "maxEdgeGapMm": 0.137746566759809,
+            "maxSamplingErrorMm": 0.0009999925670965768,
+            "sharedCopperMm": [
+              21.031469805911996,
+              21.031469805911986
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11349922839506342,
+            "maxEdgeGapMm": 0.12000000000000242,
+            "maxSamplingErrorMm": 0.0009992283950617286,
+            "sharedCopperMm": [
+              28.18504054658951,
+              28.185040546589494
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999843,
+            "maxEdgeGapMm": 0.13774568343901183,
+            "maxSamplingErrorMm": 0.0009999925670965768,
+            "sharedCopperMm": [
+              13.734797974644668,
+              13.734797974644666
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.137746566759809,
+            "maxSamplingErrorMm": 0.0009999647493450685,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.12000000000000242,
+            "maxSamplingErrorMm": 0.000999364341085271,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774585490330488,
+            "maxSamplingErrorMm": 0.0009999647493450685,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "control-inner1",
+      "seconds": 786.848402978,
+      "iterations": 130695,
+      "inputHash": "14b5b318540ce7bac367cf22338abd7f9fffd2f7ce6c2a12f903116f50ca9bde",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "f892fa13205086f61f75ea6dd6710b3caf596e875ca9a52f80f2b3d4856c4a8b",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6350000000001756,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349999999999909,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.04889964467002983,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.004719837709238561,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.03021530790510596,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 255,
+        "planarLengthMm": 1725.6746237420473,
+        "ordinaryTurns": 583,
+        "areaMm2": 802.6200000000001,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11349994440292531,
+            "maxEdgeGapMm": 0.137746566759809,
+            "maxSamplingErrorMm": 0.0009999925670965768,
+            "sharedCopperMm": [
+              21.031469805911996,
+              21.031469805911986
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11349922839506342,
+            "maxEdgeGapMm": 0.12000000000000242,
+            "maxSamplingErrorMm": 0.0009992283950617286,
+            "sharedCopperMm": [
+              28.18504054658951,
+              28.185040546589494
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999843,
+            "maxEdgeGapMm": 0.13774568343901183,
+            "maxSamplingErrorMm": 0.0009999925670965768,
+            "sharedCopperMm": [
+              13.734797974644668,
+              13.734797974644666
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.137746566759809,
+            "maxSamplingErrorMm": 0.0009999647493450685,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.12000000000000242,
+            "maxSamplingErrorMm": 0.000999364341085271,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774585490330488,
+            "maxSamplingErrorMm": 0.0009999647493450685,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "base",
+      "sample": "outer-layers",
+      "seconds": 806.0693664170001,
+      "iterations": 5180381,
+      "inputHash": "de3fd915f3c7d8c9bf4fd3c9b197596ba5e08c1be328f9c5223d7ab78736588f",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "cfcbd6c2816a85dc8f9b6c524b80f8b8d2b6df65055e061a9dfe4824e46bf3a8",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990100204721,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349989999999792,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.007523110191755222,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999998823,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.1269999999999385,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 261,
+        "planarLengthMm": 1779.5018272386037,
+        "ordinaryTurns": 1394,
+        "areaMm2": 682.4029640746201,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520428,
+            "maxEdgeGapMm": 0.13774691183756904,
+            "maxSamplingErrorMm": 0.0009999872941176477,
+            "sharedCopperMm": [
+              28.623804490987514,
+              28.806058458431675
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11979060874800683,
+            "maxEdgeGapMm": 0.13774631975933455,
+            "maxSamplingErrorMm": 0.0009999999999999985,
+            "sharedCopperMm": [
+              28.336582801692337,
+              28.336582801692323
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999754,
+            "maxEdgeGapMm": 0.13774631975933582,
+            "maxSamplingErrorMm": 0.001,
+            "sharedCopperMm": [
+              30.239758337473397,
+              30.604266272361716
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774691183756904,
+            "maxSamplingErrorMm": 0.0009999872941176477,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774631975933455,
+            "maxSamplingErrorMm": 0.0009999999999999985,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13776431508497755,
+            "maxSamplingErrorMm": 0.001,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    },
+    {
+      "side": "head",
+      "sample": "outer-layers",
+      "seconds": 1159.813752357,
+      "iterations": 7735764,
+      "inputHash": "de3fd915f3c7d8c9bf4fd3c9b197596ba5e08c1be328f9c5223d7ab78736588f",
+      "solved": true,
+      "valid": true,
+      "matched": true,
+      "requested": 47,
+      "routed": 47,
+      "outputHash": "3809af85fc32989075d96312c292ebba970e5add04ea74d6a60d1d2a16e5cf15",
+      "validation": {
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "issues": [],
+        "busLengths": [
+          {
+            "id": "DDR_BYTE0",
+            "skewMm": 0.6349990000001426,
+            "matched": true
+          },
+          {
+            "id": "DDR_BYTE1",
+            "skewMm": 0.6349990000049459,
+            "matched": true
+          }
+        ],
+        "pairLengths": [
+          {
+            "id": "pair_0",
+            "skewMm": 0.12699999999998113,
+            "matched": true
+          },
+          {
+            "id": "pair_1",
+            "skewMm": 0.12699999999997047,
+            "matched": true
+          },
+          {
+            "id": "pair_2",
+            "skewMm": 0.12699999999988165,
+            "matched": true
+          }
+        ],
+        "physical": [],
+        "viaCount": 253,
+        "planarLengthMm": 1489.5731411517902,
+        "ordinaryTurns": 685,
+        "areaMm2": 656.8,
+        "qualityIssues": [],
+        "pairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520322,
+            "maxEdgeGapMm": 0.13774611893640487,
+            "maxSamplingErrorMm": 0.000999989215765204,
+            "sharedCopperMm": [
+              16.213723486314702,
+              16.395977453758864
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11981206684520422,
+            "maxEdgeGapMm": 0.12000000000000242,
+            "maxSamplingErrorMm": 0.0009998021064544394,
+            "sharedCopperMm": [
+              16.222792661477463,
+              16.222792661477463
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "requestedGapMm": 0.12,
+            "sharedSectionPresent": true,
+            "minEdgeGapMm": 0.11999999999999654,
+            "maxEdgeGapMm": 0.13774651837501722,
+            "maxSamplingErrorMm": 0.000999992262600311,
+            "sharedCopperMm": [
+              33.56296333308693,
+              34.10972523541941
+            ],
+            "maxAllowedEdgeGapMm": 0.14012628406432667,
+            "matched": true
+          }
+        ],
+        "exteriorPairGaps": [
+          {
+            "connectionNames": [
+              "source_trace_15",
+              "source_trace_16"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774611893640487,
+            "maxSamplingErrorMm": 0.000999989215765204,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_27",
+              "source_trace_26"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.12000000000000242,
+            "maxSamplingErrorMm": 0.000999944899937946,
+            "separatedExteriorLengthMm": 0
+          },
+          {
+            "connectionNames": [
+              "source_trace_32",
+              "source_trace_33"
+            ],
+            "applicable": true,
+            "matched": true,
+            "maxExteriorEdgeGapMm": 0.13774713752021522,
+            "maxSamplingErrorMm": 0.000999974061321071,
+            "separatedExteriorLengthMm": 0
+          }
+        ]
+      }
+    }
+  ]
+}
