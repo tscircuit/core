@@ -145,11 +145,11 @@ const insertFootprintMismatchWarning = (
   if (courtyardComparison) {
     const { uncoveredArea, hasRigidPinAlignment } = courtyardComparison
     if (hasRigidPinAlignment) {
-      message = `${component.getDisplayName()} courtyard does not contain the reference courtyard for ${referenceLabel} (${uncoveredArea.toFixed(2)} mm² uncovered). Review the selected package, land pattern, and courtyard allowance.`
+      message = `${component.getDisplayName()}: ${uncoveredArea.toFixed(2)} mm² of the ${referenceLabel} reference courtyard lies outside this footprint's courtyard. Check the selected package and courtyard boundary.`
     } else if (uncoveredArea > 1e-6) {
-      message = `${component.getDisplayName()} courtyard is too small to contain the reference courtyard for ${referenceLabel} (at least ${uncoveredArea.toFixed(2)} mm² uncovered by area). Its numbered pad centers do not share a rigid alignment with the reference; check the pin layout before comparing placement.`
+      message = `${component.getDisplayName()}: the courtyard has ${uncoveredArea.toFixed(2)} mm² less area than the ${referenceLabel} reference courtyard. Numbered pad positions do not match the reference footprint. Check the selected package and pin layout.`
     } else {
-      message = `${component.getDisplayName()} courtyard could not be compared with ${referenceLabel} because its numbered pad centers do not share a rigid alignment. Check the pin layout and reference footprint; courtyard containment is unverified.`
+      message = `${component.getDisplayName()}: the courtyard could not be checked because numbered pad positions do not match the ${referenceLabel} reference footprint. Check the selected package and pin layout.`
     }
   }
   component.root!.db.supplier_footprint_mismatch_warning.insert(
@@ -214,7 +214,7 @@ const checkDatasheetCourtyard = async (
           supplierPartCandidate,
           footprintCopperIou: getBestBoundsIou(localBounds, diagnosticBounds),
           courtyardComparison,
-          referenceLabel: `datasheet ${manufacturerPartNumber}`,
+          referenceLabel: manufacturerPartNumber,
         },
         component,
       )
