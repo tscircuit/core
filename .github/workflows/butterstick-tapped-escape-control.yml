@@ -1,4 +1,4 @@
-name: ButterStick off-pad tap reservation control
+name: ButterStick owned off-pad tap reservation control
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -25,6 +25,12 @@ jobs:
           ref: cdeda2f1f50171ac6d9134826dbaf83280980399
           path: bus
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/fanout-solver
+          ref: e38a1b60fc17c039825198bc5fd3e45912df89bb
+          path: fanout
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.3'
@@ -37,11 +43,27 @@ jobs:
           assert source.count('pads: [...demand.terminalPads, ...sitePads],')==1
           source=source.replace('const sitePads = demand.pendingPads.filter(', 'const sitePads = [...new Set([...demand.pendingPads, ...demand.tappedTerminalPads])].filter(')
           source=source.replace('pads: [...demand.terminalPads, ...sitePads],','pads: [...new Set([...demand.terminalPads, ...sitePads])],')
+          source=source.replace('    // A via land is round;', '    representsFutureVia: true,\n    // A via land is round;')
           p.write_text(source)
+          p=Path('bus/lib/types.ts');source=p.read_text();source=source.replace('export interface Obstacle {','export interface Obstacle {\n  representsFutureVia?: boolean');p.write_text(source)
+          p=Path('fanout/lib/match-component-dogbone-via-sites.ts');source=p.read_text()
+          marker="  const obstacles = rules.additionalObstacles\n    ? [...new Set([...component.obstacles, ...rules.additionalObstacles])]\n    : component.obstacles"
+          assert source.count(marker)==1
+          source=source.replace(marker,"  const obstacles = (rules.additionalObstacles\n    ? [...new Set([...component.obstacles, ...rules.additionalObstacles])]\n    : component.obstacles).filter(obstacle => !obstacle.representsFutureVia || !obstacle.connectedTo.some(id => preparedConnection.sourceObstacle.connectedTo.includes(id)))")
+          p.write_text(source)
+          p=Path('fanout/lib/route-local-signal-dogbones.ts');source=p.read_text()
+          marker="      choices.sort(\n        (a, b) =>\n          getLocalViaSitePreference({"
+          assert source.count(marker)==1
+          source=source.replace(marker,"      const reservedSites = input.obstacles.filter(obstacle => obstacle.representsFutureVia && obstacle.connectedTo.some(id => connection.sourceObstacle.connectedTo.includes(id)))\n      choices.sort(\n        (a, b) =>\n          Number(!reservedSites.some(site => distance(site.center, a.point) < 1e-8)) - Number(!reservedSites.some(site => distance(site.center, b.point) < 1e-8)) ||\n          getLocalViaSitePreference({")
+          p.write_text(source)
+          p=Path('fanout/lib/types.ts');source=p.read_text();source=source.replace('declare module "@tscircuit/capacity-autorouter" {','declare module "@tscircuit/capacity-autorouter" {\n  interface Obstacle { representsFutureVia?: boolean }');p.write_text(source)
+          import json
+          p=Path('bus/package.json');d=json.loads(p.read_text());d['devDependencies']['@tscircuit/fanout-solver']='file:../fanout';p.write_text(json.dumps(d,indent=2)+'\n')
           PY
       - name: Install and build the exact candidate without changing unrelated pins
         run: |
           (cd core && bun install --backend copyfile)
+          (cd fanout && bun install --ignore-scripts --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
           bun - <<'TS'
           import {createHash} from 'node:crypto'
