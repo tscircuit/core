@@ -1,0 +1,55 @@
+name: Inspect accepted coupled-routing AM3352 images
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-coupling-accepted-am-images.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Wait for all original acceptance checks
+        uses: actions/github-script@v7
+        with:
+          script: |
+            for(let poll=0;poll<170;poll++){
+              const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:48512289434})
+              if(run.status==='completed'){
+                if(run.conclusion!=='success')throw Error('Source comparison did not pass')
+                return
+              }
+              await new Promise(resolve=>setTimeout(resolve,30000))
+            }
+            throw Error('The protected fresh benchmark is still running')
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: tscircuit/core
+          run-id: 48512289434
+          pattern: native-coupling-am3352-*
+          path: gallery
+      - name: Export only eleven validated completed AM3352 PNGs for inspection
+        run: |
+          python3 - <<'PYGALLERY'
+          from pathlib import Path
+          import base64,hashlib,json
+          images=sorted(Path('gallery').glob('*/*-solved.png'))
+          assert len(images)==11
+          for p in images:
+              pair=json.loads((p.parent/'validation.json').read_text())
+              assert len(pair)==2 and {r['side'] for r in pair}=={'base','head'}
+              assert pair[0]['inputHash']==pair[1]['inputHash']
+              for r in pair:
+                  v=r['validation']
+                  assert r['solved'] and r['valid'] and r['matched'] and r['requested']==r['routed']==47
+                  assert v['complete'] and v['fixedDrc']['valid'] and v['combinedDrc']['valid']
+                  assert v['fixedPowerTraces']==v['fixedPowerVias']==v['fixedPowerPadJoins']==161
+              raw=p.read_bytes()
+              assert raw.startswith(b'\x89PNG\r\n\x1a\n')
+              print('GALLERY_META:'+json.dumps({'name':p.name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}))
+              data=base64.b64encode(raw).decode()
+              for i in range(0,len(data),48000):print('GALLERY_CHUNK:'+p.name+':'+str(i)+':'+data[i:i+48000])
+          PYGALLERY
