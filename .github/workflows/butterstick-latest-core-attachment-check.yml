@@ -39,11 +39,11 @@ jobs:
           import json
           from pathlib import Path
           p=Path('core/package.json');s=json.loads(p.read_text())
-          s['dependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cdeda2f'
+          s['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cdeda2f'
           if '${{ matrix.side }}' == 'attachment':
-              s['dependencies']['@tscircuit/capacity-autorouter']='https://npm-releases.tscircuit.com/npm-tarballs/48626782285-1/tscircuit-capacity-autorouter-0.0.1173.tgz'
+              s['devDependencies']['@tscircuit/capacity-autorouter']='https://npm-releases.tscircuit.com/npm-tarballs/48626782285-1/tscircuit-capacity-autorouter-0.0.1173.tgz'
           else:
-              s['dependencies']['@tscircuit/capacity-autorouter']='0.0.1173'
+              s['devDependencies']['@tscircuit/capacity-autorouter']='0.0.1173'
           p.write_text(json.dumps(s,indent=2)+'\n')
           PYTHON
           (cd core && bun install --backend copyfile)
@@ -51,6 +51,7 @@ jobs:
           bun - <<'TS'
           import{createHash}from'node:crypto';import{readFileSync}from'node:fs';import{resolve}from'node:path'
           const hashes=Object.fromEntries(['capacity-autorouter','bus-lanes-solver'].map(name=>[name,createHash('sha256').update(readFileSync(Bun.resolveSync('@tscircuit/'+name,resolve('core')))).digest('hex')]))
+          console.log('RESOLVED_CORE_PACKAGE_HASHES:'+JSON.stringify(hashes))
           if(hashes['bus-lanes-solver']!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Unexpected Bus implementation')
           console.log('LATEST_CORE_EXECUTED_PACKAGES:'+JSON.stringify({side:'${{ matrix.side }}',strict:'${{ matrix.strict }}',hashes}))
           TS
