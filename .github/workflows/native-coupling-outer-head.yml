@@ -1,0 +1,37 @@
+name: Verify matched-bus outer-layer compatibility first
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-coupling-outer-head.yml]
+permissions:
+  contents: read
+env:
+  BUN_JSC_forceRAMSize: '2147483648'
+  BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+jobs:
+  route:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 65237821244201b89565b376b081aaed4d9f23a5
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --ignore-scripts --backend copyfile
+      - name: Fresh solve with the unchanged input, 3600-second limit and acceptance rules
+        run: |
+          bun - <<'TS'
+          import {runBenchmarkProcess} from './scripts/pr-benchmark/run-pair'
+          import {resolve} from 'node:path'
+          import {createHash} from 'node:crypto'
+          const result=await runBenchmarkProcess([resolve('scripts/benchmark.ts'),'--worker','outer-layers','--timeout-seconds','3600','--solver',resolve('lib/index.ts'),'--routes-directory',resolve('private-completed')],process.cwd(),3720000)
+          const r=result.report,v=r?.validation
+          console.log('OUTER_HEAD_RESULT:'+JSON.stringify({error:result.error,status:r?.status,solved:r?.solved,seconds:r&&r.solveMilliseconds/1000,iterations:r?.iterations,inputHash:r?.inputSha256,routed:r?.routedSignals,requested:r?.requestedSignals,valid:v?.valid,matched:v?.matched}))
+          if(result.error||!r?.solved||!v?.valid||!v?.complete||!v?.matched||!r.inputUnchanged||!r.fixedPowerPreserved)throw Error('Fresh outer-layer request failed its existing checks')
+          const saved=await Bun.file('private-completed/outer-layers.json').json()
+          console.log('OUTER_HEAD_ACCEPTED:'+JSON.stringify({iterations:r.iterations,inputHash:r.inputSha256,outputHash:createHash('sha256').update(JSON.stringify(saved.output)).digest('hex'),seconds:r.solveMilliseconds/1000,viaCount:v.combinedDrc.checkedViaCount,ordinaryTurns:v.quality.ordinaryTurns,planarLengthMm:v.quality.totalPlanarLengthMm}))
+          TS
