@@ -79,7 +79,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p=Path('core/lib/private-bus-observer.ts')
-          s=p.read_text()
+          s=p.read_text().replace(" || !input.differentialPairs.every(pair => pair.maxUncoupledLength !== undefined)", "")
           p.write_text('import {writeFileSync} from "node:fs"\n'+s.replace('  const traces = [...(input.traces ?? []), ...this.traces]', '  writeFileSync(process.env.PRIVATE_BUS_INPUT!,JSON.stringify(input))\n  const traces = [...(input.traces ?? []), ...this.traces]'))
           PY
           python3 - <<'PY'
