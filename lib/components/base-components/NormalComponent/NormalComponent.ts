@@ -1,16 +1,6 @@
-import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
-import { NormalComponent_doInitialSourcePinSpecificationChecks } from "./NormalComponent_doInitialSourcePinSpecificationChecks"
-import {
-  getNumericPinLabels,
-  isPhysicalPinName,
-  resolvePinLabels,
-  type ResolvedPinLabel,
-} from "lib/utils/schematic/resolvePinLabels"
-import { resolveManufacturerPartNumber } from "@tscircuit/props"
-import { composeCadModelRotation } from "lib/utils/cad/compose-cad-model-rotation"
-import { getFoldedCadComponentPlacement } from "lib/utils/cad/get-folded-cad-component-placement"
 import { fp } from "@tscircuit/footprinter"
 import { normalizeDegrees } from "@tscircuit/math-utils"
+import { resolveManufacturerPartNumber } from "@tscircuit/props"
 import type {
   CadModelGlb,
   CadModelGltf,
@@ -46,9 +36,12 @@ import {
 import { underscorifyPinStyles } from "lib/soup/underscorifyPinStyles"
 import { underscorifyPortArrangement } from "lib/soup/underscorifyPortArrangement"
 import { getBoundsForSchematic } from "lib/utils/autorouting/getBoundsForSchematic"
+import { composeCadModelRotation } from "lib/utils/cad/compose-cad-model-rotation"
+import { getFoldedCadComponentPlacement } from "lib/utils/cad/get-folded-cad-component-placement"
 import { createNetsFromProps } from "lib/utils/components/createNetsFromProps"
 import { createComponentsFromCircuitJson } from "lib/utils/createComponentsFromCircuitJson"
 import { filterPinLabels } from "lib/utils/filterPinLabels"
+import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getBoundsOfPcbComponents } from "lib/utils/get-bounds-of-pcb-components"
 import {
   getPinNumberFromLabels,
@@ -71,6 +64,12 @@ import { getPinsFromPortArrangement } from "lib/utils/schematic/getSizeOfSidesFr
 import { isCircuitJsonSymbol } from "lib/utils/schematic/isCircuitJsonSymbol"
 import { normalizeSchematicSymbolCircuitJson } from "lib/utils/schematic/normalizeSchematicSymbolCircuitJson"
 import { parsePinNumberFromLabelsOrThrow } from "lib/utils/schematic/parsePinNumberFromLabelsOrThrow"
+import {
+  type ResolvedPinLabel,
+  getNumericPinLabels,
+  isPhysicalPinName,
+  resolvePinLabels,
+} from "lib/utils/schematic/resolvePinLabels"
 import { selectSymbolCircuitJson } from "lib/utils/schematic/selectSymbolCircuitJson"
 import {
   type ReactElement,
@@ -95,6 +94,8 @@ import {
   NormalComponent_doInitialCheckRefDesConvention,
   getDefaultExpectedRefDesPrefixesForFtype,
 } from "./NormalComponent_doInitialCheckRefDesConvention"
+import { NormalComponent_doInitialComponentAvailabilityWarning } from "./NormalComponent_doInitialComponentAvailabilityWarning"
+import { NormalComponent_doInitialMissingManufacturerPartNumberWarning } from "./NormalComponent_doInitialMissingManufacturerPartNumberWarning"
 import {
   NormalComponent_doInitialPartOrientationAnalysis,
   NormalComponent_updatePartOrientationAnalysis,
@@ -105,8 +106,7 @@ import { NormalComponent_doInitialResolveFootprintPinLabels } from "./NormalComp
 import { NormalComponent_doInitialSchematicComponentRender } from "./NormalComponent_doInitialSchematicComponentRender"
 import { NormalComponent_doInitialSilkscreenOverlapAdjustment } from "./NormalComponent_doInitialSilkscreenOverlapAdjustment"
 import { NormalComponent_doInitialSourceDesignRuleChecks } from "./NormalComponent_doInitialSourceDesignRuleChecks"
-import { NormalComponent_doInitialMissingManufacturerPartNumberWarning } from "./NormalComponent_doInitialMissingManufacturerPartNumberWarning"
-import { NormalComponent_doInitialComponentAvailabilityWarning } from "./NormalComponent_doInitialComponentAvailabilityWarning"
+import { NormalComponent_doInitialSourcePinSpecificationChecks } from "./NormalComponent_doInitialSourcePinSpecificationChecks"
 import { NormalComponent_doInitialSupplierFootprintMismatchWarning } from "./NormalComponent_doInitialSupplierFootprintMismatchWarning"
 import { canMergePortDefinitions } from "./utils/canMergePortDefinitions"
 import { getPrimaryPortsFromPortHintGroups } from "./utils/getPrimaryPortsFromPortHintGroups"
@@ -322,6 +322,8 @@ export class NormalComponent<
       additionalAliases?: Record<`pin${number}`, string[]>
       implicitPinLabels?: Record<string, string[]>
       pinCount?: number
+      /** Component-required ports, including terminals omitted from a symbol. */
+      requiredPinCount?: number
       ignoreSymbolPorts?: boolean
     } = {},
   ) {
@@ -465,10 +467,10 @@ export class NormalComponent<
       const hasSymbolPortAliases = sym.ports.some((port) =>
         port.labels.some((label) => !/^(?:pin)?\d+$/.test(label)),
       )
-      if (hasSymbolPortAliases && pinLabels) {
+      if (!hasCustomSymbolPorts && hasSymbolPortAliases && pinLabels) {
         for (
           let pinNumber = 1;
-          pinNumber <= (opts.pinCount ?? 0);
+          pinNumber <= Math.max(opts.pinCount ?? 0, opts.requiredPinCount ?? 0);
           pinNumber++
         ) {
           if (!hasExistingOrQueuedPortWithPinNumber(pinNumber)) {
@@ -564,13 +566,20 @@ export class NormalComponent<
       }
     }
 
-    // Add ports that we know must exist because we know the pin count and
-    // missing pin numbers, and they are inside the pins array of the
-    // schPortArrangement
-    const requiredPinCount = opts.pinCount ?? this._getPrimaryPinCount() ?? 0
-    for (let pn = 1; pn <= requiredPinCount; pn++) {
+    // Custom symbols replace drawing defaults. Component-required ports, such
+    // as an op-amp's hidden supplies, are independent of the drawing's layout.
+    const requiredPinCount = opts.requiredPinCount ?? 0
+    const defaultPinCount = hasCustomSymbolPorts
+      ? 0
+      : (opts.pinCount ??
+        opts.requiredPinCount ??
+        this._getPrimaryPinCount() ??
+        0)
+    for (let pn = 1; pn <= Math.max(requiredPinCount, defaultPinCount); pn++) {
       if (hasExistingOrQueuedPortWithPinNumber(pn)) continue
+      const isRequiredPin = pn <= requiredPinCount
       if (
+        !isRequiredPin &&
         !schPortArrangement &&
         pinLabelsFromProps &&
         !Array.isArray(propsPinLabels) &&
@@ -578,7 +587,7 @@ export class NormalComponent<
       ) {
         continue
       }
-      if (!schPortArrangement) {
+      if (isRequiredPin || !schPortArrangement) {
         portsToCreate.push(
           new Port({
             pinNumber: pn,
