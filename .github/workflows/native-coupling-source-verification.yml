@@ -1,0 +1,310 @@
+name: Verify native coupled Bus routing and regressions
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-coupling-source-verification.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: DDR ${{ matrix.board }} ${{ matrix.variant }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - board: orangecrab
+            request: unchanged
+            variant: routing
+          - board: h3
+            request: unchanged
+            variant: routing
+          - board: a64
+            request: unchanged
+            variant: routing
+          - board: stmp157
+            request: unchanged
+            variant: routing
+          - board: a13
+            request: unchanged
+            variant: routing
+          - board: h616
+            request: unchanged
+            variant: routing
+          - board: butterstick
+            request: unchanged
+            variant: routing
+          - board: glider
+            request: unchanged
+            variant: routing
+          - board: imx6
+            request: unchanged
+            variant: routing
+          - board: icepi
+            request: unchanged
+            variant: routing
+          - board: butterstick
+            request: explicit-coupling
+            variant: coupled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 730ebcbfc96ae9607c6736fda25c7f19335b3aa6
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 730ebcbfc96ae9607c6736fda25c7f19335b3aa6
+          path: head-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 68c49e1162a66264857458affeb6340fb50bd7e4
+          path: base-bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d0b5350115dea53f90c512a8468ecd673cf9c3fb
+          path: head-bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Isolate exact source and common dependency versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              p=Path(f'{side}-core/package.json');d=json.loads(p.read_text())
+              d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/capacity-autorouter':'0.0.1171','@tscircuit/fanout-solver':'github:tscircuit/fanout-solver#'+('989b83417132c0c845588f21183499e6b15fcdcf' if side=='base' else 'ce2a81a37a79428c9fc06e11760ce2b187732d3e'),'@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+              p.write_text(json.dumps(d,indent=2)+'\n')
+          for side in ['base','head']:
+              for package in ['bus','core']:
+                  p=Path(f'{side}-{package}/bunfig.toml')
+                  text=p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true')
+                  p.write_text(text)
+          PY
+          (cd base-bus && bun install --ignore-scripts --backend copyfile)
+          cp base-bus/bun.lock head-bus/bun.lock
+          (cd head-bus && bun install --ignore-scripts --backend copyfile)
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --backend copyfile)
+          python3 - <<'PROOF'
+          from pathlib import Path
+          import hashlib,json
+          records={}
+          for side in ['base','head']:
+              p=Path(f'{side}-bus/node_modules/@tscircuit/fanout-solver/lib/route-local-signal-dogbones.ts')
+              records[side]={'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          assert records['base']['inode']!=records['head']['inode']
+          assert records['base']['sha256']!=records['head']['sha256']
+          print('ISOLATED_FANOUT_SOURCE:'+json.dumps(records))
+          PROOF
+          python3 - <<'RESOLUTION'
+          import json
+          from pathlib import Path
+          b=json.loads(Path('head-bus/package.json').read_text())['devDependencies']['@tscircuit/fanout-solver']
+          assert b=='github:tscircuit/fanout-solver#ce2a81a37a79428c9fc06e11760ce2b187732d3e'
+          print('ACTUAL_FANOUT_PIN:'+b)
+          RESOLUTION
+          python3 analysis/scripts/analysis/instrument-native-coupling.py
+          (cd base-bus && bunx --no-install tsup)
+          (cd head-bus && bunx --no-install tsup)
+          sha256sum base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp base-bus/dist/index.js base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp head-bus/dist/index.js head-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          records={}
+          for side in ['base','head']:
+              path=Path(f'{side}-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js')
+              records[side]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'inode':path.stat().st_ino}
+          assert records['base']['inode']!=records['head']['inode']
+          print('EXECUTED_BUS_BUILDS:'+json.dumps(records))
+          PY
+      - name: Fresh base and head Core routing with the existing 120-second budget
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          if [ "$REQUEST" = "explicit-coupling" ]; then
+            python3 - <<'CONTROL'
+          from pathlib import Path
+          import hashlib,json
+          records={}
+          for side in ['base','head']:
+              p=Path(f'{side}-core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
+              original=p.read_text()
+              assert original.count('maxLengthSkew={0.254}')==4
+              updated=original.replace('maxLengthSkew={0.254}', 'maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}')
+              p.write_text(updated)
+              manifest=p.parents[1]/'manifest.json'
+              data=json.loads(manifest.read_text())
+              fixture=next(row for row in data['circuits'] if row['id']=='butterstick')
+              fixture['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
+              manifest.write_text(json.dumps(data,indent=2)+'\n')
+              records[side]={'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          assert records['base']['inode']!=records['head']['inode']
+          assert records['base']['sha256']==records['head']['sha256']
+          print('EXPLICIT_COUPLING_CONTROL_INPUTS:'+json.dumps(records))
+          CONTROL
+          fi
+          order="base head"
+          if [ "${{ matrix.variant }}" = "reverse-control" ]; then order="head base"; fi
+          for side in $order; do
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || exit 1
+          done
+      - name: Compare actual exported connectivity, physical findings and source timing
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          compare_status=0
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts > comparison-private.log 2>&1 || compare_status=$?
+          python3 - <<'REPORT'
+          from pathlib import Path
+          import json,re
+          raw=json.loads(Path('results/comparison.json').read_text())
+          public={'variant':'${{ matrix.variant }}','board':raw['board'],'request':raw['request'],'records':[],'regressions':raw['regressions']}
+          for r in raw['records']:
+              public['records'].append({k:r[k] for k in ['side','status','connected','requested','seconds','peakMiB','physicalFindings','copperHash','dependencies','bundles']})
+              public['records'][-1]['sourceTimingMet']=sum(c['status']=='met' for c in r['constraints'])
+              public['records'][-1]['sourceTimingTotal']=len(r['constraints'])
+              public['records'][-1]['failureMessages']=[re.sub(r'[-+]?\d+(?:\.\d+)?','N',re.sub(r'(?:source|pcb)_[a-zA-Z0-9_]+','ID',str(error))) for error in r['errors']]
+          Path('results/public-comparison.json').write_text(json.dumps(public,indent=2))
+          print('BUTTERSTICK_COMPLETION_COMPARISON:'+json.dumps(public))
+          REPORT
+          bun analysis/scripts/analysis/report-native-coupling.ts
+          exit "$compare_status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-coupling-source-${{ matrix.board }}-${{ matrix.variant }}
+          path: |
+            results/public-comparison.json
+            results/native-bus-coupling.json
+          retention-days: 14
+
+  am3352:
+    name: AM3352 ${{ matrix.sample }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        sample: [control, control-inner1, right, left, above, inner-layers, inner-layers-right, inner-layers-left, inner-layers-above, inner-layers-complete-ca, outer-layers]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 68c49e1162a66264857458affeb6340fb50bd7e4
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d0b5350115dea53f90c512a8468ecd673cf9c3fb
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install actual pinned revisions with isolated dependency files
+        run: |
+          python3 - <<'PYLOCK'
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path(side+'/bunfig.toml')
+              p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PYLOCK
+          (cd base && bun install --ignore-scripts --backend copyfile)
+          cp base/bun.lock head/bun.lock
+          (cd head && bun install --ignore-scripts --backend copyfile)
+          cmp base/scripts/benchmark.ts head/scripts/benchmark.ts
+          cmp base/scripts/am3352-samples.ts head/scripts/am3352-samples.ts
+          cmp base/scripts/validate-am3352-sample.ts head/scripts/validate-am3352-sample.ts
+          sha256sum base/node_modules/@tscircuit/fanout-solver/lib/route-local-signal-dogbones.ts head/node_modules/@tscircuit/fanout-solver/lib/route-local-signal-dogbones.ts
+      - name: Fresh paired solves and only approved completed PNG and validation exports
+        env:
+          SAMPLE: ${{ matrix.sample }}
+        run: |
+          bun - <<'TS'
+          import {runBenchmarkProcess} from './base/scripts/pr-benchmark/run-pair'
+          import {SAMPLE_NAMES} from './base/scripts/pr-benchmark/report'
+          import {routedGraphics} from './head/scripts/snapshot-routed-am3352'
+          import {loadAm3352Sample} from './head/scripts/am3352-samples'
+          import {resolve} from 'node:path'
+          import {createHash} from 'node:crypto'
+          const {getPngBufferFromGraphicsObject}=await import(Bun.resolveSync('graphics-debug',resolve('head')))
+          const sample=process.env.SAMPLE!,index=SAMPLE_NAMES.indexOf(sample)
+          const records=[]
+          for(const side of index%2?['head','base']:['base','head']){
+            const result=await runBenchmarkProcess([
+              resolve(side+'/scripts/benchmark.ts'),'--worker',sample,'--timeout-seconds','3600',
+              '--solver',resolve(side+'/lib/index.ts'),'--routes-directory',resolve('private-routes/'+side),
+            ],resolve(side),3720000)
+            const report=result.report as any,v=report?.validation
+            console.log("RAW_FRESH_REPORT:"+JSON.stringify({side,sample,...result,stdout:undefined,stderr:undefined}))
+            if(result.error||!report?.solved||!v?.valid||!v?.complete||!v?.matched||!report.inputUnchanged||!report.fixedPowerPreserved)throw Error('Fresh sample failed strict validation')
+            const saved=await Bun.file(`private-routes/${side}/${sample}.json`).json()
+            const record={side,sample,seconds:report.solveMilliseconds/1000,iterations:report.iterations,inputHash:report.inputSha256,solved:report.solved,valid:v.valid,matched:v.matched,requested:report.requestedSignals,routed:report.routedSignals,outputHash:createHash('sha256').update(JSON.stringify(saved.output)).digest('hex'),validation:v}
+            records.push(record)
+            if(side==='head'){
+              if(!saved.solved||saved.failed||saved.error||!v.fixedDrc.valid||!v.combinedDrc?.valid||v.fixedPowerTraces!==161||v.fixedPowerVias!==161||v.fixedPowerPadJoins!==161)throw Error('Refusing incomplete routing image')
+              const {metadata}=await loadAm3352Sample(sample)
+              const {graphics,width,height}=routedGraphics({metadata,solver:{...saved,getOutput:()=>saved.output}})
+              const png=await getPngBufferFromGraphicsObject(graphics,{includeTextLabels:false,backgroundColor:'#10151b',pngWidth:2200,pngHeight:Math.round(2200*height/width),yFlip:true})
+              await Bun.write(`approved/${sample}-solved.png`,png)
+              console.log('ACCEPTED_NATIVE_BRANCHES_IMAGE:'+JSON.stringify({sample,sha256:createHash('sha256').update(png).digest('hex')}))
+            }
+          }
+          if(records[0].inputHash!==records[1].inputHash)throw Error('Fixture input differs')
+          await Bun.write('approved/validation.json',JSON.stringify(records,null,2))
+          console.log('NATIVE_BRANCHES_AM3352_COMPARISON:'+JSON.stringify(records))
+          TS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-coupling-am3352-${{ matrix.sample }}
+          path: approved/
+          retention-days: 14
+  acceptance:
+    name: Strict fresh AM3352 acceptance (11/11)
+    needs: am3352
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-coupling-am3352-*
+          path: reports
+      - name: Require eleven complete paired source revisions
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          reports=list(Path('reports').glob('*/validation.json'))
+          assert len(reports)==11
+          records=[]
+          for p in reports:
+              pair=json.loads(p.read_text())
+              assert len(pair)==2 and {r['side'] for r in pair}=={'base','head'}
+              assert pair[0]['inputHash']==pair[1]['inputHash']
+              assert all(r['solved'] and r['valid'] and r['matched'] and r['requested']==r['routed']==47 for r in pair)
+              records.append({'sample':pair[0]['sample'],'identicalOutput':pair[0]['outputHash']==pair[1]['outputHash']})
+          print('ACCEPTED_NATIVE_BRANCHES_AM3352:'+json.dumps({'accepted':11,'comparisons':records}))
+          PY
