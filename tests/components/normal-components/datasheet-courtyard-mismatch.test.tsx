@@ -83,7 +83,9 @@ test("a courtyard smaller than the datasheet reference emits a warning", async (
   await circuit.renderUntilSettled()
   const warnings = circuit.db.supplier_footprint_mismatch_warning.list()
   expect(warnings).toHaveLength(1)
-  expect(warnings[0].message).toContain("12.80 mm² uncovered")
+  expect(warnings[0].message).toMatchInlineSnapshot(
+    `"diode "D1" courtyard does not contain the reference courtyard for datasheet SMAJ16A (12.80 mm² uncovered). Review the selected package, land pattern, and courtyard allowance."`,
+  )
   expect(requestedPartNumbers).toEqual(["SMAJ16A"])
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     showCourtyards: true,
