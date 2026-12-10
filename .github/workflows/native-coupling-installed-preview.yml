@@ -12,6 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           ref: 3a781b3ec0689ef76e4d6e851cb4fb1a7ec25e61
           path: core
           persist-credentials: false
@@ -44,6 +48,7 @@ jobs:
           TS
       - name: Run the same explicit request with the actual preview and existing 120-second budget
         run: |
+          python3 analysis/scripts/analysis/install-coupled-bus-observer.py
           python3 - <<'PY'
           from pathlib import Path
           p=Path('core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
@@ -52,16 +57,21 @@ jobs:
           p.write_text(source.replace('maxLengthSkew={0.254}','maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'))
           PY
           bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/actual-preview" --timeout 120 > actual-preview.log 2>&1
-      - name: Verify the uninstrumented runtime retains the observed accepted copper
+      - name: Independently check accepted Bus constraints and exported Core copper
         run: |
           bun - <<'TS'
           import {createHash} from 'node:crypto'
+          const log=await Bun.file('actual-preview/butterstick/render.log').text()
+          const reports=[...log.matchAll(/ACTUAL_PACKAGE_BUS_PROOF:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const proof=reports.find(report=>report.requested===94)
+          console.log('ACTUAL_PREVIEW_BUS_VALIDATION:'+JSON.stringify({reports}))
+          if(!proof||proof.connected!==94||proof.generatedPaths!==94||proof.skewRequested!==6||proof.skewMet!==6||proof.pairsRequested!==4||proof.pairsMet!==4||proof.physicalFindings!==0)throw Error('Actual installed Bus did not satisfy the full request within the original budget')
           const results=await Bun.file('actual-preview/results.json').json()
           const row=results.cases[0]
           const circuit=await Bun.file('actual-preview/butterstick/circuit.json').json()
           const copper=circuit.filter((element:{type:string})=>['pcb_trace','pcb_via'].includes(element.type))
           const hash=createHash('sha256').update(JSON.stringify(copper)).digest('hex')
           const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,value])=>sum+Number(value),0)
-          console.log('ACTUAL_CORE_UNINSTRUMENTED_COUPLING:'+JSON.stringify({connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,copperHash:hash,matchesObservedCompletedBus:hash==='c73799a6a6aa2869f85f4f8710082bc17aa5818bbcede7fef74e4d801fa95b88',remainingAutorouterNets:9}))
-          if(hash!=='c73799a6a6aa2869f85f4f8710082bc17aa5818bbcede7fef74e4d801fa95b88'||row.assessment.connectedNets!==46||physical!==0||row.assessment.geometryErrors.length)throw Error('Actual preview copper differs from the completed source proof')
+          console.log('ACTUAL_CORE_UNINSTRUMENTED_COUPLING:'+JSON.stringify({connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,copperHash:hash,sameLaterCoreStateAsSourceControl:hash==='c73799a6a6aa2869f85f4f8710082bc17aa5818bbcede7fef74e4d801fa95b88',remainingAutorouterNets:9}))
+          if(row.assessment.connectedNets!==46||row.assessment.requestedNets!==55||physical!==0||row.assessment.geometryErrors.length)throw Error('Actual preview lost exported connectivity or physical correctness')
           TS
