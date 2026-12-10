@@ -1,4 +1,4 @@
-name: Latest Core through-barrel and exact boundary-site control
+name: Native barrel attachment exposes its physical layers
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -12,8 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [physical-barrel]
-        strict: [true]
+        include:
+          - side: all-layers
+            strict: false
+          - side: all-layers
+            strict: true
+          - side: all-layers-boundary
+            strict: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,8 +56,8 @@ jobs:
           PYTHON
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile)
-          cp analysis/scripts/analysis/native-through-barrel-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
-          python3 analysis/scripts/analysis/install-closed-via-presence-control.py
+          cp analysis/scripts/analysis/native-through-barrel-all-layers.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+          if [ "${{ matrix.side }}" = "all-layers-boundary" ]; then python3 analysis/scripts/analysis/install-closed-via-presence-control.py; fi
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'BUILD'
           import { cpSync, readFileSync } from 'node:fs'
