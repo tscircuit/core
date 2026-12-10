@@ -1,16 +1,5 @@
 import { expect, test } from "bun:test"
-import type { Point } from "circuit-json"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
-
-const computeSignedPolygonArea = (vertices: Point[]): number => {
-  let twiceSignedArea = 0
-  for (let index = 0; index < vertices.length; index++) {
-    const current = vertices[index]!
-    const next = vertices[(index + 1) % vertices.length]!
-    twiceSignedArea += current.x * next.y - next.x * current.y
-  }
-  return twiceSignedArea / 2
-}
 
 test("pcb_courtyard_pill emits rotated pcb_courtyard_outline at 45 degrees on top, bottom, and group", () => {
   const { circuit } = getTestFixture()
@@ -46,17 +35,11 @@ test("pcb_courtyard_pill emits rotated pcb_courtyard_outline at 45 degrees on to
               pcbY={0}
               portHints={["pin2"]}
             />
-            <courtyardpill
-              pcbX={0}
-              pcbY={0}
-              width={8}
-              height={3}
-              radius={1.5}
-            />
+            <courtyardpill pcbX={0} pcbY={0} width={8} height={3} radius={5} />
           </footprint>
         }
       />
-      <pcbnotetext pcbX={-11} pcbY={-6} fontSize={0.75} text="U_TOP 45deg" />
+      <pcbnotetext pcbX={-11} pcbY={-6.5} fontSize={0.75} text="U_TOP 45deg" />
 
       <chip
         name="U_BOT"
@@ -70,21 +53,21 @@ test("pcb_courtyard_pill emits rotated pcb_courtyard_outline at 45 degrees on to
               shape="rect"
               width={1}
               height={1}
-              pcbX={-2.5}
-              pcbY={0}
+              pcbX={-1}
+              pcbY={0.5}
               portHints={["pin1"]}
             />
             <smtpad
               shape="rect"
               width={1}
               height={1}
-              pcbX={2.5}
-              pcbY={0}
+              pcbX={4}
+              pcbY={0.5}
               portHints={["pin2"]}
             />
             <courtyardpill
-              pcbX={0}
-              pcbY={0}
+              pcbX={1.5}
+              pcbY={0.5}
               width={8}
               height={3}
               radius={1.5}
@@ -92,7 +75,12 @@ test("pcb_courtyard_pill emits rotated pcb_courtyard_outline at 45 degrees on to
           </footprint>
         }
       />
-      <pcbnotetext pcbX={0} pcbY={-6} fontSize={0.75} text="U_BOT 45deg bot" />
+      <pcbnotetext
+        pcbX={0}
+        pcbY={-6.5}
+        fontSize={0.75}
+        text="U_BOT 45deg offset"
+      />
 
       <group name="G1" pcbX={11} pcbY={0} pcbRotation={45}>
         <chip
@@ -128,7 +116,12 @@ test("pcb_courtyard_pill emits rotated pcb_courtyard_outline at 45 degrees on to
           }
         />
       </group>
-      <pcbnotetext pcbX={11} pcbY={-6} fontSize={0.75} text="G1 group 45deg" />
+      <pcbnotetext
+        pcbX={11}
+        pcbY={-6.5}
+        fontSize={0.75}
+        text="G1 group 45deg"
+      />
     </board>,
   )
 
@@ -139,34 +132,58 @@ test("pcb_courtyard_pill emits rotated pcb_courtyard_outline at 45 degrees on to
   const outlines = circuit.db.pcb_courtyard_outline.list()
   expect(outlines).toHaveLength(3)
 
-  // A 45°-rotated 8×3 stadium pill (cap center offset 2.5mm, cap radius 1.5mm)
-  // has exact half-extent 2.5 * cos(45°) + 1.5 along both X and Y.
   const expectedHalfSpan = 2.5 * Math.SQRT1_2 + 1.5
 
-  expect(outlines[0]!.layer).toBe("top")
-  expect(outlines[1]!.layer).toBe("bottom")
-  expect(outlines[2]!.layer).toBe("top")
-  expect(outlines[2]!.pcb_group_id).toBeDefined()
+  const topOutline = outlines[0]!
+  expect(topOutline.layer).toBe("top")
+  expect(topOutline.outline).toHaveLength(34)
+  const topXs = topOutline.outline.map((vertex) => vertex.x)
+  const topYs = topOutline.outline.map((vertex) => vertex.y)
+  expect(Math.min(...topXs)).toBeCloseTo(-11 - expectedHalfSpan, 2)
+  expect(Math.max(...topXs)).toBeCloseTo(-11 + expectedHalfSpan, 2)
+  expect(Math.min(...topYs)).toBeCloseTo(-expectedHalfSpan, 2)
+  expect(Math.max(...topYs)).toBeCloseTo(expectedHalfSpan, 2)
 
-  const expectedCentersX = [-11, 0, 11]
-  for (let idx = 0; idx < outlines.length; idx++) {
-    const outline = outlines[idx]!
-    expect(outline.outline).toHaveLength(34)
-    expect(computeSignedPolygonArea(outline.outline)).toBeGreaterThan(0)
+  // Bottom-layer offset (1.5, 0.5) flips X to (-1.5, 0.5), then rotates +45°
+  // to (-√2, -√2 / 2); a wrong mirror axis lands in a different quadrant.
+  const bottomOutline = outlines[1]!
+  const expectedBottomCenterX = -Math.SQRT2
+  const expectedBottomCenterY = -Math.SQRT1_2
+  expect(bottomOutline.layer).toBe("bottom")
+  expect(bottomOutline.outline).toHaveLength(34)
+  const bottomXs = bottomOutline.outline.map((vertex) => vertex.x)
+  const bottomYs = bottomOutline.outline.map((vertex) => vertex.y)
+  expect(Math.min(...bottomXs)).toBeCloseTo(
+    expectedBottomCenterX - expectedHalfSpan,
+    2,
+  )
+  expect(Math.max(...bottomXs)).toBeCloseTo(
+    expectedBottomCenterX + expectedHalfSpan,
+    2,
+  )
+  expect(Math.min(...bottomYs)).toBeCloseTo(
+    expectedBottomCenterY - expectedHalfSpan,
+    2,
+  )
+  expect(Math.max(...bottomYs)).toBeCloseTo(
+    expectedBottomCenterY + expectedHalfSpan,
+    2,
+  )
+  const [b0, b1, b2] = bottomOutline.outline
+  expect(
+    (b1!.x - b0!.x) * (b2!.y - b0!.y) - (b1!.y - b0!.y) * (b2!.x - b0!.x),
+  ).toBeGreaterThan(0)
 
-    const xs = outline.outline.map((vertex) => vertex.x)
-    const ys = outline.outline.map((vertex) => vertex.y)
-    expect(Math.min(...xs)).toBeCloseTo(
-      expectedCentersX[idx]! - expectedHalfSpan,
-      2,
-    )
-    expect(Math.max(...xs)).toBeCloseTo(
-      expectedCentersX[idx]! + expectedHalfSpan,
-      2,
-    )
-    expect(Math.min(...ys)).toBeCloseTo(-expectedHalfSpan, 2)
-    expect(Math.max(...ys)).toBeCloseTo(expectedHalfSpan, 2)
-  }
+  const groupOutline = outlines[2]!
+  expect(groupOutline.layer).toBe("top")
+  expect(groupOutline.pcb_group_id).toBeDefined()
+  expect(groupOutline.outline).toHaveLength(34)
+  const groupXs = groupOutline.outline.map((vertex) => vertex.x)
+  const groupYs = groupOutline.outline.map((vertex) => vertex.y)
+  expect(Math.min(...groupXs)).toBeCloseTo(11 - expectedHalfSpan, 2)
+  expect(Math.max(...groupXs)).toBeCloseTo(11 + expectedHalfSpan, 2)
+  expect(Math.min(...groupYs)).toBeCloseTo(-expectedHalfSpan, 2)
+  expect(Math.max(...groupYs)).toBeCloseTo(expectedHalfSpan, 2)
 
   expect(circuit).toMatchPcbSnapshot(import.meta.path, { showCourtyards: true })
 })

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("pcb_courtyard_pill renders documented footprint pill on top and bottom layers", () => {
+test("pcb_courtyard_pill renders documented footprint pill and clamps oversized radius", () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
@@ -10,7 +10,7 @@ test("pcb_courtyard_pill renders documented footprint pill on top and bottom lay
         pcbX={0}
         pcbY={9}
         fontSize={1}
-        text="CourtyardPill top/bottom/board"
+        text="CourtyardPill top/bottom/clamped"
       />
       <chip
         name="U1"
@@ -44,12 +44,7 @@ test("pcb_courtyard_pill renders documented footprint pill on top and bottom lay
           </footprint>
         }
       />
-      <pcbnotetext
-        pcbX={-6}
-        pcbY={6}
-        fontSize={0.8}
-        text="U1 top 8x3 @ (-6,3)"
-      />
+      <pcbnotetext pcbX={-6} pcbY={6} fontSize={0.8} text="U1 top 8x3 r1.5" />
 
       <chip
         name="U2"
@@ -74,22 +69,11 @@ test("pcb_courtyard_pill renders documented footprint pill on top and bottom lay
               pcbY={0}
               portHints={["pin2"]}
             />
-            <courtyardpill
-              pcbX={1}
-              pcbY={0}
-              width={8}
-              height={3}
-              radius={1.5}
-            />
+            <courtyardpill pcbX={1} pcbY={0} width={8} height={3} radius={5} />
           </footprint>
         }
       />
-      <pcbnotetext
-        pcbX={6}
-        pcbY={6}
-        fontSize={0.8}
-        text="U2 bottom 8x3 @ (6,3)"
-      />
+      <pcbnotetext pcbX={6} pcbY={6} fontSize={0.8} text="U2 bot 8x3 r5->1.5" />
 
       <courtyardpill pcbX={0} pcbY={-5} width="6mm" height="2mm" radius="1mm" />
       <pcbnotetext
