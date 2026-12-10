@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - side: published-1171
-            autorouter: 763ee3df
+            autorouter: 763ee3df399f1baec6b8e5a00f387fa45368aef3
           - side: fixed-copper-4261
             autorouter: 3220bc5f13c3d6cb10691f56ba8699d04cc82079
     steps:
@@ -70,10 +70,19 @@ jobs:
           source=p.read_text()
           assert source.count('maxLengthSkew={0.254}')==4
           p.write_text(source.replace('maxLengthSkew={0.254}','maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'))
+          p=Path('core/lib/utils/autorouting/CapacityMeshAutorouter.ts')
+          source=p.read_text()
+          marker='    onSolverStarted?.({\n'
+          assert source.count(marker)==1
+          observer='''    if (input.connections.length === 9 && input.traces?.length === 94) {
+            writeFileSync(process.env.BUTTERSTICK_REMAINDER_CAPTURE!, JSON.stringify({input, options:solverOptions}))
+          }
+          '''
+          p.write_text('import { writeFileSync } from "node:fs"\n'+source.replace(marker,observer+marker))
           PY
       - name: Fresh native TSX through Core at the existing 120-second budget
         run: |
-          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
+          BUTTERSTICK_REMAINDER_CAPTURE="$GITHUB_WORKSPACE/private-remainder.json" bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
       - name: Report full-board connectivity and retained constraints honestly
         run: |
           bun - <<'TS'
@@ -86,12 +95,15 @@ jobs:
           const copper=circuit.filter((element:{type:string})=>['pcb_trace','pcb_via'].includes(element.type))
           const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,value])=>sum+Number(value),0)
           const report={side:'${{ matrix.side }}',autorouterCommit:'${{ matrix.autorouter }}',connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,geometryErrors:row.assessment.geometryErrors.length,sourceTimingMet:row.assessment.ddrConstraints.filter((constraint:{status:string})=>constraint.status==='met').length,sourceTimingTotal:row.assessment.ddrConstraints.length,copperHash:createHash('sha256').update(JSON.stringify(copper)).digest('hex'),bus,ready:row.assessment.connectedNets===55&&physical===0}
-          console.log('BUTTERSTICK_WHOLE_BOARD_CONTROL:'+JSON.stringify(report))
+          const failures=row.progress.errors.map((error:unknown)=>String(error).replace(/(?:source|pcb)_[A-Za-z0-9_]+/g,'ID'))
+          console.log('BUTTERSTICK_WHOLE_BOARD_CONTROL:'+JSON.stringify({...report,failures}))
           await Bun.write('public-summary.json',JSON.stringify(report,null,2))
           if(physical||row.assessment.geometryErrors.length)throw Error('Physical correctness regressed')
           if(row.assessment.connectedNets<46)throw Error('Previously connected nets were lost')
           if(!bus.some(proof=>proof.connected===94&&proof.skewMet===6&&proof.pairsMet===4&&proof.physicalFindings===0))throw Error('The matched and coupled Bus did not complete inside the original budget')
           TS
+      - name: Diagnose remaining native pad access without changing accepted routing
+        run: bun analysis/scripts/analysis/diagnose-butterstick-remainder.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
