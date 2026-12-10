@@ -1,0 +1,85 @@
+name: Physical native via attachment all ten DDR comparison
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-barrel-final-regressions.yml]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    name: All ten DDR ${{ matrix.side }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: current-main
+            autorouter: e43ddb4dc95e4b52cb9abf4908edcf640dc685c1
+          - side: physical-native-attachments
+            autorouter: 9ab67dffaec1fe30dd3ec642ee0df8b28d812b7a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5d43b9ae3ccfb8aa8c6e630436af75acfd5ae4ca
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: ${{ matrix.autorouter }}
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Build exact source implementations in independent package files
+        run: |
+          python3 - <<'PIN'
+          from pathlib import Path
+          import json
+          p=Path('core/package.json');d=json.loads(p.read_text())
+          d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cdeda2f','@tscircuit/capacity-autorouter':'0.0.1173','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+          p.write_text(json.dumps(d,indent=2)+'\n')
+          PIN
+          (cd core && bun install --backend copyfile)
+          (cd bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
+          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          import {readFileSync,cpSync} from 'node:fs'
+          import {dirname,resolve} from 'node:path'
+          const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
+          const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve('core'))
+          if(hash(bus)!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Unexpected installed Bus baseline')
+          cpSync('bus/dist/index.js',bus)
+          if(hash(bus)!==hash('bus/dist/index.js'))throw Error('Selected Bus differs from the built candidate')
+          const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
+          cpSync('autorouter/dist',dirname(ar),{recursive:true})
+          if(hash(ar)!==hash('autorouter/dist/index.js'))throw Error('Actual selected autorouter is not the built revision')
+          const versions=Object.fromEntries(['checks','props','capacity-autorouter','fanout-solver'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
+          console.log('WHOLE_BOARD_EXECUTED_BUILDS:'+JSON.stringify({side:'${{ matrix.side }}',autorouterCommit:'${{ matrix.autorouter }}',busSha256:hash(bus),autorouterSha256:hash(ar),versions}))
+          TS
+      - name: Run all ten unchanged native user circuits through Core
+        run: |
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
+      - name: Publish aggregate results only
+        if: always()
+        run: |
+          SIDE="${{ matrix.side }}" bun analysis/scripts/analysis/report-native-joint-regression.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: joint-repair-${{ matrix.side }}
+          path: public-summary.json
+          retention-days: 14
