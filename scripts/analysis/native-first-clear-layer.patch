@@ -1,0 +1,11 @@
+--- a/lib/negotiate-lanes.ts
++++ b/lib/negotiate-lanes.ts
+@@ -584,7 +584,7 @@
+             fewestConflicts = unresolved
+           }
+         }
+-        if (clearCompletion) break
++        if (clearCompletion || (hasMultiTerminalBranches && fewestConflicts === 0)) break
+       }
+       if (!bestChoice && analyticFallback) {
+         const analytic = routeAnalyticLane({

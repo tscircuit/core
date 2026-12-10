@@ -1,0 +1,27 @@
+diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
+index 7a6a3af..47c0917 100644
+--- a/lib/route-surface-bridge.ts
++++ b/lib/route-surface-bridge.ts
+@@ -762,8 +762,8 @@ function materialize(
+   // Keep every avoided ordinary route hard during simplification. Only
+   // already crossed provisional routes may still participate in negotiation.
+   let refinementCopper = fixed
+-  const negotiatedInner = !!innerCarrier(input) && softTraces.length > 0
+-  if (negotiatedInner) {
++  const preserveNegotiatedRoutes = softTraces.length > 0
++  if (preserveNegotiatedRoutes) {
+     const provisional: Trace = {
+       type: "pcb_trace",
+       pcb_trace_id: "provisional_bridge",
+@@ -802,10 +802,7 @@ function materialize(
+         pcb_trace_id: "surface_piece",
+         connection_name: connection.name,
+         // Ordinary shortcuts can erase the path selected to avoid soft copper.
+-        route: (softTraces.length && !negotiatedInner
+-          ? simplify(current)
+-          : reduceOrdinaryTurns(simplify(current), scene)
+-        ).map((at) => ({
++        route: reduceOrdinaryTurns(simplify(current), scene).map((at) => ({
+           ...at,
+           route_type: "wire",
+           layer: current[0].layer,

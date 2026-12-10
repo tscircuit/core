@@ -1,0 +1,63 @@
+name: Reverse-order AM3352 timing control
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/glider-edge-am3352-timing-control.yml]
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 150
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 0af81374dd6facc92db7cb131b97d352b49ea0e6
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 079ca2d338d3efcd9180048efe7b0e84bf192d16
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - name: Independent copyfile installs before timing
+        run: |
+          (cd base && bun install --ignore-scripts --backend copyfile)
+          (cd head && bun install --ignore-scripts --backend copyfile)
+      - name: Baseline then PR with unchanged fixtures, validation and 3600-second limits
+        run: |
+          bun - <<'JS'
+          import {createHash} from 'node:crypto'
+          import {statSync,readFileSync,realpathSync} from 'node:fs'
+          import {runBenchmarkProcess} from './base/scripts/pr-benchmark/run-pair'
+          const root=process.cwd(),rows=[]
+          const bundles=['base','head'].map(variant=>realpathSync(root+'/'+variant+'/node_modules/@tscircuit/fanout-solver/lib/index.ts'))
+          const stats=bundles.map(path=>statSync(path))
+          if(stats[0].ino===stats[1].ino&&stats[0].dev===stats[1].dev)throw Error('Shared writable dependency')
+          console.log('DEPENDENCY_HASHES:'+JSON.stringify(bundles.map(path=>createHash('sha256').update(readFileSync(path)).digest('hex'))))
+          for(const variant of ['base','head']){
+            console.log('TIMING_PHASE:'+variant)
+            const result=await runBenchmarkProcess([root+'/base/scripts/benchmark.ts','--worker','control-inner1','--timeout-seconds','3600','--solver',root+'/'+variant+'/lib/index.ts'],root+'/base',3720000)
+            const report=result.report
+            if(result.exitCode!==0||result.timedOut||!report?.solved||!report.validation?.valid)throw Error('Fresh timing control did not pass')
+            const row={variant,solveSeconds:report.solveMilliseconds/1000,iterations:report.iterations,signals:report.routedSignals,inputHash:report.inputSha256,validationHash:createHash('sha256').update(JSON.stringify(report.validation)).digest('hex')}
+            rows.push(row)
+            console.log('ACCEPTED_TIMING_CONTROL:'+JSON.stringify(row))
+            await Bun.write('timing-control.json',JSON.stringify(rows,null,2))
+          }
+          if(rows[0].inputHash!==rows[1].inputHash||rows[0].validationHash!==rows[1].validationHash||rows[0].iterations!==rows[1].iterations)throw Error('Timing controls changed routing work or validation')
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reverse-order-control-metrics
+          path: timing-control.json
+          retention-days: 14

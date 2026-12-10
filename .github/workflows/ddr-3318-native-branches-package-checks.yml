@@ -1,0 +1,31 @@
+name: Verify exact native-branch package checks
+on:
+  push:
+    branches: [analysis/ddr-native-layer-domains]
+    paths: [.github/workflows/ddr-3318-native-branches-package-checks.yml]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repository: tscircuit/fanout-solver
+            ref: 8ebdee5a98607b40fb98d2e707bba69e81f8e9b1
+          - repository: tscircuit/bus-lanes-solver
+            ref: 4464b69b09369a091514442a81ea7ade0ac6ad70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --ignore-scripts --backend copyfile
+      - run: bun run typecheck
+      - run: bun run format:check
+      - run: bun run build

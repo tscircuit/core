@@ -1,0 +1,72 @@
+name: Native DDR timing and coupling investigation
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/ddr-native-timing-investigation.yml]
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: Timing ${{ matrix.board }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        board: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d17c956ee488c46a682cd5c97d1581da9becd31b
+          path: bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install current Core with independent package files
+        run: |
+          cd core
+          bun install --backend copyfile
+          bun add --dev --exact @tscircuit/checks@0.0.285 '@tscircuit/core-ddr-benchmark@github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819' --backend copyfile
+      - name: Run untouched native user circuits
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/native" --timeout 120 > native.log 2>&1
+      - name: Capture pipeline boundaries without changing routing decisions
+        env:
+          BOARD: ${{ matrix.board }}
+          DDR_PIPELINE_CAPTURE: ${{ github.workspace }}/results/pipeline
+        run: |
+          mkdir -p results/pipeline
+          python3 analysis/scripts/analysis/capture-native-bus-pipeline.py
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/diagnostic" --timeout 120 > diagnostic.log 2>&1
+      - name: Measure requested matching and coupling at each boundary
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          ln -s "$GITHUB_WORKSPACE/core/node_modules" bus/node_modules
+          bun analysis/scripts/analysis/summarize-native-timing.ts "$GITHUB_WORKSPACE" > results/timing.json
+          bun -e 'console.log("NATIVE_TIMING_ROW:" + JSON.stringify(await Bun.file("results/timing.json").json()))'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-timing-${{ matrix.board }}
+          path: |
+            results/timing.json
+            results/native/results.json
+            results/native/*/assessment.json
+          retention-days: 14
+
+# Resolve selected package entrypoints, including Fanout source exports.

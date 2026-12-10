@@ -1,0 +1,515 @@
+<svg width="1616" height="1940" viewBox="0 0 1616 1940" xmlns="http://www.w3.org/2000/svg" data-testid="breakout-sot23-regulator-power-rail-autorouting-srj-autorouting-srj-stack">
+  <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <rect x="0" y="0" width="800" height="36" fill="#121212" />
+  <text
+    x="400"
+    y="23"
+    fill="#f4f4f4"
+    font-family="Arial, sans-serif"
+    font-size="18"
+    font-weight="700"
+    text-anchor="middle"
+  >AUTOROUTING PHASE 1 START: 7 CONNECTIONS, 0 TRACES</text>
+  </g>
+  <g transform="translate(0, 36) scale(1, 1) translate(0, 0)">
+    <rect width="100%" height="100%" fill="#fff"/><g><rect data-type="rect" data-label="top
+source_trace_0, breakout:pcb_breakout_point_1" data-x="-1.1375" data-y="0.95" x="319.20199501246884" y="252.19451371571068" width="59.47630922693264" height="26.932668329177062" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="-1.1375" data-y="-0.95" x="319.20199501246884" y="337.4812967581048" width="59.47630922693264" height="26.932668329177034" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2" data-x="1.1375" data-y="0" x="421.3216957605986" y="294.8379052369077" width="59.47630922693264" height="26.93266832917709" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_0, breakout:pcb_breakout_point_1" data-x="-3.71" data-y="1.7" x="221.34663341645884" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="-2.6900000000000004" data-y="1.7" x="267.1321695760598" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2" data-x="2.6900000000000004" data-y="1.7" x="508.6284289276809" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="3.71" data-y="1.7" x="554.4139650872819" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2" data-x="3.8900000000000006" data-y="4" x="562.4937655860349" y="114.38902743142143" width="24.23940149625946" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top" data-x="4.91" data-y="4" x="608.2793017456358" y="114.38902743142143" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_0, breakout:pcb_breakout_point_1
+bottom
+source_trace_0, breakout:pcb_breakout_point_1" data-x="-7.27" data-y="-1" x="39.99999999999997" y="319.52618453865335" width="67.33167082294261" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0
+bottom
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="-4.73" data-y="-1" x="154.01496259351615" y="319.52618453865335" width="67.33167082294264" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2
+bottom
+source_trace_2, breakout:pcb_breakout_point_2" data-x="4.73" data-y="-3.2" x="578.6533665835411" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0
+bottom
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="7.27" data-y="-3.2" x="692.6683291770573" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><circle data-type="point" data-label="source_trace_0
+source_trace_0
+top" data-x="-3.71" data-y="1.7" cx="233.46633416458852" cy="231.99501246882792" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_0
+source_trace_0
+top" data-x="-5.1799" data-y="0.95" cx="167.48578553615957" cy="265.66084788029923" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_1
+source_trace_1
+top" data-x="-2.6900000000000004" data-y="1.7" cx="279.2518703241895" cy="231.99501246882792" r="3" fill="hsl(48.57142857142857, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_1
+source_trace_1
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(48.57142857142857, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_2
+source_trace_2
+top" data-x="2.6900000000000004" data-y="1.7" cx="520.7481296758106" cy="231.99501246882792" r="3" fill="hsl(97.14285714285714, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_2
+source_trace_2
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(97.14285714285714, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_3
+source_trace_3
+top" data-x="3.71" data-y="1.7" cx="566.5336658354115" cy="231.99501246882792" r="3" fill="hsl(145.71428571428572, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_3
+source_trace_3
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(145.71428571428572, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_0
+breakout:pcb_breakout_point_0
+top" data-x="-1.1375" data-y="-0.95" cx="348.94014962593513" cy="350.9476309226933" r="3" fill="hsl(194.28571428571428, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_0
+breakout:pcb_breakout_point_0
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(194.28571428571428, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_1
+breakout:pcb_breakout_point_1
+top" data-x="-1.1375" data-y="0.95" cx="348.94014962593513" cy="265.66084788029923" r="3" fill="hsl(242.85714285714286, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_1
+breakout:pcb_breakout_point_1
+top" data-x="-5.1799" data-y="0.95" cx="167.48578553615957" cy="265.66084788029923" r="3" fill="hsl(242.85714285714286, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_2
+breakout:pcb_breakout_point_2
+top" data-x="1.1375" data-y="0" cx="451.05985037406487" cy="308.30423940149626" r="3" fill="hsl(291.42857142857144, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_2
+breakout:pcb_breakout_point_2
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(291.42857142857144, 100%, 50%)"/></g><g id="crosshair__stack1" style="display: none"><line id="crosshair-h__stack1" y1="0" y2="600" stroke="#666" stroke-width="0.5"/><line id="crosshair-v__stack1" x1="0" x2="800" stroke="#666" stroke-width="0.5"/><text id="coordinates__stack1" font-family="monospace" font-size="12" fill="#666"></text></g><script><![CDATA[
+              document.currentScript.parentElement.addEventListener('mousemove', (e) => {
+                const svg = e.currentTarget;
+                const rect = svg.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const crosshair = svg.getElementById('crosshair');
+                const h = svg.getElementById('crosshair-h');
+                const v = svg.getElementById('crosshair-v');
+                const coords = svg.getElementById('coordinates');
+                
+                crosshair.style.display = 'block';
+                h.setAttribute('x1', '0');
+                h.setAttribute('x2', '800');
+                h.setAttribute('y1', y);
+                h.setAttribute('y2', y);
+                v.setAttribute('x1', x);
+                v.setAttribute('x2', x);
+                v.setAttribute('y1', '0');
+                v.setAttribute('y2', '600');
+
+                // Calculate real coordinates using inverse transformation
+                const matrix = {"a":44.887780548628434,"c":0,"e":400,"b":0,"d":-44.887780548628434,"f":308.30423940149626};
+                // Manually invert and apply the affine transform
+                // Since we only use translate and scale, we can directly compute:
+                // x' = (x - tx) / sx
+                // y' = (y - ty) / sy
+                const sx = matrix.a;
+                const sy = matrix.d;
+                const tx = matrix.e; 
+                const ty = matrix.f;
+                const realPoint = {
+                  x: (x - tx) / sx,
+                  y: (y - ty) / sy // Flip y back since we used negative scale
+                }
+                
+                coords.textContent = `(${realPoint.x.toFixed(2)}, ${realPoint.y.toFixed(2)})`;
+                coords.setAttribute('x', (x + 5).toString());
+                coords.setAttribute('y', (y - 5).toString());
+              });
+              document.currentScript.parentElement.addEventListener('mouseleave', () => {
+                document.currentScript.parentElement.getElementById('crosshair').style.display = 'none';
+              });
+            ]]></script>
+  </g>
+  </g>
+  <g transform="translate(816, 0) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <rect x="0" y="0" width="800" height="36" fill="#121212" />
+  <text
+    x="400"
+    y="23"
+    fill="#f4f4f4"
+    font-family="Arial, sans-serif"
+    font-size="18"
+    font-weight="700"
+    text-anchor="middle"
+  >AUTOROUTING PHASE 1 END: 7 CONNECTIONS, 7 TRACES</text>
+  </g>
+  <g transform="translate(0, 36) scale(1, 1) translate(0, 0)">
+    <rect width="100%" height="100%" fill="#fff"/><g><polyline data-points="1.1375,3.2198999999999995 1.1701000000000008,3.2198999999999995 2.6900000000000004,1.7" data-type="line" data-label="" points="451.05985037406487,163.77007481296758 452.52319201995016,163.77007481296758 520.7481296758106,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="2.6900000000000004,1.7 2.6900000000000004,1.5525000000000004 1.1375,0" data-type="line" data-label="" points="520.7481296758106,231.99501246882792 520.7481296758106,238.6159600997506 451.05985037406487,308.30423940149626" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.71,1.7 3.71,0.5199999999999998 5.18,-0.95" data-type="line" data-label="" points="566.5336658354115,231.99501246882792 566.5336658354115,284.9625935162095 632.5187032418953,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,-0.95 -2.6900000000000004,0.6025000000000005 -2.6900000000000004,1.7" data-type="line" data-label="" points="348.94014962593513,350.9476309226933 279.2518703241895,281.2593516209476 279.2518703241895,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,-0.95 1.5622192667568808,-0.95 3.005,0.4927807332431191 3.005,0.9949999999999999 3.71,1.7" data-type="line" data-label="" points="348.94014962593513,350.9476309226933 470.1245556150221,350.9476309226933 534.8877805486284,286.18440598908694 534.8877805486284,263.640897755611 566.5336658354115,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-5.1799,0.95 -4.46,0.95 -3.71,1.7" data-type="line" data-label="" points="167.48578553615957,265.66084788029923 199.80049875311718,265.66084788029923 233.46633416458852,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,0.95 -1.1375,1.013302698420296 -2.735259942206412,2.611062640626708 -2.7989373593732916,2.611062640626708 -3.71,1.7" data-type="line" data-label="" points="348.94014962593513,265.66084788029923 348.94014962593513,262.819330245473 277.2202519707845,191.09943259032232 274.36191404309415,191.09943259032232 233.46633416458852,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><rect data-type="rect" data-label="top
+source_trace_0, breakout:pcb_breakout_point_1" data-x="-1.1375" data-y="0.95" x="319.20199501246884" y="252.19451371571068" width="59.47630922693264" height="26.932668329177062" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="-1.1375" data-y="-0.95" x="319.20199501246884" y="337.4812967581048" width="59.47630922693264" height="26.932668329177034" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2" data-x="1.1375" data-y="0" x="421.3216957605986" y="294.8379052369077" width="59.47630922693264" height="26.93266832917709" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_0, breakout:pcb_breakout_point_1" data-x="-3.71" data-y="1.7" x="221.34663341645884" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="-2.6900000000000004" data-y="1.7" x="267.1321695760598" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2" data-x="2.6900000000000004" data-y="1.7" x="508.6284289276809" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="3.71" data-y="1.7" x="554.4139650872819" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2" data-x="3.8900000000000006" data-y="4" x="562.4937655860349" y="114.38902743142143" width="24.23940149625946" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top" data-x="4.91" data-y="4" x="608.2793017456358" y="114.38902743142143" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_0, breakout:pcb_breakout_point_1
+bottom
+source_trace_0, breakout:pcb_breakout_point_1" data-x="-7.27" data-y="-1" x="39.99999999999997" y="319.52618453865335" width="67.33167082294261" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0
+bottom
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="-4.73" data-y="-1" x="154.01496259351615" y="319.52618453865335" width="67.33167082294264" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_2, breakout:pcb_breakout_point_2
+bottom
+source_trace_2, breakout:pcb_breakout_point_2" data-x="4.73" data-y="-3.2" x="578.6533665835411" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0
+bottom
+source_trace_3, source_trace_1, breakout:pcb_breakout_point_0" data-x="7.27" data-y="-3.2" x="692.6683291770573" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><circle data-type="point" data-label="source_trace_0
+source_trace_0
+top" data-x="-3.71" data-y="1.7" cx="233.46633416458852" cy="231.99501246882792" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_0
+source_trace_0
+top" data-x="-5.1799" data-y="0.95" cx="167.48578553615957" cy="265.66084788029923" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_1
+source_trace_1
+top" data-x="-2.6900000000000004" data-y="1.7" cx="279.2518703241895" cy="231.99501246882792" r="3" fill="hsl(48.57142857142857, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_1
+source_trace_1
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(48.57142857142857, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_2
+source_trace_2
+top" data-x="2.6900000000000004" data-y="1.7" cx="520.7481296758106" cy="231.99501246882792" r="3" fill="hsl(97.14285714285714, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_2
+source_trace_2
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(97.14285714285714, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_3
+source_trace_3
+top" data-x="3.71" data-y="1.7" cx="566.5336658354115" cy="231.99501246882792" r="3" fill="hsl(145.71428571428572, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_3
+source_trace_3
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(145.71428571428572, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_0
+breakout:pcb_breakout_point_0
+top" data-x="-1.1375" data-y="-0.95" cx="348.94014962593513" cy="350.9476309226933" r="3" fill="hsl(194.28571428571428, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_0
+breakout:pcb_breakout_point_0
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(194.28571428571428, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_1
+breakout:pcb_breakout_point_1
+top" data-x="-1.1375" data-y="0.95" cx="348.94014962593513" cy="265.66084788029923" r="3" fill="hsl(242.85714285714286, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_1
+breakout:pcb_breakout_point_1
+top" data-x="-5.1799" data-y="0.95" cx="167.48578553615957" cy="265.66084788029923" r="3" fill="hsl(242.85714285714286, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_2
+breakout:pcb_breakout_point_2
+top" data-x="1.1375" data-y="0" cx="451.05985037406487" cy="308.30423940149626" r="3" fill="hsl(291.42857142857144, 100%, 50%)"/></g><g><circle data-type="point" data-label="breakout:pcb_breakout_point_2
+breakout:pcb_breakout_point_2
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(291.42857142857144, 100%, 50%)"/></g><g id="crosshair__stack1__stack1" style="display: none"><line id="crosshair-h__stack1__stack1" y1="0" y2="600" stroke="#666" stroke-width="0.5"/><line id="crosshair-v__stack1__stack1" x1="0" x2="800" stroke="#666" stroke-width="0.5"/><text id="coordinates__stack1__stack1" font-family="monospace" font-size="12" fill="#666"></text></g><script><![CDATA[
+              document.currentScript.parentElement.addEventListener('mousemove', (e) => {
+                const svg = e.currentTarget;
+                const rect = svg.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const crosshair = svg.getElementById('crosshair');
+                const h = svg.getElementById('crosshair-h');
+                const v = svg.getElementById('crosshair-v');
+                const coords = svg.getElementById('coordinates');
+                
+                crosshair.style.display = 'block';
+                h.setAttribute('x1', '0');
+                h.setAttribute('x2', '800');
+                h.setAttribute('y1', y);
+                h.setAttribute('y2', y);
+                v.setAttribute('x1', x);
+                v.setAttribute('x2', x);
+                v.setAttribute('y1', '0');
+                v.setAttribute('y2', '600');
+
+                // Calculate real coordinates using inverse transformation
+                const matrix = {"a":44.887780548628434,"c":0,"e":400,"b":0,"d":-44.887780548628434,"f":308.30423940149626};
+                // Manually invert and apply the affine transform
+                // Since we only use translate and scale, we can directly compute:
+                // x' = (x - tx) / sx
+                // y' = (y - ty) / sy
+                const sx = matrix.a;
+                const sy = matrix.d;
+                const tx = matrix.e; 
+                const ty = matrix.f;
+                const realPoint = {
+                  x: (x - tx) / sx,
+                  y: (y - ty) / sy // Flip y back since we used negative scale
+                }
+                
+                coords.textContent = `(${realPoint.x.toFixed(2)}, ${realPoint.y.toFixed(2)})`;
+                coords.setAttribute('x', (x + 5).toString());
+                coords.setAttribute('y', (y - 5).toString());
+              });
+              document.currentScript.parentElement.addEventListener('mouseleave', () => {
+                document.currentScript.parentElement.getElementById('crosshair').style.display = 'none';
+              });
+            ]]></script>
+  </g>
+  </g>
+  </g>
+  <g transform="translate(0, 652) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <rect x="0" y="0" width="800" height="36" fill="#121212" />
+  <text
+    x="400"
+    y="23"
+    fill="#f4f4f4"
+    font-family="Arial, sans-serif"
+    font-size="18"
+    font-weight="700"
+    text-anchor="middle"
+  >AUTOROUTING PHASE 2 START: 5 CONNECTIONS, 7 TRACES</text>
+  </g>
+  <g transform="translate(0, 36) scale(1, 1) translate(0, 0)">
+    <rect width="100%" height="100%" fill="#fff"/><g><polyline data-points="1.1375,3.2198999999999995 1.1701000000000008,3.2198999999999995 2.6900000000000004,1.7" data-type="line" data-label="" points="451.05985037406487,163.77007481296758 452.52319201995016,163.77007481296758 520.7481296758106,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="2.6900000000000004,1.7 2.6900000000000004,1.5525000000000004 1.1375,0" data-type="line" data-label="" points="520.7481296758106,231.99501246882792 520.7481296758106,238.6159600997506 451.05985037406487,308.30423940149626" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.71,1.7 3.71,0.5199999999999998 5.18,-0.95" data-type="line" data-label="" points="566.5336658354115,231.99501246882792 566.5336658354115,284.9625935162095 632.5187032418953,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,-0.95 -2.6900000000000004,0.6025000000000005 -2.6900000000000004,1.7" data-type="line" data-label="" points="348.94014962593513,350.9476309226933 279.2518703241895,281.2593516209476 279.2518703241895,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,-0.95 1.5622192667568808,-0.95 3.005,0.4927807332431191 3.005,0.9949999999999999 3.71,1.7" data-type="line" data-label="" points="348.94014962593513,350.9476309226933 470.1245556150221,350.9476309226933 534.8877805486284,286.18440598908694 534.8877805486284,263.640897755611 566.5336658354115,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-5.1799,0.95 -4.46,0.95 -3.71,1.7" data-type="line" data-label="" points="167.48578553615957,265.66084788029923 199.80049875311718,265.66084788029923 233.46633416458852,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,0.95 -1.1375,1.013302698420296 -2.735259942206412,2.611062640626708 -2.7989373593732916,2.611062640626708 -3.71,1.7" data-type="line" data-label="" points="348.94014962593513,265.66084788029923 348.94014962593513,262.819330245473 277.2202519707845,191.09943259032232 274.36191404309415,191.09943259032232 233.46633416458852,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><rect data-type="rect" data-label="top
+source_trace_6" data-x="-1.1375" data-y="0.95" x="319.20199501246884" y="252.19451371571068" width="59.47630922693264" height="26.932668329177062" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7" data-x="-1.1375" data-y="-0.95" x="319.20199501246884" y="337.4812967581048" width="59.47630922693264" height="26.932668329177034" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4" data-x="1.1375" data-y="0" x="421.3216957605986" y="294.8379052369077" width="59.47630922693264" height="26.93266832917709" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_6" data-x="-3.71" data-y="1.7" x="221.34663341645884" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7" data-x="-2.6900000000000004" data-y="1.7" x="267.1321695760598" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4" data-x="2.6900000000000004" data-y="1.7" x="508.6284289276809" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7" data-x="3.71" data-y="1.7" x="554.4139650872819" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4" data-x="3.8900000000000006" data-y="4" x="562.4937655860349" y="114.38902743142143" width="24.23940149625946" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top" data-x="4.91" data-y="4" x="608.2793017456358" y="114.38902743142143" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_6
+bottom
+source_trace_6" data-x="-7.27" data-y="-1" x="39.99999999999997" y="319.52618453865335" width="67.33167082294261" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7
+bottom
+source_trace_9, source_trace_7" data-x="-4.73" data-y="-1" x="154.01496259351615" y="319.52618453865335" width="67.33167082294264" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4
+bottom
+source_trace_8, source_trace_4" data-x="4.73" data-y="-3.2" x="578.6533665835411" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7
+bottom
+source_trace_9, source_trace_7" data-x="7.27" data-y="-3.2" x="692.6683291770573" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><circle data-type="point" data-label="source_trace_4
+source_trace_4
+top" data-x="3.8900000000000006" data-y="4" cx="574.6134663341646" cy="128.75311720698252" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_4
+source_trace_4
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_6
+source_trace_6
+top" data-x="-7.27" data-y="-1" cx="73.66583541147128" cy="353.1920199501247" r="3" fill="hsl(68, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_6
+source_trace_6
+top" data-x="-5.1799" data-y="0.95" cx="167.48578553615957" cy="265.66084788029923" r="3" fill="hsl(68, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_7
+source_trace_7
+top" data-x="-4.73" data-y="-1" cx="187.68079800498748" cy="353.1920199501247" r="3" fill="hsl(136, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_7
+source_trace_7
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(136, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_8
+source_trace_8
+top" data-x="4.73" data-y="-3.2" cx="612.3192019950125" cy="451.9451371571073" r="3" fill="hsl(204, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_8
+source_trace_8
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(204, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_9
+source_trace_9
+top" data-x="7.27" data-y="-3.2" cx="726.3341645885287" cy="451.9451371571073" r="3" fill="hsl(272, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_9
+source_trace_9
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(272, 100%, 50%)"/></g><g id="crosshair__stack1__stack1" style="display: none"><line id="crosshair-h__stack1__stack1" y1="0" y2="600" stroke="#666" stroke-width="0.5"/><line id="crosshair-v__stack1__stack1" x1="0" x2="800" stroke="#666" stroke-width="0.5"/><text id="coordinates__stack1__stack1" font-family="monospace" font-size="12" fill="#666"></text></g><script><![CDATA[
+              document.currentScript.parentElement.addEventListener('mousemove', (e) => {
+                const svg = e.currentTarget;
+                const rect = svg.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const crosshair = svg.getElementById('crosshair');
+                const h = svg.getElementById('crosshair-h');
+                const v = svg.getElementById('crosshair-v');
+                const coords = svg.getElementById('coordinates');
+                
+                crosshair.style.display = 'block';
+                h.setAttribute('x1', '0');
+                h.setAttribute('x2', '800');
+                h.setAttribute('y1', y);
+                h.setAttribute('y2', y);
+                v.setAttribute('x1', x);
+                v.setAttribute('x2', x);
+                v.setAttribute('y1', '0');
+                v.setAttribute('y2', '600');
+
+                // Calculate real coordinates using inverse transformation
+                const matrix = {"a":44.887780548628434,"c":0,"e":400,"b":0,"d":-44.887780548628434,"f":308.30423940149626};
+                // Manually invert and apply the affine transform
+                // Since we only use translate and scale, we can directly compute:
+                // x' = (x - tx) / sx
+                // y' = (y - ty) / sy
+                const sx = matrix.a;
+                const sy = matrix.d;
+                const tx = matrix.e; 
+                const ty = matrix.f;
+                const realPoint = {
+                  x: (x - tx) / sx,
+                  y: (y - ty) / sy // Flip y back since we used negative scale
+                }
+                
+                coords.textContent = `(${realPoint.x.toFixed(2)}, ${realPoint.y.toFixed(2)})`;
+                coords.setAttribute('x', (x + 5).toString());
+                coords.setAttribute('y', (y - 5).toString());
+              });
+              document.currentScript.parentElement.addEventListener('mouseleave', () => {
+                document.currentScript.parentElement.getElementById('crosshair').style.display = 'none';
+              });
+            ]]></script>
+  </g>
+  </g>
+  <g transform="translate(816, 0) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <rect x="0" y="0" width="800" height="36" fill="#121212" />
+  <text
+    x="400"
+    y="23"
+    fill="#f4f4f4"
+    font-family="Arial, sans-serif"
+    font-size="18"
+    font-weight="700"
+    text-anchor="middle"
+  >AUTOROUTING PHASE 2 END: 5 CONNECTIONS, 12 TRACES</text>
+  </g>
+  <g transform="translate(0, 36) scale(1, 1) translate(0, 0)">
+    <rect width="100%" height="100%" fill="#fff"/><g><polyline data-points="1.1375,3.2198999999999995 1.1701000000000008,3.2198999999999995 2.6900000000000004,1.7" data-type="line" data-label="" points="451.05985037406487,163.77007481296758 452.52319201995016,163.77007481296758 520.7481296758106,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="2.6900000000000004,1.7 2.6900000000000004,1.5525000000000004 1.1375,0" data-type="line" data-label="" points="520.7481296758106,231.99501246882792 520.7481296758106,238.6159600997506 451.05985037406487,308.30423940149626" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.71,1.7 3.71,0.5199999999999998 5.18,-0.95" data-type="line" data-label="" points="566.5336658354115,231.99501246882792 566.5336658354115,284.9625935162095 632.5187032418953,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,-0.95 -2.6900000000000004,0.6025000000000005 -2.6900000000000004,1.7" data-type="line" data-label="" points="348.94014962593513,350.9476309226933 279.2518703241895,281.2593516209476 279.2518703241895,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,-0.95 1.5622192667568808,-0.95 3.005,0.4927807332431191 3.005,0.9949999999999999 3.71,1.7" data-type="line" data-label="" points="348.94014962593513,350.9476309226933 470.1245556150221,350.9476309226933 534.8877805486284,286.18440598908694 534.8877805486284,263.640897755611 566.5336658354115,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-5.1799,0.95 -4.46,0.95 -3.71,1.7" data-type="line" data-label="" points="167.48578553615957,265.66084788029923 199.80049875311718,265.66084788029923 233.46633416458852,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,0.95 -1.1375,1.013302698420296 -2.735259942206412,2.611062640626708 -2.7989373593732916,2.611062640626708 -3.71,1.7" data-type="line" data-label="" points="348.94014962593513,265.66084788029923 348.94014962593513,262.819330245473 277.2202519707845,191.09943259032232 274.36191404309415,191.09943259032232 233.46633416458852,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="7.27,-3.2 7.27,-3.04 5.18,-0.95" data-type="line" data-label="" points="726.3341645885287,451.9451371571073 726.3341645885287,444.7630922693267 632.5187032418953,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-4.73,-1 5.13,-1 5.18,-0.95" data-type="line" data-label="" points="187.68079800498748,353.1920199501247 630.2743142144639,353.1920199501247 632.5187032418953,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-7.27,-1 -7.13,-1 -5.18,0.95" data-type="line" data-label="" points="73.66583541147128,353.1920199501247 79.95012468827929,353.1920199501247 167.48129675810472,265.66084788029923" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.8900000000000006,4 1.9179999999999997,4 1.138,3.22" data-type="line" data-label="" points="574.6134663341646,128.75311720698252 486.0947630922693,128.75311720698252 451.08229426433917,163.7655860349127" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.8900000000000006,4 4.2985310115273725,3.591468988472628 4.2985310115273725,0.6693160821918043 4.2985310115273725,0.49346898847262743 4.311,0.481" data-type="line" data-label="" points="574.6134663341646,128.75311720698252 592.9515167269145,147.0911675997324 592.9515167269145,278.2601259864028 592.9515167269145,286.1535117393833 593.5112219451372,286.713216957606" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="4.311,0.481 4.311,-2.7809999999999997 4.73,-3.2" data-type="line" data-label="" points="593.5112219451372,286.713216957606 593.5112219451372,433.1371571072319 612.3192019950125,451.9451371571073" fill="none" stroke="rgba(0,0,255,0.5)" stroke-linejoin="round" stroke-width="6.733167082294265" stroke-dasharray="0.2 0.2"/></g><g><rect data-type="rect" data-label="top
+source_trace_6" data-x="-1.1375" data-y="0.95" x="319.20199501246884" y="252.19451371571068" width="59.47630922693264" height="26.932668329177062" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7" data-x="-1.1375" data-y="-0.95" x="319.20199501246884" y="337.4812967581048" width="59.47630922693264" height="26.932668329177034" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4" data-x="1.1375" data-y="0" x="421.3216957605986" y="294.8379052369077" width="59.47630922693264" height="26.93266832917709" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_6" data-x="-3.71" data-y="1.7" x="221.34663341645884" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7" data-x="-2.6900000000000004" data-y="1.7" x="267.1321695760598" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4" data-x="2.6900000000000004" data-y="1.7" x="508.6284289276809" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7" data-x="3.71" data-y="1.7" x="554.4139650872819" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4" data-x="3.8900000000000006" data-y="4" x="562.4937655860349" y="114.38902743142143" width="24.23940149625946" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top" data-x="4.91" data-y="4" x="608.2793017456358" y="114.38902743142143" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_6
+bottom
+source_trace_6" data-x="-7.27" data-y="-1" x="39.99999999999997" y="319.52618453865335" width="67.33167082294261" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7
+bottom
+source_trace_9, source_trace_7" data-x="-4.73" data-y="-1" x="154.01496259351615" y="319.52618453865335" width="67.33167082294264" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8, source_trace_4
+bottom
+source_trace_8, source_trace_4" data-x="4.73" data-y="-3.2" x="578.6533665835411" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_7
+bottom
+source_trace_9, source_trace_7" data-x="7.27" data-y="-3.2" x="692.6683291770573" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><circle data-type="circle" data-label="" data-x="4.311" data-y="0.481" cx="593.5112219451372" cy="286.713216957606" r="6.733167082294265" fill="blue" stroke="none" stroke-width="0.022277777777777775"/><g><circle data-type="point" data-label="source_trace_4
+source_trace_4
+top" data-x="3.8900000000000006" data-y="4" cx="574.6134663341646" cy="128.75311720698252" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_4
+source_trace_4
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_6
+source_trace_6
+top" data-x="-7.27" data-y="-1" cx="73.66583541147128" cy="353.1920199501247" r="3" fill="hsl(68, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_6
+source_trace_6
+top" data-x="-5.1799" data-y="0.95" cx="167.48578553615957" cy="265.66084788029923" r="3" fill="hsl(68, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_7
+source_trace_7
+top" data-x="-4.73" data-y="-1" cx="187.68079800498748" cy="353.1920199501247" r="3" fill="hsl(136, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_7
+source_trace_7
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(136, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_8
+source_trace_8
+top" data-x="4.73" data-y="-3.2" cx="612.3192019950125" cy="451.9451371571073" r="3" fill="hsl(204, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_8
+source_trace_8
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(204, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_9
+source_trace_9
+top" data-x="7.27" data-y="-3.2" cx="726.3341645885287" cy="451.9451371571073" r="3" fill="hsl(272, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_9
+source_trace_9
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(272, 100%, 50%)"/></g><g id="crosshair__stack1__stack1__stack1" style="display: none"><line id="crosshair-h__stack1__stack1__stack1" y1="0" y2="600" stroke="#666" stroke-width="0.5"/><line id="crosshair-v__stack1__stack1__stack1" x1="0" x2="800" stroke="#666" stroke-width="0.5"/><text id="coordinates__stack1__stack1__stack1" font-family="monospace" font-size="12" fill="#666"></text></g><script><![CDATA[
+              document.currentScript.parentElement.addEventListener('mousemove', (e) => {
+                const svg = e.currentTarget;
+                const rect = svg.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const crosshair = svg.getElementById('crosshair');
+                const h = svg.getElementById('crosshair-h');
+                const v = svg.getElementById('crosshair-v');
+                const coords = svg.getElementById('coordinates');
+                
+                crosshair.style.display = 'block';
+                h.setAttribute('x1', '0');
+                h.setAttribute('x2', '800');
+                h.setAttribute('y1', y);
+                h.setAttribute('y2', y);
+                v.setAttribute('x1', x);
+                v.setAttribute('x2', x);
+                v.setAttribute('y1', '0');
+                v.setAttribute('y2', '600');
+
+                // Calculate real coordinates using inverse transformation
+                const matrix = {"a":44.887780548628434,"c":0,"e":400,"b":0,"d":-44.887780548628434,"f":308.30423940149626};
+                // Manually invert and apply the affine transform
+                // Since we only use translate and scale, we can directly compute:
+                // x' = (x - tx) / sx
+                // y' = (y - ty) / sy
+                const sx = matrix.a;
+                const sy = matrix.d;
+                const tx = matrix.e; 
+                const ty = matrix.f;
+                const realPoint = {
+                  x: (x - tx) / sx,
+                  y: (y - ty) / sy // Flip y back since we used negative scale
+                }
+                
+                coords.textContent = `(${realPoint.x.toFixed(2)}, ${realPoint.y.toFixed(2)})`;
+                coords.setAttribute('x', (x + 5).toString());
+                coords.setAttribute('y', (y - 5).toString());
+              });
+              document.currentScript.parentElement.addEventListener('mouseleave', () => {
+                document.currentScript.parentElement.getElementById('crosshair').style.display = 'none';
+              });
+            ]]></script>
+  </g>
+  </g>
+  </g>
+  <g transform="translate(0, 1304) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <g transform="translate(0, 0) scale(1, 1) translate(0, 0)">
+    <rect x="0" y="0" width="800" height="36" fill="#121212" />
+  <text
+    x="400"
+    y="23"
+    fill="#f4f4f4"
+    font-family="Arial, sans-serif"
+    font-size="18"
+    font-weight="700"
+    text-anchor="middle"
+  >FULL ROUTED CIRCUIT: 3 CONNECTIONS, 12 TRACES</text>
+  </g>
+  <g transform="translate(0, 36) scale(1, 1) translate(0, 0)">
+    <rect width="100%" height="100%" fill="#fff"/><g><polyline data-points="2.6900000000000004,1.7 1.1701000000000008,3.2198999999999995 1.1375,3.2198999999999995" data-type="line" data-label="" points="520.7481296758106,231.99501246882792 452.52319201995016,163.77007481296758 451.05985037406487,163.77007481296758" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="2.6900000000000004,1.7 2.6900000000000004,1.5525000000000004 1.1375,0" data-type="line" data-label="" points="520.7481296758106,231.99501246882792 520.7481296758106,238.6159600997506 451.05985037406487,308.30423940149626" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.71,1.7 3.71,0.5199999999999998 5.18,-0.95" data-type="line" data-label="" points="566.5336658354115,231.99501246882792 566.5336658354115,284.9625935162095 632.5187032418953,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-2.6900000000000004,1.7 -2.6900000000000004,0.6025000000000005 -1.1375,-0.95" data-type="line" data-label="" points="279.2518703241895,231.99501246882792 279.2518703241895,281.2593516209476 348.94014962593513,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-1.1375,-0.95 1.5622192667568808,-0.95 3.005,0.4927807332431191 3.005,0.9949999999999999 3.71,1.7" data-type="line" data-label="" points="348.94014962593513,350.9476309226933 470.1245556150221,350.9476309226933 534.8877805486284,286.18440598908694 534.8877805486284,263.640897755611 566.5336658354115,231.99501246882792" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-3.71,1.7 -4.46,0.95 -5.1799,0.95" data-type="line" data-label="" points="233.46633416458852,231.99501246882792 199.80049875311718,265.66084788029923 167.48578553615957,265.66084788029923" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-3.71,1.7 -2.7989373593732916,2.611062640626708 -2.735259942206412,2.611062640626708 -1.1375,1.013302698420296 -1.1375,0.95" data-type="line" data-label="" points="233.46633416458852,231.99501246882792 274.36191404309415,191.09943259032232 277.2202519707845,191.09943259032232 348.94014962593513,262.819330245473 348.94014962593513,265.66084788029923" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="5.18,-0.95 7.27,-3.04 7.27,-3.2" data-type="line" data-label="" points="632.5187032418953,350.9476309226933 726.3341645885287,444.7630922693267 726.3341645885287,451.9451371571073" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-4.73,-1 5.13,-1 5.18,-0.95" data-type="line" data-label="" points="187.68079800498748,353.1920199501247 630.2743142144639,353.1920199501247 632.5187032418953,350.9476309226933" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="-7.27,-1 -7.13,-1 -5.18,0.95" data-type="line" data-label="" points="73.66583541147128,353.1920199501247 79.95012468827929,353.1920199501247 167.48129675810472,265.66084788029923" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.8900000000000006,4 1.9179999999999997,4 1.138,3.22" data-type="line" data-label="" points="574.6134663341646,128.75311720698252 486.0947630922693,128.75311720698252 451.08229426433917,163.7655860349127" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="3.8900000000000006,4 4.2985310115273725,3.591468988472628 4.2985310115273725,0.6693160821918043 4.2985310115273725,0.49346898847262743 4.311,0.481" data-type="line" data-label="" points="574.6134663341646,128.75311720698252 592.9515167269145,147.0911675997324 592.9515167269145,278.2601259864028 592.9515167269145,286.1535117393833 593.5112219451372,286.713216957606" fill="none" stroke="red" stroke-linejoin="round" stroke-width="6.733167082294265"/></g><g><polyline data-points="4.311,0.481 4.311,-2.7809999999999997 4.73,-3.2" data-type="line" data-label="" points="593.5112219451372,286.713216957606 593.5112219451372,433.1371571072319 612.3192019950125,451.9451371571073" fill="none" stroke="rgba(0,0,255,0.5)" stroke-linejoin="round" stroke-width="6.733167082294265" stroke-dasharray="0.2 0.2"/></g><g><rect data-type="rect" data-label="top" data-x="-1.1375" data-y="0.95" x="319.20199501246884" y="252.19451371571068" width="59.47630922693264" height="26.932668329177062" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_3" data-x="-1.1375" data-y="-0.95" x="319.20199501246884" y="337.4812967581048" width="59.47630922693264" height="26.932668329177034" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8" data-x="1.1375" data-y="0" x="421.3216957605986" y="294.8379052369077" width="59.47630922693264" height="26.93266832917709" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top" data-x="-3.71" data-y="1.7" x="221.34663341645884" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_3" data-x="-2.6900000000000004" data-y="1.7" x="267.1321695760598" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8" data-x="2.6900000000000004" data-y="1.7" x="508.6284289276809" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_3" data-x="3.71" data-y="1.7" x="554.4139650872819" y="217.63092269326683" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8" data-x="3.8900000000000006" data-y="4" x="562.4937655860349" y="114.38902743142143" width="24.23940149625946" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top" data-x="4.91" data-y="4" x="608.2793017456358" y="114.38902743142143" width="24.239401496259347" height="28.728179551122196" fill="rgba(255,0,0,0.5)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+bottom" data-x="-7.27" data-y="-1" x="39.99999999999997" y="319.52618453865335" width="67.33167082294261" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_3
+bottom
+source_trace_9, source_trace_3" data-x="-4.73" data-y="-1" x="154.01496259351615" y="319.52618453865335" width="67.33167082294264" height="67.33167082294267" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_8
+bottom
+source_trace_8" data-x="4.73" data-y="-3.2" x="578.6533665835411" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><g><rect data-type="rect" data-label="top
+source_trace_9, source_trace_3
+bottom
+source_trace_9, source_trace_3" data-x="7.27" data-y="-3.2" x="692.6683291770573" y="418.27930174563596" width="67.33167082294267" height="67.33167082294261" fill="rgba(255,0,0,0.75)" stroke="black" stroke-width="0.022277777777777775"/></g><circle data-type="circle" data-label="" data-x="4.311" data-y="0.481" cx="593.5112219451372" cy="286.713216957606" r="6.733167082294265" fill="blue" stroke="none" stroke-width="0.022277777777777775"/><g><circle data-type="point" data-label="source_trace_3
+source_trace_3
+top" data-x="3.71" data-y="1.7" cx="566.5336658354115" cy="231.99501246882792" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_3
+source_trace_3
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(0, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_8
+source_trace_8
+top" data-x="4.73" data-y="-3.2" cx="612.3192019950125" cy="451.9451371571073" r="3" fill="hsl(113.33333333333333, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_8
+source_trace_8
+top" data-x="1.1375" data-y="3.2198999999999995" cx="451.05985037406487" cy="163.77007481296758" r="3" fill="hsl(113.33333333333333, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_9
+source_trace_9
+top" data-x="7.27" data-y="-3.2" cx="726.3341645885287" cy="451.9451371571073" r="3" fill="hsl(226.66666666666666, 100%, 50%)"/></g><g><circle data-type="point" data-label="source_trace_9
+source_trace_9
+top" data-x="5.1799" data-y="-0.95" cx="632.5142144638404" cy="350.9476309226933" r="3" fill="hsl(226.66666666666666, 100%, 50%)"/></g><g id="crosshair__stack1__stack2" style="display: none"><line id="crosshair-h__stack1__stack2" y1="0" y2="600" stroke="#666" stroke-width="0.5"/><line id="crosshair-v__stack1__stack2" x1="0" x2="800" stroke="#666" stroke-width="0.5"/><text id="coordinates__stack1__stack2" font-family="monospace" font-size="12" fill="#666"></text></g><script><![CDATA[
+              document.currentScript.parentElement.addEventListener('mousemove', (e) => {
+                const svg = e.currentTarget;
+                const rect = svg.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const crosshair = svg.getElementById('crosshair');
+                const h = svg.getElementById('crosshair-h');
+                const v = svg.getElementById('crosshair-v');
+                const coords = svg.getElementById('coordinates');
+                
+                crosshair.style.display = 'block';
+                h.setAttribute('x1', '0');
+                h.setAttribute('x2', '800');
+                h.setAttribute('y1', y);
+                h.setAttribute('y2', y);
+                v.setAttribute('x1', x);
+                v.setAttribute('x2', x);
+                v.setAttribute('y1', '0');
+                v.setAttribute('y2', '600');
+
+                // Calculate real coordinates using inverse transformation
+                const matrix = {"a":44.887780548628434,"c":0,"e":400,"b":0,"d":-44.887780548628434,"f":308.30423940149626};
+                // Manually invert and apply the affine transform
+                // Since we only use translate and scale, we can directly compute:
+                // x' = (x - tx) / sx
+                // y' = (y - ty) / sy
+                const sx = matrix.a;
+                const sy = matrix.d;
+                const tx = matrix.e; 
+                const ty = matrix.f;
+                const realPoint = {
+                  x: (x - tx) / sx,
+                  y: (y - ty) / sy // Flip y back since we used negative scale
+                }
+                
+                coords.textContent = `(${realPoint.x.toFixed(2)}, ${realPoint.y.toFixed(2)})`;
+                coords.setAttribute('x', (x + 5).toString());
+                coords.setAttribute('y', (y - 5).toString());
+              });
+              document.currentScript.parentElement.addEventListener('mouseleave', () => {
+                document.currentScript.parentElement.getElementById('crosshair').style.display = 'none';
+              });
+            ]]></script>
+  </g>
+  </g>
+  <g transform="translate(816, 0) scale(1, 1) translate(0, 0)">
+    <rect width="800" height="636" fill="#fff" />
+  </g>
+  </g>
+</svg>

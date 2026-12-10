@@ -1,0 +1,119 @@
+name: OrangeCrab coupling isolation
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/orangecrab-coupling-isolation.yml]
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: OrangeCrab ${{ matrix.request }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        request: [gap_only, pair_skew_only]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d17c956ee488c46a682cd5c97d1581da9becd31b
+          path: bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install current Core with independent package files
+        run: |
+          cd core
+          bun install --backend copyfile
+          bun add --dev --exact @tscircuit/checks@0.0.285 '@tscircuit/core-ddr-benchmark@github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819' --backend copyfile
+      - name: Declare the missing physical-byte skew requests
+        env:
+          REQUEST: ${{ matrix.request }}
+        run: |
+          python3 - <<'PYTHON'
+          import os, re
+          from pathlib import Path
+          path = Path("core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/orangecrab.tsx")
+          text = path.read_text()
+          if os.environ["REQUEST"] == "pair_skew_only":
+              def remove_bus_skew(match):
+                  return re.sub(r'\s+maxLengthSkew=\{[^}]+\}', '', match.group(0))
+              text = re.sub(r'<bus\s[\s\S]*?/>', remove_bus_skew, text)
+          text, count = re.subn(r'(<differentialpair\s+name="[^"]+")', r'\1\n        pcbTraceGap={0.089}', text)
+          assert count == 3
+          path.write_text(text)
+          PYTHON
+      - name: Record only numeric tuning failure state
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import re
+          path = Path("core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js")
+          source = path.read_text()
+          needle = r'super\(`Insufficient tuning clearance for \$\{[^`]+`\)'
+          matches = list(re.finditer(needle, source))
+          assert len(matches) == 1, len(matches)
+          probe = ",console.log(\"TUNING_FAILURE_STATE:\",JSON.stringify({unfinished:arguments[1],traces:arguments[0].map(t=>({name:t.connection_name,coupled:t.coupledSection,length:t.route.slice(1).reduce((s,p,i)=>s+Math.hypot(p.x-t.route[i].x,p.y-t.route[i].y),0),legs:t.route.slice(1).filter((p,i)=>Math.hypot(p.x-t.route[i].x,p.y-t.route[i].y)>1e-8).map((p,i)=>({length:Math.hypot(p.x-t.route[i].x,p.y-t.route[i].y),layer:p.layer}))}))}))"
+          match = matches[0]
+          source = source[:match.end()] + probe + source[match.end():]
+          path.write_text(source)
+          PYTHON
+      - name: Run ordinary Core once with explicit TSX requests
+        env:
+          BOARD: orangecrab
+        run: |
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/native" --timeout 120 > native.log 2>&1
+      - name: Print a bounded failure record
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          lines = Path("results/native/orangecrab/render.log").read_text().splitlines()
+          matches = [line for line in lines if line.startswith("TUNING_FAILURE_STATE:")]
+          print("TUNING_FAILURE_COUNT:", len(matches))
+          for line in matches[:2]:
+              print(line)
+          PYTHON
+      - name: Capture pipeline boundaries without changing routing decisions
+        env:
+          BOARD: orangecrab
+          DDR_PIPELINE_CAPTURE: ${{ github.workspace }}/results/pipeline
+        run: |
+          mkdir -p results/pipeline
+          python3 analysis/scripts/analysis/capture-native-bus-pipeline.py
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/diagnostic" --timeout 120 > diagnostic.log 2>&1
+      - name: Measure requested matching and coupling at each boundary
+        env:
+          BOARD: orangecrab
+        run: |
+          ln -s "$GITHUB_WORKSPACE/core/node_modules" bus/node_modules
+          bun analysis/scripts/analysis/summarize-native-timing.ts "$GITHUB_WORKSPACE" > results/timing.json
+          bun -e 'console.log("NATIVE_TIMING_ROW:" + JSON.stringify(await Bun.file("results/timing.json").json()))'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orangecrab-isolation-${{ matrix.request }}
+          path: |
+            results/timing.json
+            results/native/results.json
+            results/native/*/assessment.json
+            results/native/*/circuit.json
+            results/native/*/*.srj.json
+            results/pipeline/*solved.json
+          retention-days: 14
+
+# Resolve selected package entrypoints, including Fanout source exports.

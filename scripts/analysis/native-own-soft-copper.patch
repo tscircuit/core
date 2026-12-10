@@ -1,0 +1,12 @@
+--- a/lib/grid-visibility.ts
++++ b/lib/grid-visibility.ts
+@@ -466,6 +466,9 @@
+     const b = this.gridBounds
+     // Physical soft clearance keeps legal parallel BGA lanes available.
+     this.softMargin = scene.margin
++    softCopper = softCopper.filter(
++      (copper) => !copper.owners.some((owner) => scene.owners.has(owner)),
++    )
+     this.hasSoftCopper = softCopper.some(
+       (c) => c.layer === scene.connection.pointsToConnect[0].layer,
+     )

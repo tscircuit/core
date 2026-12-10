@@ -1,0 +1,73 @@
+name: Count native surface path rejection causes
+on:
+  push:
+    branches: [analysis/ddr-native-layer-domains]
+    paths: [.github/workflows/ddr-next-surface-rejections.yml]
+permissions:
+  contents: read
+jobs:
+  profile:
+    name: Profile ${{ matrix.board }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [h3, stmp157]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a1065507e4c21c2cbc3f61226ad963811bde8226
+          path: core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: cd core && bun install --backend copyfile
+      - name: Count decisions without changing the routing search
+        run: |
+          python3 analysis/scripts/analysis/instrument-surface-routing-counts.py
+          (cd bus && bun install --backend copyfile --ignore-scripts)
+          (cd bus && bunx --no-install tsup)
+          cp bus/dist/index.js core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+      - name: Profile the worker while preserving its 120-second routing budget
+        env:
+          BOARD: ${{ matrix.board }}
+          DDR_PROFILE_DIR: ${{ github.workspace }}/profiles
+        run: |
+          python3 - <<'PATCH'
+          from pathlib import Path
+          root=Path('core/node_modules/@tscircuit/core-ddr-benchmark/scripts')
+          p=root/'run-attempt.ts';s=p.read_text();old='    child.kill("SIGKILL")';assert s.count(old)==1;p.write_text(s.replace(old,'    child.kill("SIGTERM")'))
+          p=root/'worker.tsx';s=p.read_text();p.write_text('process.on("SIGTERM",()=>{console.error("SURFACE_REJECTION_COUNTS:"+JSON.stringify({surface:(globalThis as any).__ddrSurfaceCounts,negotiation:(globalThis as any).__ddrNegotiationCounts}));process.exit(0)})\n'+s)
+          PATCH
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out results/profile --timeout 120 > private-profile.log 2>&1
+      - name: Report numerical rejection counts only
+        if: always()
+        run: |
+          python3 - <<'REPORT'
+          from pathlib import Path
+          import json
+          counters=[]
+          for p in Path('results').rglob('render.log'):
+              for line in p.read_text().splitlines():
+                  if line.startswith('SURFACE_REJECTION_COUNTS:'):
+                      d=json.loads(line.split(':',1)[1]);counters.append(d);print('SURFACE_REJECTION_COUNTS:'+json.dumps(d))
+          Path('counts.json').write_text(json.dumps(counters,indent=2))
+          REPORT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ddr-surface-rejections-${{ matrix.board }}
+          path: counts.json
+          retention-days: 14

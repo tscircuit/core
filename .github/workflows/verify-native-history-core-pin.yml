@@ -1,0 +1,39 @@
+name: Verify the Core pin selects the source-tested congestion fix
+on:
+  push:
+    branches: [analysis/ddr-native-layer-domains]
+    paths: [.github/workflows/verify-native-history-core-pin.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 00f28283bf080bc5ee05330530ae076d32b00b61
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Verify the published archive against the release log
+        run: |
+          curl -fsSL --retry 3 https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.75.tgz -o /tmp/bus-0.0.75.tgz
+          echo '3a4541ec3b9ca791935d9d9bcd166894057114bf  /tmp/bus-0.0.75.tgz' | sha1sum --check
+          test "$(tar -xOf /tmp/bus-0.0.75.tgz package/package.json | jq -r .version)" = '0.0.75'
+      - run: bun install --backend copyfile
+      - name: Verify actual selected runtime files rather than package labels
+        run: |
+          bun - <<'TS'
+          import { createHash } from 'node:crypto'
+          const selected={}
+          for(const name of ['bus-lanes-solver','capacity-autorouter','fanout-solver','checks']){
+            const entry=Bun.resolveSync('@tscircuit/'+name,process.cwd())
+            const sha256=createHash('sha256').update(new Uint8Array(await Bun.file(entry).arrayBuffer())).digest('hex')
+            selected[name]={entry,sha256}
+          }
+          console.log('ACTUAL_CORE_PACKAGE_SELECTION:'+JSON.stringify(selected))
+          if(selected['bus-lanes-solver'].sha256!=='6b60180cfd6b935ea7d577b8995f4f1d6b282baf5685367c665d910951555314')throw Error('Core did not load the source-verified Bus release')
+          if(selected['capacity-autorouter'].sha256!=='b6106ca6a103c18e3c43db24a88669d76ff41cc2a1fe700e8b02a72b4acb22e1')throw Error('Unrelated autorouter implementation changed')
+          TS

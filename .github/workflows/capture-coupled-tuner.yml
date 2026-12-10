@@ -1,0 +1,55 @@
+name: Capture native OrangeCrab coupled tuner failure
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/capture-coupled-tuner.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - uses: actions/download-artifact@v4
+        with:
+          name: orangecrab-requests-coupling
+          run-id: 48130013567
+          github-token: ${{ github.token }}
+          path: capture
+      - name: Install the exact published solver
+        run: |
+          mkdir runtime
+          cd runtime
+          echo '{"type":"module","dependencies":{"@tscircuit/bus-lanes-solver":"https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.74.tgz"}}' > package.json
+          bun install --backend copyfile
+      - name: Capture the first failure without changing routing decisions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path('runtime/node_modules/@tscircuit/bus-lanes-solver/dist/index.js')
+          source = path.read_text()
+          start = r'function tuneCoupledLengths\(\{\s*input,\s*traces\s*\},\s*options\s*=\s*\{\}\)\s*\{'
+          assert len(re.findall(start, source)) == 1
+          source = re.sub(start, lambda m: m.group(0) + ' globalThis.ddrCoupledTunerState = { input, traces, options, pairTargets: [...minimumLengthTargets({...input, buses: []}, traces)] };', source)
+          failure = r'super\(`Insufficient tuning clearance for \$\{[^`]+`\)'
+          assert len(re.findall(failure, source)) == 1
+          source = re.sub(failure, lambda m: m.group(0) + ',(!globalThis.ddrCoupledTunerCaptured && globalThis.ddrCoupledTunerState && (globalThis.ddrCoupledTunerCaptured = true, console.log("COUPLED_TUNER_CAPTURE:" + JSON.stringify({...globalThis.ddrCoupledTunerState, unfinished:arguments[1]}))))', source)
+          path.write_text(source)
+          PY
+          cd runtime
+          bun - <<'JS'
+          import { BusLanesPipelineSolver } from '@tscircuit/bus-lanes-solver'
+          const input = await Bun.file('../capture/native/orangecrab/phase-1-start.srj.json').json()
+          console.log('NATIVE_ORANGECRAB_INPUT:' + JSON.stringify(input))
+          const solver = new BusLanesPipelineSolver(input, {reserveEscapeSites:'auto', hasLaterBusRequest:false, maxRoutingTimeMs:120000})
+          solver.solve()
+          console.log('NATIVE_SOLVE_RESULT:' + JSON.stringify({solved:solver.solved,error:solver.error,iterations:solver.iterations}))
+          JS

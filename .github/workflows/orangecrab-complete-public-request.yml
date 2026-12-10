@@ -1,0 +1,142 @@
+name: Complete OrangeCrab public timing and gap request
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/orangecrab-complete-public-request.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: DDR ${{ matrix.board }} ${{ matrix.request }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        board: [orangecrab]
+        request: [complete-coupled]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: head-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d17c956ee488c46a682cd5c97d1581da9becd31b
+          path: base-bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aeccb89f95a3407c36d4ccb4dd62d768f8fdb040
+          path: head-bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Isolate files and pin identical dependency graphs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['base','head']:
+              for package in ['bus','core']:
+                  p=Path(f'{side}-{package}/bunfig.toml')
+                  text=p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true')
+                  p.write_text(text)
+          PY
+          (cd base-bus && bun install --ignore-scripts --backend copyfile)
+          cp base-bus/bun.lock head-bus/bun.lock
+          (cd head-bus && bun install --frozen-lockfile --ignore-scripts --backend copyfile)
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --frozen-lockfile --backend copyfile)
+          (cd base-bus && bunx --no-install tsup)
+          (cd head-bus && bunx --no-install tsup)
+          sha256sum base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp base-bus/dist/index.js base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp head-bus/dist/index.js head-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          records={}
+          for side in ['base','head']:
+              path=Path(f'{side}-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js')
+              records[side]={'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'inode':path.stat().st_ino}
+          assert records['base']['inode']!=records['head']['inode']
+          print('EXECUTED_BUS_BUILDS:'+json.dumps(records))
+          PY
+      - name: Use unchanged TSX, or the same explicit coupled request on both sides
+        env:
+          REQUEST: ${{ matrix.request }}
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          if os.environ['REQUEST']=='complete-coupled':
+              for side in ['base','head']:
+                  p=Path(f'{side}-core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/orangecrab.tsx')
+                  text=p.read_text()
+                  for name in ['U4_byte0','U4_byte1']:
+                      old=f'name="{name}"'
+                      assert text.count(old)==1
+                      text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
+                  text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089}',text)
+                  assert count==3
+                  # Range over the union is exact here: the existing CA
+                  # spread is <=1mm and CK P/N skew <=0.254mm, both tighter
+                  # than the 2.54mm cross-reference bound.
+                  ca=re.search(r'<bus\s+name="DDR3_CTRL_LM1_0"\s+connections=\{\[(.*?)\]\}',text,re.S)
+                  assert ca
+                  names=re.findall(r'"([^"]+)"',ca.group(1))
+                  assert len(names)==25
+                  names+=['N020_RAM_CK__U4_PATH','N021_RAM_CK__U4_PATH']
+                  declaration='      <bus\n        name="U4_address_command_to_clock"\n        routingPhaseIndex={0}\n        maxLengthSkew={2.54}\n        connections={['+','.join('"'+name+'"' for name in names)+']}\n      />\n'
+                  assert text.count('    </board>')==1
+                  text=text.replace('    </board>',declaration+'    </board>')
+                  p.write_text(text)
+          PY
+      - name: Fresh base and head Core routing with the existing 120-second budget
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          for side in base head; do
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1 || (tail -50 "$side.log"; exit 1)
+          done
+      - name: Compare actual exported connectivity, physical findings and source timing
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: ${{ matrix.request }}
+        run: |
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts
+      - name: Require all ten source timing rules on the final request
+        run: |
+          bun - <<'TS'
+          const record=await Bun.file('results/comparison.json').json()
+          const head=record.records.find(row=>row.side==='head')
+          if(head.connected!==50 || head.physicalFindings || head.constraints.length!==10 || head.constraints.some(row=>row.status!=='met'))throw Error('Complete public request does not yet satisfy the full board')
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-root-${{ matrix.board }}-${{ matrix.request }}
+          path: |
+            results/comparison.json
+            results/*/results.json
+            results/*/*/assessment.json
+            results/*/*/circuit.json
+            base.log
+            head.log
+          retention-days: 14

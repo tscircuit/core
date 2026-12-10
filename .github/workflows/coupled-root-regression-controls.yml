@@ -1,0 +1,64 @@
+name: Coupled root fix routing regression controls
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/coupled-root-regression-controls.yml]
+permissions:
+  contents: read
+env:
+  BUN_JSC_forceRAMSize: '2147483648'
+  BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+jobs:
+  check:
+    name: MT8395 ${{ matrix.variant }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [per_pass]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: ce57fd69c92fca76d15bd4893eb7d41a7a839c6e
+          fetch-depth: 3
+          path: bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - name: Isolate the tuner budget and package ceiling changes
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          case "$VARIANT" in
+            budget_only) git -C bus show d17c956ee488c46a682cd5c97d1581da9becd31b:lib/bus-lanes-pipeline-solver.ts > bus/lib/bus-lanes-pipeline-solver.ts ;;
+            ceiling_only) git -C bus show d17c956ee488c46a682cd5c97d1581da9becd31b:lib/smooth-length-tuning.ts > bus/lib/smooth-length-tuning.ts ;;
+            per_lane) cp analysis/scripts/analysis/smooth-per-lane-candidate.ts bus/lib/smooth-length-tuning.ts ;;
+            per_pass) cp analysis/scripts/analysis/smooth-per-pass-candidate.ts bus/lib/smooth-length-tuning.ts; cp analysis/scripts/analysis/pipeline-refined-ceiling-candidate.ts bus/lib/bus-lanes-pipeline-solver.ts ;;
+          esac
+          cd bus
+          bun install --ignore-scripts --backend copyfile
+      - name: Preserve the existing 138-signal regression and its 1800-second budget
+        run: |
+          cd bus
+          bun test tests/repros/mt8395-core-full-routing.test.ts
+      - name: Validate OrangeCrab and H616 when evaluating per-lane budgets
+        if: matrix.variant == 'per_pass'
+        run: |
+          cd bus
+          bun test tests/repros/orangecrab-coupled-matching.test.ts tests/h616-eight-layer-escape-sites.test.ts --update-snapshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-regression-${{ matrix.variant }}
+          path: |
+            bus/repros/mt8395-lpddr4x/results/*/report.json
+            bus/tests/repros/__snapshots__/orangecrab-coupled-matching.snap.svg
+            bus/tests/__snapshots__/h616-eight-layer-escape-sites-pcb.snap.svg
+          retention-days: 14

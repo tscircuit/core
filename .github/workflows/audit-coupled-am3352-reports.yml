@@ -1,0 +1,61 @@
+name: Audit coupled AM3352 paired reports
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/audit-coupled-am3352-reports.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: tscircuit/bus-lanes-solver
+          run-id: 48149300282
+          pattern: am3352-*
+          path: fix
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: tscircuit/bus-lanes-solver
+          run-id: 48141316319
+          pattern: am3352-*
+          path: repro
+      - name: Inspect reported acceptance rather than job conclusions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          accepted=[]
+          for name in ['fix','repro']:
+              for path in sorted(Path(name).rglob('*.json')):
+                  d=json.loads(path.read_text())
+                  if not isinstance(d,dict) or not all(k in d for k in ['sample','main','pr']): continue
+                  out={'stack':name,'sample':d['sample'],'metadata':d.get('metadata'), 'records':[]}
+                  for side in ['main','pr']:
+                      r=d[side].get('report') or {}
+                      v=r.get('validation') or {}
+                      out['records'].append({'side':side,'solved':r.get('solved'),'status':r.get('status'),'seconds':(r.get('solveMilliseconds') or 0)/1000,'iterations':r.get('iterations'),'inputHash':r.get('inputSha256'),'failureCode':r.get('failureCode'),'error':r.get('error'),'valid':v.get('valid'),'complete':v.get('complete'),'matched':v.get('matched'),'issues':v.get('issues'), 'busSkews':[{'name':b.get('busId'),'skewMm':b.get('skewMm'),'toleranceMm':b.get('toleranceMm'),'matched':b.get('matched')} for b in v.get('busLengths',[])], 'pairSkews':[{'name':b.get('busId'),'skewMm':b.get('skewMm'),'toleranceMm':b.get('toleranceMm'),'matched':b.get('matched')} for b in v.get('pairLengths',[])], 'pairGapChecks':[b.get('matched') for b in (v.get('quality') or {}).get('pairGaps',[])], 'exteriorPairGapChecks':[b.get('matched') for b in (v.get('quality') or {}).get('exteriorPairGaps',[])]})
+                  assert len(out['records'])==2
+                  assert out['records'][0]['inputHash'] and out['records'][0]['inputHash']==out['records'][1]['inputHash']
+                  for record in out['records']:
+                      assert record['solved'] and record['valid'] and record['complete'] and record['matched'] and not record['issues']
+                      assert len(record['pairGapChecks'])==3 and all(record['pairGapChecks']) and all(record['exteriorPairGapChecks'])
+                      assert all(bus['matched'] for bus in record['busSkews']+record['pairSkews'])
+                  accepted.append((name,d['sample']))
+                  print('AM_PAIRED_RECORD:'+json.dumps(out))
+          assert len(accepted)==22 and len(set(accepted))==22
+          print('FINAL_AM_ACCEPTANCE:44/44 fresh revision/sample records passed connectivity, DRC, skew and coupling')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inspected-am3352-paired-reports
+          path: |
+            fix/
+            repro/
+          retention-days: 14

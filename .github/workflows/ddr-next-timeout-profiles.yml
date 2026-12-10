@@ -1,0 +1,72 @@
+name: Profile current DDR timeout paths
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/ddr-next-timeout-profiles.yml]
+permissions:
+  contents: read
+jobs:
+  profile:
+    name: Profile ${{ matrix.board }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [h3, stmp157]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a1065507e4c21c2cbc3f61226ad963811bde8226
+          path: core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: cd core && bun install --backend copyfile
+      - name: Profile the worker while preserving its 120-second routing budget
+        env:
+          BOARD: ${{ matrix.board }}
+          DDR_PROFILE_DIR: ${{ github.workspace }}/profiles
+        run: |
+          mkdir -p profiles
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('core/node_modules/@tscircuit/core-ddr-benchmark/scripts')
+          p=root/'run-attempt.ts';s=p.read_text()
+          needle='      process.execPath,\n      "--tsconfig-override",'
+          assert s.count(needle)==1
+          s=s.replace(needle,'      process.execPath,\n      "--cpu-prof",\n      "--cpu-prof-dir="+process.env.DDR_PROFILE_DIR,\n      "--cpu-prof-name="+fixture.id+".cpuprofile",\n      "--tsconfig-override",')
+          needle='    child.kill("SIGKILL")';assert s.count(needle)==1
+          s=s.replace(needle,'    child.kill("SIGTERM")')
+          p.write_text(s)
+          p=root/'worker.tsx';s=p.read_text();p.write_text('process.on("SIGTERM",()=>process.exit(0))\n'+s)
+          PY
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit "$BOARD" --out results/profile --timeout 120 > profile.log 2>&1
+      - name: Summarize sampled CPU work
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,collections
+          for path in Path('profiles').glob('*.cpuprofile'):
+              d=json.loads(path.read_text()); nodes={n['id']:n for n in d['nodes']};parent={c:n['id'] for n in d['nodes'] for c in n.get('children',[])}
+              samples=d.get('samples',[]);weights=d.get('timeDeltas',[1]*len(samples));own=collections.Counter();inclusive=collections.Counter()
+              for node,weight in zip(samples,weights):
+                  own[node]+=weight
+                  while node:
+                      inclusive[node]+=weight;node=parent.get(node)
+              total=sum(weights)
+              def entries(counts):
+                  return [{'function':nodes[n]['callFrame']['functionName'],'file':nodes[n]['callFrame']['url'].split('/')[-3:],'line':nodes[n]['callFrame']['lineNumber']+1,'percent':round(100*v/total,2)} for n,v in counts.most_common(45)]
+              print('DDR_CPU_PROFILE:'+json.dumps({'board':path.stem,'samples':len(samples),'sampledSeconds':total/1e6,'self':entries(own),'inclusive':entries(inclusive)}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ddr-cpu-profile-${{ matrix.board }}
+          path: |
+            profiles/
+            results/
+            profile.log
+          retention-days: 14

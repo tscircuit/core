@@ -1,0 +1,113 @@
+--- a/lib/prepare-multi-terminal-fanouts.ts
++++ b/lib/prepare-multi-terminal-fanouts.ts
+@@ -4,7 +4,7 @@
+   BusLanesPipelineSolver,
+   type BusLanesPipelineOptions,
+ } from "./bus-lanes-pipeline-solver"
+-import { initialSignalDogbones } from "./initial-signal-dogbones"
++import { prepareMultiTerminalFanoutsTogether } from "./prepare-multi-terminal-fanouts-together"
+ import { isUnroutedComponentPad } from "./is-unrouted-component-pad"
+ import type { Connection, SimpleRouteJson, Trace } from "./types"
+ 
+@@ -23,96 +23,11 @@
+   void,
+   { connections: Connection[]; traces: Trace[]; escapes: Trace[] } | null
+ > {
+-  const traces: Trace[] = []
+-  const generatedEscapes: Trace[] = []
+-  const branched = connections.filter(
+-    (connection) => connection.pointsToConnect.length > 2,
+-  )
+-  if (
+-    input.traces?.length ||
+-    branched.some(
+-      (connection) =>
+-        new Set(connection.pointsToConnect.map((point) => point.layer)).size <
+-        2,
+-    ) ||
+-    branched.some((connection) =>
+-      connection.pointsToConnect.some(
+-        (point) => !isUnroutedComponentPad(input, connection, point),
+-      ),
+-    )
+-  )
+-    return { connections, traces, escapes: generatedEscapes }
+-  const prepared = structuredClone(connections)
+-  for (const connection of prepared.filter(
+-    (connection) => connection.pointsToConnect.length > 2,
+-  )) {
+-    const nativeLayers = new Set(
+-      connection.pointsToConnect.map((point) => point.layer),
+-    )
+-    const allowed = effectiveCarrierLayers(input, connection)
+-    const targetLayer =
+-      allowed.find((layer) => !nativeLayers.has(layer)) ?? allowed[0]
+-    if (!targetLayer)
+-      throw Error("No permitted carrier for a branched connection")
+-    for (
+-      let terminalIndex = 0;
+-      terminalIndex < connection.pointsToConnect.length;
+-      terminalIndex += 2
+-    ) {
+-      const terminals = [
+-        connection.pointsToConnect[terminalIndex],
+-        connection.pointsToConnect[terminalIndex + 1] ??
+-          connection.pointsToConnect[0],
+-      ]
+-      const result = initialSignalDogbones(
+-        {
+-          ...input,
+-          connections: [{ ...connection, pointsToConnect: terminals }],
+-          buses: [],
+-          differentialPairs: [],
+-          traces,
+-        },
+-        {
+-          targetLayers: new Map([[connection.name, targetLayer]]),
+-          viaDiameter: input.minViaPadDiameter ?? 0.6,
+-          viaHoleDiameter: input.minViaHoleDiameter ?? 0.3,
+-          traceWidth:
+-            connection.nominalTraceWidth ??
+-            connection.width ??
+-            input.minTraceWidth,
+-          clearance:
+-            input.minTraceToPadEdgeClearance ??
+-            input.defaultObstacleMargin ??
+-            0.075,
+-          boardEdgeClearance: input.minBoardEdgeClearance,
+-          holeToHoleClearance: input.minViaHoleEdgeToViaHoleEdgeClearance,
+-        },
+-        0,
+-      )
+-      const escapes: Trace[] = result.traces.map((trace) => ({
+-        ...trace,
+-        pcb_trace_id: `multi_terminal_escape_${terminalIndex}_${trace.pcb_trace_id}`,
+-        source_trace_id: connection.source_trace_id ?? connection.name,
+-      })) as Trace[]
+-      for (const [
+-        index,
+-        point,
+-      ] of result.connections[0].pointsToConnect.entries()) {
+-        if (terminalIndex + index >= connection.pointsToConnect.length) continue
+-        const escape = escapes.find(
+-          (trace) => distance(trace.route[0], terminals[index]) < 1e-8,
+-        )
+-        const via = escape?.route.find((point) => point.route_type === "via")
+-        connection.pointsToConnect[terminalIndex + index] = {
+-          ...point,
+-          layer: "layer" in point ? point.layer : targetLayer,
+-          ...(via?.route_type === "via" ? { layers: via.layers } : {}),
+-        }
+-      }
+-      traces.push(...escapes)
+-      generatedEscapes.push(...escapes)
+-    }
+-  }
++  const allocation = yield* prepareMultiTerminalFanoutsTogether({ input, connections })
++  if (!allocation.escapes.length) return allocation
++  const traces = [...allocation.traces]
++  const generatedEscapes = allocation.escapes
++  const prepared = allocation.connections
+   // Finish the local termination branches while their package exits are still
+   // clear. The global carrier then connects the two primary handoffs around
+   // these completed local fanouts, rather than trapping a later branch.

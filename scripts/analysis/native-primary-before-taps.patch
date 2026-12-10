@@ -1,0 +1,11 @@
+--- a/lib/negotiate-lanes.ts
++++ b/lib/negotiate-lanes.ts
+@@ -101,6 +101,8 @@
+   ].sort(
+     (a, b) =>
+       Number(!a.pair) - Number(!b.pair) ||
++      Number(a.connections[0].parentConnectionName !== undefined) -
++        Number(b.connections[0].parentConnectionName !== undefined) ||
+       length(a.connections[0].pointsToConnect) -
+         length(b.connections[0].pointsToConnect),
+   )

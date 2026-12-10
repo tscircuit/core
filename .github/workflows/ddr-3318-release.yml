@@ -1,0 +1,129 @@
+name: Compare the published Core 2513 and 2514 DDR stacks
+on:
+  push:
+    branches: [analysis/ddr-native-layer-domains]
+    paths: [.github/workflows/ddr-3318-release.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: DDR ${{ matrix.board }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        board: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 730ebcbfc96ae9607c6736fda25c7f19335b3aa6
+          path: head-core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install independent files with the same benchmark and validator
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side in ['base', 'head']:
+              root=Path(f'{side}-core')
+              p=root/'package.json'
+              d=json.loads(p.read_text())
+              d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/capacity-autorouter':'0.0.1171','@tscircuit/fanout-solver':'0.0.104','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+              p.write_text(json.dumps(d,indent=2)+'\n')
+              p=root/'bunfig.toml'
+              p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PY
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --backend copyfile)
+          bun - <<'TS'
+          import { statSync } from 'node:fs'
+          import { createHash } from 'node:crypto'
+          const selected={}
+          for(const side of ['base','head']) {
+            selected[side]={}
+            for(const name of ['bus-lanes-solver','capacity-autorouter','fanout-solver','checks']) {
+              const entry=Bun.resolveSync('@tscircuit/'+name,process.cwd()+'/'+side+'-core')
+              const stat=statSync(entry)
+              selected[side][name]={sha256:createHash('sha256').update(await Bun.file(entry).bytes()).digest('hex'),inode:stat.ino,device:stat.dev}
+            }
+          }
+          for(const name of Object.keys(selected.base)) {
+            if(selected.base[name].inode===selected.head[name].inode&&selected.base[name].device===selected.head[name].device)throw Error('Shared writable runtime: '+name)
+            if(name!=='bus-lanes-solver'&&selected.base[name].sha256!==selected.head[name].sha256)throw Error('Unrelated implementation changed: '+name)
+          }
+          if(selected.base['bus-lanes-solver'].sha256!=='66279936a0903325746f9ad4b507d6e8c4294039ead33753d808828218589ebf')throw Error('Wrong published Bus74')
+          if(selected.head['bus-lanes-solver'].sha256!=='6b60180cfd6b935ea7d577b8995f4f1d6b282baf5685367c665d910951555314')throw Error('Wrong published Bus75')
+          console.log('PUBLISHED_RUNTIME_SELECTION:'+JSON.stringify(selected))
+          TS
+      - name: Run unchanged native user circuits through both Core releases
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          for side in base head; do
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 > "$side.log" 2>&1
+          done
+      - name: Compare exported copper and required source checks
+        env:
+          BOARD: ${{ matrix.board }}
+          REQUEST: unchanged
+        run: |
+          bun analysis/scripts/analysis/compare-coupled-root-results.ts > private-comparison.log 2>&1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/comparison.json').read_text())
+          public={'board':d['board'],'records':[],'regressions':d['regressions']}
+          for r in d['records']:
+              p={k:r[k] for k in ['side','status','connected','requested','seconds','peakMiB','physicalFindings','copperHash','dependencies','bundles','findings']}
+              p['sourceTimingMet']=sum(c['status']=='met' for c in r['constraints'])
+              p['sourceTimingTotal']=len(r['constraints'])
+              p['timingStatuses']=[{'name':c['name'],'status':c['status']} for c in r['constraints']]
+              public['records'].append(p)
+          Path('results/public.json').write_text(json.dumps(public,indent=2))
+          print('PUBLISHED_3318_COMPARISON:'+json.dumps(public))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-3318-${{ matrix.board }}
+          path: results/public.json
+          retention-days: 14
+  sdk:
+    name: Verify the actual published SDK dependency resolution
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: |
+          mkdir sdk
+          cd sdk
+          echo '{"private":true,"dependencies":{"tscircuit":"0.0.3318","@tscircuit/core":"0.0.2514","@tscircuit/capacity-autorouter":"0.0.1171","@tscircuit/fanout-solver":"0.0.104","@tscircuit/checks":"0.0.285","@tscircuit/props":"0.0.751","circuit-json":"0.0.567"}}' > package.json
+          bun install --backend copyfile
+          bun - <<'TS'
+          import { createHash } from 'node:crypto'
+          const selected={}
+          for(const name of ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/fanout-solver']) {
+            const entry=Bun.resolveSync(name,process.cwd())
+            const pkg=await Bun.file('node_modules/'+name+'/package.json').json()
+            selected[name]={version:pkg.version,entry,sha256:createHash('sha256').update(await Bun.file(entry).bytes()).digest('hex'),bus:pkg.devDependencies?.['@tscircuit/bus-lanes-solver']}
+          }
+          if(selected['@tscircuit/core'].bus!=='https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.75.tgz')throw Error('SDK selected the wrong Core Bus implementation')
+          console.log('ACTUAL_PUBLISHED_SDK:'+JSON.stringify(selected))
+          TS

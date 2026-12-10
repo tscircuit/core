@@ -1,0 +1,39 @@
+--- a/lib/route-local-signal-dogbones.ts
++++ b/lib/route-local-signal-dogbones.ts
+@@ -255,16 +255,33 @@
+     number,
+     { x: number; y: number }
+   >()
++  const componentDirections = new Map<string, { x: number; y: number }>()
++  if (input.connections.some((connection) => connection.pointsToConnect.length > 2)) {
++    for (const bus of prepared) {
++      const direction = componentDirections.get(bus.componentId) ?? { x: 0, y: 0 }
++      for (const point of bus.connections) {
++        const endpoint = endpoints[point.connectionIndex]!
++        const net = connections[endpoint.connectionIndex]!
++        const others = net.pointsToConnect.filter((_, index) => index !== endpoint.pointIndex)
++        for (const other of others) {
++          direction.x += (other.x - point.sourcePoint.x) / others.length
++          direction.y += (other.y - point.sourcePoint.y) / others.length
++        }
++      }
++      componentDirections.set(bus.componentId, direction)
++    }
++  }
+   // A consistent interstitial quadrant avoids opposing stubs competing for
+   // the same via site. These are preferences, not forced assignments.
+-  for (const connection of prepared.flatMap((b) => b.connections)) {
++  for (const bus of prepared) for (const connection of bus.connections) {
+     const choices = candidates.filter(
+       (c) => c.connectionIndex === connection.connectionIndex,
+     )
+     const origin = connection.sourcePoint
++    const direction = componentDirections.get(bus.componentId) ?? { x: 1, y: -1 }
+     const rank = (p: { x: number; y: number }) =>
+-      Number(p.x < origin.x) * 2 +
+-      Number(p.y > origin.y) * 2 +
++      Number((p.x - origin.x) * direction.x < 0) * 2 +
++      Number((p.y - origin.y) * direction.y < 0) * 2 +
+       Math.hypot(p.x - origin.x, p.y - origin.y)
+     choices.sort((a, b) => rank(a.point) - rank(b.point))
+     if (choices[0])

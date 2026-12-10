@@ -1,0 +1,12 @@
+diff --git a/lib/negotiate-surface-routes.ts b/lib/negotiate-surface-routes.ts
+index 1fe9bac..efa4ea2 100644
+--- a/lib/negotiate-surface-routes.ts
++++ b/lib/negotiate-surface-routes.ts
+@@ -89,6 +89,7 @@ function* routeSurfaceBridgeOnCarriers({
+       )
+         count++
+     }
++    if (count === 0) return candidate
+     const routeLength = length(joined.route)
+     if (
+       count < bestConflicts ||

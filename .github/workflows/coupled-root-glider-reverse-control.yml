@@ -1,0 +1,64 @@
+name: Reverse-order Glider timing for coupled corridor fix
+on:
+  push:
+    branches: [analysis/glider-edge-access-verification]
+    paths: [.github/workflows/coupled-root-glider-reverse-control.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 756c92c20c630077732ae0bdf4269faf24c1f300
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a1065507e4c21c2cbc3f61226ad963811bde8226
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Isolated installation of the exact baseline and integration pin
+        run: |
+          (cd base && bun install --backend copyfile)
+          (cd head && bun install --backend copyfile)
+          sha256sum base/node_modules/@tscircuit/bus-lanes-solver/dist/index.js head/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          sha256sum base/node_modules/@tscircuit/capacity-autorouter/dist/index.js head/node_modules/@tscircuit/capacity-autorouter/dist/index.js
+          for side in base head; do
+            (cd "$side" && bun -e 'const module=await import("@tscircuit/bus-lanes-solver"); const fn=Object.getOwnPropertyDescriptor(module.BusLanesSolver.prototype,"match").value; const fixed=/!quickOriginal\s*\|\|/.test(fn.toString()); console.log("EXECUTED_MATCH_IMPLEMENTATION",process.cwd(),fixed); if(fixed!==process.cwd().endsWith("/head"))throw Error("Wrong runtime implementation");')
+          done
+      - name: Fresh head-base-base-head solves under the unchanged 120-second budget
+        run: |
+          index=0
+          for side in head base base head; do
+            index=$((index+1))
+            bun "$side/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side" --circuit glider --out "$GITHUB_WORKSPACE/results/$index-$side" --timeout 120 > "$index-$side.log" 2>&1
+          done
+      - name: Report routing, timing and memory without treating one pair as a speedup
+        run: |
+          bun - <<'TS'
+          import { createHash } from 'node:crypto'
+          const rows=[]
+          for(const [index,side]of ['head','base','base','head'].entries()){
+            const root=`results/${index+1}-${side}`
+            const results=await Bun.file(root+'/results.json').json()
+            const row=results.cases[0]
+            const circuit=await Bun.file(root+'/glider/circuit.json').json()
+            const copper=circuit.filter(e=>['pcb_trace','pcb_via'].includes(e.type))
+            rows.push({side,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,connected:row.assessment.connectedNets,findings:row.assessment.findings,geometryErrors:row.assessment.geometryErrors,hash:createHash('sha256').update(JSON.stringify(copper)).digest('hex')})
+          }
+          console.log('BALANCED_GLIDER_ROWS:'+JSON.stringify(rows))
+          if(rows.some(row=>row.connected!==49||row.hash!==rows[0].hash))throw Error('Routing changed in timing control')
+          await Bun.write('results/timing.json',JSON.stringify(rows,null,2))
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-root-glider-reverse
+          path: results/
+          retention-days: 14
