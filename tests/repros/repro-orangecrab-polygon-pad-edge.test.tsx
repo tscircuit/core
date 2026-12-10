@@ -24,7 +24,10 @@ test("routing obstacles cover the end of an OrangeCrab U9 polygon pad", () => {
   const topOfObstacles = Math.max(
     ...obstacles.map(({ center, height }) => center.y + height / 2),
   )
-  expect(topOfObstacles).toBeCloseTo(0.8, 6)
+  expect(topOfObstacles).toBeCloseTo(
+    Math.max(...padOutline.map(({ y }) => y)),
+    6,
+  )
   expect(
     getSvgFromGraphicsObject({
       rects: obstacles.map((obstacle) => ({ ...obstacle, fill: "#93c5fd" })),
