@@ -13,9 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         test:
-          - tests/repro/pipeline9-icepi-ddr-gap-ports.test.ts
-          - tests/repro/pipeline9-h616-preload-reachability.test.ts
-          - tests/repro/pipeline9-h616-staged-regional-clearance.test.ts
           - tests/repro/pipeline9-paper-ddr3-allwinner-h3-k51.test.ts
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +31,10 @@ jobs:
           TEST_FILE: ${{ matrix.test }}
         run: |
           cd autorouter
-          BUN_UPDATE_SNAPSHOTS=1 bun test "$TEST_FILE" --timeout 9999999 > ../snapshot.log 2>&1
+          status=0
+          BUN_UPDATE_SNAPSHOTS=1 bun test "$TEST_FILE" --timeout 9999999 > ../snapshot.log 2>&1 || status=$?
+          tail -70 ../snapshot.log
+          exit "$status"
       - name: Export changed public test SVGs for local visual inspection
         run: |
           python3 - <<'PYTHON'
