@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.3'
+          bun-version: '1.4.2'
       - name: Install the same locked package graph as the official Bun check
         run: cd core && bun install --backend copyfile
       - name: Regenerate only the existing test's snapshots with all assertions intact
