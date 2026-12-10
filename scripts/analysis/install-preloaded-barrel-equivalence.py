@@ -8,4 +8,7 @@ body='  const stage = this\n  const cmap = getConnectivityMapFromSimpleRouteJson
 source=source.replace(marker,marker+'\n'+body)
 assert source.count('      pathEdge\n        ? connection\n        : {')==1
 source=source.replace('      pathEdge\n        ? connection\n        : {','      {')
+selection='    return { pointsToConnect: [bestSourcePoint, bestTargetPoint] }'
+assert source.count(selection)==1
+source=source.replace(selection,'    console.log("PHYSICAL_BARREL_PAIR_SELECTION:"+JSON.stringify({changedSource:bestSourcePoint!==sourcePoint,changedTarget:bestTargetPoint!==targetPoint,sourceNativePad:!!bestSourcePoint.pcb_port_id,targetNativePad:!!bestTargetPoint.pcb_port_id}))\n'+selection)
 p.write_text(source)
