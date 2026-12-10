@@ -31,7 +31,8 @@ export function fillPolygonWithRects(
   const maxY = Math.max(...yCoords)
 
   for (let y = minY; y < maxY; y += rectHeight) {
-    const scanlineY = y + rectHeight / 2
+    const height = Math.min(rectHeight, maxY - y)
+    const scanlineY = y + height / 2
     const intersections: number[] = []
 
     for (let i = 0; i < polygon.length; i++) {
@@ -56,15 +57,14 @@ export function fillPolygonWithRects(
         const x1 = intersections[i]
         const x2 = intersections[i + 1]
         const width = x2 - x1
-        if (width > 1e-6) {
-          // Avoid creating zero-width rects
+        if (Math.min(width, height) > 1e-6) {
           rects.push({
             center: {
               x: x1 + width / 2,
               y: scanlineY,
             },
             width,
-            height: rectHeight,
+            height,
           })
         }
       }
