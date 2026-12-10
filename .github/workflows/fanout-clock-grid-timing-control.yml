@@ -1,0 +1,58 @@
+name: Balanced Fanout Dataset31 timeout control
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/fanout-clock-grid-timing-control.yml]
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: blacksmith-32vcpu-ubuntu-2404-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/fanout-solver
+          ref: 989b83417132c0c845588f21183499e6b15fcdcf
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/fanout-solver
+          ref: f25fba16bc8aa99756b8cde0ae18f236cba4cf02
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install separate writable package files and prove solver-source identity
+        run: |
+          (cd base && bun install --frozen-lockfile --backend copyfile)
+          (cd head && bun install --frozen-lockfile --backend copyfile)
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          changed=[]
+          for p in Path('base/lib').rglob('*.ts'):
+              q=Path('head')/p.relative_to('base')
+              if p.read_bytes()!=q.read_bytes():changed.append(str(p.relative_to('base')))
+          assert changed==['lib/route-local-signal-dogbones.ts'],changed
+          references=[str(p.relative_to('head')) for p in Path('head/lib').rglob('*.ts') if 'routeLocalSignalDogbones' in p.read_text()]
+          assert sorted(references)==['lib/index.ts','lib/route-local-signal-dogbones.ts']
+          print('IDENTICAL_DATASET31_SOLVER:'+json.dumps({'changedFile':changed,'localApiReferences':references}))
+          PY
+      - name: Repeat base head head base with unchanged 120-second sample limits
+        run: |
+          round=0
+          for side in base head head base; do
+            round=$((round+1))
+            (cd "$side" && ./benchmark.sh --sample 22-rk3308-left-bottom-offset --concurrency 1 --sample-timeout-seconds 120 --output-directory "balanced-$round" > "balanced-$round.log" 2>&1)
+            SIDE="$side" ROUND="$round" python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          side=os.environ['SIDE'];root=Path(side)/('balanced-'+os.environ['ROUND'])
+          report=json.loads((root/'benchmark.json').read_text());row=report['rows'][0]
+          svgHashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob('*.svg')}
+          print('BALANCED_DATASET31_CASE:'+json.dumps({'side':side,'round':int(os.environ['ROUND']),'commit':report['commit'],'configuration':report['configuration'],'result':row,'svgHashes':svgHashes}))
+          PY
+          done
