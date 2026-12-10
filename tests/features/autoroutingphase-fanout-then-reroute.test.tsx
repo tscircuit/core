@@ -1,40 +1,40 @@
 import { expect, test } from "bun:test"
-import type { AutoroutingStartEvent } from "lib/events"
+import { TscircuitAutorouter } from "lib/utils/autorouting/CapacityMeshAutorouter"
+import { createAutoroutingPhaseIoStack } from "tests/fixtures/create-autorouting-phase-io-stack"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("fanout preserves completed copper without locking it for an explicit reroute", async () => {
+test("fanout protects only completed traces until an explicit reroute", async () => {
   const { circuit } = getTestFixture()
-  const starts: AutoroutingStartEvent[] = []
-  circuit.on("autorouting:start", (event) =>
-    starts.push(structuredClone(event)),
+  const stages = createAutoroutingPhaseIoStack(circuit)
+  const pathCounts: number[] = []
+  circuit.on("autorouting:end", (e) =>
+    pathCounts.push(e.pcbTracePaths?.length ?? 0),
   )
   circuit.add(
-    <board width={22} height={20} schematicDisabled>
-      <autoroutingphase phaseIndex={1} autorouter="fanout" />
-      <autoroutingphase phaseIndex={2} reroute autorouter="simplify" />
-      <testpoint name="T1" pcbX={-5} pcbY={7} padDiameter={0.7} />
-      <testpoint name="T2" pcbX={5} pcbY={7} padDiameter={0.7} />
-      <chip name="U1" footprint="soic8" />
-      <resistor name="R1" resistance="1k" footprint="0402" pcbX={6} />
-      <trace from="T1.pin1" to="T2.pin1" routingPhaseIndex={0} />
-      <trace from="U1.pin8" to="R1.pin1" routingPhaseIndex={1} />
+    <board width={24} height={16} schematicDisabled>
+      <chip name="U1" footprint="soic8" pcbX={-6} />
+      <chip name="U2" footprint="soic8" pcbX={6} />
+      <autoroutingphase
+        phaseIndex={0}
+        algorithmFn={async (input) => new TscircuitAutorouter(input)}
+      />
+      <autoroutingphase phaseIndex={2} autorouter="fanout" />
+      <autoroutingphase phaseIndex={3} reroute autorouter="simplify" />
+      <trace from="U1.pin8" to="U2.pin1" routingPhaseIndex={0} />
+      <trace from="U1.pin7" to="U2.pin2" routingPhaseIndex={1} />
+      <trace from="U1.pin6" to="U2.pin3" routingPhaseIndex={2} />
     </board>,
   )
   await circuit.renderUntilSettled()
   expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
-  const [, fanout, followUp, reroute] = starts
-  const original = fanout.simpleRouteJson.traces![0]
-  expect(original.isFixed).toBe(true)
-  expect(followUp.simpleRouteJson.traces).toContainEqual(
-    expect.objectContaining({
-      pcb_trace_id: original.pcb_trace_id,
-      isFixed: true,
-    }),
+  expect(pathCounts.slice(0, 2)).toEqual([1, 1])
+  const [, , fanout, followUp, reroute] = stages
+  const [custom, completed] = fanout.startSimpleRouteJson!.traces!
+  expect(custom.isFixed).not.toBe(true)
+  expect(completed.isFixed).toBe(true)
+  expect(followUp.startSimpleRouteJson!.traces).toContainEqual(completed)
+  const editable = reroute.startSimpleRouteJson!.traces!.find(
+    (t) => t.pcb_trace_id === completed.pcb_trace_id,
   )
-  expect(reroute.isReroutePhase).toBe(true)
-  const editable = reroute.simpleRouteJson.traces!.find(
-    (trace) => trace.pcb_trace_id === original.pcb_trace_id,
-  )
-  expect(editable).toBeDefined()
   expect(editable!.isFixed).not.toBe(true)
 })

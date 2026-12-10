@@ -1146,6 +1146,11 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       return stages.map((stage, phaseStageIndex) => ({
         ...stage,
         routingPhasePlan,
+        completesTraces:
+          routingPhasePlan.completesTraces &&
+          stage.strategy.routesToCompletion &&
+          !stage.autorouterConfig.algorithmFn &&
+          phaseStageIndex === stages.length - 1,
         phaseStageIndex,
         phaseStageCount: stages.length,
       }))
@@ -1434,6 +1439,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         routingPhasePlan,
         autorouterConfig: phaseAutorouterConfig,
         strategy: localAutorouterStrategy,
+        completesTraces,
         usesPreviousStageOutput,
         phaseStageIndex,
         phaseStageCount,
@@ -1564,16 +1570,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       if (!isTestPointPhase) {
         simpleRouteJson = withFixedTraces(simpleRouteJson, fixedTraceIds)
       }
-      // Protect completed routes only in the solver input. A later explicit
-      // reroute must still be able to move them.
-      const preloadedTraces = simpleRouteJson.traces
-      const temporaryLocks = new Set<PcbTraceId>()
       if (!isReroutePhase) {
-        simpleRouteJson = withFixedTraces(
-          simpleRouteJson,
-          completedTraceIds,
-          temporaryLocks,
-        )
+        simpleRouteJson = withFixedTraces(simpleRouteJson, completedTraceIds)
       }
       simpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
         simpleRouteJson,
@@ -1981,7 +1979,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           transformedSimpleRouteJson = {
             ...transformedSimpleRouteJson,
             traces: getAccumulatedPcbTracesWithStageOutputReplacements({
-              accumulatedPcbTraces: preloadedTraces ?? [],
+              accumulatedPcbTraces: simpleRouteJson.traces ?? [],
               stageOutputPcbTraces: transformedSimpleRouteJson.traces,
             }),
           }
@@ -2030,38 +2028,34 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         if (localAutorouterStrategy.preserveOutputTraces) {
           for (const trace of traces) fixedTraceIds.add(trace.pcb_trace_id)
         }
-        const completesTraces =
-          routingPhasePlan.completesTraces &&
-          phaseStageIndex + 1 === phaseStageCount
-        for (const trace of traces) {
-          if (trace.__replaces_pcb_trace_id) {
-            completedTraceIds.delete(trace.__replaces_pcb_trace_id)
-          }
-          if (completesTraces) {
-            completedTraceIds.add(trace.pcb_trace_id)
-          } else if (isReroutePhase) {
-            completedTraceIds.delete(trace.pcb_trace_id)
-          }
-        }
         let stageOutputTraces = traces
         if (transformedSimpleRouteJson?.traces) {
           stageOutputTraces = transformedSimpleRouteJson.traces
         } else if (usesPreviousStageOutput) {
           stageOutputTraces =
             getAccumulatedPcbTracesWithStageOutputReplacements({
-              accumulatedPcbTraces: preloadedTraces ?? [],
+              accumulatedPcbTraces: simpleRouteJson.traces ?? [],
               stageOutputPcbTraces: traces,
             })
         }
-        // Fanout and custom solvers can copy input traces into their output.
-        // Drop only the locks this stage added before handing those traces on.
-        if (temporaryLocks.size) {
+        // Remove copied phase locks so explicit reroutes can still move these traces.
+        if (completedTraceIds.size) {
           stageOutputTraces = stageOutputTraces.map((trace) => {
-            if (!trace.isFixed || !temporaryLocks.has(trace.pcb_trace_id))
+            if (
+              !trace.isFixed ||
+              !completedTraceIds.has(trace.pcb_trace_id) ||
+              fixedTraceIds.has(trace.pcb_trace_id)
+            )
               return trace
             const { isFixed, ...editableTrace } = trace
             return editableTrace
           })
+        }
+        for (const trace of traces) {
+          if (trace.__replaces_pcb_trace_id)
+            completedTraceIds.delete(trace.__replaces_pcb_trace_id)
+          if (completesTraces) completedTraceIds.add(trace.pcb_trace_id)
+          else if (isReroutePhase) completedTraceIds.delete(trace.pcb_trace_id)
         }
         let eventOutputPcbTraces = stageOutputTraces
         if (
@@ -2071,7 +2065,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         ) {
           eventOutputPcbTraces =
             getAccumulatedPcbTracesWithStageOutputReplacements({
-              accumulatedPcbTraces: preloadedTraces ?? [],
+              accumulatedPcbTraces: simpleRouteJson.traces ?? [],
               stageOutputPcbTraces: stageOutputTraces,
             })
         }

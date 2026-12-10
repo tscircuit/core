@@ -33,7 +33,7 @@ export interface PrecomputedRoutingResult {
 
 export interface RoutingPhasePlan {
   autoroutingPhase?: AutoroutingPhase
-  /** Protect the final stage's routes during ordinary routing. Omit for partial or mixed output. */
+  /** This phase targets whole connections. Breakout and mixed phases leave this unset. */
   completesTraces?: boolean
   /** Automatically routes connections not assigned to an explicit phase. */
   isImplicitRemainingPhase?: boolean
