@@ -1,0 +1,120 @@
+name: ButterStick constrained terminal routing controls
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/butterstick-route-priority-control.yml]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    name: ButterStick ${{ matrix.side }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: layer-change-priority
+            autorouter: 763ee3df399f1baec6b8e5a00f387fa45368aef3
+            handoff: false
+            priority: true
+          - side: physical-barrel-handoff
+            autorouter: 3220bc5f13c3d6cb10691f56ba8699d04cc82079
+            handoff: true
+            priority: false
+          - side: physical-handoff-with-priority
+            autorouter: 3220bc5f13c3d6cb10691f56ba8699d04cc82079
+            handoff: true
+            priority: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 375db03802393d23dc861fe9de25e05bbd88d4ce
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: ${{ matrix.autorouter }}
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Apply physical connected-barrel handoff control
+        if: matrix.handoff
+        run: python3 analysis/scripts/analysis/install-physical-barrel-handoff.py
+      - name: Apply required layer-change ordering control
+        if: matrix.priority
+        run: python3 analysis/scripts/analysis/install-layer-change-priority.py
+      - name: Build exact source implementations in independent package files
+        run: |
+          (cd core && bun install --backend copyfile)
+          (cd bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
+          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          import {readFileSync,cpSync} from 'node:fs'
+          import {dirname,resolve} from 'node:path'
+          const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
+          const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve('core'))
+          if(hash(bus)!==hash('bus/dist/index.js'))throw Error('Installed Bus preview differs from its clean source')
+          const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
+          cpSync('autorouter/dist',dirname(ar),{recursive:true})
+          if(hash(ar)!==hash('autorouter/dist/index.js'))throw Error('Actual selected autorouter is not the built revision')
+          const versions=Object.fromEntries(['checks','props','capacity-autorouter','fanout-solver'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
+          console.log('WHOLE_BOARD_EXECUTED_BUILDS:'+JSON.stringify({side:'${{ matrix.side }}',autorouterCommit:'${{ matrix.autorouter }}',busSha256:hash(bus),autorouterSha256:hash(ar),versions}))
+          TS
+      - name: Observe the accepted Bus without changing routing decisions
+        run: |
+          python3 analysis/scripts/analysis/install-coupled-bus-observer.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
+          source=p.read_text()
+          assert source.count('maxLengthSkew={0.254}')==4
+          p.write_text(source.replace('maxLengthSkew={0.254}','maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'))
+          p=Path('core/lib/utils/autorouting/CapacityMeshAutorouter.ts')
+          source=p.read_text()
+          marker='    onSolverStarted?.({\n'
+          assert source.count(marker)==1
+          observer='''    if (input.connections.length === 9 && input.traces?.length === 94) {
+            writeFileSync(process.env.BUTTERSTICK_REMAINDER_CAPTURE!, JSON.stringify({input, options:solverOptions}))
+          }
+          '''
+          p.write_text('import { writeFileSync } from "node:fs"\n'+source.replace(marker,observer+marker))
+          PY
+      - name: Fresh native TSX through Core at the existing 120-second budget
+        run: |
+          BUTTERSTICK_REMAINDER_CAPTURE="$GITHUB_WORKSPACE/private-remainder.json" bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
+      - name: Report full-board connectivity and retained constraints honestly
+        run: |
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          const results=await Bun.file('results/results.json').json()
+          const row=results.cases[0]
+          const log=await Bun.file('results/butterstick/render.log').text()
+          const selections=[...log.matchAll(/PHYSICAL_BARREL_PAIR_SELECTION:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const bus=[...log.matchAll(/ACTUAL_PACKAGE_BUS_PROOF:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const circuit=await Bun.file('results/butterstick/circuit.json').json()
+          const copper=circuit.filter((element:{type:string})=>['pcb_trace','pcb_via'].includes(element.type))
+          const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,value])=>sum+Number(value),0)
+          const report={side:'${{ matrix.side }}',autorouterCommit:'${{ matrix.autorouter }}',connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,geometryErrors:row.assessment.geometryErrors.length,sourceTimingMet:row.assessment.ddrConstraints.filter((constraint:{status:string})=>constraint.status==='met').length,sourceTimingTotal:row.assessment.ddrConstraints.length,copperHash:createHash('sha256').update(JSON.stringify(copper)).digest('hex'),bus,ready:row.assessment.connectedNets===55&&physical===0}
+          report.physicalBarrelSelections=selections
+          const failures=row.progress.errors.map((error:unknown)=>String(error).replace(/(?:source|pcb)_[A-Za-z0-9_]+/g,'ID'))
+          console.log('BUTTERSTICK_WHOLE_BOARD_CONTROL:'+JSON.stringify({...report,failures}))
+          await Bun.write('public-summary.json',JSON.stringify(report,null,2))
+          if(physical||row.assessment.geometryErrors.length)throw Error('Physical correctness regressed')
+          if(row.assessment.connectedNets!==55)throw Error('Control did not complete all55 nets')
+          if(!bus.some(proof=>proof.connected===94&&proof.skewMet===6&&proof.pairsMet===4&&proof.physicalFindings===0))throw Error('The matched and coupled Bus did not complete inside the original budget')
+          TS
