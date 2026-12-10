@@ -86,6 +86,11 @@ export class CourtyardPill extends PrimitiveComponent<
     const boardWidthAxisDirectionY = footprintLocalToBoardTransform.b
     const axisScale =
       Math.hypot(boardWidthAxisDirectionX, boardWidthAxisDirectionY) || 1
+    const clampedRadius = Math.min(
+      props.radius,
+      props.width / 2,
+      props.height / 2,
+    )
 
     this.pcb_courtyard_pill_id = null
     this.pcb_courtyard_outline_id = null
@@ -103,7 +108,7 @@ export class CourtyardPill extends PrimitiveComponent<
         },
         width: props.width,
         height: props.height,
-        radius: props.radius,
+        radius: clampedRadius,
         subcircuit_id,
         pcb_group_id,
       })
@@ -124,7 +129,7 @@ export class CourtyardPill extends PrimitiveComponent<
         },
         width: props.height,
         height: props.width,
-        radius: props.radius,
+        radius: clampedRadius,
         subcircuit_id,
         pcb_group_id,
       })
@@ -135,7 +140,7 @@ export class CourtyardPill extends PrimitiveComponent<
     const localOutlinePoints = sampleLocalPillOutline({
       width: props.width,
       height: props.height,
-      radius: props.radius,
+      radius: clampedRadius,
     })
     const boardOutlinePoints = localOutlinePoints.map((localPoint) => {
       const transformedPoint = applyToPoint(
