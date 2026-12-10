@@ -16,13 +16,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 3a781b3ec0689ef76e4d6e851cb4fb1a7ec25e61
+          ref: 7d363d162eacebebe9311d0b44769d88766f1e92
           path: core
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 56f9adf79f34b232b5c2b950a5e8134998507276
+          ref: c4c101dbfbb67d22b304d3353b34ba38eca4a03d
           path: bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -44,7 +44,7 @@ jobs:
           if(actual!==expected)throw Error('Installed preview differs from clean source build')
           const installed=Object.fromEntries(['bus-lanes-solver','capacity-autorouter','fanout-solver','checks','props'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
           if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1171')throw Error('Unrelated routing packages changed')
-          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'3a781b3ec0689ef76e4d6e851cb4fb1a7ec25e61',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
+          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'7d363d162eacebebe9311d0b44769d88766f1e92',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
           TS
       - name: Run the same explicit request with the actual preview and existing 120-second budget
         run: |
