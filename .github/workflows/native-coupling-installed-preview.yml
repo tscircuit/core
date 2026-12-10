@@ -62,6 +62,6 @@ jobs:
           const copper=circuit.filter((element:{type:string})=>['pcb_trace','pcb_via'].includes(element.type))
           const hash=createHash('sha256').update(JSON.stringify(copper)).digest('hex')
           const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,value])=>sum+Number(value),0)
+          console.log('ACTUAL_CORE_UNINSTRUMENTED_COUPLING:'+JSON.stringify({connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,copperHash:hash,matchesObservedCompletedBus:hash==='c73799a6a6aa2869f85f4f8710082bc17aa5818bbcede7fef74e4d801fa95b88',remainingAutorouterNets:9}))
           if(hash!=='c73799a6a6aa2869f85f4f8710082bc17aa5818bbcede7fef74e4d801fa95b88'||row.assessment.connectedNets!==46||physical!==0||row.assessment.geometryErrors.length)throw Error('Actual preview copper differs from the completed source proof')
-          console.log('ACTUAL_CORE_UNINSTRUMENTED_COUPLING:'+JSON.stringify({connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,copperHash:hash,matchesObservedCompletedBus:true,remainingAutorouterNets:9}))
           TS
