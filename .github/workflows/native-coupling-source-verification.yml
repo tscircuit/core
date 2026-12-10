@@ -1,4 +1,4 @@
-name: Verify native coupled Bus routing and regressions
+name: Final native coupled Bus: ten Core boards and eleven AM3352 samples
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: d0b5350115dea53f90c512a8468ecd673cf9c3fb
+          ref: a22be1e983cf6136fb98f4ef1fa091872f6f0f97
           path: head-bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -85,7 +85,7 @@ jobs:
           import json
           for side in ['base','head']:
               p=Path(f'{side}-core/package.json');d=json.loads(p.read_text())
-              d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/capacity-autorouter':'0.0.1171','@tscircuit/fanout-solver':'github:tscircuit/fanout-solver#'+('989b83417132c0c845588f21183499e6b15fcdcf' if side=='base' else 'ce2a81a37a79428c9fc06e11760ce2b187732d3e'),'@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+              d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/capacity-autorouter':'0.0.1171','@tscircuit/fanout-solver':'github:tscircuit/fanout-solver#'+('989b83417132c0c845588f21183499e6b15fcdcf' if side=='base' else 'f25fba16bc8aa99756b8cde0ae18f236cba4cf02'),'@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
               p.write_text(json.dumps(d,indent=2)+'\n')
           for side in ['base','head']:
               for package in ['bus','core']:
@@ -114,7 +114,7 @@ jobs:
           import json
           from pathlib import Path
           b=json.loads(Path('head-bus/package.json').read_text())['devDependencies']['@tscircuit/fanout-solver']
-          assert b=='github:tscircuit/fanout-solver#ce2a81a37a79428c9fc06e11760ce2b187732d3e'
+          assert b=='github:tscircuit/fanout-solver#f25fba16bc8aa99756b8cde0ae18f236cba4cf02'
           print('ACTUAL_FANOUT_PIN:'+b)
           RESOLUTION
           python3 analysis/scripts/analysis/instrument-native-coupling.py
@@ -149,11 +149,6 @@ jobs:
               assert original.count('maxLengthSkew={0.254}')==4
               updated=original.replace('maxLengthSkew={0.254}', 'maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}')
               p.write_text(updated)
-              manifest=p.parents[1]/'manifest.json'
-              data=json.loads(manifest.read_text())
-              fixture=next(row for row in data['circuits'] if row['id']=='butterstick')
-              fixture['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-              manifest.write_text(json.dumps(data,indent=2)+'\n')
               records[side]={'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
           assert records['base']['inode']!=records['head']['inode']
           assert records['base']['sha256']==records['head']['sha256']
@@ -236,7 +231,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: d0b5350115dea53f90c512a8468ecd673cf9c3fb
+          ref: a22be1e983cf6136fb98f4ef1fa091872f6f0f97
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
