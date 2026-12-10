@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   snapshots:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/tscircuit-autorouter
-          ref: 81d29a9e121205db236027079868cf7d036e90d2
+          ref: fcfa60f808f11ad40bda3505c969d927c80e75e6
           path: autorouter
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
