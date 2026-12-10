@@ -1,0 +1,80 @@
+name: ButterStick off-pad tap reservation control
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/butterstick-tapped-escape-control.yml]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 375db03802393d23dc861fe9de25e05bbd88d4ce
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          path: bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Apply only the private off-pad tap reservation control
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('bus/lib/escape-site-reservations.ts');source=p.read_text()
+          assert source.count('const sitePads = demand.pendingPads.filter(')==1
+          assert source.count('pads: [...demand.terminalPads, ...sitePads],')==1
+          source=source.replace('const sitePads = demand.pendingPads.filter(', 'const sitePads = [...new Set([...demand.pendingPads, ...demand.tappedTerminalPads])].filter(')
+          source=source.replace('pads: [...demand.terminalPads, ...sitePads],','pads: [...new Set([...demand.terminalPads, ...sitePads])],')
+          p.write_text(source)
+          PY
+      - name: Install and build the exact candidate without changing unrelated pins
+        run: |
+          (cd core && bun install --backend copyfile)
+          (cd bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          import {readFileSync,copyFileSync} from 'node:fs'
+          import {resolve} from 'node:path'
+          const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
+          const selected=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve('core'))
+          if(hash(selected)!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Unexpected installed baseline')
+          copyFileSync('bus/dist/index.js',selected)
+          if(hash(selected)!==hash('bus/dist/index.js'))throw Error('Selected candidate differs from its source build')
+          console.log('TAPPED_SITE_EXECUTED_BUILD:'+JSON.stringify({busSha256:hash(selected),core:'375db03802393d23dc861fe9de25e05bbd88d4ce',busBase:'cdeda2f1f50171ac6d9134826dbaf83280980399',autorouter:JSON.parse(readFileSync('core/node_modules/@tscircuit/capacity-autorouter/package.json','utf8')).version}))
+          TS
+          python3 analysis/scripts/analysis/install-coupled-bus-observer.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx');s=p.read_text()
+          assert s.count('maxLengthSkew={0.254}')==4
+          p.write_text(s.replace('maxLengthSkew={0.254}','maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'))
+          PY
+      - name: Fresh native TSX through Core at the unchanged 120-second budget
+        run: bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
+      - name: Require complete connectivity while preserving matching and coupling
+        run: |
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          const results=await Bun.file('results/results.json').json(),row=results.cases[0]
+          const log=await Bun.file('results/butterstick/render.log').text()
+          const bus=[...log.matchAll(/ACTUAL_PACKAGE_BUS_PROOF:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const circuit=await Bun.file('results/butterstick/circuit.json').json()
+          const copper=circuit.filter((element:{type:string})=>['pcb_trace','pcb_via'].includes(element.type))
+          const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,value])=>sum+Number(value),0)
+          const report={connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,geometryErrors:row.assessment.geometryErrors.length,sourceTimingMet:row.assessment.ddrConstraints.filter((c:{status:string})=>c.status==='met').length,sourceTimingTotal:row.assessment.ddrConstraints.length,copperHash:createHash('sha256').update(JSON.stringify(copper)).digest('hex'),bus,failures:row.progress.errors.map((error:unknown)=>String(error).replace(/(?:source|pcb)_[A-Za-z0-9_]+/g,'ID'))}
+          console.log('BUTTERSTICK_TAPPED_SITE_CONTROL:'+JSON.stringify(report))
+          if(report.connected!==55||physical||report.geometryErrors)throw Error('Tap reservations did not achieve complete valid routing')
+          if(!bus.some(r=>r.connected===94&&r.skewMet===6&&r.pairsMet===4&&r.physicalFindings===0))throw Error('Bus matching or coupling was lost')
+          TS
