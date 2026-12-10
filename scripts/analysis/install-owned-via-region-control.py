@@ -1,0 +1,7 @@
+from pathlib import Path
+p=Path('autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/createViaSiteSampler.ts')
+s=p.read_text()
+marker='    if (nearbyObstacles.length === 0 && fixedCopper.length === 0) {'
+assert s.count(marker)==1
+extra='    // A region wholly reserved by an existing same-net barrel already has\n    // a usable layer transition; it does not need room for another drill.\n    const activeNetIds = new Set(srj.connections.map(connection => connMap.getNetConnectedToId(connection.name) ?? connection.name))\n    const hasOwnedBarrel = fixedCopper.some(primitive => {\n      if (primitive.kind !== "via" || primitive.radius < viaDiameter / 2 - 1e-9) return false\n      if (!activeNetIds.has(primitive.route.rootConnectionName ?? primitive.route.connectionName)) return false\n      const point = primitive.start\n      if (point.x < minX - 1e-9 || point.x > maxX + 1e-9 || point.y < minY - 1e-9 || point.y > maxY + 1e-9) return false\n      if (!node.availableZ.every(z => z >= primitive.minZ && z <= primitive.maxZ)) return false\n      const reservedReach = primitive.radius + srj.minTraceWidth / 2 + traceClearance\n      return [{x:minX,y:minY},{x:minX,y:maxY},{x:maxX,y:minY},{x:maxX,y:maxY}].every(corner => Math.hypot(corner.x-point.x,corner.y-point.y) < reservedReach - 1e-9)\n    })\n    if (hasOwnedBarrel) return undefined\n\n'
+p.write_text(s.replace(marker,extra+marker))
