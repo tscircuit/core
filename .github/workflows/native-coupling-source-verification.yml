@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: b27c7c85343e805962750ba43b65109a178879ea
+          ref: 4a2cc755afc22d19b2d7c0a3f93d782a09c18878
           path: head-bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -114,7 +114,7 @@ jobs:
           import json
           from pathlib import Path
           b=json.loads(Path('head-bus/package.json').read_text())['devDependencies']['@tscircuit/fanout-solver']
-          assert b=='github:tscircuit/fanout-solver#f25fba16bc8aa99756b8cde0ae18f236cba4cf02'
+          assert b=='github:tscircuit/fanout-solver#e38a1b60fc17c039825198bc5fd3e45912df89bb'
           print('ACTUAL_FANOUT_PIN:'+b)
           RESOLUTION
           python3 analysis/scripts/analysis/instrument-native-coupling.py
@@ -231,7 +231,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: b27c7c85343e805962750ba43b65109a178879ea
+          ref: 4a2cc755afc22d19b2d7c0a3f93d782a09c18878
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
