@@ -1,4 +1,4 @@
-name: Final native coupled Bus: ten Core boards and eleven AM3352 samples
+name: "Final native coupled Bus: ten Core boards and eleven AM3352 samples"
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
