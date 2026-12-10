@@ -1,0 +1,35 @@
+name: Verify the actual Core Bus preview runtime
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-coupling-installed-preview.yml]
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3a781b3ec0689ef76e4d6e851cb4fb1a7ec25e61
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --backend copyfile
+      - name: Verify selected packages and the executed preview implementation
+        run: |
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          import {readFileSync,statSync} from 'node:fs'
+          const manifest=JSON.parse(readFileSync('package.json','utf8'))
+          const busPath=Bun.resolveSync('@tscircuit/bus-lanes-solver',process.cwd())
+          const raw=readFileSync(busPath)
+          const hash=createHash('sha256').update(raw).digest('hex')
+          const expected='d6042bd6da3e5dd57feb70ac4417b43eb33b9ebe8aab37a1315e781ae218f5a7'
+          if(hash!==expected)throw Error('Installed preview differs from the all-ten executed source build')
+          const installed=Object.fromEntries(['bus-lanes-solver','capacity-autorouter','fanout-solver','checks','props'].map(name=>[name,JSON.parse(readFileSync(`node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
+          if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1171')throw Error('Unrelated routing packages changed')
+          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'3a781b3ec0689ef76e4d6e851cb4fb1a7ec25e61',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:hash,inode:statSync(busPath).ino,matchesAllTenExecutedSource:true}))
+          TS
