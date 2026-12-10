@@ -390,9 +390,14 @@ export function getValidatedCompleteSavedPaths(savedPhase: SavedPhasePaths) {
         `Saved phase path "${selector}" must end at another connection endpoint or join saved copper`,
       )
     }
-    const endsOnCopperPour =
-      !contacts.isEndpointConnected(routeIndex, end) &&
-      contacts.isEndpointOnCopperPour(routeIndex, end)
+    const endsOnCopperPour = {
+      start:
+        !contacts.isEndpointConnected(routeIndex, start) &&
+        contacts.isEndpointOnCopperPour(routeIndex, start),
+      end:
+        !contacts.isEndpointConnected(routeIndex, end) &&
+        contacts.isEndpointOnCopperPour(routeIndex, end),
+    }
 
     return { port, route, connection, endsOnCopperPour }
   })
@@ -424,7 +429,7 @@ function makeSavedTrace(
   connection: SimpleRouteConnection,
   route: SavedPcbTracePath["route"],
   minTraceWidth: number,
-  endsOnCopperPour = false,
+  endsOnCopperPour = { start: false, end: false },
 ): SimplifiedPcbTrace {
   return {
     type: "pcb_trace",
@@ -456,8 +461,10 @@ function makeSavedTrace(
         layer: point.from_layer,
         width: fromWidth,
       }
-      // A final via onto a copper pour has no saved copper beyond it.
-      if (endsOnCopperPour && index === route.length - 1)
+      // A via that ends the route on a copper pour has no saved copper
+      // beyond it.
+      if (endsOnCopperPour.start && index === 0) return [point, arrival]
+      if (endsOnCopperPour.end && index === route.length - 1)
         return [departure, point]
       return [
         departure,
