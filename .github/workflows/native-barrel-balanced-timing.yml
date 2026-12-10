@@ -1,0 +1,111 @@
+name: Balanced final native attachment Core timing
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/native-barrel-balanced-timing.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [a13, h616, glider, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5d43b9ae3ccfb8aa8c6e630436af75acfd5ae4ca
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5d43b9ae3ccfb8aa8c6e630436af75acfd5ae4ca
+          path: head-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e43ddb4dc95e4b52cb9abf4908edcf640dc685c1
+          path: base-ar
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 81d29a9e121205db236027079868cf7d036e90d2
+          path: head-ar
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install isolated package files with identical other dependencies
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path(side+'-core/package.json');d=json.loads(p.read_text());d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cdeda2f','@tscircuit/capacity-autorouter':'0.0.1173','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'});p.write_text(json.dumps(d,indent=2)+'\n')
+              for suffix in ['core','ar']:
+                  p=Path(side+'-'+suffix)/'bunfig.toml';p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PYTHON
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --backend copyfile)
+          (cd base-ar && bun install --backend copyfile && bun run build)
+          cp base-ar/bun.lock head-ar/bun.lock
+          (cd head-ar && bun install --backend copyfile && bun run build)
+          bun - <<'TS'
+          import {cpSync,statSync,readFileSync} from 'node:fs'
+          import {resolve,dirname} from 'node:path'
+          import {createHash} from 'node:crypto'
+          const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex')
+          const records=['base','head'].map(side=>{
+            const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve(side+'-core'))
+            cpSync(side+'-ar/dist',dirname(ar),{recursive:true})
+            if(hash(ar)!==hash(side+'-ar/dist/index.js'))throw Error('Wrong executed AR')
+            const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve(side+'-core'))
+            if(hash(bus)!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Wrong Bus implementation')
+            return {side,arHash:hash(ar),arInode:statSync(ar).ino,busHash:hash(bus),busInode:statSync(bus).ino}
+          })
+          if(records[0].arInode===records[1].arInode||records[0].busInode===records[1].busInode)throw Error('Shared writable package files')
+          console.log('BALANCED_EXECUTED_BUILDS:'+JSON.stringify(records))
+          TS
+      - name: Fresh base-head-head-base solves under unchanged 120 seconds
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          for trial in base1 head1 head2 base2; do
+            side="${trial%?}"
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$trial" --timeout 120 > "$trial.log" 2>&1
+          done
+      - name: Compare connectivity, constraints, physical findings and timing
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          const records=[];let inputHash
+          for(const trial of ['base1','head1','head2','base2']){
+            const r=await Bun.file(`results/${trial}/results.json`).json(),row=r.cases[0]
+            const fixtures=JSON.stringify(r.fixtureHashes)
+            if(inputHash&&fixtures!==inputHash)throw Error('Inputs changed');inputHash=fixtures
+            const circuit=await Bun.file(`results/${trial}/${process.env.BOARD}/circuit.json`).json()
+            const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((s,[,n])=>s+Number(n),0)
+            records.push({trial,connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,physical,timingMet:row.assessment.ddrConstraints.filter(c=>c.status==='met').length,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,copperHash:createHash('sha256').update(JSON.stringify(circuit.filter(e=>['pcb_trace','pcb_via'].includes(e.type)))).digest('hex')})
+          }
+          if(records.some(r=>r.physical||r.connected!==records[0].connected||r.timingMet<records[0].timingMet))throw Error('Routing regression in control')
+          const mean=side=>records.filter(r=>r.trial.startsWith(side)).reduce((sum,r)=>sum+r.seconds,0)/2
+          const result={board:process.env.BOARD,records,baseMean:mean('base'),headMean:mean('head'),percent:(mean('head')/mean('base')-1)*100}
+          console.log('BALANCED_FINAL_NATIVE_ROWS:'+JSON.stringify(result))
+          await Bun.write('balanced-public.json',JSON.stringify(result,null,2))
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balanced-native-${{ matrix.board }}
+          path: balanced-public.json
