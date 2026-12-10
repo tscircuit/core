@@ -16,6 +16,11 @@ elif candidate=='fanout-sites':
         s=p.read_text()
         s,count=re.subn(r'allowNonAdjacentBoundarySites:\s*!input\.outline\?\.length,','allowNonAdjacentBoundarySites: !input.outline?.length && input.connections.some(connection => connection.pointsToConnect.length > 2),',s)
         assert count==1;p.write_text(s)
+elif candidate=='reserved-vias':
+    p=Path('head-bus/lib/negotiate-surface-routes.ts');s=p.read_text()
+    old='!timed.has(targets[index].name) && (options.maxUntimedVias ?? 4) >= 4'
+    assert s.count(old)==1
+    p.write_text(s.replace(old,'frozen.size > 0 && '+old))
 elif candidate!='current':
     raise ValueError(candidate)
 print('CONTROL_CANDIDATE:'+candidate)
