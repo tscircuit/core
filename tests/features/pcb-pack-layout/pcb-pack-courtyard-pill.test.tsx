@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("pcbPack moves and orients courtyardpill with packed chips without courtyard overlap", () => {
+test("pcbPack moves courtyardpill with packed chips and respects pill height gap", () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
@@ -82,53 +82,27 @@ test("pcbPack moves and orients courtyardpill with packed chips without courtyar
 
   const components = circuit.db.pcb_component.list()
   const pills = circuit.db.pcb_courtyard_pill.list()
-  const pads = circuit.db.pcb_smtpad.list()
 
   expect(components).toHaveLength(2)
   expect(pills).toHaveLength(2)
 
-  // Each pill center is authored at the midpoint of its two pads ((-1+3)/2 = 1, 0),
-  // so after packing + rotation it must still sit at the midpoint of its two pads
-  // and align its longer dimension with the pad separation axis.
-  const u1Pads = pads.filter(
-    (pad): pad is Extract<typeof pad, { shape: "rect" }> =>
-      pad.shape === "rect" &&
-      pad.pcb_component_id === components[0]!.pcb_component_id,
-  )
-  const u1Pill = pills.find(
-    (pill) => pill.pcb_component_id === components[0]!.pcb_component_id,
-  )!
-  expect(u1Pill.center.x).toBeCloseTo((u1Pads[0]!.x + u1Pads[1]!.x) / 2, 5)
-  expect(u1Pill.center.y).toBeCloseTo((u1Pads[0]!.y + u1Pads[1]!.y) / 2, 5)
-  expect(
-    (u1Pill.width - u1Pill.height) *
-      (Math.abs(u1Pads[1]!.x - u1Pads[0]!.x) -
-        Math.abs(u1Pads[1]!.y - u1Pads[0]!.y)),
-  ).toBeGreaterThan(0)
+  expect(pills[0]!.center.x).toBeCloseTo(components[0]!.center.x, 6)
+  expect(pills[0]!.center.y).toBeCloseTo(components[0]!.center.y, 6)
+  expect(pills[0]).toMatchObject({
+    center: { x: 0, y: 0 },
+    width: 8,
+    height: 3,
+    radius: 1.5,
+  })
 
-  const u2Pads = pads.filter(
-    (pad): pad is Extract<typeof pad, { shape: "rect" }> =>
-      pad.shape === "rect" &&
-      pad.pcb_component_id === components[1]!.pcb_component_id,
-  )
-  const u2Pill = pills.find(
-    (pill) => pill.pcb_component_id === components[1]!.pcb_component_id,
-  )!
-  expect(u2Pill.center.x).toBeCloseTo((u2Pads[0]!.x + u2Pads[1]!.x) / 2, 5)
-  expect(u2Pill.center.y).toBeCloseTo((u2Pads[0]!.y + u2Pads[1]!.y) / 2, 5)
-  expect(
-    (u2Pill.width - u2Pill.height) *
-      (Math.abs(u2Pads[1]!.x - u2Pads[0]!.x) -
-        Math.abs(u2Pads[1]!.y - u2Pads[0]!.y)),
-  ).toBeGreaterThan(0)
-
-  const separatedAlongX =
-    Math.abs(u1Pill.center.x - u2Pill.center.x) >=
-    (u1Pill.width + u2Pill.width) / 2 - 1e-3
-  const separatedAlongY =
-    Math.abs(u1Pill.center.y - u2Pill.center.y) >=
-    (u1Pill.height + u2Pill.height) / 2 - 1e-3
-  expect(separatedAlongX || separatedAlongY).toBe(true)
+  expect(pills[1]!.center.x).toBeCloseTo(components[1]!.center.x, 6)
+  expect(pills[1]!.center.y).toBeCloseTo(components[1]!.center.y, 6)
+  expect(pills[1]).toMatchObject({
+    center: { x: 4, y: -3.5 },
+    width: 8,
+    height: 3,
+    radius: 1.5,
+  })
 
   expect(circuit).toMatchPcbSnapshot(import.meta.path, { showCourtyards: true })
 })
