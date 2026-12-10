@@ -2,7 +2,7 @@ name: ButterStick physical preloaded-barrel attachment control
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
-    paths: [.github/workflows/butterstick-preloaded-barrel-control.yml]
+    paths: [.github/workflows/butterstick-preloaded-barrel-control.yml, scripts/analysis/install-preloaded-barrel-equivalence.py]
 permissions:
   contents: read
 jobs:
