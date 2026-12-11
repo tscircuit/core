@@ -55,8 +55,11 @@ jobs:
           p.write_text(s.replace(old,'  {'))
           os.symlink(str(Path('bus/node_modules').resolve()),'fanout/node_modules')
           shim=Path('bus/fanout-source-override.ts')
-          shim.write_text('export * from "./node_modules/@tscircuit/fanout-solver/dist/index.js"\nexport { routeLocalSignalDogbones } from "../fanout/lib/route-local-signal-dogbones.ts"\n')
-          p=Path('bus/node_modules/@tscircuit/fanout-solver/package.json');d=json.loads(p.read_text());d['main']=str(shim.resolve());d['module']=str(shim.resolve());d.pop('exports',None);p.write_text(json.dumps(d))
+          p=Path('bus/node_modules/@tscircuit/fanout-solver/package.json');d=json.loads(p.read_text())
+          publishedEntry=(p.parent/(d.get('module') or d['main'])).resolve()
+          assert publishedEntry.is_file(),str(publishedEntry)
+          shim.write_text('export * from '+json.dumps(str(publishedEntry))+'\nexport { routeLocalSignalDogbones } from "../fanout/lib/route-local-signal-dogbones.ts"\n')
+          d['main']=str(shim.resolve());d['module']=str(shim.resolve());d.pop('exports',None);p.write_text(json.dumps(d))
           PY
       - name: Profile the captured public request without changing its geometry or solver bounds
         working-directory: analysis
