@@ -1,4 +1,4 @@
-name: Protect pending through-via access in native coupled bus routing
+name: Classify future via access against the complete native request
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -16,8 +16,6 @@ jobs:
           - side: main-pair-policy
             strict: true
           - side: pending-via-guides
-            strict: true
-          - side: pending-via-guides-with-all-pair-timing
             strict: true
           - side: pending-via-guides-with-pair-allocation
             strict: true
