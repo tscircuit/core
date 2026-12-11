@@ -1,4 +1,4 @@
-name: Isolate pair allocation without changing native pair planning order
+name: Coordinate ordinary signals immediately after the coupled timing seed
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -15,7 +15,9 @@ jobs:
         include:
           - side: pending-via-guides-with-pair-allocation
             strict: true
-          - side: pending-via-guides-pair-cost-only
+          - side: pending-via-guides-with-pair-allocation-joint-first
+            strict: true
+          - side: native-joint-first
             strict: true
     steps:
       - uses: actions/checkout@v4
@@ -54,12 +56,13 @@ jobs:
           PYTHON
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile)
-          if [ "${{ matrix.side }}" != "main-pair-policy" ]; then python3 analysis/scripts/analysis/install-pending-via-guides-control.py; fi
-          if [[ "${{ matrix.side }}" == *all-pair* || "${{ matrix.side }}" == *pair-allocation* ]]; then python3 analysis/scripts/analysis/install-pair-timing-classification-control.py; fi
+          if [[ "${{ matrix.side }}" != "main-pair-policy" && "${{ matrix.side }}" != "native-joint-first" ]]; then python3 analysis/scripts/analysis/install-pending-via-guides-control.py; fi
+          if [[ "${{ matrix.side }}" == *all-pair* || "${{ matrix.side }}" == *pair-allocation* || "${{ matrix.side }}" == *joint-first* ]]; then python3 analysis/scripts/analysis/install-pair-timing-classification-control.py; fi
           if [[ "${{ matrix.side }}" == *pair-allocation* || "${{ matrix.side }}" == *pair-cost-only* ]]; then python3 analysis/scripts/analysis/install-default-pair-cost-control.py; fi
           if [[ "${{ matrix.side }}" == *point-cache* ]]; then python3 analysis/scripts/analysis/install-surface-coordinate-cache-control.py; fi
           if [[ "${{ matrix.side }}" == *four-ary* ]]; then python3 analysis/scripts/analysis/install-four-ary-min-heap-control.py; fi
           if [[ "${{ matrix.side }}" == *first-complete* ]]; then python3 analysis/scripts/analysis/install-complete-site-assignment-control.py; fi
+          if [[ "${{ matrix.side }}" == *joint-first* ]]; then python3 analysis/scripts/analysis/install-joint-first-coupled-control.py; fi
           (cd bus && bunx --no-install tsup)
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'BUILD'
