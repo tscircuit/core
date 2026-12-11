@@ -52,6 +52,9 @@ jobs:
           const installed=Object.fromEntries(['bus-lanes-solver','capacity-autorouter','fanout-solver','checks','props'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
           if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1175')throw Error('Unrelated routing packages changed')
           const arPath=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
+          const actualAr=readFileSync(arPath,'utf8'),builtAr=readFileSync('autorouter/dist/index.js','utf8')
+          const firstDifference=[...actualAr].findIndex((character,index)=>character!==builtAr[index])
+          console.log('AUTOROUTER_PREVIEW_BUILD_DIAGNOSTIC:'+JSON.stringify({actualSha256:sha(arPath),sourceSha256:sha('autorouter/dist/index.js'),actualBytes:actualAr.length,sourceBytes:builtAr.length,firstDifference,actualExcerpt:actualAr.slice(Math.max(0,firstDifference-120),firstDifference+320),sourceExcerpt:builtAr.slice(Math.max(0,firstDifference-120),firstDifference+320)}))
           if(sha(arPath)!==sha('autorouter/dist/index.js'))throw Error('Installed autorouter differs from the exact source-build control')
           console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'0637df1c0001cc680fcc5b42a968ffb9cff56e40',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,autorouterSha256:sha(arPath),autorouterCleanSourceSha256:sha('autorouter/dist/index.js'),inode:statSync(busPath).ino,matchesCleanSource:true}))
           TS

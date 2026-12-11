@@ -1,4 +1,4 @@
-name: Balance unchanged DDR timings after bounded-coupling coordination
+name: Balance rebased cleanup timings on the same worker
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -11,9 +11,9 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 3
       matrix:
-        board: [icepi, imx6]
+        board: [icepi, glider, butterstick]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,12 +21,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 807b73ba3c1ae7002bfc6bd1c55699338b0b9359
+          ref: 0637df1c0001cc680fcc5b42a968ffb9cff56e40
           path: base-core
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 807b73ba3c1ae7002bfc6bd1c55699338b0b9359
+          ref: 0637df1c0001cc680fcc5b42a968ffb9cff56e40
           path: head-core
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -34,6 +34,24 @@ jobs:
           repository: tscircuit/bus-lanes-solver
           ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
           path: base-bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 9dd11f122db8bdaad3e36e0937cef5cfd98f6157
+          path: head-bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 9585f42f2703ac2c4a22761b2e78fbc89e958c0f
+          path: base-ar
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 58ac671bdba170b80ce4d9b9a91d2ca7fccd0cf2
+          path: head-ar
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
@@ -53,27 +71,25 @@ jobs:
           (cd base-core && bun install --backend copyfile)
           cp base-core/bun.lock head-core/bun.lock
           (cd head-core && bun install --backend copyfile)
-          git -C base-bus fetch --depth 1 origin cdeda2f1f50171ac6d9134826dbaf83280980399
-          git -C base-bus show cdeda2f1f50171ac6d9134826dbaf83280980399:lib/route-fresh-surface-buses.ts > base-bus/lib/route-fresh-surface-buses.ts
-          (cd base-bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
-          cp base-bus/dist/index.js base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          for side in base head; do
+            (cd "$side-bus" && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
+            (cd "$side-ar" && bun install --ignore-scripts --backend copyfile && bun run build)
+          done
           bun - <<'TS'
-          import {statSync} from 'node:fs';
+          import {statSync,readFileSync,cpSync} from 'node:fs';
           import {createHash} from 'node:crypto';
-          import {resolve} from 'node:path';
+          import {resolve,dirname} from 'node:path';
+          const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
           const records=[];
           for(const side of ['base','head']){
             const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve(side+'-core'));
-            const bytes=new Uint8Array(await Bun.file(bus).arrayBuffer());
-            const text=new TextDecoder().decode(bytes);
-            const metadata=await Bun.file(resolve(side+'-core/node_modules/@tscircuit/bus-lanes-solver/package.json')).json();
+            cpSync(side+'-bus/dist/index.js',bus);
             const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve(side+'-core'));
-            const arHash=createHash('sha256').update(new Uint8Array(await Bun.file(ar).arrayBuffer())).digest('hex');
-            if(arHash!=='712c266da6d9a7fb6df2cf9276df0ed44d44f05f4988e0d3f14d51a8f3054d77')throw Error('Autorouter changed');
-            records.push({side,bus,inode:statSync(bus).ino,sha256:createHash('sha256').update(bytes).digest('hex'),version:metadata.version});
+            cpSync(side+'-ar/dist',dirname(ar),{recursive:true});
+            if(hash(bus)!==hash(side+'-bus/dist/index.js')||hash(ar)!==hash(side+'-ar/dist/index.js'))throw Error('Wrong executed implementation');
+            records.push({side,busInode:statSync(bus).ino,arInode:statSync(ar).ino,busHash:hash(bus),arHash:hash(ar)});
           }
-          const [base,head]=records;
-          if(base.inode===head.inode||base.sha256!=='ea8c6dc3612c08d154d99ab41c5b693a372deb9bd6304c0211b6b25c3ad333de'||head.sha256!=='1b2c0d4963c45f86dd014b36103be9806b1fedae4dee836d7f4dd17c3a089f81')throw Error('Wrong or shared package implementation');
+          if(records[0].busInode===records[1].busInode||records[0].arInode===records[1].arInode)throw Error('Shared writable package files');
           console.log('ACTUAL_NATIVE_PREVIEW_RUNTIME:'+JSON.stringify({records}));
           TS
       - name: Fresh balanced renders using unchanged inputs and budgets
