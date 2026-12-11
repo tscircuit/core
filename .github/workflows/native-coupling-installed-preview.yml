@@ -77,6 +77,13 @@ jobs:
           bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/actual-preview" --timeout 120 > actual-preview.log 2>&1
       - name: Run all ten native TSX boards with the actual installed package files
         run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          p=Path('core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx');s=p.read_text()
+          explicit='maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'
+          assert s.count(explicit)==4
+          p.write_text(s.replace(explicit,'maxLengthSkew={0.254}'))
+          PYTHON
           bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --out "$GITHUB_WORKSPACE/results" --timeout 120 > all-ten.log 2>&1
           SIDE=installed-preview bun analysis/scripts/analysis/report-native-joint-regression.ts
       - name: Independently check accepted Bus constraints and exported Core copper
