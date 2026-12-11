@@ -1,4 +1,4 @@
-name: Bounded coupled joint routing on eleven fresh paired AM3352 cases
+name: Audit cleanup on eleven fresh paired AM3352 cases
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
+          ref: 9dd11f122db8bdaad3e36e0937cef5cfd98f6157
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -49,8 +49,6 @@ jobs:
           (cd base && bun install --ignore-scripts --backend copyfile)
           cp base/bun.lock head/bun.lock
           (cd head && bun install --ignore-scripts --backend copyfile)
-          git -C base fetch --depth 1 origin cdeda2f1f50171ac6d9134826dbaf83280980399
-          git -C base show cdeda2f1f50171ac6d9134826dbaf83280980399:lib/route-fresh-surface-buses.ts > base/lib/route-fresh-surface-buses.ts
           cmp base/scripts/benchmark.ts head/scripts/benchmark.ts
           cmp base/scripts/am3352-samples.ts head/scripts/am3352-samples.ts
           cmp base/scripts/validate-am3352-sample.ts head/scripts/validate-am3352-sample.ts

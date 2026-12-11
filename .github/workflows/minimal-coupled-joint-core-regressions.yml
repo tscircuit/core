@@ -1,4 +1,4 @@
-name: Bounded coupled joint routing on all ten current Core DDR boards
+name: Audit cleanup against the rebased prior stack on all ten DDR boards
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -15,7 +15,11 @@ jobs:
       matrix:
         include:
           - side: base
+            bus: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
+            autorouter: 9585f42f2703ac2c4a22761b2e78fbc89e958c0f
           - side: head
+            bus: 9dd11f122db8bdaad3e36e0937cef5cfd98f6157
+            autorouter: a4bbb5b1a80a1a40a74326143f99d1f7865d4ceb
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,13 +33,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
+          ref: ${{ matrix.bus }}
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/tscircuit-autorouter
-          ref: 2088217b8c8444e2e766ea3d8b8c7266f6d2e497
+          ref: ${{ matrix.autorouter }}
           path: autorouter
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -47,15 +51,11 @@ jobs:
           from pathlib import Path
           import json
           p=Path('core/package.json');d=json.loads(p.read_text())
-          d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e5f6d18','@tscircuit/capacity-autorouter':'0.0.1173','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+          d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e5f6d18','@tscircuit/capacity-autorouter':'0.0.1175','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
           p.write_text(json.dumps(d,indent=2)+'\n')
           PIN
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile)
-          if [ "${{ matrix.side }}" = base ]; then
-            git -C bus fetch --depth 1 origin cdeda2f1f50171ac6d9134826dbaf83280980399
-            git -C bus show cdeda2f1f50171ac6d9134826dbaf83280980399:lib/route-fresh-surface-buses.ts > bus/lib/route-fresh-surface-buses.ts
-          fi
           (cd bus && bunx --no-install tsup)
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'TS'
@@ -70,7 +70,7 @@ jobs:
           cpSync('autorouter/dist',dirname(ar),{recursive:true})
           if(hash(ar)!==hash('autorouter/dist/index.js'))throw Error('Actual selected autorouter is not the built revision')
           const versions=Object.fromEntries(['checks','props','capacity-autorouter','fanout-solver'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
-          console.log('WHOLE_BOARD_EXECUTED_BUILDS:'+JSON.stringify({side:'${{ matrix.side }}',autorouterCommit:'2088217b8c8444e2e766ea3d8b8c7266f6d2e497',busSha256:hash(bus),autorouterSha256:hash(ar),versions}))
+          console.log('WHOLE_BOARD_EXECUTED_BUILDS:'+JSON.stringify({side:'${{ matrix.side }}',autorouterCommit:'${{ matrix.autorouter }}',busCommit:'${{ matrix.bus }}',busSha256:hash(bus),autorouterSha256:hash(ar),versions}))
           TS
       - name: Run all ten unchanged native user circuits through Core with merged main on both sides
         run: |
