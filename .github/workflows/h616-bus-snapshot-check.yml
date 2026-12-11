@@ -1,0 +1,45 @@
+name: H616 final Bus regression tests and validated snapshots
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-bus-snapshot-check.yml]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aae43fb0f225c6152e2da2c89783aad51f3a6f2d
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - run: bun install --backend copyfile
+      - name: Check every assertion before updating completed-route snapshots
+        env:
+          BUN_UPDATE_SNAPSHOTS: '1'
+        run: bun test --update-snapshots --shard=${{ matrix.shard }}/6
+      - name: Export only changed public SVGs after all assertions pass
+        run: |
+          python3 - <<'PY'
+          import subprocess, pathlib, gzip, base64, json, hashlib
+          paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines()
+          for path in paths:
+            if not path.endswith('.snap.svg'):continue
+            data=pathlib.Path(path).read_bytes()
+            print('VALIDATED_PUBLIC_TEST_SVG:'+json.dumps({'path':path,'sha256':hashlib.sha256(data).hexdigest(),'gzipBase64':base64.b64encode(gzip.compress(data)).decode()}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: h616-bus-snapshots-${{ matrix.shard }}
+          path: tests/**/__snapshots__/*.snap.svg
+          retention-days: 14
