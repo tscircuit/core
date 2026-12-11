@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/checks
-          ref: 40886a463f2daac61b43fe74082781f4ad1695e2
+          ref: f10a1d230d0dcc54e8c6d1aaac726b14d720b15d
           path: checks
           persist-credentials: false
       - uses: actions/checkout@v4
