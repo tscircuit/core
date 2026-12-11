@@ -124,7 +124,7 @@
     "dsn-converter": "^0.0.90",
     "easyeda": "^0.0.389",
     "circuit-json-to-pnp-csv": "^0.0.20",
-    "@tscircuit/core-ddr-benchmark": "github:ShiboSoftwareDev/core-ddr-benchmark#06779fe899df451a576dffd866d46d60149809b5"
+    "@tscircuit/core-ddr-benchmark": "github:ShiboSoftwareDev/core-ddr-benchmark#02a2dee87536092d61312265bdd9c51f575a30e4"
   },
   "peerDependencies": {
     "@tscircuit/capacity-autorouter": "*",
