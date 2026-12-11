@@ -1,4 +1,4 @@
-name: H616 public mean and coupling completion proof
+name: H616 native public mean and coupling completion proof
 on:
   push:
     branches: [analysis/ddr3339-next-sample]
