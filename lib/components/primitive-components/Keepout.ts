@@ -2,9 +2,19 @@ import { pcbKeepoutProps } from "@tscircuit/props"
 import type { PCBKeepout } from "circuit-json"
 import type { PcbComponentId } from "lib/utils/circuit-json/circuit-json-id-types"
 import { decomposeTSR } from "transformation-matrix"
+import { z } from "zod"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
-export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
+const keepoutProps = z.union([
+  pcbKeepoutProps.options[0].extend({
+    allowCopperPour: z.boolean().optional(),
+  }),
+  pcbKeepoutProps.options[1].extend({
+    allowCopperPour: z.boolean().optional(),
+  }),
+])
+
+export class Keepout extends PrimitiveComponent<typeof keepoutProps> {
   pcb_keepout_id: string | null = null
 
   isPcbPrimitive = true
@@ -12,7 +22,7 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
   get config() {
     return {
       componentName: "Keepout",
-      zodProps: pcbKeepoutProps,
+      zodProps: keepoutProps,
     }
   }
 
@@ -57,6 +67,10 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
       excludedPcbComponentIds.length > 0
         ? { excluded_pcb_component_ids: excludedPcbComponentIds }
         : {}
+    const pcbKeepoutCopperPourProps =
+      props.allowCopperPour !== undefined
+        ? { allow_copper_pour: props.allowCopperPour }
+        : {}
 
     let pcb_keepout: PCBKeepout | null = null
     if (props.shape === "circle") {
@@ -65,6 +79,7 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
         shape: "circle",
         ...pcbKeepoutOwnershipProps,
         ...pcbKeepoutExclusionProps,
+        ...pcbKeepoutCopperPourProps,
         ...(props.allowTraces !== undefined
           ? { allow_traces: props.allowTraces }
           : {}),
@@ -89,6 +104,7 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
         shape: "rect",
         ...pcbKeepoutOwnershipProps,
         ...pcbKeepoutExclusionProps,
+        ...pcbKeepoutCopperPourProps,
         ...(props.allowTraces !== undefined
           ? { allow_traces: props.allowTraces }
           : {}),
