@@ -1,0 +1,15 @@
+diff --git a/lib/bus-lanes-pipeline-solver.ts b/lib/bus-lanes-pipeline-solver.ts
+index a86e5ea..73803cf 100644
+--- a/lib/bus-lanes-pipeline-solver.ts
++++ b/lib/bus-lanes-pipeline-solver.ts
+@@ -1142,8 +1142,8 @@ export class BusLanesPipelineSolver extends BaseSolver {
+         }
+         return (
+           (group.size > 2
+-            ? rank(a) - rank(b) || via || crossingCost(a) - crossingCost(b)
+-            : via ||
++            ? rank(a) - rank(b) || via + crossingCost(a) - crossingCost(b)
++            : via +
+               4 * (rank(a) - rank(b)) + crossingCost(a) - crossingCost(b)) ||
+           retryOrder.get(a)! - retryOrder.get(b)!
+         )
