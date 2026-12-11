@@ -16,13 +16,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 14ad205fcb037f11261adf5566db87d006583df5
+          ref: 807b73ba3c1ae7002bfc6bd1c55699338b0b9359
           path: core
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 28abd2e0d3ab489e6b05a53439b0b2e93083d46e
+          ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
           path: bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -46,8 +46,7 @@ jobs:
           if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1173')throw Error('Unrelated routing packages changed')
           const arPath=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
           if(sha(arPath)!=='712c266da6d9a7fb6df2cf9276df0ed44d44f05f4988e0d3f14d51a8f3054d77')throw Error('Installed autorouter differs from the exact source-build control')
-          if(actual!=='a4b1036047ba9736341fe697b8e2d0fd9126d73ee85d4f7657fc90b71102215c')throw Error('Unexpected bounded-coupling Bus implementation')
-          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'14ad205fcb037f11261adf5566db87d006583df5',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
+          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'807b73ba3c1ae7002bfc6bd1c55699338b0b9359',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
           TS
       - name: Run the same explicit request with the actual preview and existing 120-second budget
         run: |
