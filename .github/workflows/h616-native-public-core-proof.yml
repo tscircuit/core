@@ -75,6 +75,8 @@ jobs:
         run: |
           bun install --backend copyfile --ignore-scripts
           bun run build
+      - name: Locate the removed public schema import in dependency source files
+        run: rg --files-with-matches --no-ignore --hidden --fixed-strings simulation_return_current_image_asset core/node_modules --glob '*.js' --glob '*.mjs' --glob '*.ts' | head -n 15
       - name: Check normal Core source loading without global dependency overrides
         working-directory: core
         run: bun -e 'const {RootCircuit}=await import("./index.ts"); console.log(new RootCircuit().constructor.name)'
