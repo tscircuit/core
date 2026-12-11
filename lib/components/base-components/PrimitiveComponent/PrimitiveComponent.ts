@@ -112,6 +112,14 @@ export abstract class PrimitiveComponent<
       if (current._parsedProps && propertyName in current._parsedProps) {
         return current._parsedProps[propertyName]
       }
+      const rawProps = current.props as Record<string, unknown> | undefined
+      if (
+        rawProps &&
+        propertyName in rawProps &&
+        rawProps[propertyName] !== undefined
+      ) {
+        return rawProps[propertyName]
+      }
       current = current.parent as PrimitiveComponent<ZodProps> | null // Move up to the parent
     }
     if (this.root?.platform && propertyName in this.root.platform) {
