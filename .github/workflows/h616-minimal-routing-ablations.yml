@@ -54,7 +54,7 @@ jobs:
           mkdir .runtime/head/adapter
           cp ../adapter/lib/utils/autorouting/get-bus-lanes-input-from-srj.ts ../adapter/lib/utils/autorouting/get-bus-lanes-length-matching-buses.ts .runtime/head/adapter/
           (cd .runtime/head/node_modules/@tscircuit/core-ddr-benchmark && patch -p1 < "$GITHUB_WORKSPACE/analysis/scripts/analysis/h616-stricter-public-requests.patch")
-          cp .runtime/head/capture.tsx .runtime/head/capture.tsx
+          cp scripts/analysis/capture-h616-ablation.tsx .runtime/head/capture.tsx
       - name: Intercept the real public TSX phase and compare source behavior without exporting board data
         working-directory: analysis
         run: |

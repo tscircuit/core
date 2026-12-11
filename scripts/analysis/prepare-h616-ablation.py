@@ -12,7 +12,7 @@ if variant in ['exact','combined','first-only','second-only','retry-first']:
 if variant in ['layers','combined','first-only','second-only']:
  p=repo/files[0];p.write_text(head[files[0]])
  if variant=='layers':
-  s=p.read_text().replace('      ...this.options,\n','      ...this.options,\n      analyticFallback: this.options.analyticFallback || (this.carrierStrategy.name === "native_fallback" && hasLengthConstraints(this.routingInput)),\n',1);p.write_text(s)
+  s=p.read_text().replace('      // Keep the aggregate pipeline budget.', '      analyticFallback: this.options.analyticFallback || (this.carrierStrategy.name === "native_fallback" && hasLengthConstraints(this.routingInput)),\n      // Keep the aggregate pipeline budget.',1);p.write_text(s)
  if variant=='first-only':
   s=p.read_text().replace('''              explicitlyAllowsCarrierLayer(
                 this.routingInput,
