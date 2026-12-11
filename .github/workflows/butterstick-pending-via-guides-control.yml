@@ -1,4 +1,4 @@
-name: Avoid surface geometry work for candidates that cannot improve
+name: Preserve complete routing while reusing grid coordinates and stable heap order
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -15,7 +15,9 @@ jobs:
         include:
           - side: pending-via-guides-with-pair-allocation
             strict: true
-          - side: pending-via-guides-with-pair-allocation-early-reject
+          - side: pending-via-guides-with-pair-allocation-point-cache
+            strict: true
+          - side: pending-via-guides-with-pair-allocation-point-cache-four-ary
             strict: true
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +59,8 @@ jobs:
           if [ "${{ matrix.side }}" != "main-pair-policy" ]; then python3 analysis/scripts/analysis/install-pending-via-guides-control.py; fi
           if [[ "${{ matrix.side }}" == *all-pair* || "${{ matrix.side }}" == *pair-allocation* ]]; then python3 analysis/scripts/analysis/install-pair-timing-classification-control.py; fi
           if [[ "${{ matrix.side }}" == *pair-allocation* ]]; then python3 analysis/scripts/analysis/install-default-pair-cost-control.py; fi
-          if [[ "${{ matrix.side }}" == *early-reject* ]]; then python3 analysis/scripts/analysis/install-surface-early-rejection-control.py; fi
+          if [[ "${{ matrix.side }}" == *point-cache* ]]; then python3 analysis/scripts/analysis/install-surface-coordinate-cache-control.py; fi
+          if [[ "${{ matrix.side }}" == *four-ary* ]]; then python3 analysis/scripts/analysis/install-four-ary-min-heap-control.py; fi
           (cd bus && bunx --no-install tsup)
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'BUILD'
