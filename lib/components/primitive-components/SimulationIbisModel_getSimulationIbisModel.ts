@@ -1,7 +1,4 @@
-import {
-  simulation_ibis_model,
-  type SimulationIbisModelInput,
-} from "circuit-json"
+import type { SimulationIbisModelInput } from "circuit-json"
 import type { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { resolveExternalSimulationPort } from "lib/utils/simulation/resolveExternalSimulation"
 import type { SimulationIbisModel } from "./SimulationIbisModel"
@@ -28,18 +25,6 @@ export function SimulationIbisModel_getSimulationIbisModel(
     projectRelativePath = projectRelativePath.slice(2)
   } else if (projectRelativePath.startsWith("/")) {
     projectRelativePath = projectRelativePath.slice(1)
-  }
-  const asset = simulation_ibis_model
-    .innerType()
-    .shape.ibis_model_asset.safeParse({
-      project_relative_path: projectRelativePath,
-      url: projectRelativePath,
-      mimetype: "text/plain",
-    })
-  if (!asset.success) {
-    throw new Error(
-      `IBIS model for "${props.componentRef}" requires a project-relative ibisModelUrl.`,
-    )
   }
   const chips = declaration
     .getSubcircuit()
@@ -114,7 +99,11 @@ export function SimulationIbisModel_getSimulationIbisModel(
   return {
     type: "simulation_ibis_model",
     source_component_id: chip.source_component_id!,
-    ibis_model_asset: asset.data,
+    ibis_model_asset: {
+      project_relative_path: projectRelativePath,
+      url: projectRelativePath,
+      mimetype: "text/plain",
+    },
     ibis_component_name: props.ibisComponentName,
     ibis_pin_name_to_model_name: props.ibisPinNameToModelName,
     ibis_pin_name_to_source_port_id: pinMap,
