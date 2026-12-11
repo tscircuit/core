@@ -1,4 +1,5 @@
 import type * as Props from "@tscircuit/props"
+import type { ExtendedPotentiometerProps } from "lib/components/normal-components/potentiometer-props"
 import type { Attributes } from "react"
 
 export interface TscircuitElements {
@@ -22,7 +23,7 @@ export interface TscircuitElements {
   interconnect: Props.InterconnectProps
   solderjumper: Props.SolderJumperProps
   bug: Props.ChipProps
-  potentiometer: Props.PotentiometerProps
+  potentiometer: ExtendedPotentiometerProps
   chip: Props.ChipProps
   pinout: Props.PinoutProps
   powersource: Props.PowerSourceProps

@@ -19,6 +19,7 @@ import { inflateSourceInductor } from "../../components/primitive-components/Gro
 import { inflateSourceLed } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceLed"
 import { inflateSourceMosfet } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceMosfet"
 import { inflateSourcePort } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourcePort"
+import { inflateSourcePotentiometer } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourcePotentiometer"
 import { inflateSourcePushButton } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourcePushButton"
 import { inflateSourceResistor } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceResistor"
 import { inflateSourceSwitch } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceSwitch"
@@ -116,6 +117,9 @@ export const inflateCircuitJson = (
         break
       case "simple_mosfet":
         inflateSourceMosfet(sourceComponent, inflationCtx)
+        break
+      case "simple_potentiometer":
+        inflateSourcePotentiometer(sourceComponent, inflationCtx)
         break
       case "simple_push_button":
         inflateSourcePushButton(sourceComponent, inflationCtx)

@@ -1,10 +1,24 @@
 import {
-  potentiometerProps,
+  type PotentiometerPinVariant,
   resolveManufacturerPartNumber,
 } from "@tscircuit/props"
-import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
-import type { BaseSymbolName } from "lib/utils/constants"
+import type { SourceSimplePotentiometer } from "circuit-json"
 import { formatSiUnit } from "format-si-unit"
+import type { BaseSymbolName } from "lib/utils/constants"
+import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+import {
+  type PotentiometerTaper,
+  extendedPotentiometerProps,
+} from "./potentiometer-props"
+
+type PotentiometerSourceInsertFields = Omit<
+  SourceSimplePotentiometer,
+  "type" | "source_component_id"
+> & {
+  pin_variant?: PotentiometerPinVariant
+  sim_wiper_position?: number
+  taper?: PotentiometerTaper
+}
 
 function getPotentiometerSymbolName(
   variant: string | undefined,
@@ -19,14 +33,16 @@ function getPotentiometerSymbolName(
   }
 }
 
-export class Potentiometer extends NormalComponent<typeof potentiometerProps> {
+export class Potentiometer extends NormalComponent<
+  typeof extendedPotentiometerProps
+> {
   get config() {
     return {
       componentName: "Potentiometer",
       schematicSymbolName:
         this.props.symbolName ??
         getPotentiometerSymbolName(this.props.pinVariant),
-      zodProps: potentiometerProps,
+      zodProps: extendedPotentiometerProps,
       shouldRenderAsSchematicBox: false,
     }
   }
@@ -37,7 +53,7 @@ export class Potentiometer extends NormalComponent<typeof potentiometerProps> {
     const { db } = this.root!
     const { _parsedProps: props } = this
     const pinVariant = props.pinVariant || "two_pin"
-    const source_component = db.source_component.insert({
+    const sourcePotentiometerFields: PotentiometerSourceInsertFields = {
       ftype: "simple_potentiometer",
       name: this.name,
       manufacturer_part_number: resolveManufacturerPartNumber(props),
@@ -47,7 +63,14 @@ export class Potentiometer extends NormalComponent<typeof potentiometerProps> {
       are_pins_interchangeable: pinVariant === "two_pin",
       display_name: props.displayName,
       display_max_resistance: this._getSchematicSymbolDisplayValue(),
-    } as any)
-    this.source_component_id = source_component.source_component_id
+      ...(props.simWiperPosition !== undefined
+        ? { sim_wiper_position: props.simWiperPosition }
+        : {}),
+      ...(props.taper !== undefined ? { taper: props.taper } : {}),
+    }
+    const sourcePotentiometer = db.source_component.insert(
+      sourcePotentiometerFields,
+    )
+    this.source_component_id = sourcePotentiometer.source_component_id
   }
 }
