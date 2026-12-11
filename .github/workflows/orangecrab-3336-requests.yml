@@ -5,6 +5,7 @@ on:
     paths: [.github/workflows/orangecrab-3336-requests.yml]
 permissions:
   contents: read
+  actions: read
 jobs:
   request:
     name: OrangeCrab ${{ matrix.request }}
@@ -13,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        request: [complete]
+        request: [existing-reference]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +47,7 @@ jobs:
               old=f'name="{name}"'
               assert text.count(old)==1
               text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
-          if os.environ['REQUEST'] in ['coupled','complete']:
+          if os.environ['REQUEST'] in ['coupled','complete','existing-reference']:
               text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089} maxUncoupledLength={7.5}',text)
               assert count==3
           if os.environ['REQUEST']=='complete':
@@ -55,6 +56,11 @@ jobs:
               original=match.group(0)
               reference=original.replace('name="DDR3_CTRL_LM1_0"','name="U4_address_to_clock"').replace('maxLengthSkew={1}','maxLengthSkew={2.54}\n        lengthMatchTo=".U4_clock"')
               text=text.replace(original,original+'\n      '+reference)
+          if os.environ['REQUEST']=='existing-reference':
+              match=re.search(r'<bus\s+name="DDR3_CTRL_LM1_0"[\s\S]*?/>',text)
+              assert match
+              original=match.group(0)
+              text=text.replace(original,original.replace('maxLengthSkew={1}','maxLengthSkew={1}\n        lengthMatchTo=".U4_clock"'))
           p.write_text(text)
           PY
       - name: Run the public SDK with the unchanged 120-second render budget
@@ -83,3 +89,18 @@ jobs:
           name: orangecrab-3336-${{ matrix.request }}
           path: results/
           retention-days: 14
+      - uses: actions/download-artifact@v4
+        with:
+          name: orangecrab-3336-pipeline
+          run-id: 48830428260
+          github-token: ${{ github.token }}
+          path: original
+      - name: Retrieve the authorized unchanged OrangeCrab baseline
+        run: |
+          python3 - <<'PY'
+          import base64,gzip,hashlib,json
+          from pathlib import Path
+          for p in sorted(Path('original/head').rglob('*.json')):
+              raw=p.read_bytes()
+              print('ORIGINAL_ORANGECRAB_CAPTURE:'+json.dumps({'file':p.name,'sha256':hashlib.sha256(raw).hexdigest(),'gzipBase64':base64.b64encode(gzip.compress(raw)).decode()}))
+          PY
