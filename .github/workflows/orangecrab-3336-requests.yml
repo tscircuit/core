@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        request: [byte-skew, coupled]
+        request: [complete]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,9 +46,15 @@ jobs:
               old=f'name="{name}"'
               assert text.count(old)==1
               text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
-          if os.environ['REQUEST']=='coupled':
+          if os.environ['REQUEST'] in ['coupled','complete']:
               text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089} maxUncoupledLength={7.5}',text)
               assert count==3
+          if os.environ['REQUEST']=='complete':
+              match=re.search(r'<bus\s+name="DDR3_CTRL_LM1_0"[\s\S]*?/>',text)
+              assert match
+              original=match.group(0)
+              reference=original.replace('name="DDR3_CTRL_LM1_0"','name="U4_address_to_clock"').replace('maxLengthSkew={1}','maxLengthSkew={2.54}\n        lengthMatchTo=".U4_clock"')
+              text=text.replace(original,original+'\n      '+reference)
           p.write_text(text)
           PY
       - name: Run the public SDK with the unchanged 120-second render budget
