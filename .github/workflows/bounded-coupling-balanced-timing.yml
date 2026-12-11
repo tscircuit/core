@@ -1,0 +1,116 @@
+name: Balance unchanged DDR timings after bounded-coupling coordination
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/bounded-coupling-balanced-timing.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        board: [icepi, imx6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 807b73ba3c1ae7002bfc6bd1c55699338b0b9359
+          path: base-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 807b73ba3c1ae7002bfc6bd1c55699338b0b9359
+          path: head-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
+          path: base-bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the actual preview and isolate identical other dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              p=Path(side+'-core/package.json');d=json.loads(p.read_text())
+              d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/fanout-solver':'0.0.104','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+              p.write_text(json.dumps(d,indent=2)+'\n')
+              p=Path(side+'-core/bunfig.toml')
+              p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+          PY
+          (cd base-core && bun install --backend copyfile)
+          cp base-core/bun.lock head-core/bun.lock
+          (cd head-core && bun install --backend copyfile)
+          git -C base-bus fetch --depth 1 origin cdeda2f1f50171ac6d9134826dbaf83280980399
+          git -C base-bus show cdeda2f1f50171ac6d9134826dbaf83280980399:lib/route-fresh-surface-buses.ts > base-bus/lib/route-fresh-surface-buses.ts
+          (cd base-bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
+          cp base-bus/dist/index.js base-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          bun - <<'TS'
+          import {statSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {resolve} from 'node:path';
+          const records=[];
+          for(const side of ['base','head']){
+            const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve(side+'-core'));
+            const bytes=new Uint8Array(await Bun.file(bus).arrayBuffer());
+            const text=new TextDecoder().decode(bytes);
+            const metadata=await Bun.file(resolve(side+'-core/node_modules/@tscircuit/bus-lanes-solver/package.json')).json();
+            const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve(side+'-core'));
+            const arHash=createHash('sha256').update(new Uint8Array(await Bun.file(ar).arrayBuffer())).digest('hex');
+            if(arHash!=='712c266da6d9a7fb6df2cf9276df0ed44d44f05f4988e0d3f14d51a8f3054d77')throw Error('Autorouter changed');
+            records.push({side,bus,inode:statSync(bus).ino,sha256:createHash('sha256').update(bytes).digest('hex'),version:metadata.version});
+          }
+          const [base,head]=records;
+          if(base.inode===head.inode||base.sha256!=='ea8c6dc3612c08d154d99ab41c5b693a372deb9bd6304c0211b6b25c3ad333de'||head.sha256!=='1b2c0d4963c45f86dd014b36103be9806b1fedae4dee836d7f4dd17c3a089f81')throw Error('Wrong or shared package implementation');
+          console.log('ACTUAL_NATIVE_PREVIEW_RUNTIME:'+JSON.stringify({records}));
+          TS
+      - name: Fresh balanced renders using unchanged inputs and budgets
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          for trial in base1 head1 head2 base2; do
+            side="${trial%?}"
+            bun "$side-core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts" --core "$GITHUB_WORKSPACE/$side-core" --circuit "$BOARD" --out "$GITHUB_WORKSPACE/results/$trial" --timeout 120 > "$trial.log" 2>&1
+          done
+      - name: Compare only unchanged copper and timing aggregates
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          bun - <<'TS'
+          import {createHash} from 'node:crypto';
+          const records=[];let referenceInput;
+          for(const trial of ['base1','head1','head2','base2']){
+            const report=await Bun.file(`results/${trial}/results.json`).json();
+            const row=report.cases[0];
+            const circuit=await Bun.file(`results/${trial}/${process.env.BOARD}/circuit.json`).json();
+            const copper=circuit.filter(e=>e.type==='pcb_trace'||e.type==='pcb_via');
+            const input=JSON.stringify(report.fixtureHashes);
+            if(referenceInput&&input!==referenceInput)throw Error('Inputs changed');referenceInput=input;
+            const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,n])=>sum+Number(n),0);
+            records.push({trial,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,physical,copperHash:createHash('sha256').update(JSON.stringify(copper)).digest('hex')});
+          }
+          if(new Set(records.map(r=>r.copperHash)).size!==1||records.some(r=>r.physical!==0))throw Error('Routing differs');
+          const base=records.filter(r=>r.trial.startsWith('base'));const head=records.filter(r=>r.trial.startsWith('head'));
+          const mean=rows=>rows.reduce((s,r)=>s+r.seconds,0)/rows.length;
+          const result={board:process.env.BOARD,records,baseMean:mean(base),headMean:mean(head),percent:(mean(head)/mean(base)-1)*100};
+          await Bun.write('results/balanced-public.json',JSON.stringify(result,null,2));
+          console.log('BALANCED_NATIVE_PREVIEW_TIMING:'+JSON.stringify(result));
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balanced-preview-${{ matrix.board }}
+          path: results/balanced-public.json
+          if-no-files-found: warn
