@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -47,12 +47,15 @@ jobs:
           from pathlib import Path
           import json
           p=Path('core/package.json');d=json.loads(p.read_text())
-          d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cdeda2f','@tscircuit/capacity-autorouter':'0.0.1173','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
+          d['devDependencies'].update({'@tscircuit/checks':'0.0.285','@tscircuit/props':'0.0.751','circuit-json':'0.0.567','@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e5f6d18','@tscircuit/capacity-autorouter':'0.0.1173','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819'})
           p.write_text(json.dumps(d,indent=2)+'\n')
           PIN
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile)
-          if [ "${{ matrix.side }}" = head ]; then python3 analysis/scripts/analysis/install-minimal-coupled-joint-control.py; fi
+          if [ "${{ matrix.side }}" = base ]; then
+            git -C bus fetch --depth 1 origin cdeda2f1f50171ac6d9134826dbaf83280980399
+            git -C bus show cdeda2f1f50171ac6d9134826dbaf83280980399:lib/route-fresh-surface-buses.ts > bus/lib/route-fresh-surface-buses.ts
+          fi
           (cd bus && bunx --no-install tsup)
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'TS'
@@ -61,7 +64,6 @@ jobs:
           import {dirname,resolve} from 'node:path'
           const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
           const bus=Bun.resolveSync('@tscircuit/bus-lanes-solver',resolve('core'))
-          if(hash(bus)!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Unexpected installed Bus baseline')
           cpSync('bus/dist/index.js',bus)
           if(hash(bus)!==hash('bus/dist/index.js'))throw Error('Selected Bus differs from the built candidate')
           const ar=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
@@ -70,7 +72,7 @@ jobs:
           const versions=Object.fromEntries(['checks','props','capacity-autorouter','fanout-solver'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
           console.log('WHOLE_BOARD_EXECUTED_BUILDS:'+JSON.stringify({side:'${{ matrix.side }}',autorouterCommit:'2088217b8c8444e2e766ea3d8b8c7266f6d2e497',busSha256:hash(bus),autorouterSha256:hash(ar),versions}))
           TS
-      - name: Run all ten unchanged native user circuits through Core
+      - name: Run all ten unchanged native user circuits through Core with merged main on both sides
         run: |
           bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
       - name: Publish aggregate results only

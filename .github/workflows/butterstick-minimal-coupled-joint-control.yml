@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -48,13 +48,16 @@ jobs:
           import json
           from pathlib import Path
           p=Path('core/package.json');s=json.loads(p.read_text())
-          s['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cdeda2f'
+          s['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e5f6d18'
           s['devDependencies']['@tscircuit/capacity-autorouter']='0.0.1173'
           p.write_text(json.dumps(s,indent=2)+'\n')
           PYTHON
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile)
-          if [ "${{ matrix.side }}" = minimal-coupled-joint ]; then python3 analysis/scripts/analysis/install-minimal-coupled-joint-control.py; fi
+          if [ "${{ matrix.side }}" = main-pair-policy ]; then
+            git -C bus fetch --depth 1 origin cdeda2f1f50171ac6d9134826dbaf83280980399
+            git -C bus show cdeda2f1f50171ac6d9134826dbaf83280980399:lib/route-fresh-surface-buses.ts > bus/lib/route-fresh-surface-buses.ts
+          fi
           (cd bus && bunx --no-install tsup)
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'BUILD'
@@ -73,7 +76,6 @@ jobs:
           import{createHash}from'node:crypto';import{readFileSync}from'node:fs';import{resolve}from'node:path'
           const hashes=Object.fromEntries(['capacity-autorouter','bus-lanes-solver'].map(name=>[name,createHash('sha256').update(readFileSync(Bun.resolveSync('@tscircuit/'+name,resolve('core')))).digest('hex')]))
           console.log('RESOLVED_CORE_PACKAGE_HASHES:'+JSON.stringify(hashes))
-          if('${{ matrix.side }}'==='main-pair-policy' && hashes['bus-lanes-solver']!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Unexpected Bus implementation')
           console.log('LATEST_CORE_EXECUTED_PACKAGES:'+JSON.stringify({side:'${{ matrix.side }}',strict:'${{ matrix.strict }}',hashes}))
           TS
       - name: Observe accepted bus constraints without changing routing
