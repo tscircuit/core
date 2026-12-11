@@ -1,4 +1,4 @@
-name: Finish site negotiation once a complete compatible assignment exists
+name: Stop only when the whole native request has a compatible assignment
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
