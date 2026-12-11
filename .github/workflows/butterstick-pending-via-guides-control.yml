@@ -1,4 +1,4 @@
-name: Protect future via access after native bus copper is committed
+name: Isolate pending-via protection from pair allocation changes
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -15,7 +15,9 @@ jobs:
         include:
           - side: main-pair-policy
             strict: true
-          - side: pending-via-guides-with-pair-allocation
+          - side: pending-via-guides
+            strict: true
+          - side: pending-via-guides-all-pair-timing
             strict: true
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +83,7 @@ jobs:
       - name: Observe accepted bus constraints without changing routing
         run: |
           python3 analysis/scripts/analysis/install-coupled-bus-observer.py
+          python3 analysis/scripts/analysis/install-bus-step-counter.py
           python3 - <<'PYTHON'
           from pathlib import Path
           p=Path('core/lib/private-bus-observer.ts');s=p.read_text().replace(' || !input.differentialPairs.every(pair => pair.maxUncoupledLength !== undefined)','');p.write_text(s)
@@ -98,7 +101,7 @@ jobs:
           const excluded=new Set(['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'])
           const physical=Object.entries(row.assessment.findings).filter(([name])=>!excluded.has(name)).reduce((sum,[,value])=>sum+Number(value),0)
           const bus=[...log.matchAll(/ACTUAL_PACKAGE_BUS_PROOF:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
-          const report={side:'${{ matrix.side }}',strict:'${{ matrix.strict }}',core:'5d43b9ae3ccfb8aa8c6e630436af75acfd5ae4ca',status:row.status,connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,physical,geometryErrors:row.assessment.geometryErrors.length,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,timingMet:row.assessment.ddrConstraints.filter(c=>c.status==='met').length,timingTotal:row.assessment.ddrConstraints.length,bus,failures:row.progress.errors.map(error=>String(error).replace(/(?:source|pcb)_[A-Za-z0-9_]+/g,'ID')),ready:false}
+          const report={side:'${{ matrix.side }}',strict:'${{ matrix.strict }}',core:'5d43b9ae3ccfb8aa8c6e630436af75acfd5ae4ca',status:row.status,connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,physical,geometryErrors:row.assessment.geometryErrors.length,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,timingMet:row.assessment.ddrConstraints.filter(c=>c.status==='met').length,timingTotal:row.assessment.ddrConstraints.length,bus,progressCounters:log.split('\n').filter(line=>line.startsWith('BUS_SEARCH_COUNTER:')).map(line=>JSON.parse(line.slice('BUS_SEARCH_COUNTER:'.length))),failures:row.progress.errors.map(error=>String(error).replace(/(?:source|pcb)_[A-Za-z0-9_]+/g,'ID')),ready:false}
           console.log('PENDING_VIA_GUIDES_CORE_CONTROL:'+JSON.stringify(report))
           await Bun.write('public-summary.json',JSON.stringify(report,null,2))
           TS
