@@ -1,4 +1,4 @@
-name: Isolate pending-via protection from pair allocation changes
+name: Avoid surface geometry work for candidates that cannot improve
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -13,11 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - side: main-pair-policy
+          - side: pending-via-guides-with-pair-allocation
             strict: true
-          - side: pending-via-guides
-            strict: true
-          - side: pending-via-guides-all-pair-timing
+          - side: pending-via-guides-with-pair-allocation-early-reject
             strict: true
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +57,7 @@ jobs:
           if [ "${{ matrix.side }}" != "main-pair-policy" ]; then python3 analysis/scripts/analysis/install-pending-via-guides-control.py; fi
           if [[ "${{ matrix.side }}" == *all-pair* || "${{ matrix.side }}" == *pair-allocation* ]]; then python3 analysis/scripts/analysis/install-pair-timing-classification-control.py; fi
           if [[ "${{ matrix.side }}" == *pair-allocation* ]]; then python3 analysis/scripts/analysis/install-default-pair-cost-control.py; fi
+          if [[ "${{ matrix.side }}" == *early-reject* ]]; then python3 analysis/scripts/analysis/install-surface-early-rejection-control.py; fi
           (cd bus && bunx --no-install tsup)
           (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
           bun - <<'BUILD'
@@ -84,6 +83,10 @@ jobs:
         run: |
           python3 analysis/scripts/analysis/install-coupled-bus-observer.py
           python3 analysis/scripts/analysis/install-bus-step-counter.py
+          python3 - <<'PYHASH'
+          from pathlib import Path
+          p=Path('core/lib/private-bus-observer.ts');s=p.read_text();s='import { createHash } from "node:crypto"\n'+s;s=s.replace('generatedPaths:this.traces.length,','generatedPaths:this.traces.length,inputHash:createHash("sha256").update(JSON.stringify(input)).digest("hex"),copperHash:createHash("sha256").update(JSON.stringify(this.traces)).digest("hex"),');p.write_text(s)
+          PYHASH
           python3 - <<'PYTHON'
           from pathlib import Path
           p=Path('core/lib/private-bus-observer.ts');s=p.read_text().replace(' || !input.differentialPairs.every(pair => pair.maxUncoupledLength !== undefined)','');p.write_text(s)
