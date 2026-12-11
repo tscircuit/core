@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        request: [existing-reference]
+        request: [clock-reference]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,7 +47,7 @@ jobs:
               old=f'name="{name}"'
               assert text.count(old)==1
               text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
-          if os.environ['REQUEST'] in ['coupled','complete','existing-reference']:
+          if os.environ['REQUEST'] in ['coupled','complete','existing-reference','clock-reference']:
               text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089} maxUncoupledLength={7.5}',text)
               assert count==3
           if os.environ['REQUEST']=='complete':
@@ -61,6 +61,11 @@ jobs:
               assert match
               original=match.group(0)
               text=text.replace(original,original.replace('maxLengthSkew={1}','maxLengthSkew={1}\n        lengthMatchTo=".U4_clock"'))
+          if os.environ['REQUEST']=='clock-reference':
+              match=re.search(r'<bus\s+name="U4_clock"[\s\S]*?/>',text)
+              assert match
+              original=match.group(0)
+              text=text.replace(original,original.replace('routingPhaseIndex={0}','routingPhaseIndex={0}\n        maxLengthSkew={2.54}\n        lengthMatchTo=".DDR3_CTRL_LM1_0"'))
           p.write_text(text)
           PY
       - name: Run the public SDK with the unchanged 120-second render budget
