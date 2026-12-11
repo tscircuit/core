@@ -37,7 +37,7 @@ jobs:
       - run: |
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
-          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          (cd autorouter && bun install --backend copyfile && bun run build)
       - name: Compare the installed preview with a clean, uninstrumented source build
         run: |
           bun - <<'TS'
