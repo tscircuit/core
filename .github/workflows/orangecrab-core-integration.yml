@@ -1,0 +1,66 @@
+name: OrangeCrab exact Core integration proof
+on:
+  push:
+    branches: [analysis/ddr3336-native-matching]
+    paths: [.github/workflows/orangecrab-core-integration.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ddb6c4158b55c58fc795e5f1f019c5fa8f97b7a9
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 45385c8a47ed447916b44a4a6721bf27962c9c16
+          path: measurement
+          persist-credentials: false
+          sparse-checkout: lib
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the unchanged published dependency pins
+        working-directory: core
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Render the proposed benchmark through actual Core source
+        working-directory: core
+        run: |
+          bun - <<'TS'
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+          import {resolve} from 'node:path'
+          import {createHash} from 'node:crypto'
+          import {runAttempt} from './node_modules/@tscircuit/core-ddr-benchmark/scripts/run-attempt.ts'
+          import {pairCouplingReports} from '../measurement/lib/pair-coupling.ts'
+          const dir=resolve('../results/orangecrab')
+          const result=await runAttempt({corePath:process.cwd(),fixture:{id:'orangecrab',title:'OrangeCrab'},dir,budgetMs:120_000,mode:'render'})
+          const assessment=result.assessment
+          if(!assessment) throw Error('Missing Core assessment')
+          const diagnostic=new Set(['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'])
+          const physical=Object.entries(assessment.findings).filter(([name])=>!diagnostic.has(name)).reduce((n,[,count])=>n+Number(count),0)
+          if(assessment.connectedNets!==50||physical!==0||assessment.geometryErrors.length) throw Error('Core routing or physical validation failed')
+          if(assessment.ddrConstraints.length!==10||assessment.ddrConstraints.some(c=>c.status!=='met')) throw Error('Original timing requirement failed')
+          const input=JSON.parse(readFileSync(`${dir}/phase-1-start.srj.json`,'utf8'))
+          const circuit=JSON.parse(readFileSync(`${dir}/circuit.json`,'utf8'))
+          const pairs=pairCouplingReports(input,circuit.filter(e=>e.type==='pcb_trace'))
+          if(pairs.length!==3||pairs.some(p=>!p.matched)) throw Error('Final exported copper failed coupling')
+          const packages={}
+          for(const name of ['@tscircuit/capacity-autorouter','@tscircuit/bus-lanes-solver','@tscircuit/fanout-solver','@tscircuit/checks','@tscircuit/props']) {
+            const entry=Bun.resolveSync(name,process.cwd())
+            packages[name]={version:JSON.parse(readFileSync(`node_modules/${name}/package.json`,'utf8')).version,entryHash:createHash('sha256').update(readFileSync(entry)).digest('hex')}
+          }
+          const proof={connected:assessment.connectedNets,requested:assessment.requestedNets,physicalFindings:physical,timing:assessment.ddrConstraints.map(c=>({name:c.name,status:c.status,actual:c.actualSkewMm,limit:c.maxLengthSkew})),coupling:pairs.map(p=>({matched:p.matched,limitMm:p.maxUncoupledLengthMm,conductors:p.conductors})),seconds:result.wallMs/1000,peakMiB:result.peakRssMb,packages,circuitHash:createHash('sha256').update(readFileSync(`${dir}/circuit.json`)).digest('hex'),phaseInputHash:createHash('sha256').update(readFileSync(`${dir}/phase-1-start.srj.json`)).digest('hex')}
+          writeFileSync('../results/proof.json',JSON.stringify(proof,null,2))
+          console.log('ORANGECRAB_CORE_PROOF:'+JSON.stringify(proof))
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orangecrab-core6189-proof
+          path: results/
+          retention-days: 14
