@@ -25,12 +25,19 @@ jobs:
           ref: 9dd11f122db8bdaad3e36e0937cef5cfd98f6157
           path: bus
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 58ac671bdba170b80ce4d9b9a91d2ca7fccd0cf2
+          path: autorouter
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.3'
       - run: |
           (cd core && bun install --backend copyfile)
           (cd bus && bun install --ignore-scripts --backend copyfile && bunx --no-install tsup)
+          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
       - name: Compare the installed preview with a clean, uninstrumented source build
         run: |
           bun - <<'TS'
@@ -45,8 +52,8 @@ jobs:
           const installed=Object.fromEntries(['bus-lanes-solver','capacity-autorouter','fanout-solver','checks','props'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
           if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1175')throw Error('Unrelated routing packages changed')
           const arPath=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
-          if(sha(arPath)!=='dd49e5da44cd6e63268d4619e3c30db08d94e3dbce0e6231f49216b0da8a94b8')throw Error('Installed autorouter differs from the exact source-build control')
-          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'0637df1c0001cc680fcc5b42a968ffb9cff56e40',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
+          if(sha(arPath)!==sha('autorouter/dist/index.js'))throw Error('Installed autorouter differs from the exact source-build control')
+          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'0637df1c0001cc680fcc5b42a968ffb9cff56e40',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,autorouterSha256:sha(arPath),autorouterCleanSourceSha256:sha('autorouter/dist/index.js'),inode:statSync(busPath).ino,matchesCleanSource:true}))
           TS
       - name: Run the same explicit request with the actual preview and existing 120-second budget
         run: |
