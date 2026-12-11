@@ -23,19 +23,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/props
-          ref: 31eb47ba8d08d6537200cc59e259ecf257651641
+          ref: 1d42f9a4c23e694876b8fc1fae4a5bef3e3e3096
           path: props
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/circuit-json
-          ref: 68305de5a27947c7996cd7103f5dcb08f77a4618
+          ref: 41c5885d28b697db69e044d1c23d03a785d6eac7
           path: circuit-json
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/checks
-          ref: df0b635dbbdcc58ad81a427a0882060989acbb30
+          ref: 4580d0dcc9e37612e9f887a1ea07f9268ed999c8
           path: checks
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -75,6 +75,9 @@ jobs:
         run: |
           bun install --backend copyfile --ignore-scripts
           bun run build
+      - name: Check normal Core source loading without global dependency overrides
+        working-directory: core
+        run: bun -e 'const {RootCircuit}=await import("./index.ts"); console.log(new RootCircuit().constructor.name)'
       - name: Load the built Core package with normal user runtime resolution
         run: |
           mkdir runtime

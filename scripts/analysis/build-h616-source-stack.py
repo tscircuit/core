@@ -11,7 +11,8 @@ def pin_dependency(repo, name, tarball):
     path = root / repo / 'package.json'
     package = json.loads(path.read_text())
     package['devDependencies'][name] = f'file:../packages/{tarball}'
-    package.setdefault('overrides', {})[name] = f'file:../packages/{tarball}'
+    if name in package.get('overrides', {}):
+        package['overrides'][name] = f'file:../packages/{tarball}'
     path.write_text(json.dumps(package, indent=2) + '\n')
 
 
