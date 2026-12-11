@@ -55,6 +55,11 @@ jobs:
           const actualAr=readFileSync(arPath,'utf8'),builtAr=readFileSync('autorouter/dist/index.js','utf8')
           const firstDifference=[...actualAr].findIndex((character,index)=>character!==builtAr[index])
           console.log('AUTOROUTER_PREVIEW_BUILD_DIAGNOSTIC:'+JSON.stringify({actualSha256:sha(arPath),sourceSha256:sha('autorouter/dist/index.js'),actualBytes:actualAr.length,sourceBytes:builtAr.length,firstDifference,actualExcerpt:actualAr.slice(Math.max(0,firstDifference-120),firstDifference+320),sourceExcerpt:builtAr.slice(Math.max(0,firstDifference-120),firstDifference+320)}))
+          const maps={actual:JSON.parse(readFileSync(arPath+'.map','utf8')),built:JSON.parse(readFileSync('autorouter/dist/index.js.map','utf8'))}
+          const changedFiles=['lib/solvers/NetToPointPairsSolver/NetToPointPairsSolver.ts','lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts','lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/createViaSiteSampler.ts','lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/Pipeline9JointDrcRepairSolver.ts']
+          const sourceProof=changedFiles.map(path=>{const index=maps.actual.sources.findIndex(source=>source.endsWith('/'+path));return {path,present:index>=0,exact:index>=0&&maps.actual.sourcesContent[index]===readFileSync('autorouter/'+path,'utf8')}})
+          const moduleProof=Object.entries(maps).map(([side,map])=>{const index=map.sourcesContent.findIndex(source=>source?.includes('this.edgeSpatialIndex.finish'));const source=map.sourcesContent[index];const at=source?.indexOf('this.edgeSpatialIndex.finish')??0;return {side,path:map.sources[index],excerpt:source?.slice(at,at+550)}})
+          console.log('AUTOROUTER_PREVIEW_SOURCE_PROOF:'+JSON.stringify({sourceProof,moduleProof}))
           if(sha(arPath)!==sha('autorouter/dist/index.js'))throw Error('Installed autorouter differs from the exact source-build control')
           console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'0637df1c0001cc680fcc5b42a968ffb9cff56e40',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,autorouterSha256:sha(arPath),autorouterCleanSourceSha256:sha('autorouter/dist/index.js'),inode:statSync(busPath).ino,matchesCleanSource:true}))
           TS
