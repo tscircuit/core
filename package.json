@@ -170,6 +170,7 @@
     "@dagrejs/dagre": "^2.0.4"
   },
   "overrides": {
+    "circuit-json": "https://pkg.pr.new/tscircuit/circuit-json@ff7a371",
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
     "@tscircuit/props": "https://pkg.pr.new/tscircuit/props/@tscircuit/props@5882db4",
