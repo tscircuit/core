@@ -1,0 +1,153 @@
+name: H616 final source all-ten regression comparison
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-final-all-ten.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: 4897445e0fa3eb1388c7bdbf46f0d8b32d22f5ac
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/props
+          ref: 5882db4929f630a774dadfac581bf347cf010396
+          path: props
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/circuit-json
+          ref: ff7a37178843e8ba95d031ec49e226402ae17d9c
+          path: circuit-json
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/checks
+          ref: 40886a463f2daac61b43fe74082781f4ad1695e2
+          path: checks
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aae43fb0f225c6152e2da2c89783aad51f3a6f2d
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ShiboSoftwareDev/core-ddr-benchmark
+          ref: 56ac052502b435c2280ea76d42a6febb28341908
+          path: benchmark
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Use the exact published Fanout implementation
+        run: |
+          python3 - <<'SET'
+          import json
+          from pathlib import Path
+          for repo in ['core','bus']:
+            p=Path(repo)/'package.json';j=json.loads(p.read_text());j['devDependencies']['@tscircuit/fanout-solver']='0.0.108';p.write_text(json.dumps(j,indent=2)+'\n')
+          SET
+      - name: Build actual source packages
+        run: python3 analysis/scripts/analysis/build-h616-source-stack.py
+      - name: Build and pack the actual candidate Core
+        working-directory: core
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          bun -e 'const {RootCircuit}=await import("./dist/index.js");console.log(new RootCircuit().constructor.name)'
+          npm pack --ignore-scripts --json --pack-destination ../packages > ../packages/core-pack.json
+          sha256sum dist/index.js
+      - name: Build the same API with published Bus as the solver-only control
+        working-directory: core
+        run: |
+          mkdir ../packages/control
+          python3 - <<'SET'
+          import json
+          from pathlib import Path
+          p=Path('package.json');j=json.loads(p.read_text());j['devDependencies']['@tscircuit/bus-lanes-solver']='https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.79.tgz';p.write_text(json.dumps(j,indent=2)+'\n')
+          SET
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          npm pack --ignore-scripts --json --pack-destination ../packages/control > ../packages/control/core-pack.json
+          sha256sum dist/index.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h616-source-packages
+          path: packages/
+          retention-days: 14
+  compare:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: aae43fb0f225c6152e2da2c89783aad51f3a6f2d
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: h616-source-packages
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install independently copied published and candidate runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/install-h616-comparison.py
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          if [ '${{ matrix.circuit }}' = h616 ]; then (cd .runtime/control && bun install --backend copyfile --ignore-scripts); fi
+          bun scripts/analysis/verify-h616-runtimes.ts
+      - name: Freshly route unchanged native boards with a common published validator
+        working-directory: analysis
+        env:
+          CIRCUIT: ${{ matrix.circuit }}
+          COMMON_VALIDATOR_RUNTIME: .runtime/base
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1 || { tail -30 "$GITHUB_WORKSPACE/$side.log"; exit 1; }
+            tail -1 "$GITHUB_WORKSPACE/$side.log"
+          done
+          if [ "$CIRCUIT" = h616 ]; then
+            bun scripts/analysis/run-published-ddr.ts .runtime/control h616 "$GITHUB_WORKSPACE/results/control" > "$GITHUB_WORKSPACE/control.log" 2>&1 || { tail -30 "$GITHUB_WORKSPACE/control.log"; exit 1; }
+            tail -1 "$GITHUB_WORKSPACE/control.log"
+          fi
+      - name: Check completion, physical rules and timing and export accepted H616 SVGs
+        working-directory: analysis
+        env:
+          CIRCUIT: ${{ matrix.circuit }}
+        run: bun scripts/analysis/accept-h616-comparison.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-final-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/*/accepted-h616.svg
+          retention-days: 14

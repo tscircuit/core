@@ -48,7 +48,13 @@ const row = await runAttempt({
   budgetMs: 120_000,
   mode: "render",
 })
-const assessment = row.assessment
+let assessment = row.assessment
+if (process.env.COMMON_VALIDATOR_RUNTIME) {
+  const validator = resolve(process.env.COMMON_VALIDATOR_RUNTIME)
+  const child = Bun.spawn([process.execPath, `${benchmark}/scripts/assess.ts`, validator, circuitId, resolve(output, circuitId)], { stdout: "ignore", stderr: "inherit" })
+  if (await child.exited !== 0) throw new Error("Common validator failed")
+  assessment = JSON.parse(readFileSync(`${output}/${circuitId}/assessment.json`, "utf8"))
+}
 const excludedFindings = new Set([
   "missing_traces",
   "disconnected_ports",
