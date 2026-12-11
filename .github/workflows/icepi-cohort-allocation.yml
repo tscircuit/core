@@ -1,0 +1,88 @@
+name: iCEPi per-bus matching cohort allocation control
+on:
+  push:
+    branches: [analysis/ddr3338-next-sample]
+    paths: [.github/workflows/icepi-cohort-allocation.yml]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 45385c8a47ed447916b44a4a6721bf27962c9c16
+          path: bus
+          persist-credentials: false
+          sparse-checkout: lib
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Use the actual published Fanout implementation
+        working-directory: bus
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('package.json');d=json.loads(p.read_text());d['devDependencies']['@tscircuit/fanout-solver']='0.0.108';p.write_text(json.dumps(d))
+          PY
+          bun install --backend copyfile --ignore-scripts
+      - name: Keep eligible small cohorts when an unrelated bus is oversized
+        working-directory: bus
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('lib/bus-lanes-pipeline-solver.ts');s=p.read_text();old='    const balancedCohorts =\n      this.attempt === 0 &&\n      (this.routingInput.buses ?? []).every(\n        (bus) => bus.connectionNames.length <= layerShare,\n      )'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'    const balancedCohorts = this.attempt === 0'))
+          PY
+      - name: Profile the captured public request without changing its geometry or solver bounds
+        working-directory: analysis
+        run: |
+          bun - <<'TS'
+          import {readFileSync} from 'node:fs'
+          import {gunzipSync} from 'node:zlib'
+          import {createHash} from 'node:crypto'
+          import {BusLanesPipelineSolver} from '../bus/lib/bus-lanes-pipeline-solver.ts'
+          import {busLengthReports,pairLengthReports} from '../bus/lib/route-lengths.ts'
+          import {pairCouplingReports} from '../bus/lib/pair-coupling.ts'
+          import {validateRoutedCopperDrc} from '../bus/node_modules/@tscircuit/fanout-solver'
+          import {writeFileSync,mkdirSync} from 'node:fs'
+          const capture=JSON.parse(readFileSync('scripts/analysis/icepi-profile-input.json','utf8'))
+          const bytes=gunzipSync(Buffer.from(capture.gzipBase64,'base64'))
+          if(createHash('sha256').update(bytes).digest('hex')!==capture.sha256) throw Error('Capture hash mismatch')
+          const input=JSON.parse(bytes.toString())
+          // This request has no supplied copper or reference buses, so Core's
+          // getBusLanesInputFromSrj conversion preserves these inputs unchanged.
+          if(input.traces.length||input.buses.some(b=>b.lengthMatchToConnectionNames?.length)) throw Error('Unexpected conversion requirement')
+          const started=performance.now()
+          const solver=new BusLanesPipelineSolver(input,{reserveEscapeSites:'auto',hasLaterBusRequest:false})
+          const counts={}
+          let last=0
+          console.log('PROFILE_START:'+JSON.stringify({maxIterations:solver.MAX_ITERATIONS,phase:solver.phase,connections:input.connections.length,options:solver.options}))
+          while(!solver.solved&&!solver.failed&&performance.now()-started<120000) {
+            const phase=solver.phase
+            for(let n=0;n<200&&!solver.solved&&!solver.failed;n++)solver.step()
+            counts[phase]=(counts[phase]??0)+200
+            if(performance.now()-last>=5000||solver.solved||solver.failed) {
+              last=performance.now()
+              const child=solver.child
+              console.log('BUS_PROFILE:'+JSON.stringify({seconds:(last-started)/1000,iterations:solver.iterations,phase:solver.phase,attempt:solver.attempt,solved:solver.solved,failed:solver.failed,error:solver.error,stage:solver.stats?.routingStage,child:child&&{phase:child.phase,iterations:child.iterations,solved:child.solved,failed:child.failed,error:child.error,lane:child.stats?.lane,congestion:child.stats?.congestionPass}}))
+            }
+          }
+          console.log('PROFILE_FINAL:'+JSON.stringify({seconds:(performance.now()-started)/1000,iterations:solver.iterations,phase:solver.phase,solved:solver.solved,failed:solver.failed,error:solver.error,stage:solver.stats?.routingStage,counts,exportedTraces:solver.traces.length,buses:busLengthReports(input,solver.traces).map(b=>({name:b.busId,matched:b.matched,skew:b.skewMm})),pairs:pairLengthReports(input,solver.traces).map(p=>({matched:p.matched,skew:p.skewMm})),coupling:pairCouplingReports(input,solver.traces).map(p=>({matched:p.matched,conductors:p.conductors})),drc:solver.solved?validateRoutedCopperDrc({inputSrj:input,routedSrj:{...input,traces:solver.traces},clearance:input.minTraceToPadEdgeClearance,allowBlindAndBuriedVias:false}).valid:null}))
+          mkdirSync('../results',{recursive:true})
+          if(solver.solved) writeFileSync('../results/accepted-traces.json',JSON.stringify(solver.traces))
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icepi-cohort-allocation
+          path: results/
+          if-no-files-found: ignore
