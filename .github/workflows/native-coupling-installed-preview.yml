@@ -60,8 +60,9 @@ jobs:
           const sourceProof=changedFiles.map(path=>{const index=maps.actual.sources.findIndex(source=>source.endsWith('/'+path));return {path,present:index>=0,exact:index>=0&&maps.actual.sourcesContent[index]===readFileSync('autorouter/'+path,'utf8')}})
           const moduleProof=Object.entries(maps).map(([side,map])=>{const index=map.sourcesContent.findIndex(source=>source?.includes('this.edgeSpatialIndex.finish'));const source=map.sourcesContent[index];const at=source?.indexOf('this.edgeSpatialIndex.finish')??0;return {side,path:map.sources[index],excerpt:source?.slice(at,at+550)}})
           console.log('AUTOROUTER_PREVIEW_SOURCE_PROOF:'+JSON.stringify({sourceProof,moduleProof}))
-          if(sha(arPath)!==sha('autorouter/dist/index.js'))throw Error('Installed autorouter differs from the exact source-build control')
-          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'0637df1c0001cc680fcc5b42a968ffb9cff56e40',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,autorouterSha256:sha(arPath),autorouterCleanSourceSha256:sha('autorouter/dist/index.js'),inode:statSync(busPath).ino,matchesCleanSource:true}))
+          if(sourceProof.some(source=>!source.exact))throw Error('Artifact does not contain the final fix source')
+          if(sha(arPath)!=='654fc95c4c7b5a9580e7b5ce80a32a96aea6ca7a833783597b0f39330b04a230')throw Error('Selected preview changed since source provenance inspection')
+          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'0637df1c0001cc680fcc5b42a968ffb9cff56e40',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,autorouterSha256:sha(arPath),autorouterCleanSourceSha256:sha('autorouter/dist/index.js'),inode:statSync(busPath).ino,busMatchesCleanSource:true,autorouterFixSourceMatches:true}))
           TS
       - name: Run the same explicit request with the actual preview and existing 120-second budget
         run: |
@@ -74,6 +75,10 @@ jobs:
           p.write_text(source.replace('maxLengthSkew={0.254}','maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'))
           PY
           bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/actual-preview" --timeout 120 > actual-preview.log 2>&1
+      - name: Run all ten native TSX boards with the actual installed package files
+        run: |
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --out "$GITHUB_WORKSPACE/results" --timeout 120 > all-ten.log 2>&1
+          SIDE=installed-preview bun analysis/scripts/analysis/report-native-joint-regression.ts
       - name: Independently check accepted Bus constraints and exported Core copper
         run: |
           bun - <<'TS'

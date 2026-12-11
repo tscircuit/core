@@ -1,4 +1,4 @@
-name: Rebased native via attachment Dataset18 paired comparison
+name: Actual main and preview packages on the unchanged Dataset18 harness
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -29,25 +29,37 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.3'
-      - name: Install separate package files and build both implementations
+      - name: Install isolated dependencies and select actual compiled package implementations
         run: |
           python3 - <<'PYTHON'
           from pathlib import Path
-          for root in ['base-autorouter', 'autorouter']:
+          for root in ['base-autorouter','autorouter']:
               p=Path(root)/'bunfig.toml'
               p.write_text(p.read_text().replace('saveTextLockfile = false','saveTextLockfile = true').replace('save = false','save = true'))
+              # Select the tested package at the benchmark's module boundary.
+              # Routing, scenarios, validation, threading and budgets stay unchanged.
+              for name in ['benchmark-run-task.ts','benchmark-solver.ts']:
+                  p=Path(root)/'scripts/benchmark'/name;s=p.read_text()
+                  assert '"../../lib"' in s
+                  p.write_text(s.replace('"../../lib"','"../../dist/index.js"'))
           PYTHON
-          (cd base-autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          (cd base-autorouter && bun install --ignore-scripts --backend copyfile)
           cp base-autorouter/bun.lock autorouter/bun.lock
-          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          (cd autorouter && bun install --ignore-scripts --backend copyfile)
           bun - <<'TS'
-          import {statSync,readFileSync} from 'node:fs'
-          import {createHash} from 'node:crypto'
-          const paths=['base-autorouter','autorouter'].map(side=>`${side}/node_modules/tiny-hypergraph/package.json`)
-          if(statSync(paths[0]).ino===statSync(paths[1]).ino)throw Error('Shared package files')
-          const hashes=['base-autorouter','autorouter'].map(side=>createHash('sha256').update(readFileSync(`${side}/dist/index.js`)).digest('hex'))
-          console.log('DATASET18_EXECUTED_BUNDLES:'+JSON.stringify(hashes))
-          if(hashes[0]===hashes[1])throw Error('Candidate changes were not built')
+          import{spawnSync}from'node:child_process';import{readFileSync,statSync}from'node:fs';import{createHash}from'node:crypto';
+          const metadata=await(await fetch('https://registry.npmjs.org/@tscircuit%2fcapacity-autorouter/0.0.1175')).json();
+          const packages={'base-autorouter':metadata.dist.tarball,autorouter:'https://npm-releases.tscircuit.com/npm-tarballs/48722977031-1/tscircuit-capacity-autorouter-0.0.1175.tgz'};
+          const records=[];
+          for(const[side,url]of Object.entries(packages)){
+            const response=await fetch(url);if(!response.ok)throw Error('Package unavailable');
+            const archive=side+'.tgz';await Bun.write(archive,await response.arrayBuffer());
+            const result=spawnSync('tar',['-xzf',archive,'-C',side,'--strip-components=1','package/dist']);if(result.status!==0)throw Error('Package extraction failed');
+            const index=side+'/dist/index.js';records.push({side,url,sha256:createHash('sha256').update(readFileSync(index)).digest('hex'),inode:statSync(index).ino});
+          }
+          if(records[0].inode===records[1].inode||records[0].sha256===records[1].sha256)throw Error('Wrong or shared implementations');
+          if(records[1].sha256!=='654fc95c4c7b5a9580e7b5ce80a32a96aea6ca7a833783597b0f39330b04a230')throw Error('Wrong preview bundle');
+          console.log('DATASET18_ACTUAL_PACKAGE_IMPLEMENTATIONS:'+JSON.stringify(records));
           TS
       - name: Same official Dataset18 harness with one worker and one routing thread
         run: |
