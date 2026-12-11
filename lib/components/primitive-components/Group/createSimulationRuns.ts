@@ -6,6 +6,7 @@ import type {
 } from "circuit-json"
 import { type SpiceNetlist, circuitJsonToSpice } from "circuit-json-to-spice"
 import { applyParameterSweepCoordinate } from "./applyParameterSweepCoordinate"
+import { withTemporaryRotarySwitchSpiceSubcircuits } from "./withTemporaryRotarySwitchSpiceSubcircuits"
 
 type SimulationExperimentId = SimulationExperiment["simulation_experiment_id"]
 
@@ -22,7 +23,17 @@ const createSimulationRun = ({
   circuitJson: AnyCircuitElement[]
   simulationParameterSweepCoordinate?: SimulationParameterSweepCoordinate
 }): SimulationRun => {
-  const spiceNetlist = circuitJsonToSpice(circuitJson)
+  let spiceNetlist = circuitJsonToSpice(circuitJson)
+  const hasNativeRotaryModel = [...spiceNetlist.models.keys()].some((name) =>
+    name.startsWith("SW_"),
+  )
+  if (!hasNativeRotaryModel) {
+    const augmentedCircuitJson =
+      withTemporaryRotarySwitchSpiceSubcircuits(circuitJson)
+    if (augmentedCircuitJson !== circuitJson) {
+      spiceNetlist = circuitJsonToSpice(augmentedCircuitJson)
+    }
+  }
   return {
     spiceNetlist,
     spiceString: spiceNetlist.toSpiceString(),
