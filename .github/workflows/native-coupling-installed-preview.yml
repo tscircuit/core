@@ -16,13 +16,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 807b73ba3c1ae7002bfc6bd1c55699338b0b9359
+          ref: 0637df1c0001cc680fcc5b42a968ffb9cff56e40
           path: core
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: e5f6d18d0f598bb62aa6848541ac1c5c3d263c5b
+          ref: 9dd11f122db8bdaad3e36e0937cef5cfd98f6157
           path: bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -43,10 +43,10 @@ jobs:
           const actual=sha(busPath),expected=sha('bus/dist/index.js')
           if(actual!==expected)throw Error('Installed preview differs from clean source build')
           const installed=Object.fromEntries(['bus-lanes-solver','capacity-autorouter','fanout-solver','checks','props'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
-          if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1173')throw Error('Unrelated routing packages changed')
+          if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1175')throw Error('Unrelated routing packages changed')
           const arPath=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
-          if(sha(arPath)!=='712c266da6d9a7fb6df2cf9276df0ed44d44f05f4988e0d3f14d51a8f3054d77')throw Error('Installed autorouter differs from the exact source-build control')
-          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'807b73ba3c1ae7002bfc6bd1c55699338b0b9359',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
+          if(sha(arPath)!=='dd49e5da44cd6e63268d4619e3c30db08d94e3dbce0e6231f49216b0da8a94b8')throw Error('Installed autorouter differs from the exact source-build control')
+          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'0637df1c0001cc680fcc5b42a968ffb9cff56e40',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
           TS
       - name: Run the same explicit request with the actual preview and existing 120-second budget
         run: |
