@@ -16,13 +16,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 375db03802393d23dc861fe9de25e05bbd88d4ce
+          ref: 14ad205fcb037f11261adf5566db87d006583df5
           path: core
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          ref: 28abd2e0d3ab489e6b05a53439b0b2e93083d46e
           path: bus
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -43,8 +43,11 @@ jobs:
           const actual=sha(busPath),expected=sha('bus/dist/index.js')
           if(actual!==expected)throw Error('Installed preview differs from clean source build')
           const installed=Object.fromEntries(['bus-lanes-solver','capacity-autorouter','fanout-solver','checks','props'].map(name=>[name,JSON.parse(readFileSync(`core/node_modules/@tscircuit/${name}/package.json`,'utf8')).version]))
-          if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1171')throw Error('Unrelated routing packages changed')
-          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'375db03802393d23dc861fe9de25e05bbd88d4ce',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
+          if(installed['fanout-solver']!=='0.0.104'||installed['capacity-autorouter']!=='0.0.1173')throw Error('Unrelated routing packages changed')
+          const arPath=Bun.resolveSync('@tscircuit/capacity-autorouter',resolve('core'))
+          if(sha(arPath)!=='712c266da6d9a7fb6df2cf9276df0ed44d44f05f4988e0d3f14d51a8f3054d77')throw Error('Installed autorouter differs from the exact source-build control')
+          if(actual!=='a4b1036047ba9736341fe697b8e2d0fd9126d73ee85d4f7657fc90b71102215c')throw Error('Unexpected bounded-coupling Bus implementation')
+          console.log('ACTUAL_CORE_COUPLING_PREVIEW:'+JSON.stringify({core:'14ad205fcb037f11261adf5566db87d006583df5',busSpec:manifest.devDependencies['@tscircuit/bus-lanes-solver'],installed,bundleSha256:actual,cleanSourceSha256:expected,inode:statSync(busPath).ino,matchesCleanSource:true}))
           TS
       - name: Run the same explicit request with the actual preview and existing 120-second budget
         run: |
@@ -72,6 +75,6 @@ jobs:
           const copper=circuit.filter((element:{type:string})=>['pcb_trace','pcb_via'].includes(element.type))
           const hash=createHash('sha256').update(JSON.stringify(copper)).digest('hex')
           const physical=Object.entries(row.assessment.findings).filter(([name])=>!['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'].includes(name)).reduce((sum,[,value])=>sum+Number(value),0)
-          console.log('ACTUAL_CORE_UNINSTRUMENTED_COUPLING:'+JSON.stringify({connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,copperHash:hash,sameLaterCoreStateAsSourceControl:hash==='c73799a6a6aa2869f85f4f8710082bc17aa5818bbcede7fef74e4d801fa95b88',remainingAutorouterNets:9}))
-          if(row.assessment.connectedNets!==46||row.assessment.requestedNets!==55||physical!==0||row.assessment.geometryErrors.length)throw Error('Actual preview lost exported connectivity or physical correctness')
+          console.log('ACTUAL_CORE_UNINSTRUMENTED_COUPLING:'+JSON.stringify({connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,physical,copperHash:hash,timingMet:row.assessment.ddrConstraints.filter(c=>c.status==='met').length,timingTotal:row.assessment.ddrConstraints.length,remainingAutorouterNets:0}))
+          if(row.assessment.connectedNets!==55||row.assessment.requestedNets!==55||physical!==0||row.assessment.geometryErrors.length)throw Error('Actual preview lost exported connectivity or physical correctness')
           TS
