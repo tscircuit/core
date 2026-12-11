@@ -1,5 +1,5 @@
 diff --git a/user-circuits/h616.tsx b/user-circuits/h616.tsx
-index 6ce8964..0cc18e9 100644
+index 6ce8964..dd8e84e 100644
 --- a/user-circuits/h616.tsx
 +++ b/user-circuits/h616.tsx
 @@ -489,6 +489,62 @@ export default function Circuit(): ReactElement {
@@ -69,21 +69,21 @@ index 6ce8964..0cc18e9 100644
        />
        <differentialpair
          name="U2_DQS0"
-+        traceToTraceGap={0.1}
++        pcbTraceGap={0.1}
 +        maxUncoupledLength={7.5}
          positiveConnection="DDR_047"
          negativeConnection="DDR_046"
        />
        <differentialpair
          name="U2_DQS1"
-+        traceToTraceGap={0.1}
++        pcbTraceGap={0.1}
 +        maxUncoupledLength={7.5}
          positiveConnection="DDR_045"
          negativeConnection="DDR_044"
        />
        <differentialpair
          name="U2_clock"
-+        traceToTraceGap={0.1}
++        pcbTraceGap={0.1}
 +        maxUncoupledLength={7.5}
          positiveConnection="DDR_039_U2_PATH"
          negativeConnection="DDR_038_U2_PATH"

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/circuit-json
-          ref: 41c5885d28b697db69e044d1c23d03a785d6eac7
+          ref: 641c253f5f20639ff20b9b87547d39290506b763
           path: circuit-json
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 5a75e78788a06842d77c5180792c61532d8f4ca8
+          ref: ae000bcae52ce4014f2ed0d9f5dac54b20847f6e
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -58,7 +58,6 @@ jobs:
           for repo in props circuit-json checks core; do
             git -C "$repo" apply "../analysis/scripts/analysis/$repo-h616-mean-api.patch"
           done
-          git -C bus apply ../analysis/scripts/analysis/bus-h616-native-completion.patch
           git -C benchmark apply ../analysis/scripts/analysis/benchmark-h616-mean-coupling.patch
           python3 - <<'PATCH'
           import json
@@ -75,8 +74,6 @@ jobs:
         run: |
           bun install --backend copyfile --ignore-scripts
           bun run build
-      - name: Locate the removed public schema import in dependency source files
-        run: rg --files-with-matches --no-ignore --hidden --fixed-strings simulation_return_current_image_asset core/node_modules --glob '*.js' --glob '*.mjs' --glob '*.ts' | head -n 15
       - name: Check normal Core source loading without global dependency overrides
         working-directory: core
         run: bun -e 'const {RootCircuit}=await import("./index.ts"); console.log(new RootCircuit().constructor.name)'
