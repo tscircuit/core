@@ -1,0 +1,63 @@
+diff --git a/lib/check-pcb-bus-length-skew.ts b/lib/check-pcb-bus-length-skew.ts
+--- a/lib/check-pcb-bus-length-skew.ts
++++ b/lib/check-pcb-bus-length-skew.ts
+@@ -7,6 +7,7 @@ import type {
+ } from "circuit-json"
+ import { getPcbTracesBySourceTraceId } from "./check-pcb-trace-lengths"
+ import { getPcbTraceLength } from "./util/get-pcb-trace-length"
++import { getBusLengthSkew } from "./util/get-bus-length-skew"
+ 
+ /** Compare total routed lengths of resolved bus members. Unrouted members are
+  * left to connectivity checks, never treated as zero-length routes.
+@@ -39,9 +40,10 @@ export const checkPcbBusLengthSkew = (
+       ]
+     })
+     if (members.length < 2) continue
+-    const skew =
+-      Math.max(...members.map((m) => m.length)) -
+-      Math.min(...members.map((m) => m.length))
++    const skew = getBusLengthSkew({
++      lengths: members.map((member) => member.length),
++      reference: bus.length_skew_reference,
++    })
+     // Ignore rounding noise at the inclusive boundary.
+     if (skew <= bus.max_length_skew + 1e-9) continue
+     errors.push({
+diff --git a/lib/check-pcb-routing-constraints.ts b/lib/check-pcb-routing-constraints.ts
+--- a/lib/check-pcb-routing-constraints.ts
++++ b/lib/check-pcb-routing-constraints.ts
+@@ -1,4 +1,5 @@
+ import Flatbush from "flatbush"
++import { getBusLengthSkew } from "./util/get-bus-length-skew"
+ import {
+   pcb_bus_routing_constraint_error,
+   pcb_bus_routing_constraint_warning,
+@@ -184,7 +185,10 @@ export function checkPcbRoutingConstraints(
+       complete(matchMembers, "route_geometry")
+     ) {
+       const lengths = matchMembers.map((id) => measure(id)!.length)
+-      const skew = Math.max(...lengths) - Math.min(...lengths)
++      const skew = getBusLengthSkew({
++        lengths,
++        reference: bus.length_skew_reference,
++      })
+       if (skew > bus.max_length_skew + EPS)
+         reportError(
+           {
+diff --git a/lib/util/get-bus-length-skew.ts b/lib/util/get-bus-length-skew.ts
+--- /dev/null
++++ b/lib/util/get-bus-length-skew.ts
+@@ -0,0 +1,13 @@
++/** Routed planar length skew, in mm. Omitted reference retains range skew. */
++export function getBusLengthSkew({
++  lengths,
++  reference,
++}: {
++  lengths: number[]
++  reference?: "range" | "mean"
++}): number {
++  if (!lengths.length) return 0
++  if (reference !== "mean") return Math.max(...lengths) - Math.min(...lengths)
++  const mean = lengths.reduce((sum, length) => sum + length, 0) / lengths.length
++  return Math.max(...lengths.map((length) => Math.abs(length - mean)))
++}

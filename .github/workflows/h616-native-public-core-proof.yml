@@ -1,0 +1,123 @@
+name: H616 public mean and coupling completion proof
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-native-public-core-proof.yml]
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: 7554bf31c2f056d82c743f046474995e0394af42
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/props
+          ref: 1d42f9a4c23e694876b8fc1fae4a5bef3e3e3096
+          path: props
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/circuit-json
+          ref: 41c5885d28b697db69e044d1c23d03a785d6eac7
+          path: circuit-json
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/checks
+          ref: 4580d0dcc9e37612e9f887a1ea07f9268ed999c8
+          path: checks
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 5a75e78788a06842d77c5180792c61532d8f4ca8
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ShiboSoftwareDev/core-ddr-benchmark
+          ref: 02a2dee87536092d61312265bdd9c51f575a30e4
+          path: benchmark
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Apply source changes and public TSX declarations
+        run: |
+          for repo in props circuit-json checks core; do
+            git -C "$repo" apply "../analysis/scripts/analysis/$repo-h616-mean-api.patch"
+          done
+          git -C bus apply ../analysis/scripts/analysis/bus-h616-native-completion.patch
+          git -C benchmark apply ../analysis/scripts/analysis/benchmark-h616-mean-coupling.patch
+          python3 - <<'PATCH'
+          import json
+          from pathlib import Path
+          for repo in ['props','checks','bus','core']:
+            p=Path(repo)/'package.json';d=json.loads(p.read_text());dev=d['devDependencies']
+            if 'circuit-json' in dev:
+              dev['circuit-json']='file:../circuit-json'
+              d.setdefault('overrides',{})['circuit-json']='file:../circuit-json'
+            if repo in ['bus','core']:dev['@tscircuit/fanout-solver']='0.0.108'
+            if repo=='core':
+              for name,folder in [('@tscircuit/props','props'),('@tscircuit/checks','checks'),('@tscircuit/bus-lanes-solver','bus'),('@tscircuit/core-ddr-benchmark','benchmark')]:
+                dev[name]=f'file:../{folder}'
+                d.setdefault('overrides',{})[name]=f'file:../{folder}'
+            p.write_text(json.dumps(d,indent=2)+'\n')
+          PATCH
+      - name: Build the real schema, public props, validators and Bus package
+        run: |
+          for repo in circuit-json props checks bus; do
+            (cd "$repo" && bun install --backend copyfile --ignore-scripts && bun run build)
+          done
+      - name: Install the current Core runtime with those actual source builds
+        working-directory: core
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Freshly render the complete public TSX circuit and assess final copper
+        working-directory: core
+        run: |
+          bun - <<'TS'
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+          import {resolve} from 'node:path'
+          import {createHash} from 'node:crypto'
+          import {runAttempt} from './node_modules/@tscircuit/core-ddr-benchmark/scripts/run-attempt.ts'
+          import {pairCouplingReports} from '../bus/lib/pair-coupling.ts'
+          const benchmark=resolve('node_modules/@tscircuit/core-ddr-benchmark')
+          const fixture=JSON.parse(readFileSync(`${benchmark}/manifest.json`,'utf8')).circuits.find(c=>c.id==='h616')
+          console.log('EXECUTED_SOURCE_HASHES:'+JSON.stringify(['../bus/lib/negotiate-lanes.ts','../bus/lib/bus-lanes-pipeline-solver.ts','../props/dist/index.js','../circuit-json/dist/index.mjs','../checks/dist/index.js'].map(file=>({file,sha256:createHash('sha256').update(readFileSync(file)).digest('hex')}))))
+          const row=await runAttempt({corePath:process.cwd(),fixture,dir:resolve('../results/h616'),budgetMs:120000,mode:'render'})
+          const assessment=row.assessment
+          const input=JSON.parse(readFileSync('../results/h616/phase-1-start.srj.json','utf8'))
+          const circuit=JSON.parse(readFileSync('../results/h616/circuit.json','utf8'))
+          const coupling=pairCouplingReports(input,circuit.filter(e=>e.type==='pcb_trace'))
+          const excluded=new Set(['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'])
+          const physicalFindings=Object.entries(assessment?.findings??{}).filter(([name])=>!excluded.has(name)).reduce((sum,[,count])=>sum+Number(count),0)
+          const originalMeans=assessment?.ddrConstraints.filter(c=>['ADDR_LEN','L_BYTE_LANE_LEN','H_BYTE_LANE_LEN'].includes(c.name))
+          const record={status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,connected:assessment?.connectedNets,requested:assessment?.requestedNets,physicalFindings,geometryErrors:assessment?.geometryErrors,findings:assessment?.findings,constraints:assessment?.ddrConstraints,originalMeans,coupling,phases:row.progress?.phases,errors:row.progress?.errors,sourceBuses:circuit.filter(e=>e.type==='source_bus').map(b=>({name:b.name,reference:b.length_skew_reference,limit:b.max_length_skew,memberCount:b.source_trace_ids.length})),requestBuses:input.buses}
+          console.log('H616_PUBLIC_CORE_RESULT:'+JSON.stringify(record))
+          writeFileSync('../results/summary.json',JSON.stringify(record,null,2))
+          if(row.status!=='passed'||assessment?.connectedNets!==53||physicalFindings||assessment.geometryErrors.length||originalMeans?.length!==3||originalMeans.some(c=>c.status!=='met')||coupling.length!==3||coupling.some(p=>!p.matched)) throw Error('H616 full-board acceptance failed')
+          const {convertCircuitJsonToPcbSvg}=await import('circuit-to-svg')
+          writeFileSync('../results/h616/accepted-pcb.svg',convertCircuitJsonToPcbSvg(circuit,{width:1000,height:1200}))
+          const {gzipSync}=await import('node:zlib')
+          for(const file of ['summary.json','h616/phase-1-start.srj.json','h616/circuit.json','h616/accepted-pcb.svg']) {
+            const bytes=readFileSync('../results/'+file)
+            console.log('H616_PUBLIC_ACCEPTED_CAPTURE:'+JSON.stringify({file,sha256:createHash('sha256').update(bytes).digest('hex'),gzipBase64:gzipSync(bytes).toString('base64')}))
+          }
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-public-native-core-proof
+          path: results/
+          retention-days: 14

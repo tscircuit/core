@@ -1,0 +1,63 @@
+diff --git a/lib/bus-lanes-pipeline-solver.ts b/lib/bus-lanes-pipeline-solver.ts
+index a86e5ea..d606e8f 100644
+--- a/lib/bus-lanes-pipeline-solver.ts
++++ b/lib/bus-lanes-pipeline-solver.ts
+@@ -3,7 +3,7 @@ import {
+   surfaceBridgeEligible,
+   surfaceCarrierLayers,
+ } from "./route-surface-bridge"
+-import { effectiveCarrierLayers } from "./effective-carrier-layers"
++import { effectiveCarrierLayers, explicitlyAllowsCarrierLayer } from "./effective-carrier-layers"
+ import {
+   getLengthOnlyPairsOfMatchedBuses,
+   getSharedLayersOfLengthOnlyPairs,
+@@ -821,10 +821,6 @@ export class BusLanesPipelineSolver extends BaseSolver {
+       : 0
+     return {
+       ...this.options,
+-      analyticFallback:
+-        this.options.analyticFallback ||
+-        (this.carrierStrategy.name === "native_fallback" &&
+-          hasLengthConstraints(this.routingInput)),
+       // Keep the aggregate pipeline budget. Restarting a dense bus at the
+       // old per-layer cutoff discards compatible computed alternatives just
+       // before they converge. Unconstrained controls retain a work reserve.
+@@ -1240,7 +1236,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+         continue
+       }
+       const explicitPadLayer = connection.pointsToConnect.every((point) =>
+-        this.routingInput.allowedLayers?.includes(point.layer),
++        explicitlyAllowsCarrierLayer(this.routingInput, connection, point.layer),
+       )
+       if (
+         !explicitPadLayer &&
+@@ -1283,7 +1279,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+           vias.every(
+             (via) =>
+               layer !== via.from_layer ||
+-              this.routingInput.allowedLayers?.includes(layer),
++              explicitlyAllowsCarrierLayer(this.routingInput, connection, layer),
+           ),
+       )
+       if (available.length < supported.length)
+diff --git a/lib/negotiate-lanes.ts b/lib/negotiate-lanes.ts
+index 06d60fc..59bf6a9 100644
+--- a/lib/negotiate-lanes.ts
++++ b/lib/negotiate-lanes.ts
+@@ -39,7 +39,7 @@ export function* negotiateLanes({
+   enableTerminalReservations = () => true,
+   deferRetainedSelfClearance = false,
+   checkReachability = false,
+-  analyticFallback = false,
++  analyticFallback = true,
+ }: {
+   input: SimpleRouteJson
+   connections: Connection[]
+@@ -291,6 +291,7 @@ export function* negotiateLanes({
+           copper: [],
+           penalty: 0,
+           variant: visit - 1,
++          preferPackageOnlyTuning: true,
+         })
+         let step = generator.next()
+         try {
