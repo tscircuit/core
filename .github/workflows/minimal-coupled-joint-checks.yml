@@ -1,4 +1,4 @@
-name: Exact minimal coupled joint routing checks
+name: Exact bounded coupled joint routing checks
 on:
   push:
     branches: [analysis/native-coupling-source-verification]

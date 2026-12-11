@@ -1,4 +1,4 @@
-name: Exact minimal coupled joint routing through latest Core
+name: Exact bounded coupled joint routing through latest Core
 on:
   push:
     branches: [analysis/native-coupling-source-verification]

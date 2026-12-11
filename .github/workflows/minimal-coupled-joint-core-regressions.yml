@@ -1,4 +1,4 @@
-name: Minimal coupled joint routing on all ten current Core DDR boards
+name: Bounded coupled joint routing on all ten current Core DDR boards
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
