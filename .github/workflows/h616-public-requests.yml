@@ -1,0 +1,104 @@
+name: H616 current public matching and coupling request control
+on:
+  push:
+    branches: [analysis/ddr3338-next-sample]
+    paths: [.github/workflows/h616-public-requests.yml]
+permissions:
+  contents: read
+jobs:
+  request:
+    name: H616 ${{ matrix.request }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        request: [coupled]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 45385c8a47ed447916b44a4a6721bf27962c9c16
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the exact latest published SDK and unchanged benchmark
+        working-directory: analysis
+        run: |
+          mkdir -p .runtime/head
+          cat > .runtime/head/package.json <<'JSON'
+          {"private":true,"type":"module","dependencies":{"tscircuit":"0.0.3338","@tscircuit/bus-lanes-solver":"https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.79.tgz","@tscircuit/core-ddr-benchmark":"github:ShiboSoftwareDev/core-ddr-benchmark#1308bf7070feaa0c09d233e1cfeda27f927c47e6"}}
+          JSON
+          echo 'export { RootCircuit } from "tscircuit"' > .runtime/head/index.ts
+          echo '{"compilerOptions":{"jsx":"react-jsx","module":"ESNext","moduleResolution":"Bundler","target":"ESNext"}}' > .runtime/head/tsconfig.json
+          (cd .runtime/head && bun install --backend copyfile)
+      - name: Declare the physical-byte matching and explicit engineering coupling target
+        working-directory: analysis
+        env:
+          REQUEST: ${{ matrix.request }}
+        run: |
+          python3 - <<'PY'
+          import re,os
+          from pathlib import Path
+          p=Path('.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/h616.tsx')
+          text=p.read_text()
+          for name in ['U2_byte0','U2_byte1']:
+              old=f'name="{name}"'
+              assert text.count(old)==1
+              text=text.replace(old,old+'\n        maxLengthSkew={2.54}')
+          old='name="U2_address_command"'
+          text=text.replace(old,old+'\n        maxLengthSkew={6.35}')
+          if os.environ['REQUEST'] in ['coupled','clock-reference']:
+              text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.1}\n        maxUncoupledLength={7.5}\n        maxLengthSkew={0.254}',text)
+              assert count==3
+          if os.environ['REQUEST']=='clock-reference':
+              match=re.search(r'<bus\s+name="U2_clock"[\s\S]*?/>',text)
+              assert match
+              original=match.group(0)
+              text=text.replace(original,original.replace('routingPhaseIndex={0}','routingPhaseIndex={0}\n        maxLengthSkew={15.24}\n        lengthMatchTo=".U2_address_command"'))
+          p.write_text(text)
+          PY
+      - name: Render once with the unchanged 120-second budget
+        working-directory: analysis
+        run: |
+          bun scripts/analysis/run-published-ddr.ts .runtime/head h616 "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/solve.log" 2>&1 || {
+            tail -60 "$GITHUB_WORKSPACE/solve.log"
+            exit 1
+          }
+          tail -1 "$GITHUB_WORKSPACE/solve.log"
+      - name: Measure coupling on the final emitted copper
+        working-directory: analysis
+        run: |
+          bun - <<'TS'
+          import {readFileSync} from 'node:fs'
+          import {pairCouplingReports} from '../measurement/lib/pair-coupling.ts'
+          const dir='../results/h616'
+          const input=JSON.parse(readFileSync(`${dir}/phase-1-start.srj.json`,'utf8'))
+          const circuit=JSON.parse(readFileSync(`${dir}/circuit.json`,'utf8'))
+          console.log('H616_COUPLING:'+JSON.stringify(pairCouplingReports(input,circuit.filter(e=>e.type==='pcb_trace'))))
+          TS
+      - name: Export the previously authorized public H616 capture
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64,gzip,hashlib,json
+          from pathlib import Path
+          root=Path('results/h616')
+          for p in sorted(root.glob('*.srj.json'))+[root/'circuit.json',root/'assessment.json',root/'progress.json']:
+              if not p.exists():continue
+              raw=p.read_bytes()
+              print('H616_CAPTURE:'+json.dumps({'file':p.name,'sha256':hashlib.sha256(raw).hexdigest(),'gzipBase64':base64.b64encode(gzip.compress(raw)).decode()}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-3337-${{ matrix.request }}
+          path: results/
+          retention-days: 14
