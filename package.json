@@ -42,7 +42,7 @@
     "@tscircuit/bus-lanes-solver": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@aae43fb",
     "@tscircuit/cableprinter": "^0.0.6",
     "@tscircuit/capacity-autorouter": "0.0.1176",
-    "@tscircuit/checks": "https://pkg.pr.new/tscircuit/checks/@tscircuit/checks@1e92c70",
+    "@tscircuit/checks": "https://pkg.pr.new/tscircuit/checks/@tscircuit/checks@40886a4",
     "@tscircuit/circuit-json-util": "^0.0.135",
     "@tscircuit/common": "^0.0.20",
     "@tscircuit/copper-pour-solver": "^0.0.74",
