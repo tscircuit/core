@@ -443,10 +443,22 @@ function makeSavedTrace(
         layer: point.to_layer,
         width: toWidth,
       }
+      // Exported routes already have these contacts; adding them again would
+      // grow the route on every save and replay
+      const hasContact = (
+        neighbor: SavedPcbTracePath["route"][number] | undefined,
+        layer: string,
+      ) =>
+        neighbor?.route_type === "wire" &&
+        neighbor.layer === layer &&
+        neighbor.x === point.x &&
+        neighbor.y === point.y
       return [
-        { ...arrival, layer: point.from_layer, width: fromWidth },
+        ...(hasContact(route[index - 1], point.from_layer)
+          ? []
+          : [{ ...arrival, layer: point.from_layer, width: fromWidth }]),
         point,
-        arrival,
+        ...(hasContact(route[index + 1], point.to_layer) ? [] : [arrival]),
         ...(index === route.length - 1 ? [{ ...arrival }] : []),
       ]
     }),
