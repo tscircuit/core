@@ -1,0 +1,59 @@
+name: Glider exact Core integration source proof
+on:
+  push:
+    branches: [analysis/ddr3338-next-sample]
+    paths: [.github/workflows/glider-core-source-proof.yml]
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: 32b5c8dbe3bd00201fd5100e04ca2d74f5fea091
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 45385c8a47ed447916b44a4a6721bf27962c9c16
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the integration's actual dependency pins with independent writable files
+        working-directory: core
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Freshly render the integration's public Glider TSX and validate final copper
+        working-directory: core
+        run: |
+          bun - <<'TS'
+          import {readFileSync} from 'node:fs'
+          import {resolve} from 'node:path'
+          import {createHash} from 'node:crypto'
+          import {runAttempt} from './node_modules/@tscircuit/core-ddr-benchmark/scripts/run-attempt.ts'
+          import {pairCouplingReports} from '../measurement/lib/pair-coupling.ts'
+          const root=resolve('node_modules/@tscircuit/core-ddr-benchmark')
+          const manifest=JSON.parse(readFileSync(`${root}/manifest.json`,'utf8'))
+          const fixture=manifest.circuits.find(c=>c.id==='glider')
+          const userTsxHash=createHash('sha256').update(readFileSync(`${root}/user-circuits/glider.tsx`)).digest('hex')
+          if(userTsxHash!=='5aca96d97628b920ec938f49801fd9758d23fd8398fab980739f0582d63663db') throw Error('Wrong benchmark implementation')
+          const row=await runAttempt({corePath:process.cwd(),fixture,dir:resolve('../results/glider'),budgetMs:120000,mode:'render'})
+          const assessment=row.assessment
+          const input=JSON.parse(readFileSync('../results/glider/phase-1-start.srj.json','utf8'))
+          const circuit=JSON.parse(readFileSync('../results/glider/circuit.json','utf8'))
+          const coupling=pairCouplingReports(input,circuit.filter(e=>e.type==='pcb_trace'))
+          console.log('CORE_SOURCE_GLIDER:'+JSON.stringify({status:row.status,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,connected:assessment?.connectedNets,requested:assessment?.requestedNets,findings:assessment?.findings,constraints:assessment?.ddrConstraints,coupling,userTsxHash,packages:['@tscircuit/capacity-autorouter','@tscircuit/bus-lanes-solver','@tscircuit/fanout-solver','@tscircuit/checks'].map(name=>({name,version:JSON.parse(readFileSync(`node_modules/${name}/package.json`,'utf8')).version}))}))
+          if(row.status!=='passed'||assessment.connectedNets!==49||assessment.geometryErrors.length||assessment.ddrConstraints.some(c=>c.status!=='met')||coupling.length!==3||coupling.some(p=>!p.matched)) throw Error('Glider acceptance failed')
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: glider-core-source-proof
+          path: results/
+          retention-days: 14
