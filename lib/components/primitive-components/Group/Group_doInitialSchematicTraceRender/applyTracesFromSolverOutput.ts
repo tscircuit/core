@@ -191,6 +191,17 @@ export function applyTracesFromSolverOutput(args: {
       .map(asSchematicPortId),
   )
 
+  const solverChipBoundsByChipId = new Map<string, Bounds>(
+    solver.inputProblem.chips.map((chip) => [
+      chip.chipId,
+      getBoundFromCenteredRect({
+        center: chip.center,
+        width: chip.width,
+        height: chip.height,
+      }),
+    ]),
+  )
+
   const componentBoundsByPortId = new Map<SchematicPortId, Bounds>()
   for (const schematicComponent of db.schematic_component.list()) {
     const textInclusiveBounds = getSchematicComponentWithTextBounds({
@@ -202,30 +213,28 @@ export function applyTracesFromSolverOutput(args: {
       width: schematicComponent.size.width,
       height: schematicComponent.size.height,
     })
+    const solverChipBounds = solverChipBoundsByChipId.get(
+      schematicComponent.schematic_component_id,
+    )
     for (const port of db.schematic_port.list({
       schematic_component_id: schematicComponent.schematic_component_id,
     })) {
-      const isInsideComponentBounds =
-        port.center.x > componentBounds.minX &&
-        port.center.x < componentBounds.maxX &&
-        port.center.y > componentBounds.minY &&
-        port.center.y < componentBounds.maxY
-
       const schematicPortId = asSchematicPortId(port.schematic_port_id)
       if (!textInclusiveBounds && !customSymbolPortIds.has(schematicPortId)) {
         continue
       }
 
-      // A custom symbol may intentionally place a port inside its body and
-      // rely on the solver to project the trace to the body edge. Do not draw
-      // back through the symbol in that case. Ports on or outside the normal
-      // boundary can still require reconnection after asymmetric expansion.
-      if (!textInclusiveBounds && isInsideComponentBounds) continue
+      const baseBounds = textInclusiveBounds ?? componentBounds
+      const routingBounds = solverChipBounds
+        ? {
+            minX: Math.min(baseBounds.minX, solverChipBounds.minX),
+            maxX: Math.max(baseBounds.maxX, solverChipBounds.maxX),
+            minY: Math.min(baseBounds.minY, solverChipBounds.minY),
+            maxY: Math.max(baseBounds.maxY, solverChipBounds.maxY),
+          }
+        : baseBounds
 
-      componentBoundsByPortId.set(
-        schematicPortId,
-        textInclusiveBounds ?? componentBounds,
-      )
+      componentBoundsByPortId.set(schematicPortId, routingBounds)
     }
   }
 
