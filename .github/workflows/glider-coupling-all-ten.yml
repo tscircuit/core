@@ -1,0 +1,115 @@
+name: Glider coupling public TSX all-ten comparison
+on:
+  push:
+    branches: [analysis/ddr3338-next-sample]
+    paths:
+      - .github/workflows/glider-coupling-all-ten.yml
+      - scripts/analysis/run-published-ddr.ts
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: Native ${{ matrix.circuit }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 45385c8a47ed447916b44a4a6721bf27962c9c16
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install exact published SDKs into independent runtime directories
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side,sdk,bus in [('base','0.0.3338','0.0.79'),('head','0.0.3338','0.0.79')]:
+              root=Path('.runtime')/side
+              root.mkdir(parents=True)
+              benchmark='1308bf7070feaa0c09d233e1cfeda27f927c47e6' if side=='base' else '06779fe899df451a576dffd866d46d60149809b5'
+              dependencies={'tscircuit':sdk,'@tscircuit/bus-lanes-solver':f'https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/{bus}.tgz','@tscircuit/core-ddr-benchmark':f'github:ShiboSoftwareDev/core-ddr-benchmark#{benchmark}'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':dependencies},indent=2)+'\n')
+              (root/'index.ts').write_text('export { RootCircuit } from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          (cd .runtime/base && bun install --backend copyfile)
+          (cd .runtime/head && bun install --backend copyfile)
+          bun - <<'TS'
+          import { readFileSync, statSync } from 'node:fs'
+          import { resolve } from 'node:path'
+          const expected={base:{tscircuit:'0.0.3338','@tscircuit/core':'0.0.2523','@tscircuit/capacity-autorouter':'0.0.1176','@tscircuit/fanout-solver':'0.0.108'},head:{tscircuit:'0.0.3338','@tscircuit/core':'0.0.2523','@tscircuit/capacity-autorouter':'0.0.1176','@tscircuit/fanout-solver':'0.0.108'}}
+          for(const side of ['base','head']) for(const [name,version] of Object.entries(expected[side])) {
+            const actual=JSON.parse(readFileSync(`.runtime/${side}/node_modules/${name}/package.json`,'utf8')).version
+            if(actual!==version) throw Error(`Wrong published ${side} ${name}: ${actual}`)
+          }
+          for(const name of ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter']) {
+            const files=['base','head'].map(side=>Bun.resolveSync(name,resolve(`.runtime/${side}`)))
+            const stats=files.map(path=>statSync(path))
+            if(stats[0].ino===stats[1].ino&&stats[0].dev===stats[1].dev) throw Error('Shared writable runtime files')
+          }
+          TS
+      - name: Run unchanged native user TSX with the published public API
+        working-directory: analysis
+        env:
+          CIRCUIT: ${{ matrix.circuit }}
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-published-ddr.ts ".runtime/$side" "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1 || {
+              tail -100 "$GITHUB_WORKSPACE/$side.log"
+              exit 1
+            }
+            tail -1 "$GITHUB_WORKSPACE/$side.log"
+          done
+      - name: Retain public metrics without exporting board inputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glider-coupling-${{ matrix.circuit }}
+          path: results/*/public.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check complete Glider output and unchanged neighboring circuits
+        working-directory: analysis
+        env:
+          CIRCUIT: ${{ matrix.circuit }}
+        run: |
+          bun - <<'TS'
+          import {readFileSync} from 'node:fs'
+          import {pairCouplingReports} from '../measurement/lib/pair-coupling.ts'
+          const rows=['base','head'].map(side=>JSON.parse(readFileSync(`../results/${side}/public.json`,'utf8')))
+          const [base,head]=rows
+          if(head.connected!==base.connected||head.physicalFindings!==base.physicalFindings||head.geometryErrors!==base.geometryErrors) throw Error('Connectivity/physical regression')
+          if(process.env.CIRCUIT!=='glider') {
+            if(base.copperHash!==head.copperHash||JSON.stringify(base.constraints)!==JSON.stringify(head.constraints)) throw Error('Unexpected neighboring circuit change')
+          } else {
+            if(head.connected!==49||head.physicalFindings!==0||head.constraints.some(c=>c.status!=='met')) throw Error('Glider acceptance failed')
+            for(const side of ['base','head']) {
+              const dir=`../results/${side}/glider`
+              const input=JSON.parse(readFileSync(`${dir}/phase-1-start.srj.json`,'utf8'))
+              const circuit=JSON.parse(readFileSync(`${dir}/circuit.json`,'utf8'))
+              for(const pair of input.differentialPairs){pair.traceGap=0.11;pair.maxUncoupledLength=7.5}
+              const coupling=pairCouplingReports(input,circuit.filter(e=>e.type==='pcb_trace'))
+              console.log('GLIDER_PAIR_CHECK:'+JSON.stringify({side,coupling}))
+              if(side==='head'&&(coupling.length!==3||coupling.some(p=>!p.matched))) throw Error('Coupling failed')
+            }
+          }
+          TS
+      - name: Run benchmark unit tests against the actual published SDK
+        if: matrix.circuit == 'glider'
+        working-directory: analysis/.runtime/head/node_modules/@tscircuit/core-ddr-benchmark
+        run: bun test tests
