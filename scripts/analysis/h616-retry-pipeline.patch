@@ -1,0 +1,63 @@
+diff --git a/lib/bus-lanes-pipeline-solver.ts b/lib/bus-lanes-pipeline-solver.ts
+index a86e5ea..00ce185 100644
+--- a/lib/bus-lanes-pipeline-solver.ts
++++ b/lib/bus-lanes-pipeline-solver.ts
+@@ -821,10 +821,6 @@ export class BusLanesPipelineSolver extends BaseSolver {
+       : 0
+     return {
+       ...this.options,
+-      analyticFallback:
+-        this.options.analyticFallback ||
+-        (this.carrierStrategy.name === "native_fallback" &&
+-          hasLengthConstraints(this.routingInput)),
+       // Keep the aggregate pipeline budget. Restarting a dense bus at the
+       // old per-layer cutoff discards compatible computed alternatives just
+       // before they converge. Unconstrained controls retain a work reserve.
+@@ -1244,9 +1240,12 @@ export class BusLanesPipelineSolver extends BaseSolver {
+       )
+       if (
+         !explicitPadLayer &&
++        this.carrierStrategy.name !== "native_fallback" &&
+         groups.some((group) => group.size > 2 && group.has(connection.name))
+-      )
++      ) {
++        this.hasNativeCarrierAlternatives = true
+         continue
++      }
+       const vias = this.escapes
+         .filter((t) => t.connection_name === connection.name)
+         .flatMap((t) => t.route.filter((p) => p.route_type === "via"))
+@@ -1913,6 +1912,16 @@ export class BusLanesPipelineSolver extends BaseSolver {
+       this.siteRematch = undefined
+       this.initialPairResite?.return({ connections: [], escapes: [] })
+       this.initialPairResite = undefined
++      if (
++        this.child?.failed &&
++        [
++          "no_planar_route",
++          "coupled_routing_failed",
++          "search_budget_exhausted",
++        ].includes(this.child.failureCode ?? "") &&
++        this.retryWithNativeCarriers(this.child.failureCode!)
++      )
++        return
+       this.attempt++
+       if (
+         this.options.fanout !== "none" &&
+@@ -1926,16 +1935,6 @@ export class BusLanesPipelineSolver extends BaseSolver {
+         this.phase = "retry_layers"
+         return
+       }
+-      if (
+-        this.child?.failed &&
+-        [
+-          "no_planar_route",
+-          "coupled_routing_failed",
+-          "search_budget_exhausted",
+-        ].includes(this.child.failureCode ?? "") &&
+-        this.retryWithNativeCarriers(this.child.failureCode!)
+-      )
+-        return
+       this.failureCode = this.child?.failureCode ?? "local_dogbone_failed"
+       this.error = error instanceof Error ? error.message : String(error)
+       this.failed = true
