@@ -1,0 +1,65 @@
+diff --git a/lib/grid-visibility.ts b/lib/grid-visibility.ts
+index 5c5aeeb..72639ae 100644
+--- a/lib/grid-visibility.ts
++++ b/lib/grid-visibility.ts
+@@ -899,6 +899,38 @@ export class GridVisibilitySearch extends GridHistoryProjector {
+           ),
+         )
+       : attach(end)
++    let bridgedAttachments = false
++    if (grid?.checkReachability) {
++      const initialStarts = new Set(this.startAttachments.map(a => componentIndex!.at(a.id)))
++      const initialEnds = new Set(this.endAttachments.map(a => componentIndex!.at(a.id)))
++      if (this.startAttachments.length && this.endAttachments.length && ![...initialStarts].some(c => initialEnds.has(c))) {
++        const reach = 2 * Math.max(...scene.copper.map(c => scene.margin + (c.rect ? Math.max(c.rect.maxX - c.rect.minX, c.rect.maxY - c.rect.minY) / 2 : c.radius)), scene.margin)
++        const vertices = scene.vertices()
++        const extend = (terminal: Point, existing: Attachment[]): Attachment[] => {
++          const choices = new Map<number, Attachment>()
++          for (const a of existing) {
++            const component = componentIndex!.at(a.id)
++            if (!choices.has(component)) choices.set(component, a)
++          }
++          for (const vertex of vertices) {
++            if (distance(terminal, vertex) > reach) continue
++            const prefix = connectors(terminal, vertex).find(path => length(path) <= reach && scene.pathVisible(path))
++            if (!prefix) continue
++            for (const a of attach(vertex)) {
++              const component = componentIndex!.at(a.id)
++              const path = simplify([...prefix, ...a.path.slice(1)])
++              const old = choices.get(component)
++              if (old && length(old.path) <= length(path)) continue
++              choices.set(component, {id:a.id,path})
++            }
++          }
++          return [...existing, ...[...choices.values()].filter(a => !existing.includes(a))]
++        }
++        this.startAttachments = extend(start, this.startAttachments)
++        this.endAttachments = extend(end, this.endAttachments)
++        bridgedAttachments = true
++      }
++    }
+     const a = this.startAttachments[0],
+       z = this.endAttachments[0]
+     if (!a || !z) {
+@@ -915,7 +947,7 @@ export class GridVisibilitySearch extends GridHistoryProjector {
+             components.at(start.id) === components.at(end.id),
+         ),
+       )
+-    let forceAlternativeAttachments = false
++    let forceAlternativeAttachments = bridgedAttachments
+     // Early retries can change which candidate fits a caller's search budget.
+     // Keep ordinary routing's established attachment order; site negotiation
+     // explicitly opts into this broader search over alternate attachments.
+diff --git a/lib/negotiate-lanes.ts b/lib/negotiate-lanes.ts
+index 06d60fc..58955a4 100644
+--- a/lib/negotiate-lanes.ts
++++ b/lib/negotiate-lanes.ts
+@@ -38,7 +38,7 @@ export function* negotiateLanes({
+   terminalLayers = new Map(),
+   enableTerminalReservations = () => true,
+   deferRetainedSelfClearance = false,
+-  checkReachability = false,
++  checkReachability = true,
+   analyticFallback = false,
+ }: {
+   input: SimpleRouteJson
