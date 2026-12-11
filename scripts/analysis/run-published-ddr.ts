@@ -72,6 +72,7 @@ const record = {
   sdk: packages.tscircuit.version,
   benchmarkRevision: fingerprint(benchmark),
   fixtureHash,
+  userTsxHash: sha256(readFileSync(`${benchmark}/user-circuits/${circuitId}.tsx`)),
   timeoutSeconds: 120,
   bunVersion: Bun.version,
   status: row.status,
