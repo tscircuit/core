@@ -1,0 +1,146 @@
+diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
+index 35809ea..7632892 100644
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -1,3 +1,4 @@
++import { bevelCoupledCorners } from "./bevel-coupled-corners"
+ import { getCoupledEndpointPads } from "./get-coupled-endpoint-pads"
+ import { packageApproachRegions, pointInBox } from "./package-approach-regions"
+ import { chamferOrdinaryCorners } from "./chamfer-ordinary-corners"
+@@ -228,7 +229,7 @@ export function* routeCoupledPairTopology({
+     ),
+   )
+   const pairInBus = (input.buses ?? []).some((b) =>
+-    pair.connectionNames.some((n) => b.connectionNames.includes(n)),
++    pair.connectionNames.some((n) => b.connectionNames.includes(n)) && b.connectionNames.some(n=>!pair.connectionNames.includes(n)),
+   )
+   const handoffChoices = centers.map((p, i) => {
+     const pads = members.flatMap((connection) =>
+@@ -354,7 +355,7 @@ export function* routeCoupledPairTopology({
+   const busNames = new Set(
+     (input.buses ?? [])
+       .filter((b) =>
+-        pair.connectionNames.some((n) => b.connectionNames.includes(n)),
++        pair.connectionNames.some((n) => b.connectionNames.includes(n)) && b.connectionNames.some(n=>!pair.connectionNames.includes(n)),
+       )
+       .flatMap((b) => b.connectionNames),
+   )
+@@ -399,7 +400,13 @@ export function* routeCoupledPairTopology({
+     const cost = (point: Point) =>
+       (requirePackageCoupling ? 1 : 2) * distance(point, centers[end]) +
+       distance(point, centers[1 - end])
+-    handoffChoices[end].sort((a, b) => cost(a) - cost(b))
++    handoffChoices[end].sort((a, b) => {
++      if (!pairInBus && pair.maxUncoupledLength !== undefined) {
++        const approach=distance(a,centers[end])-distance(b,centers[end])
++        if (Math.abs(approach)>1e-8)return approach
++      }
++      return cost(a)-cost(b)
++    })
+   }
+   // Change both package approaches on each retry. A slow sweep of target
+   // handoffs can otherwise leave a blocked source escape unchanged for many
+@@ -467,18 +474,21 @@ export function* routeCoupledPairTopology({
+   // Equal shortest central elbows can lead into different package approaches.
+   // Keep stable shortening first, then explicitly try its alternate for native
+   // pairs; all candidates use the same continuous copper and tuning checks.
+-  const corridorChoices = [0, -1, 1, -2, 2].flatMap((shift) =>
+-    (requirePackageCoupling ? [0, 1] : [0]).map((centerAlternative) => ({
+-      shift,
+-      centerAlternative,
+-    })),
+-  )
++  const shifts=[0,-1,1,-2,2]
++  const alternatives=!pairInBus && pair.maxUncoupledLength!==undefined ? [2,0] : requirePackageCoupling ? [0,1] : [0]
++  const offsetPairs=shifts.map(shift=>({sourceShift:shift,targetShift:shift}))
++  if (!pairInBus && pair.maxUncoupledLength!==undefined) {
++    for(const sourceShift of shifts)for(const targetShift of shifts) {
++      if(sourceShift!==targetShift)offsetPairs.push({sourceShift,targetShift})
++    }
++  }
++  const corridorChoices=alternatives.flatMap(centerAlternative=>offsetPairs.map(offsets=>({...offsets,centerAlternative})))
+   for (const { point: first, approachStep } of approachChoices)
+     for (const second of handoffChoices[1])
+-      candidates: for (const { shift, centerAlternative } of corridorChoices) {
+-        const ends = [first, second].map((p) => ({
++      candidates: for (const { sourceShift, targetShift, centerAlternative } of corridorChoices) {
++        const ends = [first, second].map((p, end) => ({
+           ...p,
+-          [crossAxis]: p[crossAxis] + shift * envelope,
++          [crossAxis]: p[crossAxis] + (end ? targetShift : sourceShift) * envelope,
+         }))
+         const key = JSON.stringify([
+           negotiation?.preferPackageOnlyTuning ?? "legacy",
+@@ -523,9 +533,24 @@ export function* routeCoupledPairTopology({
+               ...negotiation.copper,
+             ])
+           : scene
+-        const direct = connectors(ends[0], ends[1]).find((p) =>
+-          visibleScene.pathVisible(p),
+-        )
++        let stubs: Point[] | undefined
++        let middleCost: ((path: Point[]) => number) | undefined
++        if (centerAlternative === 2) {
++          stubs = ends.map((p,i) => {
++            const dx=p.x-centers[i].x, dy=p.y-centers[i].y
++            const reach=envelope+2*clearance
++            return Math.abs(dx)>=Math.abs(dy) ? {x:p.x+Math.sign(dx)*reach,y:p.y} : {x:p.x,y:p.y+Math.sign(dy)*reach}
++          })
++          if(!visibleScene.visible(ends[0],stubs[0])||!visibleScene.visible(stubs[1],ends[1]))continue
++          middleCost=(path:Point[])=>{
++            if(path.length<2)return Infinity
++            const a=path[0],b=path[1],c=path.at(-2)!,d=path.at(-1)!
++            if(distance(a,stubs![0])<1e-8 && (a.x-ends[0].x)*(b.x-a.x)+(a.y-ends[0].y)*(b.y-a.y)<-1e-8)return Infinity
++            if(distance(d,stubs![1])<1e-8 && (d.x-c.x)*(ends[1].x-d.x)+(d.y-c.y)*(ends[1].y-d.y)<-1e-8)return Infinity
++            return length(path)
++          }
++        }
++        const direct = stubs ? connectors(stubs[0],stubs[1]).find(path=>visibleScene.pathVisible(path)&&Number.isFinite(middleCost!(path))) : connectors(ends[0],ends[1]).find(path=>visibleScene.pathVisible(path))
+         const centerSearch = direct
+           ? {
+               solved: true,
+@@ -534,7 +559,9 @@ export function* routeCoupledPairTopology({
+               result: direct,
+               step() {},
+             }
+-          : fine || input.connections.length > 12
++          : stubs
++            ? new VectorVisibilitySearch(visibleScene, stubs[0], stubs[1], middleCost)
++            : fine || input.connections.length > 12
+             ? new GridVisibilitySearch(
+                 scene,
+                 ends[0],
+@@ -567,7 +594,7 @@ export function* routeCoupledPairTopology({
+           })
+           continue
+         }
+-        const centerPath = reduceOrdinaryTurns(
++        const centerPath = stubs ? simplify([ends[0],...centerSearch.result,ends[1]]) : reduceOrdinaryTurns(
+           centerSearch.result,
+           visibleScene,
+           centerAlternative,
+@@ -601,7 +628,7 @@ export function* routeCoupledPairTopology({
+           })
+           continue
+         }
+-        const rails = [
++        let rails = [
+           offsetPath(centerPath, (width + gap) / 2),
+           offsetPath(centerPath, -(width + gap) / 2),
+         ]
+@@ -618,8 +645,13 @@ export function* routeCoupledPairTopology({
+           return cost(a) - cost(b)
+         })
+         for (const flip of flips) {
+-          const ordered = flip ? rails.toReversed() : rails
+-          const main = members.map((c, i) => makeTrace(c, ordered[i]))
++          let ordered = flip ? rails.toReversed() : rails
++          let main = members.map((c, i) => makeTrace(c, ordered[i]))
++          if(stubs) {
++            const shaped=bevelCoupledCorners({...input,connections:members,differentialPairs:[pair]},main.map(t=>({...t,coupledSection:[0,t.route.length-1] as [number,number]})))
++            ordered=shaped.map(t=>t.route)
++            main=members.map((c,i)=>makeTrace(c,ordered[i]))
++          }
+           for (const escapeOrders of [
+             [
+               [0, 1],
