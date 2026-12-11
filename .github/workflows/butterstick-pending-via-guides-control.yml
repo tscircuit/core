@@ -1,4 +1,4 @@
-name: Coordinate ordinary signals immediately after the coupled timing seed
+name: Jointly route ordinary signals without extra immutable seed traces
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
