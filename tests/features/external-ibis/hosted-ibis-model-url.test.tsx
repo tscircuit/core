@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { simulation } from "lib/namespaced-elements"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("IBIS models report hosted URLs that require a newer asset format", async () => {
+test("Hosted IBIS model URLs emit hosted Circuit JSON assets", async () => {
   const { circuit } = getTestFixture()
   circuit.add(
     <board routingDisabled>
@@ -15,8 +15,9 @@ test("IBIS models report hosted URLs that require a newer asset format", async (
       />
     </board>,
   )
+  await circuit.renderUntilSettled()
 
-  await expect(circuit.renderUntilSettled()).rejects.toThrow(
-    'IBIS model for ".U1" requires a project-relative ibisModelUrl.',
-  )
+  expect(
+    circuit.db.simulation_ibis_model.list().map((m) => m.ibis_model_asset),
+  ).toEqual([{ url: "https://example.com/chip.ibs", mimetype: "text/plain" }])
 })
