@@ -1,4 +1,4 @@
-name: Published SDK 3337 native DDR analysis
+name: Published SDK 3338 native DDR analysis
 on:
   push:
     branches: [analysis/ddr3338-next-sample]
@@ -31,7 +31,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-          for side,sdk,bus in [('base','0.0.3336','0.0.79'),('head','0.0.3337','0.0.79')]:
+          for side,sdk,bus in [('base','0.0.3336','0.0.79'),('head','0.0.3338','0.0.79')]:
               root=Path('.runtime')/side
               root.mkdir(parents=True)
               dependencies={'tscircuit':sdk,'@tscircuit/bus-lanes-solver':f'https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/{bus}.tgz','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#1308bf7070feaa0c09d233e1cfeda27f927c47e6'}
@@ -44,7 +44,7 @@ jobs:
           bun - <<'TS'
           import { readFileSync, statSync } from 'node:fs'
           import { resolve } from 'node:path'
-          const expected={base:{tscircuit:'0.0.3336','@tscircuit/core':'0.0.2522','@tscircuit/capacity-autorouter':'0.0.1176','@tscircuit/fanout-solver':'0.0.108'},head:{tscircuit:'0.0.3337','@tscircuit/core':'0.0.2522','@tscircuit/capacity-autorouter':'0.0.1176','@tscircuit/fanout-solver':'0.0.108'}}
+          const expected={base:{tscircuit:'0.0.3336','@tscircuit/core':'0.0.2522','@tscircuit/capacity-autorouter':'0.0.1176','@tscircuit/fanout-solver':'0.0.108'},head:{tscircuit:'0.0.3338','@tscircuit/core':'0.0.2523','@tscircuit/capacity-autorouter':'0.0.1176','@tscircuit/fanout-solver':'0.0.108'}}
           for(const side of ['base','head']) for(const [name,version] of Object.entries(expected[side])) {
             const actual=JSON.parse(readFileSync(`.runtime/${side}/node_modules/${name}/package.json`,'utf8')).version
             if(actual!==version) throw Error(`Wrong published ${side} ${name}: ${actual}`)
@@ -71,7 +71,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: published-3337-${{ matrix.circuit }}
+          name: published-3338-${{ matrix.circuit }}
           path: results/*/public.json
           if-no-files-found: error
           retention-days: 14
@@ -79,7 +79,7 @@ jobs:
         if: always() && matrix.circuit == 'icepi'
         uses: actions/upload-artifact@v4
         with:
-          name: icepi-3337-pipeline
+          name: icepi-3338-pipeline
           path: |
             results/*/icepi/circuit.json
             results/*/icepi/assessment.json
