@@ -1,0 +1,112 @@
+name: Exact minimal coupled joint routing through latest Core
+on:
+  push:
+    branches: [analysis/native-coupling-source-verification]
+    paths: [.github/workflows/butterstick-minimal-coupled-joint-control.yml]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: main-pair-policy
+            strict: true
+          - side: minimal-coupled-joint
+            strict: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b91191755805418e19d465732ee22e263d3226a4
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: cdeda2f1f50171ac6d9134826dbaf83280980399
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 2088217b8c8444e2e766ea3d8b8c7266f6d2e497
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Select exact published and candidate packages
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          p=Path('core/package.json');s=json.loads(p.read_text())
+          s['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cdeda2f'
+          s['devDependencies']['@tscircuit/capacity-autorouter']='0.0.1173'
+          p.write_text(json.dumps(s,indent=2)+'\n')
+          PYTHON
+          (cd core && bun install --backend copyfile)
+          (cd bus && bun install --ignore-scripts --backend copyfile)
+          if [ "${{ matrix.side }}" = minimal-coupled-joint ]; then python3 analysis/scripts/analysis/install-minimal-coupled-joint-control.py; fi
+          (cd bus && bunx --no-install tsup)
+          (cd autorouter && bun install --ignore-scripts --backend copyfile && bun run build)
+          bun - <<'BUILD'
+          import { cpSync, readFileSync } from 'node:fs'
+          import { dirname, resolve } from 'node:path'
+          import { createHash } from 'node:crypto'
+          const selectedBus = Bun.resolveSync('@tscircuit/bus-lanes-solver', resolve('core'))
+          cpSync('bus/dist/index.js', selectedBus)
+          const selected = Bun.resolveSync('@tscircuit/capacity-autorouter', resolve('core'))
+          cpSync('autorouter/dist', dirname(selected), { recursive: true })
+          const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
+          if(hash(selected)!==hash('autorouter/dist/index.js')) throw Error('Selected autorouter differs from physical-barrel source build')
+          console.log('ACTUAL_BARREL_IMPLEMENTATION:'+JSON.stringify({sourceHash:hash('autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts'),bundleHash:hash(selected)}))
+          BUILD
+          bun - <<'TS'
+          import{createHash}from'node:crypto';import{readFileSync}from'node:fs';import{resolve}from'node:path'
+          const hashes=Object.fromEntries(['capacity-autorouter','bus-lanes-solver'].map(name=>[name,createHash('sha256').update(readFileSync(Bun.resolveSync('@tscircuit/'+name,resolve('core')))).digest('hex')]))
+          console.log('RESOLVED_CORE_PACKAGE_HASHES:'+JSON.stringify(hashes))
+          if('${{ matrix.side }}'==='main-pair-policy' && hashes['bus-lanes-solver']!=='71cafd51405463ba699e93be8e665da36301da8e2927575cd4b1cb19ac4e0e42')throw Error('Unexpected Bus implementation')
+          console.log('LATEST_CORE_EXECUTED_PACKAGES:'+JSON.stringify({side:'${{ matrix.side }}',strict:'${{ matrix.strict }}',hashes}))
+          TS
+      - name: Observe accepted bus constraints without changing routing
+        run: |
+          python3 analysis/scripts/analysis/install-coupled-bus-observer.py
+          python3 analysis/scripts/analysis/install-bus-step-counter.py
+          python3 - <<'PYHASH'
+          from pathlib import Path
+          p=Path('core/lib/private-bus-observer.ts');s=p.read_text();s='import { createHash } from "node:crypto"\n'+s;s=s.replace('generatedPaths:this.traces.length,','generatedPaths:this.traces.length,inputHash:createHash("sha256").update(JSON.stringify(input)).digest("hex"),copperHash:createHash("sha256").update(JSON.stringify(this.traces)).digest("hex"),');p.write_text(s)
+          PYHASH
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          p=Path('core/lib/private-bus-observer.ts');s=p.read_text().replace(' || !input.differentialPairs.every(pair => pair.maxUncoupledLength !== undefined)','');p.write_text(s)
+          if '${{ matrix.strict }}' == 'true':
+              p=Path('core/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx');s=p.read_text();assert s.count('maxLengthSkew={0.254}')==4;p.write_text(s.replace('maxLengthSkew={0.254}','maxLengthSkew={0.254} pcbTraceGap={0.161} maxUncoupledLength={7.5}'))
+          PYTHON
+      - name: Fresh native TSX through current Core with unchanged 120-second budget
+        run: |
+          bun core/node_modules/@tscircuit/core-ddr-benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/core" --circuit butterstick --out "$GITHUB_WORKSPACE/results" --timeout 120 > benchmark.log 2>&1
+      - name: Report completion, DRC and timing honestly
+        if: always()
+        run: |
+          bun - <<'TS'
+          const result=await Bun.file('results/results.json').json();const row=result.cases[0];const log=await Bun.file('results/butterstick/render.log').text()
+          const excluded=new Set(['missing_traces','disconnected_ports','ddr_constraints','ddr_matching','ddr_package_matching','ddr_delay_matching'])
+          const physical=Object.entries(row.assessment.findings).filter(([name])=>!excluded.has(name)).reduce((sum,[,value])=>sum+Number(value),0)
+          const bus=[...log.matchAll(/ACTUAL_PACKAGE_BUS_PROOF:(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]))
+          const report={side:'${{ matrix.side }}',strict:'${{ matrix.strict }}',core:'b91191755805418e19d465732ee22e263d3226a4',status:row.status,connected:row.assessment.connectedNets,requested:row.assessment.requestedNets,physical,geometryErrors:row.assessment.geometryErrors.length,seconds:row.wallMs/1000,peakMiB:row.peakRssMb,timingMet:row.assessment.ddrConstraints.filter(c=>c.status==='met').length,timingTotal:row.assessment.ddrConstraints.length,bus,progressCounters:log.split('\n').filter(line=>line.startsWith('BUS_SEARCH_COUNTER:')).map(line=>JSON.parse(line.slice('BUS_SEARCH_COUNTER:'.length))),failures:row.progress.errors.map(error=>String(error).replace(/(?:source|pcb)_[A-Za-z0-9_]+/g,'ID')),ready:false}
+          console.log('PENDING_VIA_GUIDES_CORE_CONTROL:'+JSON.stringify(report))
+          await Bun.write('public-summary.json',JSON.stringify(report,null,2))
+          TS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: minimal-coupled-joint-${{ matrix.side }}
+          path: public-summary.json
