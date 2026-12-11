@@ -16,7 +16,7 @@ test("the eye window follows the transient channel simulation lifecycle", async 
         name="eye"
         simulationRef="LINK"
         startTime="4UI"
-        endTime={80e-9}
+        endTime={80e-6}
       />
       <chip
         name="DRIVER"
