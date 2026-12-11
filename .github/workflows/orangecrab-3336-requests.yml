@@ -1,0 +1,79 @@
+name: OrangeCrab published SDK timing and coupling requests
+on:
+  push:
+    branches: [analysis/ddr3336-native-matching]
+    paths: [.github/workflows/orangecrab-3336-requests.yml]
+permissions:
+  contents: read
+jobs:
+  request:
+    name: OrangeCrab ${{ matrix.request }}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        request: [byte-skew, coupled]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the verified published SDK
+        working-directory: analysis
+        run: |
+          mkdir -p .runtime/head
+          cat > .runtime/head/package.json <<'JSON'
+          {"private":true,"type":"module","dependencies":{"tscircuit":"0.0.3336","@tscircuit/bus-lanes-solver":"https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.79.tgz","@tscircuit/core-ddr-benchmark":"github:ShiboSoftwareDev/core-ddr-benchmark#243a8cd66f7fbcc847c25fbdcf522e51a342e819"}}
+          JSON
+          echo 'export { RootCircuit } from "tscircuit"' > .runtime/head/index.ts
+          echo '{"compilerOptions":{"jsx":"react-jsx","module":"ESNext","moduleResolution":"Bundler","target":"ESNext"}}' > .runtime/head/tsconfig.json
+          (cd .runtime/head && bun install --backend copyfile)
+      - name: Ask for the original physical-byte skew and explicit pair coupling
+        working-directory: analysis
+        env:
+          REQUEST: ${{ matrix.request }}
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          p=Path('.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/orangecrab.tsx')
+          text=p.read_text()
+          for name in ['U4_byte0','U4_byte1']:
+              old=f'name="{name}"'
+              assert text.count(old)==1
+              text=text.replace(old,old+'\n        maxLengthSkew={1.27}')
+          if os.environ['REQUEST']=='coupled':
+              text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.089} maxUncoupledLength={7.5}',text)
+              assert count==3
+          p.write_text(text)
+          PY
+      - name: Run the public SDK with the unchanged 120-second render budget
+        working-directory: analysis
+        run: |
+          bun scripts/analysis/run-published-ddr.ts .runtime/head orangecrab "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/solve.log" 2>&1 || {
+            tail -100 "$GITHUB_WORKSPACE/solve.log"
+            exit 1
+          }
+          tail -1 "$GITHUB_WORKSPACE/solve.log"
+      - name: Export the authorized OrangeCrab pipeline capture
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64,gzip,hashlib,json
+          from pathlib import Path
+          root=Path('results/orangecrab')
+          for p in sorted(root.glob('*.srj.json'))+[root/'circuit.json',root/'assessment.json',root/'progress.json']:
+              if not p.exists():continue
+              raw=p.read_bytes()
+              print('ORANGECRAB_CAPTURE:'+json.dumps({'file':p.name,'sha256':hashlib.sha256(raw).hexdigest(),'gzipBase64':base64.b64encode(gzip.compress(raw)).decode()}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orangecrab-3336-${{ matrix.request }}
+          path: results/
+          retention-days: 14
