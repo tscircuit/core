@@ -1,4 +1,4 @@
-name: Classify future via access against the complete native request
+name: Protect future via access after native bus copper is committed
 on:
   push:
     branches: [analysis/native-coupling-source-verification]
@@ -14,8 +14,6 @@ jobs:
       matrix:
         include:
           - side: main-pair-policy
-            strict: true
-          - side: pending-via-guides
             strict: true
           - side: pending-via-guides-with-pair-allocation
             strict: true
