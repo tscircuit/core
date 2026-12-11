@@ -82,7 +82,9 @@ jobs:
           done
       - name: Install the current Core runtime with those actual source builds
         working-directory: core
-        run: bun install --backend copyfile --ignore-scripts
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun run build
       - name: Freshly render the complete public TSX circuit and assess final copper
         working-directory: core
         run: |
@@ -96,6 +98,7 @@ jobs:
           const fixture=JSON.parse(readFileSync(`${benchmark}/manifest.json`,'utf8')).circuits.find(c=>c.id==='h616')
           console.log('EXECUTED_SOURCE_HASHES:'+JSON.stringify(['../bus/lib/negotiate-lanes.ts','../bus/lib/bus-lanes-pipeline-solver.ts','../props/dist/index.js','../circuit-json/dist/index.mjs','../checks/dist/index.js'].map(file=>({file,sha256:createHash('sha256').update(readFileSync(file)).digest('hex')}))))
           const row=await runAttempt({corePath:process.cwd(),fixture,dir:resolve('../results/h616'),budgetMs:120000,mode:'render'})
+          console.log('H616_RENDER_STATUS:'+JSON.stringify({status:row.status,seconds:row.wallMs/1000,renderCompleted:row.progress?.renderCompleted}))
           const assessment=row.assessment
           const input=JSON.parse(readFileSync('../results/h616/phase-1-start.srj.json','utf8'))
           const circuit=JSON.parse(readFileSync('../results/h616/circuit.json','utf8'))
