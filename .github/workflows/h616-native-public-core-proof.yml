@@ -65,21 +65,11 @@ jobs:
           from pathlib import Path
           for repo in ['props','checks','bus','core']:
             p=Path(repo)/'package.json';d=json.loads(p.read_text());dev=d['devDependencies']
-            if 'circuit-json' in dev:
-              dev['circuit-json']='file:../circuit-json'
-              d.setdefault('overrides',{})['circuit-json']='file:../circuit-json'
             if repo in ['bus','core']:dev['@tscircuit/fanout-solver']='0.0.108'
-            if repo=='core':
-              for name,folder in [('@tscircuit/props','props'),('@tscircuit/checks','checks'),('@tscircuit/bus-lanes-solver','bus'),('@tscircuit/core-ddr-benchmark','benchmark')]:
-                dev[name]=f'file:../{folder}'
-                d.setdefault('overrides',{})[name]=f'file:../{folder}'
             p.write_text(json.dumps(d,indent=2)+'\n')
           PATCH
       - name: Build the real schema, public props, validators and Bus package
-        run: |
-          for repo in circuit-json props checks bus; do
-            (cd "$repo" && bun install --backend copyfile --ignore-scripts && bun run build)
-          done
+        run: python3 analysis/scripts/analysis/build-h616-source-stack.py
       - name: Install the current Core runtime with those actual source builds
         working-directory: core
         run: |
