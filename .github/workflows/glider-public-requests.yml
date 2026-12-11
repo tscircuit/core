@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        request: [coupled]
+        request: [base, coupled]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,8 +49,9 @@ jobs:
           from pathlib import Path
           p=Path('.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/glider.tsx')
           text=p.read_text()
-          text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.11}\n        maxUncoupledLength={7.5}',text)
-          assert count==3
+          if os.environ['REQUEST']=='coupled':
+              text,count=re.subn(r'(<differentialpair\s+name="[^"]+")',r'\1\n        pcbTraceGap={0.11}\n        maxUncoupledLength={7.5}',text)
+              assert count==3
           p.write_text(text)
           PY
       - name: Render once with the unchanged 120-second budget
@@ -63,6 +64,8 @@ jobs:
           tail -1 "$GITHUB_WORKSPACE/solve.log"
       - name: Measure coupling on the final emitted copper
         working-directory: analysis
+        env:
+          REQUEST: ${{ matrix.request }}
         run: |
           bun - <<'TS'
           import {readFileSync} from 'node:fs'
@@ -70,6 +73,7 @@ jobs:
           const dir='../results/glider'
           const input=JSON.parse(readFileSync(`${dir}/phase-1-start.srj.json`,'utf8'))
           const circuit=JSON.parse(readFileSync(`${dir}/circuit.json`,'utf8'))
+          if(process.env.REQUEST==='base')for(const pair of input.differentialPairs){pair.traceGap=0.11;pair.maxUncoupledLength=7.5}
           console.log('Glider_COUPLING:'+JSON.stringify(pairCouplingReports(input,circuit.filter(e=>e.type==='pcb_trace'))))
           TS
       - name: Export the previously authorized public Glider capture
