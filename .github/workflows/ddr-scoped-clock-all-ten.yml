@@ -1,0 +1,167 @@
+name: Cleanup-scoped clock fix on all ten native DDR boards
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-scoped-clock-all-ten.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: 78e95866a6209b8734617783403873c69158496b
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: dac4895d5e33b75815794b646d6505c21e227614
+          path: autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build actual autorouter source and change only the selected clock-merger implementation
+        working-directory: autorouter
+        env: {CONTROL: cleanup_scope}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          if [ "$CONTROL" != base ]; then
+            cp ../analysis/experiments/preserve-cleanup-topology.ts node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          fi
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('node_modules/@tscircuit/trace-simplification-solver/lib/solvers/TraceSimplificationSolver/TraceSimplificationSolver.ts')
+          s=p.read_text();needle='new SameNetViaMergerSolver({'
+          assert s.count(needle)==1
+          p.write_text(s.replace(needle,needle+'\n            preserveOtherRouteTopology: true,'))
+          PYCODE
+          bun run build
+          mkdir -p ../packages/autorouter
+          npm pack --ignore-scripts --json --pack-destination ../packages/autorouter > ../packages/autorouter/pack.json
+      - name: Build the actual Bus runtime with identical Fanout dependency pins
+        working-directory: bus
+        env: {CONTROL: cleanup_scope}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          if [ "$CONTROL" = cleanup_scope ]; then cp ../analysis/experiments/copper-index-chebyshev-bound.ts lib/copper-index.ts; fi
+          bun run build
+          mkdir -p ../packages/bus
+          npm pack --ignore-scripts --json --pack-destination ../packages/bus > ../packages/bus/pack.json
+      - name: Bundle the selected Bus runtime into current Core without other source changes
+        working-directory: engine
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          p=Path('package.json');j=json.loads(p.read_text())
+          for name,folder in [('@tscircuit/bus-lanes-solver','bus'),('@tscircuit/capacity-autorouter','autorouter')]:
+              j['devDependencies'][name]='file:'+str(next((Path('../packages')/folder).glob('*.tgz')).resolve())
+          p.write_text(json.dumps(j))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir -p ../packages/core
+          npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
+          sha256sum dist/index.js ../bus/dist/index.js ../autorouter/dist/index.js
+      - uses: actions/upload-artifact@v4
+        with: {name: scoped-clock-packages, path: packages, retention-days: 14}
+  compare:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: scoped-clock-packages, path: package-preview}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install published SDK3346 and separate copied base and exact-preview runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              j=json.loads(json.dumps(latest))
+              if side=='head':
+                  j['overrides']={}
+                  specs={
+                      '@tscircuit/core':'file:'+str(next(Path('../package-preview/core').glob('*.tgz')).resolve()),
+                      '@tscircuit/capacity-autorouter':'file:'+str(next(Path('../package-preview/autorouter').glob('*.tgz')).resolve()),
+                      '@tscircuit/bus-lanes-solver':'file:'+str(next(Path('../package-preview/bus').glob('*.tgz')).resolve()),
+                  }
+                  for name,spec in specs.items():
+                      j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PYCODE
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import hashlib
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+              print(name,[hashlib.sha256(p.read_bytes()).hexdigest() for p in paths])
+          PYCODE
+      - name: Run both full native TSX circuits with unchanged source rules and 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1
+            grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/$side.log"
+          done
+          bun scripts/analysis/accept-clock-box-ddr.ts
+      - name: Independently measure final H616 junctions and coupling
+        if: always() && matrix.circuit == 'h616'
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('measurement/package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          (cd measurement && bun install --backend copyfile --ignore-scripts)
+          (cd analysis && CONTROL=cleanup_scope bun scripts/analysis/audit-immutable-core.ts)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoped-clock-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/acceptance.json
+            results/clock-audit.json
+            results/*/*/circuit.json
+          retention-days: 14
