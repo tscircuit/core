@@ -2,7 +2,7 @@
 
 The mean-reference API is not required for this work. The current Core integration changes only the Bus and benchmark pins plus one inspected existing snapshot. The Bus follow-up changes one condition: grid-jog cleanup runs before ordinary range matching as well as reference matching. No new solver, API, search option or dependency is introduced.
 
-The published baseline is tscircuit 0.0.3342 / Core 0.0.2528 / Bus 0.0.79 / autorouter 0.0.1176 / Fanout 0.0.108. All ten published-release results preserve the copper and connectivity of 0.0.3339. Source comparisons use the same Checks 0.0.285 validator, Bun 1.4.3, one render per board and the unchanged 120-second budget, with independent copied package files. The published SDK and Core export the same runtime.
+The published baseline is tscircuit 0.0.3342 / Core 0.0.2528 / Bus 0.0.79 / autorouter 0.0.1176 / Fanout 0.0.108. All ten published-release results preserve the copper and connectivity of 0.0.3339. During verification, tscircuit 0.0.3344 published with byte-identical runtime files and the same Core dependency; those results apply unchanged to the latest SDK. Source comparisons use the same Checks 0.0.285 validator, Bun 1.4.3, one render per board and the unchanged 120-second budget, with independent copied package files. The published SDK and Core export the same runtime.
 
 ## Published baseline versus the proposed requests and fixes
 
@@ -49,6 +49,14 @@ H616's clock pair has 0.076199 mm skew immediately after Bus routing. The remain
 
 Coupling numbers above cover the declared source-to-memory paths. Complete electrical clock branches require separate checking: iCEPi measures 7.725/5.638 mm uncoupled, so one leg exceeds the 7.5 mm engineering target. These results do not establish whole-clock-tree coupling compliance or hardware DDR qualification.
 
+## AM3352 regression checks
+
+All eleven AM3352 cases freshly solve 47/47 signals on both revisions, passing fixed-copper preservation, DRC, matching and coupling. Complete copper hashes, validation records and iterations are identical. Every completed image was inspected; the freshly regenerated PNGs are byte-identical to the earlier gallery. [Per-case times and all eleven images](am3352.md). The unchanged per-solver budget is 3,600 seconds.
+
+The balanced complete-CA repeat used fresh base/head/head/base runs. Before: 144.36/148.18 s; cleanup: 146.45/147.70 s. Means were 146.27 → 147.08 s (+0.55%), with overlapping ranges and identical accepted validation, inputs and 72,631 iterations. The earlier single-pair increase did not reproduce at that magnitude; this is not a general AM3352 speedup claim. [Balanced control](https://github.com/tscircuit/core/actions/runs/49004260500).
+
+All six Bus Bun shards pass on the final snapshot-only head, along with types, format, packaging and preview builds. All ten Core Bun shards, types, exports and smoke tests pass. Core's package policy deliberately blocks merging a preview dependency; the published replacement is still required.
+
 ## Evidence
 
 - [Published and existing-API source comparisons](https://github.com/tscircuit/core/actions/runs/48997056492)
@@ -56,6 +64,7 @@ Coupling numbers above cover the declared source-to-memory paths. Complete elect
 - [Balanced OrangeCrab repeats](https://github.com/tscircuit/core/actions/runs/49001569373)
 - [Electrical clock paths before and after the remaining stage](https://github.com/tscircuit/core/actions/runs/49000183960)
 - [Primary H3 layout guidance, verified document hash](https://github.com/tscircuit/core/actions/runs/48997103018)
+- [Fresh paired AM3352 results and images](https://github.com/tscircuit/core/actions/runs/49001130258)
 - [Fresh 11/11 AM3352 acceptance](https://github.com/tscircuit/bus-lanes-solver/actions/runs/49000071621)
 
 The final Bus snapshot-only commit preserves the tested production blob `80e71e4303e0d14cf4c6d638c65bd93e21dadaab`. The only updated snapshots are existing H616 fixtures, visually inspected after their route/DRC/timing assertions passed. The source stack is not a published baseline. Core remains a draft because its preview pin is blocked by repository policy, and the H616 clock limitation remains explicit.
