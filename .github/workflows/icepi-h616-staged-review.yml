@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - {side: base, ref: 7394df83c2194fb27d32df52baf5aa8b1845e138}
-          - {side: head, ref: e3308b6c5c186b87eed360b84f85ceb43798bbb4}
+          - {side: head, ref: 100b72a24d99bb80b64f586486a1fdfe2c0d3f52}
     steps:
       - uses: actions/checkout@v4
         with:
