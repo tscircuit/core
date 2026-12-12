@@ -1,0 +1,38 @@
+name: Inspect the existing H616 Core snapshot
+on:
+  push:
+    branches: [analysis/ddr-current-api-restart-20261212]
+    paths: [.github/workflows/ddr-current-api-core-snapshot.yml]
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: a21ca552060e67fc5dc20e695d177350e99247cd
+          path: core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.2'}
+      - name: Regenerate only the existing failing H616 snapshot
+        working-directory: core
+        run: |
+          cp tests/repros/__snapshots__/repro-h616-ddr3-pcb.snap.svg ../before.svg
+          bun install --backend copyfile --ignore-scripts
+          BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/repro-h616-ddr3.test.tsx
+          cp tests/repros/__snapshots__/repro-h616-ddr3-pcb.snap.svg ../after.svg
+          git diff --stat
+          bun - <<'JS'
+          import {readFileSync} from 'node:fs'
+          import {gzipSync} from 'node:zlib'
+          import {createHash} from 'node:crypto'
+          for(const side of ['before','after']) {
+            const svg=readFileSync(`../${side}.svg`)
+            console.log('CORE_H616_SNAPSHOT:'+JSON.stringify({side,sha256:createHash('sha256').update(svg).digest('hex'),gzipBase64:gzipSync(svg).toString('base64')}))
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        with: {name: h616-existing-snapshot-review, path: '*.svg', retention-days: 14}
