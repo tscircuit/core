@@ -1,0 +1,65 @@
+name: H616 overlapping-via collision validation and topology controls
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-via-move-validation.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  replay:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, validate_overlap, preserve_and_validate]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e80345bf73dcafe6c710c1a9c867f78a43ea260b
+          path: autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixed-copper-base
+          run-id: 49012401612
+          github-token: '${{ github.token }}'
+          path: capture
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install source dependencies with independent files
+        working-directory: autorouter
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Use the existing collision validator for overlapping via moves
+        if: matrix.control == 'validate_overlap'
+        run: cp analysis/experiments/validate-overlapping-via-moves.ts autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+      - name: Also preserve immutable-net contacts
+        if: matrix.control == 'preserve_and_validate'
+        run: cp analysis/experiments/preserve-and-validate-via-moves.ts autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+      - name: Install the same published measurement helper used by the benchmark stack
+        working-directory: measurement
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+      - name: Replay the captured stage while recording every pipeline transition
+        working-directory: analysis
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: bun scripts/analysis/profile-h616-existing-contact.ts
+      - name: Independently measure complete clock copper
+        working-directory: analysis
+        run: bun scripts/analysis/assess-replay-clock.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'h616-replay-${{ matrix.control }}', path: replay, retention-days: 14}
