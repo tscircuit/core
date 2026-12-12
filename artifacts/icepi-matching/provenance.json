@@ -1,0 +1,13 @@
+{
+  "circuit": "icepi",
+  "benchmarkBefore": "69fbd34817cc4cbc1b5c425409cbfec5dbff6627",
+  "benchmarkAfter": "8415df0ee2a7e5c3c5ffaacc688d911226c58a76",
+  "run": 48976923831,
+  "beforeJob": 150640829241,
+  "afterJob": 150640829221,
+  "image": "Same PCB viewport cropped from completed actual Core output; no geometry editing",
+  "afterCopperHash": "ca7d1d35cc9a89207386201b2537407c21b7f8e0b7c166f1ef5c3f326cfbc8b0",
+  "narrowedFixControl": 48978024872,
+  "narrowedFixControlCopperIdentical": true,
+  "scope": "Coupling limits refer to the declared controller-to-memory paths; full electrical branch audit remains separately reported"
+}
