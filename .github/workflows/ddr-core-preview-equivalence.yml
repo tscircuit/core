@@ -1,0 +1,106 @@
+name: Verify the actual Core PR preview against the accepted runtime
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-core-preview-equivalence.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      matches: ${{ steps.hash.outputs.matches }}
+    steps:
+      - id: hash
+        run: |
+          python3 - <<'PYCODE'
+          import urllib.request,tarfile,io,hashlib,json,os
+          url='https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a'
+          with urllib.request.urlopen(url) as r: data=r.read()
+          with tarfile.open(fileobj=io.BytesIO(data),mode='r:gz') as t:
+              member=next(m for m in t.getmembers() if m.name.endswith('/dist/index.js'))
+              digest=hashlib.sha256(t.extractfile(member).read()).hexdigest()
+          same=digest=='dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938'
+          print('ACTUAL_CORE_PREVIEW_EQUIVALENCE:'+json.dumps({'url':url,'bundleSha256':digest,'matchesAcceptedAllTen':same}))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('matches='+str(same).lower()+'\n')
+          PYCODE
+  compare:
+    needs: verify
+    if: needs.verify.outputs.matches != 'true'
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install published SDK3346 and separate copied base and exact-preview runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              j=json.loads(json.dumps(latest))
+              if side=='head':
+                  j['overrides']={}
+                  specs={
+                      '@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a',
+                      '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+                      '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939',
+                  }
+                  for name,spec in specs.items():
+                      j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PYCODE
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import hashlib
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+              print(name,[hashlib.sha256(p.read_bytes()).hexdigest() for p in paths])
+          PYCODE
+      - name: Run both full native TSX circuits with unchanged source rules and 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1
+            grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/$side.log"
+          done
+          bun scripts/analysis/accept-clock-box-ddr.ts
+      - name: Independently measure final H616 junctions and coupling
+        if: always() && matrix.circuit == 'h616'
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('measurement/package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          (cd measurement && bun install --backend copyfile --ignore-scripts)
+          (cd analysis && CONTROL=exact_preview bun scripts/analysis/audit-immutable-core.ts)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-core-preview-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/acceptance.json
+            results/clock-audit.json
+            results/*/*/circuit.json
+          retention-days: 14
