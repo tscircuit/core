@@ -10,18 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Verify the public release contains the merged coupling fix
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the release exactly as Core will consume it
         run: |
-          python3 - <<'PY'
-          import hashlib,io,json,re,tarfile,urllib.request
-          url='https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz'
-          data=urllib.request.urlopen(url,timeout=60).read()
-          archive=tarfile.open(fileobj=io.BytesIO(data),mode='r:gz')
-          package=json.load(archive.extractfile('package/package.json'))
-          bundle=archive.extractfile('package/dist/index.js').read()
-          source=bundle.decode()
-          assert package['name']=='@tscircuit/bus-lanes-solver'
-          assert package['version']=='0.0.80'
-          assert re.search(r'preferPackageOnlyTuning\s*!==\s*false',source), 'Merged package-handoff default missing'
-          print('VERIFIED_BUS_PUBLICATION:'+json.dumps({'url':url,'version':package['version'],'tarballSha256':hashlib.sha256(data).hexdigest(),'bundleSha256':hashlib.sha256(bundle).hexdigest(),'bytes':len(data),'mergedCouplingGuardPresent':True,'mergeCommit':'4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c'}))
-          PY
+          bun -e 'await Bun.write("package.json",JSON.stringify({private:true,type:"module",dependencies:{"@tscircuit/bus-lanes-solver":"https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz"}}))'
+          bun install --backend copyfile --ignore-scripts
+      - name: Verify version, merged implementation and runtime import
+        run: |
+          bun - <<'TS'
+          import {createHash} from 'node:crypto'
+          const path=Bun.resolveSync('@tscircuit/bus-lanes-solver',process.cwd())
+          const source=await Bun.file(path).text()
+          const pkg=await Bun.file('node_modules/@tscircuit/bus-lanes-solver/package.json').json()
+          if(pkg.version!=='0.0.80')throw Error('Wrong published version')
+          if(!/preferPackageOnlyTuning\s*!==\s*false/.test(source))throw Error('Merged coupling default missing')
+          const {BusLanesPipelineSolver}=await import('@tscircuit/bus-lanes-solver')
+          if(typeof BusLanesPipelineSolver!=='function')throw Error('Published runtime import failed')
+          console.log('VERIFIED_BUS_PUBLICATION:'+JSON.stringify({version:pkg.version,url:'https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz',bundleSha256:createHash('sha256').update(source).digest('hex'),mergedCouplingGuardPresent:true,runtimeImport:true,mergeCommit:'4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c'}))
+          TS
