@@ -39,6 +39,9 @@ export function inflatePcbBoard(
   }
   if (pcbBoard.outline) boardProps.outline = pcbBoard.outline
   if (pcbBoard.thickness) boardProps.thickness = pcbBoard.thickness
+  if (pcbBoard.num_layers) {
+    boardProps.layers = pcbBoard.num_layers as BoardProps["layers"]
+  }
   if (pcbBoard.material) boardProps.material = pcbBoard.material
   if (pcbBoard.is_via_in_pad_allowed !== undefined) {
     boardProps.isViaInPadAllowed = pcbBoard.is_via_in_pad_allowed

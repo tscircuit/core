@@ -190,11 +190,21 @@ export class Board
    * Get all available layers for the board
    */
   get allLayers(): ReadonlyArray<LayerRef> {
-    return getBoardAvailableLayers(this._parsedProps.layers ?? 2)
+    return getBoardAvailableLayers(this._getSubcircuitLayerCount())
   }
 
   _getSubcircuitLayerCount(): number {
-    return this._parsedProps.layers ?? 2
+    // `layers` has a schema default, so check the raw prop before falling
+    // back to the layer count of a board imported through `circuitJson`
+    const pcbBoardFromCircuitJson = this.props.circuitJson?.find(
+      (elm) => elm.type === "pcb_board",
+    )
+    return (
+      this.props.layers ??
+      pcbBoardFromCircuitJson?.num_layers ??
+      this._parsedProps.layers ??
+      2
+    )
   }
 
   override _computePcbGlobalTransformBeforeLayout(): Matrix {
