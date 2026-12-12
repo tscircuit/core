@@ -9,7 +9,13 @@ import type {
   PcbHoleWithPolygonPad,
   PcbPlatedHoleOval,
 } from "circuit-json"
-import { applyToPoint, decomposeTSR } from "transformation-matrix"
+import {
+  applyToPoint,
+  compose,
+  decomposeTSR,
+  flipY,
+  identity,
+} from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import type { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
@@ -167,8 +173,13 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
       typeof rawHoleOffsetY === "number"
         ? rawHoleOffsetY
         : parseFloat(String(rawHoleOffsetY || 0))
+    const parentTransform =
+      this.parent?._computePcbGlobalTransformBeforeLayout() ?? identity()
+    const containerToBoardTransform = isFlipped
+      ? compose(parentTransform, flipY())
+      : parentTransform
     const transformedHoleOffset = applyToPoint(
-      { ...globalTransform, e: 0, f: 0 },
+      { ...containerToBoardTransform, e: 0, f: 0 },
       { x: localHoleOffsetX, y: localHoleOffsetY },
     )
     const rotatedHoleOffsetX = hasExplicitHoleOffset
