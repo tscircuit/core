@@ -10,7 +10,10 @@ import { HighDensityRouteSpatialIndex } from "../../data-structures/HighDensityR
 import { ConnectivityMap } from "circuit-json-to-connectivity-map"
 import { getJumpersGraphics } from "../../utils/getJumperGraphics"
 import { createObjectsWithZLayers } from "../../utils/createObjectsWithZLayers"
-import { pointToSegmentDistance, segmentToBoxMinDistance } from "@tscircuit/math-utils"
+import {
+  pointToSegmentDistance,
+  segmentToBoxMinDistance,
+} from "@tscircuit/math-utils"
 
 export interface SameNetViaMergerSolverInput {
   inputHdRoutes: HighDensityRoute[]
@@ -357,12 +360,25 @@ export class SameNetViaMergerSolver extends BaseSolver {
     remove: Via
   }): boolean {
     for (const route of this.input.otherHdRoutes ?? []) {
-      if (tryGetNetForRoute(this.connMap, route, this.netByConnectionName) !== keep.net) continue
+      if (
+        tryGetNetForRoute(this.connMap, route, this.netByConnectionName) !==
+        keep.net
+      )
+        continue
       for (let index = 1; index < route.route.length; index++) {
         const start = route.route[index - 1]!
         const end = route.route[index]!
-        if (start.z !== end.z || !keep.layers.includes(start.z) || !remove.layers.includes(start.z)) continue
-        if (pointToSegmentDistance(keep, start, end) < 1e-8 && pointToSegmentDistance(remove, start, end) < 1e-8) return true
+        if (
+          start.z !== end.z ||
+          !keep.layers.includes(start.z) ||
+          !remove.layers.includes(start.z)
+        )
+          continue
+        if (
+          pointToSegmentDistance(keep, start, end) < 1e-8 &&
+          pointToSegmentDistance(remove, start, end) < 1e-8
+        )
+          return true
       }
     }
     return false
@@ -375,7 +391,11 @@ export class SameNetViaMergerSolver extends BaseSolver {
 
     const immutableNets = new Set<Via["net"]>()
     for (const route of this.input.otherHdRoutes ?? []) {
-      const net = tryGetNetForRoute(this.connMap, route, this.netByConnectionName)
+      const net = tryGetNetForRoute(
+        this.connMap,
+        route,
+        this.netByConnectionName,
+      )
       if (net !== undefined) immutableNets.add(net)
     }
 
