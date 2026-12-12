@@ -85,7 +85,7 @@ jobs:
           npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
           sha256sum dist/index.js ../bus/dist/index.js ../autorouter/dist/index.js
       - uses: actions/upload-artifact@v4
-        with: {name: escape-stop-packages-${{ matrix.side }}, path: packages, retention-days: 14}
+        with: {name: 'escape-stop-packages-${{ matrix.side }}', path: packages, retention-days: 14}
   compare:
     needs: build
     runs-on: blacksmith-8vcpu-ubuntu-2404
