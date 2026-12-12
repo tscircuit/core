@@ -28,7 +28,6 @@ export function Board_doInitialPcbStackupRender(
       material = "fr4",
     } = importedPcbBoard ?? db.pcb_board.get(pcb_board_id)!
     const { fabricatorPreset } = board._parsedProps
-    // The default construction table only applies to FR-4 boards.
     if (!fabricatorPreset && material !== "fr4") return
 
     const thickness = boardThickness ?? board.boardThickness
