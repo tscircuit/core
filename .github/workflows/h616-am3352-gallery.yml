@@ -1,0 +1,62 @@
+name: H616 minimal coupling fix accepted AM3352 gallery
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-am3352-gallery.yml]
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: a967d49a91c4bfa710b168c1b29460f1abbba637
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - run: bun install --backend copyfile
+      - name: Freshly solve every declared sample with its unchanged 3600-second budget
+        run: |
+          bun - <<'TS'
+          import {am3352SamplePlacements} from './scripts/am3352-samples'
+          for(const placement of am3352SamplePlacements){
+            const child=Bun.spawn([process.execPath,'scripts/benchmark.ts','--worker',placement.name,'--timeout-seconds','3600','--solver',`${process.cwd()}/lib/index.ts`,'--routes-directory',`${process.cwd()}/accepted-routes`],{stdout:'inherit',stderr:'inherit'})
+            if(await child.exited!==0)throw Error(`Fresh gallery solve failed: ${placement.name}`)
+          }
+          TS
+      - name: Validate all eleven before rendering any review image
+        run: |
+          bun - <<'TS'
+          import {readFileSync} from 'node:fs'
+          import {loadAm3352Sample,am3352SamplePlacements} from './scripts/am3352-samples'
+          import {exportAm3352RoutedSnapshots} from './scripts/snapshot-routed-am3352'
+          const candidates=[]
+          for(const placement of am3352SamplePlacements){
+            const saved=JSON.parse(readFileSync(`accepted-routes/${placement.name}.json`,'utf8'))
+            const {metadata}=await loadAm3352Sample(placement.name)
+            candidates.push({metadata,solver:{solved:saved.solved,failed:saved.failed,error:saved.error,input:saved.input,traces:saved.traces,getOutput:()=>saved.output}})
+          }
+          const reports=await exportAm3352RoutedSnapshots(candidates,'gallery')
+          await Bun.write('gallery/validation.json',JSON.stringify({source:'a967d49a91c4bfa710b168c1b29460f1abbba637',bun:Bun.version,purpose:'Completed-output visual inspection only; official paired CI supplies comparative performance with its own soft-heap cap.',reports},null,2))
+          TS
+      - name: Export approved completed gallery PNGs and validation report
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64,hashlib,json
+          for path in Path('gallery').glob('*.png'):
+            data=path.read_bytes();encoded=base64.b64encode(data).decode();parts=[encoded[i:i+60000] for i in range(0,len(encoded),60000)]
+            for index,part in enumerate(parts):print('ACCEPTED_AM3352_PNG:'+json.dumps({'name':path.name,'sha256':hashlib.sha256(data).hexdigest(),'index':index,'parts':len(parts),'base64':part}))
+          print('ACCEPTED_AM3352_VALIDATION:'+Path('gallery/validation.json').read_text().replace('\n',''))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h616-minimal-am3352-accepted-gallery
+          path: |
+            gallery/*.png
+            gallery/validation.json
+          retention-days: 14
