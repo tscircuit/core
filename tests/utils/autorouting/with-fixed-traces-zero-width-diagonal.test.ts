@@ -49,7 +49,7 @@ test("withFixedTraces normalizes zero-width diagonal fixed wire segments to posi
   expect(output.traces![1]).toBe(input.traces![1])
 })
 
-test("withFixedTraces falls back to 0.15mm for zero, negative, NaN, Infinite, and missing widths when minTraceWidth is non-positive or non-finite", () => {
+test("withFixedTraces falls back to default 0.1mm trace width for zero, negative, NaN, Infinite, and missing widths when minTraceWidth is non-positive or non-finite", () => {
   for (const invalidMinTraceWidth of [0, -0.1, Number.NaN]) {
     const input: SimpleRouteJson = {
       layerCount: 2,
@@ -102,13 +102,13 @@ test("withFixedTraces falls back to 0.15mm for zero, negative, NaN, Infinite, an
       const pt = fixedRoute[i]!
       expect(pt.route_type).toBe("wire")
       if (pt.route_type === "wire") {
-        expect(pt.width).toBe(0.15)
+        expect(pt.width).toBe(0.1)
       }
     }
     const throughPt = fixedRoute[5]!
     expect(throughPt.route_type).toBe("through_obstacle")
     if (throughPt.route_type === "through_obstacle") {
-      expect(throughPt.width).toBe(0.15)
+      expect(throughPt.width).toBe(0.1)
     }
     const validPt = fixedRoute[6]!
     expect(validPt.route_type).toBe("wire")
