@@ -3,13 +3,31 @@ import { readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 
 const mode = process.argv[2]
-if (!["current", "repair_all_grid_jogs"].includes(mode)) throw Error("Unknown diagnostic")
+if (!["current", "repair_all_grid_jogs", "full_original_folding"].includes(mode)) throw Error("Unknown diagnostic")
 const runtime = resolve(".runtime/existing")
 const busPath = Bun.resolveSync("@tscircuit/bus-lanes-solver", runtime)
 const original = readFileSync(busPath, "utf8")
 const guard = /!deferRetainedSelfClearance\s*&&\s*input\.buses\?\.some\(\([\w$]+\) => [\w$]+\.skewReference\)/g
 if ([...original.matchAll(guard)].length !== 1) throw Error("Expected one mean-only jog-repair guard")
-const updated = mode === "current" ? original : original.replace(guard, "!deferRetainedSelfClearance")
+let updated = original
+if (mode === "repair_all_grid_jogs") updated = original.replace(guard, "!deferRetainedSelfClearance")
+if (mode === "full_original_folding") {
+  const folding = /quickOriginal\s*\|\|\s*compactCorridors\.has\(corridor\)/g
+  if ([...original.matchAll(folding)].length !== 1) throw Error("Expected one original folding preference")
+  updated = original.replace(folding, "corridor === original || compactCorridors.has(corridor)")
+}
+const failureKinds = ["Insufficient tuning clearance", "No shared tuning corridor", "Coupled tuning candidate budget exhausted", "Smooth tuning candidate budget exhausted", "No clear conventional approach corners", "Length tuning introduced a sharp corner", "Length tuning separated the shared pair rails", "Length tuning separated the exterior pair rails"]
+const classStart = updated.indexOf("var BusLanesSolver = class")
+const classEnd = updated.indexOf("\n// lib/", classStart)
+if (classStart < 0 || classEnd < 0) throw Error("Bus lane class boundary missing")
+const laneClass = updated.slice(classStart, classEnd)
+if (laneClass.split("error = e;").length < 2) throw Error("Expected matching rejection handlers")
+const measuredClass = laneClass.replaceAll("error = e;", `error = e;
+  globalThis.__h616MatchingRejectCounts ??= {};
+  const rejectionKind = ${JSON.stringify(failureKinds)}.find(reason => String(e).includes(reason)) ?? 'other';
+  globalThis.__h616MatchingRejectCounts[rejectionKind] = (globalThis.__h616MatchingRejectCounts[rejectionKind] ?? 0) + 1;
+`)
+updated = updated.slice(0, classStart) + measuredClass + updated.slice(classEnd)
 writeFileSync(busPath, updated)
 const control = JSON.parse(readFileSync("../results/control.json", "utf8"))
 control.experimentalRoutingChange = mode
