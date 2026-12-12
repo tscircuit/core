@@ -1,0 +1,114 @@
+name: iCEPi source-built Core all-ten comparison
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/icepi-source-all-ten.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: cea0ede6a9848f63412a2955c030336e992cbd61
+          path: core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build both Core runtimes from the same integration source
+        working-directory: core
+        run: |
+          for side in head base; do
+            SIDE="$side" python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('package.json');j=json.loads(p.read_text())
+          j['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@3b20cd4' if os.environ['SIDE']=='head' else 'https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz'
+          p.write_text(json.dumps(j,indent=2)+'\n')
+          PY
+            bun install --backend copyfile --ignore-scripts
+            bun run build
+            mkdir -p "../packages/$side"
+            npm pack --ignore-scripts --json --pack-destination "../packages/$side" > "../packages/$side/core-pack.json"
+            SIDE="$side" bun - <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs'
+          import {createHash} from 'node:crypto'
+          const sha=(file)=>createHash('sha256').update(readFileSync(file)).digest('hex')
+          const result={side:process.env.SIDE,coreSource:'cea0ede6a9848f63412a2955c030336e992cbd61',coreHash:sha('dist/index.js'),busHash:sha(Bun.resolveSync('@tscircuit/bus-lanes-solver',process.cwd())),fanoutHash:sha(Bun.resolveSync('@tscircuit/fanout-solver',process.cwd())),busSource:process.env.SIDE==='head'?'3b20cd48785f08ab7e1daf28309ad26ae1c8790b':'published0.0.80'}
+          writeFileSync(`../packages/${process.env.SIDE}/proof.json`,JSON.stringify(result,null,2));console.log('SOURCE_BUILD_PROOF:'+JSON.stringify(result))
+          JS
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icepi-core-source-packages
+          path: packages/
+          retention-days: 14
+  compare:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - {circuit: orangecrab, request: unchanged}
+          - {circuit: h3, request: unchanged}
+          - {circuit: a64, request: unchanged}
+          - {circuit: stmp157, request: unchanged}
+          - {circuit: a13, request: unchanged}
+          - {circuit: h616, request: unchanged}
+          - {circuit: butterstick, request: unchanged}
+          - {circuit: glider, request: unchanged}
+          - {circuit: imx6, request: unchanged}
+          - {circuit: icepi, request: unchanged}
+          - {circuit: icepi, request: complete}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 3b20cd48785f08ab7e1daf28309ad26ae1c8790b
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: icepi-core-source-packages, path: packages}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independent source-built and validator files
+        working-directory: analysis
+        env: {REQUEST: '${{ matrix.request }}'}
+        run: |
+          python3 scripts/analysis/prepare-icepi-source-runtimes.py
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Fresh base and head render with one common validator and unchanged budgets
+        working-directory: analysis
+        env:
+          CIRCUIT: '${{ matrix.circuit }}'
+          COMMON_VALIDATOR_RUNTIME: .runtime/validator
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1 || { tail -25 "$GITHUB_WORKSPACE/$side.log"; exit 1; }
+          done
+      - name: Require no connectivity, physical or hard timing regressions
+        working-directory: analysis
+        env:
+          CIRCUIT: '${{ matrix.circuit }}'
+          REQUEST: '${{ matrix.request }}'
+        run: bun scripts/analysis/accept-icepi-source-comparison.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icepi-source-${{ matrix.circuit }}-${{ matrix.request }}
+          path: |
+            results/comparison.json
+            results/*/public.json
+            results/*/accepted-icepi.svg
+          retention-days: 14
