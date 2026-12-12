@@ -13,7 +13,9 @@ for side in ['base','head','validator']:
         folder=Path('../packages')/side
         report=json.loads((folder/'core-pack.json').read_text())[0]
         deps['@tscircuit/core']='file:'+str((folder/report['filename']).resolve())
-        if side=='head':deps['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@100b72a'
+        if (folder/'proof.json').exists():
+            busSource=json.loads((folder/'proof.json').read_text())['busSource']
+            if not busSource.startswith('published'):deps['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@'+busSource[:7]
     else:deps['@tscircuit/core']='0.0.2528'
     (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps},indent=2)+'\n')
     (root/'index.ts').write_text('export { RootCircuit } from "@tscircuit/core"\n')
