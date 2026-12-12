@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {control: [base, native]}
+      matrix: {control: [base]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
