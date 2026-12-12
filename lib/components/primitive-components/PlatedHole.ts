@@ -9,7 +9,7 @@ import type {
   PcbHoleWithPolygonPad,
   PcbPlatedHoleOval,
 } from "circuit-json"
-import { decomposeTSR } from "transformation-matrix"
+import { applyToPoint, decomposeTSR } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import type { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
@@ -143,16 +143,40 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
     this.emitSolderMaskMarginWarning(isCoveredWithSolderMask, soldermaskMargin)
 
     const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
+    const globalTransform = this._computePcbGlobalTransformBeforeLayout()
     // _computePcbGlobalTransformBeforeLayout composes flipY() for flipped
     // footprints; account for that reflection before extracting the angle.
-    const decomposedTransform = decomposeTSR(
-      this._computePcbGlobalTransformBeforeLayout(),
-      false,
-      isFlipped,
-    )
+    const decomposedTransform = decomposeTSR(globalTransform, false, isFlipped)
     const rotationDegrees = (decomposedTransform.rotation.angle * 180) / Math.PI
     const normalizedRotationDegrees = ((rotationDegrees % 360) + 360) % 360
     const finalRotationDegrees = normalizedRotationDegrees
+
+    const normalizeZero = (value: number): number =>
+      Math.abs(value) < 1e-12 ? 0 : value
+    const rawHoleOffsetX = (props as { holeOffsetX?: number | string })
+      .holeOffsetX
+    const rawHoleOffsetY = (props as { holeOffsetY?: number | string })
+      .holeOffsetY
+    const hasExplicitHoleOffset =
+      rawHoleOffsetX !== undefined || rawHoleOffsetY !== undefined
+    const localHoleOffsetX =
+      typeof rawHoleOffsetX === "number"
+        ? rawHoleOffsetX
+        : parseFloat(String(rawHoleOffsetX || 0))
+    const localHoleOffsetY =
+      typeof rawHoleOffsetY === "number"
+        ? rawHoleOffsetY
+        : parseFloat(String(rawHoleOffsetY || 0))
+    const transformedHoleOffset = applyToPoint(
+      { ...globalTransform, e: 0, f: 0 },
+      { x: localHoleOffsetX, y: localHoleOffsetY },
+    )
+    const rotatedHoleOffsetX = hasExplicitHoleOffset
+      ? normalizeZero(transformedHoleOffset.x)
+      : undefined
+    const rotatedHoleOffsetY = hasExplicitHoleOffset
+      ? normalizeZero(transformedHoleOffset.y)
+      : undefined
 
     if (props.shape === "circle") {
       const pcb_plated_hole = db.pcb_plated_hole.insert({
@@ -223,8 +247,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
         rect_ccw_rotation: finalRotationDegrees,
         rect_pad_width: props.outerWidth,
         rect_pad_height: props.outerHeight,
-        hole_offset_x: props.holeOffsetX,
-        hole_offset_y: props.holeOffsetY,
+        hole_offset_x: rotatedHoleOffsetX,
+        hole_offset_y: rotatedHoleOffsetY,
       } as Omit<PcbHoleRotatedPillWithRectPad, "pcb_plated_hole_id">)
 
       this.pcb_plated_hole_id = pcb_plated_hole.pcb_plated_hole_id
@@ -319,8 +343,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
         is_covered_with_solder_mask: isCoveredWithSolderMask,
         subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
         pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
-        hole_offset_x: props.holeOffsetX,
-        hole_offset_y: props.holeOffsetY,
+        hole_offset_x: rotatedHoleOffsetX,
+        hole_offset_y: rotatedHoleOffsetY,
         rect_border_radius: props.rectBorderRadius ?? 0,
         rect_ccw_rotation: finalRotationDegrees,
       } as PcbHoleCircularWithRectPad)
@@ -334,8 +358,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
           hole_height: props.holeHeight,
           rect_pad_width: props.rectPadWidth,
           rect_pad_height: props.rectPadHeight,
-          hole_offset_x: props.holeOffsetX,
-          hole_offset_y: props.holeOffsetY,
+          hole_offset_x: rotatedHoleOffsetX,
+          hole_offset_y: rotatedHoleOffsetY,
           shape: "rotated_pill_hole_with_rect_pad" as const,
           type: "pcb_plated_hole",
           hole_shape: "rotated_pill",
@@ -361,8 +385,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
           hole_height: props.holeHeight,
           rect_pad_width: props.rectPadWidth,
           rect_pad_height: props.rectPadHeight,
-          hole_offset_x: props.holeOffsetX,
-          hole_offset_y: props.holeOffsetY,
+          hole_offset_x: rotatedHoleOffsetX,
+          hole_offset_y: rotatedHoleOffsetY,
           shape: "pill_hole_with_rect_pad" as const,
           rect_border_radius: props.rectBorderRadius,
           port_hints: this.getNameAndAliases(),
@@ -389,15 +413,6 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
         }
       })
 
-      let holeOffsetX = props.holeOffsetX
-      if (typeof holeOffsetX !== "number") {
-        holeOffsetX = parseFloat(String(holeOffsetX || 0))
-      }
-      let holeOffsetY = props.holeOffsetY
-      if (typeof holeOffsetY !== "number") {
-        holeOffsetY = parseFloat(String(holeOffsetY || 0))
-      }
-
       const pcb_plated_hole = db.pcb_plated_hole.insert({
         pcb_component_id,
         pcb_port_id: this.matchedPort?.pcb_port_id!,
@@ -408,8 +423,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
         hole_height: props.holeHeight,
         pad_outline: padOutline,
         ccw_rotation: finalRotationDegrees,
-        hole_offset_x: holeOffsetX,
-        hole_offset_y: holeOffsetY,
+        hole_offset_x: normalizeZero(transformedHoleOffset.x),
+        hole_offset_y: normalizeZero(transformedHoleOffset.y),
         port_hints: this.getNameAndAliases(),
         x: position.x,
         y: position.y,
