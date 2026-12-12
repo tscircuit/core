@@ -767,22 +767,22 @@ export class NormalComponent<
     this.addAll(importedSymbolComponents)
   }
 
+  _getPortByName(portName: string): Port | undefined {
+    const symbol = this.children.find(
+      (child) => child.componentName === "Symbol",
+    )
+    const matchingPorts = [...this.children, ...(symbol?.children ?? [])]
+      .filter((child): child is Port => child.componentName === "Port")
+      .filter((port) => port.isMatchingNameOrAlias(portName))
+    return matchingPorts.find((port) => port._isPrimaryPort) ?? matchingPorts[0]
+  }
+
   get portMap(): PortMap<PortNames> {
     return new Proxy(
       {},
       {
         get: (target, prop): Port => {
-          const symbol = this.children.find(
-            (child) => child.componentName === "Symbol",
-          )
-          const matchingPorts = [...this.children, ...(symbol?.children ?? [])]
-            .filter((child): child is Port => child.componentName === "Port")
-            .filter((port) => port.isMatchingNameOrAlias(prop as string))
-          // Secondary physical ports share aliases with the symbol's primary
-          // port, but must not shadow it when resolving an internal connection.
-          const port =
-            matchingPorts.find((port) => port._isPrimaryPort) ??
-            matchingPorts[0]
+          const port = this._getPortByName(prop.toString())
           if (!port) {
             throw new Error(
               `There was an issue finding the port "${prop.toString()}" inside of a ${
@@ -792,7 +792,7 @@ export class NormalComponent<
               }". This is a bug in @tscircuit/core`,
             )
           }
-          return port as Port
+          return port
         },
       },
     ) as any
@@ -901,13 +901,37 @@ export class NormalComponent<
       const ports: Port[] = []
       for (const portName of netPortNames) {
         const port =
-          this.portMap[portName as PortNames] ??
-          this.portMap[`pin${portName}` as PortNames]
-        if (port) ports.push(port as Port)
+          this._getPortByName(portName) ?? this._getPortByName(`pin${portName}`)
+        if (!port) {
+          this._insertInternallyConnectedPinsMissingPortError(portName)
+          continue
+        }
+        ports.push(port)
       }
       internallyConnectedPorts.push(ports)
     }
     return internallyConnectedPorts
+  }
+
+  _insertInternallyConnectedPinsMissingPortError(portName: string): void {
+    const db = this.root?.db
+    if (!db) return
+    const alreadyReported = db.source_invalid_component_property_error
+      .list()
+      .some(
+        (error) =>
+          error.property_name === "internallyConnectedPins" &&
+          error.property_value === portName &&
+          error.source_component_id === this.source_component_id,
+      )
+    if (alreadyReported) return
+    db.source_invalid_component_property_error.insert({
+      source_component_id: this.source_component_id ?? "",
+      property_name: "internallyConnectedPins",
+      property_value: portName,
+      error_type: "source_invalid_component_property_error",
+      message: `internallyConnectedPins on ${this.getDisplayName()} references "${portName}", but the component has no port with that name`,
+    })
   }
 
   _doInitialSchematicComponentRenderWithSymbol() {
