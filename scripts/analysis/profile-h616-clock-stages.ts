@@ -5,7 +5,7 @@ import {measureClockCopper} from "./measure-clock-copper.ts"
 const input=JSON.parse(readFileSync("../capture/head/h616/phase-2-start.srj.json","utf8"))
 const original=JSON.stringify(input)
 const solver=new AutoroutingPipelineSolver9_PreloadedTraceGraph(input,{cacheProvider:null})
-const start=performance.now();let stage=-1;let simplifyState="";let captured=false
+const start=performance.now();let stage=-1;let simplifyState="";let captured=false;let lastMerger:any=null
 while(!solver.solved&&!solver.failed&&performance.now()-start<120000){
  if(stage!==solver.currentPipelineStepIndex){stage=solver.currentPipelineStepIndex;
  if(solver.highDensityRouteSolver?.solved){
@@ -27,6 +27,12 @@ while(!solver.solved&&!solver.failed&&performance.now()-start<120000){
    const bytes=Buffer.from(JSON.stringify(fixture))
    const compressed=Bun.gzipSync(bytes)
    console.log("SIMPLIFIER_INPUT_EXPORT:"+JSON.stringify({sha256:createHash("sha256").update(bytes).digest("hex"),gzipBase64:Buffer.from(compressed).toString("base64")}))
+  }
+  const merger=simplifier.currentPhase==="via_merging"?simplifier.activeSubSolver:null
+  if(merger && merger!==lastMerger){
+   lastMerger=merger
+   const all=[...merger.mergedViaHdRoutes,...merger.input.otherHdRoutes??[]]
+   console.log("PLANNED_VIA_MERGES:"+JSON.stringify(merger.getOffendingViaGroupsBatch().map(g=>({keep:{x:g.keep.x,y:g.keep.y,mutable:g.keep.mutable,name:all[g.keep.routeIndex]?.connectionName},remove:g.remove.map(v=>({x:v.x,y:v.y,name:all[v.routeIndex]?.connectionName,distance:Math.hypot(g.keep.x-v.x,g.keep.y-v.y),overlapDistance:(g.keep.diameter+v.diameter)/2}))}))))
   }
   const nextState=simplifier.currentPhase+":"+simplifier.simplificationPipelineLoops
   if(nextState!==simplifyState){

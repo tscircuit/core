@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {control: [base, preserve_ends]}
+      matrix: {control: [base, fixed_overlap_only, fixed_merge_off]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -54,6 +54,25 @@ jobs:
       - name: Install source dependencies with independent files
         working-directory: autorouter
         run: bun install --backend copyfile --ignore-scripts
+      - name: Test immutable via merge eligibility inside the existing merger
+        if: matrix.control != 'base'
+        working-directory: autorouter
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import os
+          p=Path('node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts')
+          s=p.read_text()
+          if os.environ['CONTROL']=='fixed_merge_off':
+              before='        const keep = viasInNet[viaIndex]'
+              after=before+'\n        if (!keep.mutable) continue'
+          else:
+              before='              if (\n                squaredDistance <= nearMergeDistance * nearMergeDistance &&'
+              after='              if (!keep.mutable) continue\n\n              if (\n                squaredDistance <= nearMergeDistance * nearMergeDistance &&'
+          assert s.count(before)==1
+          p.write_text(s.replace(before,after))
+          PYCODE
       - name: Install the same published measurement helper used by the benchmark stack
         working-directory: measurement
         run: |
