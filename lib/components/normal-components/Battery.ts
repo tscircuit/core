@@ -2,8 +2,16 @@ import { batteryProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import type { SourceSimpleBatteryInput } from "circuit-json"
 
 import type { BaseSymbolName, Ftype, PassivePorts } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { Port } from "../primitive-components/Port"
+
+const batteryZodProps = batteryProps.extend({
+  voltage: createElectricalSiZodSchema({
+    expectedUnit: "V",
+    propName: "voltage",
+  }).optional(),
+})
 export class Battery extends NormalComponent<
   typeof batteryProps,
   PassivePorts
@@ -13,7 +21,7 @@ export class Battery extends NormalComponent<
       componentName: "Battery",
       schematicSymbolName: (this.props.symbolName ??
         ("battery" as BaseSymbolName)) as BaseSymbolName,
-      zodProps: batteryProps,
+      zodProps: batteryZodProps,
       sourceFtype: "simple_power_source" as Ftype,
     }
   }

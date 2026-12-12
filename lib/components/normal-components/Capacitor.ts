@@ -11,8 +11,21 @@ import { symbols } from "schematic-symbols"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { parseFootprinterDefinition } from "lib/utils/footprints/parse-footprinter-definition"
 import { resolveTwoTerminalPinMapping } from "lib/utils/footprints/resolve-two-terminal-pin-mapping"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { Trace } from "../primitive-components/Trace/Trace"
 import { Capacitor_getAutomaticMaxDecouplingTraceLength } from "./Capacitor_getAutomaticMaxDecouplingTraceLength"
+
+const capacitorZodProps = capacitorProps.extend({
+  capacitance: createElectricalSiZodSchema({
+    expectedUnit: "F",
+    propName: "capacitance",
+    precision: 12,
+  }),
+  maxVoltageRating: createElectricalSiZodSchema({
+    expectedUnit: "V",
+    propName: "maxVoltageRating",
+  }).optional(),
+})
 
 export class Capacitor extends NormalComponent<
   typeof capacitorProps,
@@ -90,7 +103,7 @@ export class Capacitor extends NormalComponent<
       schematicSymbolName: this.props.polarized
         ? "capacitor_polarized"
         : schematicSymbolName,
-      zodProps: capacitorProps,
+      zodProps: capacitorZodProps,
       sourceFtype: FTYPE.simple_capacitor,
     }
   }

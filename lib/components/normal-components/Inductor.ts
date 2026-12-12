@@ -6,8 +6,20 @@ import {
   FTYPE,
   type PassivePorts,
 } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { Port } from "../primitive-components/Port"
+
+const inductorZodProps = inductorProps.extend({
+  inductance: createElectricalSiZodSchema({
+    expectedUnit: "H",
+    propName: "inductance",
+  }),
+  maxCurrentRating: createElectricalSiZodSchema({
+    expectedUnit: "A",
+    propName: "maxCurrentRating",
+  }).optional(),
+})
 
 export class Inductor extends NormalComponent<
   typeof inductorProps,
@@ -20,7 +32,7 @@ export class Inductor extends NormalComponent<
       componentName: "Inductor",
       schematicSymbolName: (this.props.symbolName ??
         ("inductor" as BaseSymbolName)) as BaseSymbolName,
-      zodProps: inductorProps,
+      zodProps: inductorZodProps,
       sourceFtype: FTYPE.simple_inductor,
     }
   }

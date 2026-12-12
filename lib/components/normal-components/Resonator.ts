@@ -1,7 +1,20 @@
 import { resonatorProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import type { BaseSymbolName } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { formatSiUnit } from "format-si-unit"
+
+const resonatorZodProps = resonatorProps.extend({
+  frequency: createElectricalSiZodSchema({
+    expectedUnit: "Hz",
+    propName: "frequency",
+  }),
+  loadCapacitance: createElectricalSiZodSchema({
+    expectedUnit: "F",
+    propName: "loadCapacitance",
+    precision: 12,
+  }),
+})
 
 function getResonatorSymbolName(variant: string | undefined): BaseSymbolName {
   switch (variant) {
@@ -22,7 +35,7 @@ export class Resonator extends NormalComponent<typeof resonatorProps> {
       componentName: "Resonator",
       schematicSymbolName:
         this.props.symbolName ?? getResonatorSymbolName(this.props.pinVariant),
-      zodProps: resonatorProps,
+      zodProps: resonatorZodProps,
       shouldRenderAsSchematicBox: false,
     }
   }
