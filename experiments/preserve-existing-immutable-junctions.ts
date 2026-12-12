@@ -352,7 +352,7 @@ export class SameNetViaMergerSolver extends BaseSolver {
     })
   }
 
-  private viasAlreadyShareImmutableWire({
+  private viasAlreadyShareCopper({
     keep,
     remove,
   }: {
@@ -453,7 +453,7 @@ export class SameNetViaMergerSolver extends BaseSolver {
               if (
                 keep.routeIndex !== candidate.routeIndex &&
                 immutableNets.has(keep.net) &&
-                !this.viasAlreadyShareImmutableWire({ keep, remove: candidate })
+                !this.viasAlreadyShareCopper({ keep, remove: candidate })
               ) {
                 continue
               }

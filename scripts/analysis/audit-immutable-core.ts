@@ -1,9 +1,10 @@
 import {readFileSync,writeFileSync} from "node:fs"
 import {measureSignalPath} from "../../../measurement/lib/measure-signal-path.ts"
 import {pairCouplingReports} from "../../../measurement/lib/pair-coupling.ts"
-const row=JSON.parse(readFileSync("../results/head/public.json","utf8"))
-const circuit=JSON.parse(readFileSync("../results/head/h616/circuit.json","utf8"))
-const input=JSON.parse(readFileSync("../results/head/h616/phase-1-start.srj.json","utf8"))
+const outputDirectory=process.argv[2]??"../results/head"
+const row=JSON.parse(readFileSync(`${outputDirectory}/public.json`,"utf8"))
+const circuit=JSON.parse(readFileSync(`${outputDirectory}/h616/circuit.json`,"utf8"))
+const input=JSON.parse(readFileSync(`${outputDirectory}/h616/phase-1-start.srj.json`,"utf8"))
 const traces=circuit.filter(t=>t.type==="pcb_trace")
 const parent=new Map<string,string>()
 function find(id:string):string {

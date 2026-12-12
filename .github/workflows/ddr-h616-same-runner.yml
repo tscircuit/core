@@ -1,0 +1,89 @@
+name: Same-runner H616 base head head base within the original budget
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-same-runner.yml]
+permissions: {contents: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e80345bf73dcafe6c710c1a9c867f78a43ea260b
+          path: autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e80345bf73dcafe6c710c1a9c867f78a43ea260b
+          path: base-autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build independent source packages with identical dependency files
+        run: |
+          mkdir -p packages/base packages/head
+          for side in base-autorouter autorouter; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          cp analysis/experiments/preserve-existing-immutable-junctions.ts autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          (cd base-autorouter && bun run build && npm pack --ignore-scripts --json --pack-destination ../packages/base > ../packages/base/pack.json)
+          (cd autorouter && bun run build && npm pack --ignore-scripts --json --pack-destination ../packages/head > ../packages/head/pack.json)
+          sha256sum base-autorouter/dist/index.js autorouter/dist/index.js
+      - name: Install actual published SDK3346 and Core2529 with only the autorouter package changed
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              p=Path('.runtime')/side/'package.json'
+              spec='file:'+str(next((Path('../packages')/side).glob('*.tgz')).resolve())
+              j=json.loads(json.dumps(latest));j['dependencies']['@tscircuit/capacity-autorouter']=spec
+              j['overrides']={'@tscircuit/capacity-autorouter':spec}
+              p.write_text(json.dumps(j))
+          PYCODE
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Install the same independent path measurer
+        working-directory: measurement
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+      - name: Run original native TSX, source constraints and independent electrical graph
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: |
+          attempt=0
+          for side in base head head base; do
+            attempt=$((attempt + 1))
+            output="$GITHUB_WORKSPACE/results/$attempt-$side"
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side h616 "$output" > "$GITHUB_WORKSPACE/$attempt-$side.log" 2>&1
+            grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/$attempt-$side.log"
+            CONTROL="$side" bun scripts/analysis/audit-immutable-core.ts "$output"
+            cp ../results/clock-audit.json "$output/clock-audit.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-same-runner
+          path: |
+            results/*/public.json
+            results/*/clock-audit.json
+            results/*/h616/circuit.json
+          retention-days: 14
