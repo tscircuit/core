@@ -1,0 +1,70 @@
+name: H616 unchanged mean API integration recheck
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-mean-api-recheck.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: existing-api-core
+          run-id: 48961020694
+          github-token: ${{ github.token }}
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install independently copied API and stable-validator runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-h616-existing-api.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          stable=Path('.runtime/existing');mean=Path('.runtime/mean');mean.mkdir(parents=True)
+          package=json.loads((stable/'package.json').read_text())
+          package['dependencies'].update({'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@79fe1cb','@tscircuit/props':'https://pkg.pr.new/tscircuit/props/@tscircuit/props@5882db4','circuit-json':'https://pkg.pr.new/tscircuit/circuit-json@ff7a371','@tscircuit/checks':'https://pkg.pr.new/tscircuit/checks/@tscircuit/checks@f10a1d2'})
+          (mean/'package.json').write_text(json.dumps(package,indent=2)+'\n')
+          for name in ['index.ts','tsconfig.json']:(mean/name).write_bytes((stable/name).read_bytes())
+          PY
+          for side in existing mean; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Verify the exact unchanged public mean declarations
+        working-directory: analysis
+        run: |
+          mkdir -p ../results
+          bun scripts/analysis/configure-h616-mean-recheck.ts
+      - name: Fresh full native render with the unchanged 120-second limit
+        working-directory: analysis
+        env:
+          COMMON_VALIDATOR_RUNTIME: .runtime/existing
+        run: bun scripts/analysis/run-published-ddr.ts .runtime/mean h616 "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Independently check original mean rules, actual coupling and DRC
+        working-directory: analysis
+        run: bun scripts/analysis/assess-h616-existing-api.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-unchanged-mean-api-recheck
+          path: |
+            results/control.json
+            results/public.json
+            results/existing-api-result.json
+            results/accepted-h616.svg
+          retention-days: 14

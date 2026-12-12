@@ -7,19 +7,27 @@ const row = JSON.parse(readFileSync("../results/public.json", "utf8"))
 const circuit = JSON.parse(readFileSync("../results/h616/circuit.json", "utf8"))
 const input = JSON.parse(readFileSync("../results/h616/phase-1-start.srj.json", "utf8"))
 const expectedMembers = { ADDR_LEN: 16, L_BYTE_LANE_LEN: 7, H_BYTE_LANE_LEN: 9 }
+const usesMeanApi = control.variant === "full_mean"
 const ranges = Object.entries(expectedMembers).map(([name, count]) => {
   const constraint = row.constraints.find((constraint) => constraint.name === name)
   const lengths = Object.values(constraint.lengthsMm) as number[]
   const complete = lengths.length === count && lengths.every(Number.isFinite)
   const range = complete ? Math.max(...lengths) - Math.min(...lengths) : null
+  const mean = complete ? lengths.reduce((sum, length) => sum + length, 0) / lengths.length : null
+  const meanDeviation = mean === null ? null : Math.max(...lengths.map((length) => Math.abs(length - mean)))
+  if (usesMeanApi && !input.buses.some((bus) => bus.name === name && bus.skewReference === "mean"))
+    throw Error("The declared mean reference was not delivered to the bus solver")
   return {
     name,
     requested: control.requestedRangeClasses.includes(name),
     limitMm: constraint.maxLengthSkew,
     complete,
     rangeMm: range,
-    meanDeviationMm: constraint.actualSkewMm,
-    met: range !== null && range <= constraint.maxLengthSkew + 1e-7,
+    meanDeviationMm: meanDeviation,
+    comparison: usesMeanApi ? "mean_deviation" : "range",
+    met: usesMeanApi
+      ? meanDeviation !== null && meanDeviation <= constraint.maxLengthSkew + 1e-7
+      : range !== null && range <= constraint.maxLengthSkew + 1e-7,
   }
 })
 const pairReports = pairCouplingReports(input, circuit.filter((element) => element.type === "pcb_trace"))
@@ -63,7 +71,7 @@ const result = {
 }
 writeFileSync("../results/existing-api-result.json", JSON.stringify(result, null, 2))
 console.log("EXISTING_API_H616_RESULT:" + JSON.stringify(result))
-if (fullGoalPassed && control.variant === "full_ranges") {
+if (fullGoalPassed && ["full_ranges", "full_mean"].includes(control.variant)) {
   const runtime = resolve(".runtime/existing")
   const { convertCircuitJsonToPcbSvg } = await import(Bun.resolveSync("circuit-to-svg", runtime))
   writeFileSync("../results/accepted-h616.svg", convertCircuitJsonToPcbSvg(circuit, { width: 1000, height: 1200 }))
