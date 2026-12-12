@@ -1,4 +1,4 @@
-name: Exact Core6205 preview packages on all ten unchanged DDR boards
+name: Exact Core6205 escape-stop packages on all ten unchanged DDR boards
 on:
   push:
     branches: [analysis/ddr-next-matching-20261212]
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/core
-          ref: ec9580c664c80a8da898ffaf02f3de9bfb4eda18
+          ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
@@ -24,7 +24,7 @@ jobs:
           npm pack --ignore-scripts --pack-destination package-preview
           sha256sum dist/index.js node_modules/@tscircuit/bus-lanes-solver/dist/index.js node_modules/@tscircuit/capacity-autorouter/dist/index.js
       - uses: actions/upload-artifact@v4
-        with: {name: exact-core6205-package, path: package-preview, retention-days: 14}
+        with: {name: exact-escape-core6205-package, path: package-preview, retention-days: 14}
   compare:
     needs: build
     runs-on: blacksmith-8vcpu-ubuntu-2404
@@ -45,7 +45,7 @@ jobs:
           sparse-checkout: lib
           persist-credentials: false
       - uses: actions/download-artifact@v4
-        with: {name: exact-core6205-package, path: package-preview}
+        with: {name: exact-escape-core6205-package, path: package-preview}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Install published SDK3346 and separate copied base and exact-preview runtimes
@@ -63,7 +63,7 @@ jobs:
                   specs={
                       '@tscircuit/core':'file:'+str(next(Path('../package-preview').glob('*.tgz')).resolve()),
                       '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
-                      '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e0c2115',
+                      '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939',
                   }
                   for name,spec in specs.items():
                       j['dependencies'][name]=spec;j['overrides'][name]=spec
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-clock-preview-${{ matrix.circuit }}
+          name: exact-escape-preview-${{ matrix.circuit }}
           path: |
             results/*/public.json
             results/acceptance.json
