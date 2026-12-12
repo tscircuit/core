@@ -22,6 +22,19 @@ export function convertPcbStyleToPcbSx(
 
   if (pcbStyle.silkscreenTextVisibility !== undefined) {
     silkscreenTextSx.visibility = pcbStyle.silkscreenTextVisibility
+  } else if (pcbStyle.silkscreenTextPosition === "none") {
+    silkscreenTextSx.visibility = "hidden"
+  }
+
+  if (pcbStyle.silkscreenTextPosition === "centered") {
+    silkscreenTextSx.pcbX = 0
+    silkscreenTextSx.pcbY = 0
+  } else if (
+    typeof pcbStyle.silkscreenTextPosition === "object" &&
+    pcbStyle.silkscreenTextPosition !== null
+  ) {
+    silkscreenTextSx.pcbX = pcbStyle.silkscreenTextPosition.offsetX
+    silkscreenTextSx.pcbY = pcbStyle.silkscreenTextPosition.offsetY
   }
 
   if (Object.keys(silkscreenTextSx).length > 0) {
