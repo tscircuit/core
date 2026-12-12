@@ -74,31 +74,6 @@ const calculateCcwRotation = (
 const optional = <T>(value: T | null | undefined): T | undefined =>
   value ?? undefined
 
-const toLocalHoleOffset = (
-  holeOffsetX: number | undefined,
-  holeOffsetY: number | undefined,
-  ccwRotationDegrees: number | undefined,
-): { holeOffsetX: number | undefined; holeOffsetY: number | undefined } => {
-  if (holeOffsetX === undefined && holeOffsetY === undefined) {
-    return { holeOffsetX: undefined, holeOffsetY: undefined }
-  }
-  const rotation = ccwRotationDegrees ?? 0
-  if (rotation === 0) {
-    return { holeOffsetX, holeOffsetY }
-  }
-  const x = holeOffsetX ?? 0
-  const y = holeOffsetY ?? 0
-  const radians = (-rotation * Math.PI) / 180
-  const cos = Math.cos(radians)
-  const sin = Math.sin(radians)
-  const localX = x * cos - y * sin
-  const localY = x * sin + y * cos
-  return {
-    holeOffsetX: Math.abs(localX) < 1e-12 ? 0 : localX,
-    holeOffsetY: Math.abs(localY) < 1e-12 ? 0 : localY,
-  }
-}
-
 const getPinNumberFromPortHints = (
   portHints: string[] | undefined,
 ): number | undefined => {
@@ -534,11 +509,6 @@ export const createComponentsFromCircuitJson = (
           }),
         )
       } else if (elm.shape === "circular_hole_with_rect_pad") {
-        const localOffset = toLocalHoleOffset(
-          elm.hole_offset_x,
-          elm.hole_offset_y,
-          elm.rect_ccw_rotation,
-        )
         components.push(
           new PlatedHole({
             pcbX: elm.x,
@@ -550,8 +520,8 @@ export const createComponentsFromCircuitJson = (
             portHints: resolvedPortHints,
             rectBorderRadius: elm.rect_border_radius,
             pcbRotation: elm.rect_ccw_rotation,
-            holeOffsetX: localOffset.holeOffsetX,
-            holeOffsetY: localOffset.holeOffsetY,
+            holeOffsetX: elm.hole_offset_x,
+            holeOffsetY: elm.hole_offset_y,
           }),
         )
       } else if (elm.shape === "pill" || elm.shape === "oval") {
@@ -586,11 +556,6 @@ export const createComponentsFromCircuitJson = (
           }),
         )
       } else if (elm.shape === "rotated_pill_hole_with_rect_pad") {
-        const localOffset = toLocalHoleOffset(
-          elm.hole_offset_x,
-          elm.hole_offset_y,
-          elm.hole_ccw_rotation,
-        )
         components.push(
           new PlatedHole({
             pcbX: elm.x,
@@ -604,17 +569,12 @@ export const createComponentsFromCircuitJson = (
             rectPadHeight: elm.rect_pad_height,
             rectBorderRadius: elm.rect_border_radius,
             portHints: resolvedPortHints,
-            holeOffsetX: localOffset.holeOffsetX,
-            holeOffsetY: localOffset.holeOffsetY,
+            holeOffsetX: elm.hole_offset_x,
+            holeOffsetY: elm.hole_offset_y,
             pcbRotation: elm.hole_ccw_rotation,
           }),
         )
       } else if (elm.shape === "hole_with_polygon_pad") {
-        const localOffset = toLocalHoleOffset(
-          elm.hole_offset_x,
-          elm.hole_offset_y,
-          elm.ccw_rotation,
-        )
         components.push(
           new PlatedHole({
             pcbX: elm.x,
@@ -626,8 +586,8 @@ export const createComponentsFromCircuitJson = (
             holeHeight: elm.hole_height,
             padOutline: elm.pad_outline || [],
             pcbRotation: elm.ccw_rotation,
-            holeOffsetX: localOffset.holeOffsetX,
-            holeOffsetY: localOffset.holeOffsetY,
+            holeOffsetX: elm.hole_offset_x,
+            holeOffsetY: elm.hole_offset_y,
             portHints: resolvedPortHints,
           }),
         )
