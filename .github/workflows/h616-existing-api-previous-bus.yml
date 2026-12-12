@@ -1,0 +1,68 @@
+name: H616 existing API previous-Bus regression control
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-existing-api-previous-bus.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  baseline:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: existing-api-core
+          run-id: 48961020694
+          github-token: ${{ github.token }}
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install the previous published implementation with the same public API
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-h616-existing-api.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('.runtime/existing/package.json');j=json.loads(p.read_text());j['dependencies']['@tscircuit/core']='0.0.2526';j['dependencies']['@tscircuit/bus-lanes-solver']='https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.79.tgz';p.write_text(json.dumps(j,indent=2)+'\n')
+          PY
+          cd .runtime/existing
+          bun install --backend copyfile --ignore-scripts
+      - name: Request the identical full range constraints
+        working-directory: analysis
+        env:
+          EXISTING_API_BASELINE_BUS: '0.0.79'
+        run: |
+          mkdir -p ../results
+          bun scripts/analysis/configure-h616-existing-api.ts full_ranges
+      - name: Render unchanged native geometry within 120 seconds
+        working-directory: analysis
+        run: bun scripts/analysis/run-published-ddr.ts .runtime/existing h616 "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Measure actual routing, range skew and coupling
+        working-directory: analysis
+        run: bun scripts/analysis/assess-h616-existing-api.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-existing-api-previous-bus
+          path: |
+            results/control.json
+            results/public.json
+            results/existing-api-result.json
+            results/accepted-h616.svg
+            results/h616/phase-1-start.srj.json
+          retention-days: 14

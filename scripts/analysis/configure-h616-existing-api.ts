@@ -34,7 +34,11 @@ const busEntry = Bun.resolveSync("@tscircuit/bus-lanes-solver", runtime)
 const core = readFileSync(coreEntry, "utf8")
 const bus = readFileSync(busEntry, "utf8")
 if (core.includes("lengthSkewReference")) throw Error("Core contains the new API")
-if (!/preferPackageOnlyTuning\s*!==\s*false/.test(bus))
+const previousBus = process.env.EXISTING_API_BASELINE_BUS === "0.0.79"
+if (previousBus) {
+  if (!/preferPackageOnlyTuning\s*===\s*true/.test(bus))
+    throw Error("Expected the previous published Bus implementation")
+} else if (!/preferPackageOnlyTuning\s*!==\s*false/.test(bus))
   throw Error("Published Bus coupling fix missing")
 const sha = (source: string): string =>
   createHash("sha256").update(source).digest("hex")
@@ -47,7 +51,8 @@ const provenance = {
   coreBundleHash: sha(core),
   busBundleHash: sha(bus),
   geometryAndOtherRequestsUnchanged: true,
-  coreSource: "d2631da574a26b9a9e59186b7f38c8d06463772c",
+  coreSource: previousBus ? "published-core-0.0.2526" : "d2631da574a26b9a9e59186b7f38c8d06463772c",
+  busVersion: previousBus ? "0.0.79" : "0.0.80",
   benchmarkSource: "69fbd34817cc4cbc1b5c425409cbfec5dbff6627",
 }
 writeFileSync("../results/control.json", JSON.stringify(provenance, null, 2))
