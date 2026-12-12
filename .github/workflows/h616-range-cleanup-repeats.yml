@@ -1,0 +1,76 @@
+name: H616 existing API uninstrumented range cleanup repeats
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-range-cleanup-repeats.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        repetition: [first, second]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: existing-api-core
+          run-id: 48961020694
+          github-token: ${{ github.token }}
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install unchanged independent existing-API runtime
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-h616-existing-api.py
+          cd .runtime/existing
+          bun install --backend copyfile --ignore-scripts
+      - name: Apply only range-neutral grid cleanup to actual bundled Core
+        working-directory: analysis
+        run: |
+          mkdir -p ../results
+          bun scripts/analysis/configure-h616-existing-api.ts full_ranges
+          bun scripts/analysis/prepare-h616-range-cleanup.ts '${{ matrix.repetition }}'
+      - name: Fresh full native render within unchanged 120 seconds
+        working-directory: analysis
+        run: bun scripts/analysis/run-published-ddr.ts .runtime/existing h616 "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Assess all original and requested electrical constraints
+        working-directory: analysis
+        run: bun scripts/analysis/assess-h616-existing-api.ts
+      - name: Report incomplete constraints without circuit identifiers
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/public.json')
+          if p.exists():
+            j=json.loads(p.read_text())
+            print('H616_UNMET_CONSTRAINTS:'+json.dumps([{'index':i,'status':c['status'],'limitMm':c.get('maxLengthSkew'),'actualSkewMm':c.get('actualSkewMm'),'measuredMembers':len(c.get('lengthsMm',{}))} for i,c in enumerate(j['constraints']) if c['status']!='met']))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-existing-api-plain-range-cleanup-${{ matrix.repetition }}
+          path: |
+            results/control.json
+            results/public.json
+            results/existing-api-result.json
+            results/accepted-h616.svg
+          retention-days: 14
