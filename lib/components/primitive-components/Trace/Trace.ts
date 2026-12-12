@@ -1,4 +1,5 @@
 import { MultilayerIjump } from "@tscircuit/infgrid-ijump-astar"
+import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
 import { traceProps } from "@tscircuit/props"
 import {
   type LayerRef,
@@ -42,8 +43,8 @@ import type { TraceI } from "./TraceI"
 import { Trace__doInitialSchematicTraceRenderWithDisplayLabel } from "./Trace__doInitialSchematicTraceRenderWithDisplayLabel"
 import { Trace__findConnectedPorts } from "./Trace__findConnectedPorts"
 import { Trace_doInitialPcbManualTraceRender } from "./Trace_doInitialPcbManualTraceRender"
-import { Trace_doInitialPcbTraceTeardropRender } from "./Trace_doInitialPcbTraceTeardropRender"
 import { Trace_doInitialPcbTraceRender } from "./Trace_doInitialPcbTraceRender"
+import { Trace_doInitialPcbTraceTeardropRender } from "./Trace_doInitialPcbTraceTeardropRender"
 import { Trace_doInitialSchematicTraceRender } from "./Trace_doInitialSchematicTraceRender"
 import { getMaxLengthFromConnectedComponents } from "./trace-utils/get-max-length-from-connected-components"
 import { getTraceDisplayName } from "./trace-utils/get-trace-display-name"
@@ -81,17 +82,72 @@ export class Trace
   _exposesSubcircuitConnection = false
   _traceConnectionHash: string | null = null
   _couldNotFindPort?: boolean
+  _reportedInvalidTraceThicknessKey: string | null = null
 
   constructor(props: z.input<typeof traceProps>) {
     super(props)
     this._portsRoutedOnPcb = []
   }
 
+  private _reportInvalidTraceThickness(
+    propertyName: "thickness" | "width",
+    rawValue: number,
+  ): void {
+    if (!this.root) return
+    const reportKey = `${propertyName}:${String(rawValue)}`
+    if (this._reportedInvalidTraceThicknessKey === reportKey) return
+    this._reportedInvalidTraceThicknessKey = reportKey
+
+    const subcircuit = this.getSubcircuit()
+    const subcircuitMinTraceWidth = subcircuit?._parsedProps.minTraceWidth
+    const fallbackWidth =
+      typeof subcircuitMinTraceWidth === "number" &&
+      Number.isFinite(subcircuitMinTraceWidth) &&
+      subcircuitMinTraceWidth > 0
+        ? subcircuitMinTraceWidth
+        : jlcMinTolerances.min_trace_width!
+    const baseString = this.getString()
+    const traceLabel =
+      this._parsedProps.name && !baseString.includes("name=")
+        ? `${baseString} (name="${this._parsedProps.name}")`
+        : baseString
+
+    this.root.db.source_invalid_component_property_error.insert({
+      error_type: "source_invalid_component_property_error",
+      source_component_id: this.parent?.source_component_id ?? "",
+      subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
+      property_name: propertyName,
+      property_value: rawValue,
+      expected_format: "positive number (> 0)",
+      message: `Invalid ${propertyName} (${rawValue}mm) on ${traceLabel}: trace ${propertyName} must be greater than 0; falling back to ${fallbackWidth}mm.`,
+    })
+  }
+
   /**
-   * Get the explicit trace thickness, supporting 'width' as an alias for 'thickness'
+   * Get the explicit trace thickness, supporting 'width' as an alias for 'thickness'.
+   * Non-positive or non-finite values report a `source_invalid_component_property_error`
+   * once on this `<trace>` and return `undefined` so PCB trace generation, DRC,
+   * exports, and autorouting all use the subcircuit/default trace width consistently.
    */
   _getExplicitTraceThickness(): number | undefined {
-    return this._parsedProps.thickness ?? this._parsedProps.width
+    const { thickness, width } = this._parsedProps
+    if (thickness !== undefined) {
+      if (Number.isFinite(thickness) && thickness > 0) {
+        return thickness
+      }
+      this._reportInvalidTraceThickness("thickness", thickness)
+      if (width !== undefined && Number.isFinite(width) && width > 0) {
+        return width
+      }
+      return undefined
+    }
+    if (width !== undefined) {
+      if (Number.isFinite(width) && width > 0) {
+        return width
+      }
+      this._reportInvalidTraceThickness("width", width)
+    }
+    return undefined
   }
 
   _getSchematicNetLabelText(): string | undefined {
@@ -268,6 +324,8 @@ export class Trace
       return
     }
 
+    const explicitThickness = this._getExplicitTraceThickness()
+
     let allPortsFound: boolean
     let ports: Array<{ selector: string; port: Port }>
 
@@ -322,7 +380,7 @@ export class Trace
         ),
       max_via_count: props.maxViaCount,
       display_name: props.displayName ?? displayName,
-      min_trace_thickness: this._getExplicitTraceThickness(),
+      min_trace_thickness: explicitThickness,
     })
 
     this.source_trace_id = trace.source_trace_id
