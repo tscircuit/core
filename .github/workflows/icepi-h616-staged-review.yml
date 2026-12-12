@@ -1,0 +1,44 @@
+name: Review the completed H616 staged snapshot for iCEPi routing change
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/icepi-h616-staged-review.yml]
+permissions:
+  contents: read
+jobs:
+  route:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {side: base, ref: 7394df83c2194fb27d32df52baf5aa8b1845e138}
+          - {side: head, ref: e3308b6c5c186b87eed360b84f85ceb43798bbb4}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: '${{ matrix.ref }}'
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile --ignore-scripts
+      - name: Fresh original staged solve and unchanged connectivity, DRC, matching and coupling assertions
+        env: {BUN_UPDATE_SNAPSHOTS: '1'}
+        run: bun test tests/h616-eight-layer-staged-escape-sites.test.ts
+      - name: Export only the snapshot accepted by the original complete-routing test
+        env: {SIDE: '${{ matrix.side }}'}
+        run: |
+          bun - <<'JS'
+          import {readFileSync} from 'node:fs'
+          import {gzipSync} from 'node:zlib'
+          import {createHash} from 'node:crypto'
+          const svg=readFileSync('tests/__snapshots__/h616-eight-layer-staged-escape-sites-pcb.snap.svg')
+          console.log('ACCEPTED_H616_STAGED_SVG:'+JSON.stringify({side:process.env.SIDE,sha256:createHash('sha256').update(svg).digest('hex'),gzipBase64:gzipSync(svg).toString('base64')}))
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icepi-h616-staged-${{ matrix.side }}
+          path: tests/__snapshots__/h616-eight-layer-staged-escape-sites-pcb.snap.svg
+          retention-days: 14
