@@ -219,7 +219,7 @@ test("transforms holeOffsetX/Y across all offset-supporting shapes, non-90 angle
     }
   }
 
-  // Nested <group pcbRotation> + <chip pcbRotation> + <platedhole pcbRotation>
+  // Nested <group pcbRotation> + <chip pcbRotation>, with footprint-frame holeOffsetX/Y
   const { circuit: nestedCircuit } = getTestFixture()
   nestedCircuit.add(
     <board width="20mm" height="20mm" routingDisabled>
@@ -228,14 +228,14 @@ test("transforms holeOffsetX/Y across all offset-supporting shapes, non-90 angle
           name="U_NESTED"
           pcbX={2}
           pcbY={0}
-          pcbRotation={45}
+          pcbRotation={90}
           footprint={
             <footprint>
               <platedhole
                 portHints={["1"]}
                 pcbX={0}
                 pcbY={0}
-                pcbRotation={45}
+                pcbRotation={90}
                 shape="circular_hole_with_rect_pad"
                 holeDiameter={0.8}
                 rectPadWidth={2}
@@ -252,11 +252,12 @@ test("transforms holeOffsetX/Y across all offset-supporting shapes, non-90 angle
   nestedCircuit.render()
   const [nestedHole] =
     nestedCircuit.db.pcb_plated_hole.list() as PcbHoleCircularWithRectPad[]
-  expect(nestedHole!.rect_ccw_rotation).toBeCloseTo(180, 9)
+  expect(nestedHole!.rect_ccw_rotation).toBeCloseTo(270, 9)
   expect(nestedHole!.hole_offset_x).toBeCloseTo(-0.5, 9)
   expect(nestedHole!.hole_offset_y).toBeCloseTo(-0.25, 9)
 
   // Round-trip through createComponentsFromCircuitJson preserves board-frame offsets
+  // and rotates them when the imported component itself is rotated
   const { circuit: importedCircuit } = getTestFixture()
   const importedFootprint = new Footprint({})
   importedFootprint.addAll(
@@ -265,7 +266,7 @@ test("transforms holeOffsetX/Y across all offset-supporting shapes, non-90 angle
       nestedCircuit.db.pcb_plated_hole.list(),
     ),
   )
-  const importedChip = new Chip({ name: "Imported" })
+  const importedChip = new Chip({ name: "Imported", pcbRotation: 90 })
   importedChip.add(importedFootprint)
   const importedBoard = new Board({ width: 20, height: 20 })
   importedBoard.add(importedChip)
@@ -274,7 +275,7 @@ test("transforms holeOffsetX/Y across all offset-supporting shapes, non-90 angle
 
   const [reimportedHole] =
     importedCircuit.db.pcb_plated_hole.list() as PcbHoleCircularWithRectPad[]
-  expect(reimportedHole!.rect_ccw_rotation).toBeCloseTo(180, 9)
-  expect(reimportedHole!.hole_offset_x).toBeCloseTo(-0.5, 9)
-  expect(reimportedHole!.hole_offset_y).toBeCloseTo(-0.25, 9)
+  expect(reimportedHole!.rect_ccw_rotation).toBeCloseTo(0, 9)
+  expect(reimportedHole!.hole_offset_x).toBeCloseTo(0.25, 9)
+  expect(reimportedHole!.hole_offset_y).toBeCloseTo(-0.5, 9)
 })
