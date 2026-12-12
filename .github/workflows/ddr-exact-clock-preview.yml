@@ -1,0 +1,109 @@
+name: Exact Core6205 preview packages on all ten unchanged DDR boards
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-exact-clock-preview.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: 51d18ea89dfbb3104ad7ee1daf8c23c06b1ec51b
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build exactly the Core PR dependency manifest without patches
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir package-preview
+          npm pack --ignore-scripts --pack-destination package-preview
+          sha256sum dist/index.js node_modules/@tscircuit/bus-lanes-solver/dist/index.js node_modules/@tscircuit/capacity-autorouter/dist/index.js
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-core6205-package, path: package-preview, retention-days: 14}
+  compare:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: exact-core6205-package, path: package-preview}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install published SDK3346 and separate copied base and exact-preview runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              j=json.loads(json.dumps(latest))
+              if side=='head':
+                  j['overrides']={}
+                  specs={
+                      '@tscircuit/core':'file:'+str(next(Path('../package-preview').glob('*.tgz')).resolve()),
+                      '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49030331322-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+                      '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e0c2115',
+                  }
+                  for name,spec in specs.items():
+                      j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PYCODE
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import hashlib
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+              print(name,[hashlib.sha256(p.read_bytes()).hexdigest() for p in paths])
+          PYCODE
+      - name: Run both full native TSX circuits with unchanged source rules and 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1
+            grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/$side.log"
+          done
+          bun scripts/analysis/accept-clock-box-ddr.ts
+      - name: Independently measure final H616 junctions and coupling
+        if: always() && matrix.circuit == 'h616'
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('measurement/package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          (cd measurement && bun install --backend copyfile --ignore-scripts)
+          (cd analysis && CONTROL=exact_preview bun scripts/analysis/audit-immutable-core.ts)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-clock-preview-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/acceptance.json
+            results/clock-audit.json
+            results/*/*/circuit.json
+          retention-days: 14
