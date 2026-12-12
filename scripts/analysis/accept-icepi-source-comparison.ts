@@ -44,6 +44,13 @@ const measured = ["base", "head"].map((side) => {
   const fullNetCoupling = pairCouplingReports(input, aliases).map(pair => ({matched: pair.matched, uncoupledMm: pair.conductors.map(leg => leg.uncoupledLengthMm)}))
   return {...row, side, request, phaseInputHash: sha(JSON.stringify(input)), hardMet: hard.filter((entry) => entry.status === "met").length, hardTotal: hard.length, coupling, fullNetCoupling}
 })
+for (const side of ["base", "head"]) {
+  const proof = JSON.parse(readFileSync(`../packages/${side}/proof.json`, "utf8"))
+  for (const [name, expected] of [["@tscircuit/core", proof.coreHash], ["@tscircuit/bus-lanes-solver", proof.busHash], ["@tscircuit/fanout-solver", proof.fanoutHash]]) {
+    const entry = Bun.resolveSync(name, resolve(`.runtime/${side}`))
+    if (sha(readFileSync(entry)) !== expected) throw Error("Installed runtime differs from source-build proof: " + side + ":" + name)
+  }
+}
 const [base, head] = measured
 for (const name of ["@tscircuit/core", "@tscircuit/bus-lanes-solver"]) {
   const paths = ["base", "head"].map((side) => Bun.resolveSync(name, resolve(`.runtime/${side}`)))

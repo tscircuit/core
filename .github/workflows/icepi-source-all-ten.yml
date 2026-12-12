@@ -1,4 +1,5 @@
 name: iCEPi source-built Core all-ten comparison
+# Verify standalone and bundled solver hashes against the same source-build proof.
 on:
   push:
     branches: [analysis/ddr3339-next-sample]

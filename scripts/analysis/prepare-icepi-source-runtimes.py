@@ -15,7 +15,8 @@ for side in ['base', 'head']:
     package['dependencies']['@tscircuit/core'] = 'file:' + str((folder / report['filename']).resolve())
     package['dependencies']['@tscircuit/core-ddr-benchmark'] = 'github:ShiboSoftwareDev/core-ddr-benchmark#' + benchmark
     if side == 'head':
-        package['dependencies']['@tscircuit/bus-lanes-solver'] = 'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@3b20cd4'
+        bus_head = json.loads((folder / 'proof.json').read_text())['busSource']
+        package['dependencies']['@tscircuit/bus-lanes-solver'] = 'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@' + bus_head[:7]
     (root / 'package.json').write_text(json.dumps(package, indent=2) + '\n')
     (root / 'index.ts').write_text('export { RootCircuit } from "@tscircuit/core"\n')
     (root / 'tsconfig.json').write_text(Path('.runtime/head/tsconfig.json').read_text())
