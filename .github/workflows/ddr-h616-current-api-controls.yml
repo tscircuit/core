@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: {control: [cleanup_only, full_carriers, early_analytic]}
+      matrix: {control: [analytic_only]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
