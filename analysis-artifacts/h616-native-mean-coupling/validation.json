@@ -1,0 +1,396 @@
+{
+  "sdk": "0.0.3339",
+  "publishedCore": "0.0.2526",
+  "busSource": "a967d49a91c4bfa710b168c1b29460f1abbba637",
+  "busFinal": "e231711dfde2a7c42d30eb48e4101e4fdc032ee4",
+  "note": "Bus final differs only in three validated SVG snapshots; no lib changes. Same 120-second per-board budget. H616 alone adds public timing/coupling requests; no geometry changes. OrangeCrab is slower. Eight other boards retain identical copper.",
+  "allTenRun": 48903292648,
+  "fullCoreRepeatsRun": 48905186244,
+  "am3352PairedRun": 48902957882,
+  "am3352GalleryRun": 48903608562,
+  "rows": [
+    {
+      "circuit": "orangecrab",
+      "connected": 50,
+      "requested": 50,
+      "seconds": 36.31942874800001,
+      "peakMiB": 2071.0703125,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "6b4308a67ba2c91d20aee2d98698e69432e95747cc2588fa95a08952e44beee0",
+      "fixtureHash": "d4b802885c286637ea8d7166c49ba0c8d14056d8e86eb95c483abb5fe82c5e31",
+      "userTsxHash": "dec3430a3dd97b9e980c6fb436c59c8b7c9711a0cf1510624ea59b20cef194df"
+    },
+    {
+      "circuit": "orangecrab",
+      "connected": 50,
+      "requested": 50,
+      "seconds": 77.08155075900001,
+      "peakMiB": 2723.7734375,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "575b5db396276cb55f99213b220a3d639d6ad102719beaa3888f9b1d10585da0",
+      "fixtureHash": "d4b802885c286637ea8d7166c49ba0c8d14056d8e86eb95c483abb5fe82c5e31",
+      "userTsxHash": "dec3430a3dd97b9e980c6fb436c59c8b7c9711a0cf1510624ea59b20cef194df"
+    },
+    {
+      "circuit": "h3",
+      "connected": 0,
+      "requested": 53,
+      "seconds": 120.019957225,
+      "peakMiB": 1245.48046875,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "5eb3790b04c95ea93001e979bc8d4823b43573532d899a94588a946a5176a209",
+      "userTsxHash": "9d8a863f6c978759d5e1c9a459b431acdb7f4a7b1c4aec99323f04afeb8682dc"
+    },
+    {
+      "circuit": "h3",
+      "connected": 0,
+      "requested": 53,
+      "seconds": 120.02223722000001,
+      "peakMiB": 1262.04296875,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "5eb3790b04c95ea93001e979bc8d4823b43573532d899a94588a946a5176a209",
+      "userTsxHash": "9d8a863f6c978759d5e1c9a459b431acdb7f4a7b1c4aec99323f04afeb8682dc"
+    },
+    {
+      "circuit": "a64",
+      "connected": 0,
+      "requested": 77,
+      "seconds": 9.892535039,
+      "peakMiB": 1601.13671875,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "52d080be23bb355f91f97e2d499d929063c9f608b03157215f367fb530690a62",
+      "userTsxHash": "83dceff4b39ff75d643a67f997f41152aae20e6cd2a85d5ab11ab07b10ebe354"
+    },
+    {
+      "circuit": "a64",
+      "connected": 0,
+      "requested": 77,
+      "seconds": 9.637194268000002,
+      "peakMiB": 1490.4140625,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "52d080be23bb355f91f97e2d499d929063c9f608b03157215f367fb530690a62",
+      "userTsxHash": "83dceff4b39ff75d643a67f997f41152aae20e6cd2a85d5ab11ab07b10ebe354"
+    },
+    {
+      "circuit": "stmp157",
+      "connected": 0,
+      "requested": 74,
+      "seconds": 120.018226417,
+      "peakMiB": 1262.92578125,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+      "userTsxHash": "fcd4ab933d9251ad4379e93ec3ed3e2ae94b1dc16f636742453a0aa2657cd145"
+    },
+    {
+      "circuit": "stmp157",
+      "connected": 0,
+      "requested": 74,
+      "seconds": 120.020064905,
+      "peakMiB": 1597.5234375,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+      "userTsxHash": "fcd4ab933d9251ad4379e93ec3ed3e2ae94b1dc16f636742453a0aa2657cd145"
+    },
+    {
+      "circuit": "a13",
+      "connected": 96,
+      "requested": 96,
+      "seconds": 20.808765728,
+      "peakMiB": 1261.59765625,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f",
+      "fixtureHash": "1d2f7904d70200afa2827079a2f5c82463bea147b5917354c0c0cecdb1f7e011",
+      "userTsxHash": "6978ba188c66f6e67db4cf9ecbdd74090dcf8004449aa342ece1e19e3b83f06e"
+    },
+    {
+      "circuit": "a13",
+      "connected": 96,
+      "requested": 96,
+      "seconds": 20.387475066,
+      "peakMiB": 1374.234375,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f",
+      "fixtureHash": "1d2f7904d70200afa2827079a2f5c82463bea147b5917354c0c0cecdb1f7e011",
+      "userTsxHash": "6978ba188c66f6e67db4cf9ecbdd74090dcf8004449aa342ece1e19e3b83f06e"
+    },
+    {
+      "circuit": "h616",
+      "connected": 53,
+      "requested": 53,
+      "seconds": 14.537631696999998,
+      "peakMiB": 1189,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "291e61ac57ae181d421a070d55392f282c0a14b90adbc8e869d86c3a514e9262",
+      "fixtureHash": "64aacd287e030ccced3c4351d7db984d0df0a23c4f59a335a4289ee8dc377b82",
+      "userTsxHash": "9efb0add8a00b8e26bb64b5972a05bcadf4240004a9e7786672cc0dccac4c7d5"
+    },
+    {
+      "circuit": "h616",
+      "connected": 53,
+      "requested": 53,
+      "seconds": 114.187077074,
+      "peakMiB": 1700.296875,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "bc793f5d2b4a0f36a41c7fbe1f25cdf403a6fc76f3b62217920a00c3e09bf561",
+      "fixtureHash": "64aacd287e030ccced3c4351d7db984d0df0a23c4f59a335a4289ee8dc377b82",
+      "userTsxHash": "51efa74102fb713d02fe9dc8a92de25448116b1e691067a227eae1873dc42566"
+    },
+    {
+      "circuit": "h616",
+      "connected": 0,
+      "requested": 53,
+      "seconds": 109.762968622,
+      "peakMiB": 1199.84765625,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "64aacd287e030ccced3c4351d7db984d0df0a23c4f59a335a4289ee8dc377b82",
+      "userTsxHash": "51efa74102fb713d02fe9dc8a92de25448116b1e691067a227eae1873dc42566"
+    },
+    {
+      "circuit": "butterstick",
+      "connected": 55,
+      "requested": 55,
+      "seconds": 62.874496781000005,
+      "peakMiB": 2350.37890625,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "5f483d1133dbb351aecf77f61eafa65f9febdd1ecc267c357a58a504a8c496e9",
+      "fixtureHash": "3d3b3eed75a4638259c4d139f61be5ad9140fd13ec401bf6e2d17d2940aaee59",
+      "userTsxHash": "b915528ef7a54d9e35fa08c000da7ead06ce67b0c93cce70a4030e17cb8dc55f"
+    },
+    {
+      "circuit": "butterstick",
+      "connected": 55,
+      "requested": 55,
+      "seconds": 62.826776456,
+      "peakMiB": 2398.9921875,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "5f483d1133dbb351aecf77f61eafa65f9febdd1ecc267c357a58a504a8c496e9",
+      "fixtureHash": "3d3b3eed75a4638259c4d139f61be5ad9140fd13ec401bf6e2d17d2940aaee59",
+      "userTsxHash": "b915528ef7a54d9e35fa08c000da7ead06ce67b0c93cce70a4030e17cb8dc55f"
+    },
+    {
+      "circuit": "glider",
+      "connected": 49,
+      "requested": 49,
+      "seconds": 42.494536352000004,
+      "peakMiB": 1462.7109375,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "a31ca0e5329130d2c3bcce63592e2d4566b3065566c53a6311af981069fb360d",
+      "fixtureHash": "fc9a6ee9257dbbc3007eb0e5c779d2396a54592a0c1cfd2c63e466c9ccb053d0",
+      "userTsxHash": "5aca96d97628b920ec938f49801fd9758d23fd8398fab980739f0582d63663db"
+    },
+    {
+      "circuit": "glider",
+      "connected": 49,
+      "requested": 49,
+      "seconds": 43.025512638,
+      "peakMiB": 1458.01171875,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "a31ca0e5329130d2c3bcce63592e2d4566b3065566c53a6311af981069fb360d",
+      "fixtureHash": "fc9a6ee9257dbbc3007eb0e5c779d2396a54592a0c1cfd2c63e466c9ccb053d0",
+      "userTsxHash": "5aca96d97628b920ec938f49801fd9758d23fd8398fab980739f0582d63663db"
+    },
+    {
+      "circuit": "imx6",
+      "connected": 42,
+      "requested": 53,
+      "seconds": 35.916190321,
+      "peakMiB": 3538.3984375,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "5bb541c5890f344ce1685ec65a6d120f00fbcd6fcab75d65163afb0d454f97db",
+      "fixtureHash": "285fb424a345174cf4da3da44726d47a212bb0e59e8850d40a5ff14f254b1c3d",
+      "userTsxHash": "a5dfbc8180fb5b5876fbb4b29048804ec9236b5ffbd2be06cf0052bbd65567f4"
+    },
+    {
+      "circuit": "imx6",
+      "connected": 42,
+      "requested": 53,
+      "seconds": 36.506489817,
+      "peakMiB": 3127.49609375,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "5bb541c5890f344ce1685ec65a6d120f00fbcd6fcab75d65163afb0d454f97db",
+      "fixtureHash": "285fb424a345174cf4da3da44726d47a212bb0e59e8850d40a5ff14f254b1c3d",
+      "userTsxHash": "a5dfbc8180fb5b5876fbb4b29048804ec9236b5ffbd2be06cf0052bbd65567f4"
+    },
+    {
+      "circuit": "icepi",
+      "connected": 50,
+      "requested": 50,
+      "seconds": 23.986840978999997,
+      "peakMiB": 1375.99609375,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "7ee33eae078f5e87c8087061ee60decc1933dff972fd1e9516ede63e84417850",
+      "fixtureHash": "b57d74e13dce25c63176a709ec9943be3d6c56188e65f6f05acec0622b54072d",
+      "userTsxHash": "811958e427195611e5e5c1f1efe39c96c706ce609abfa3e10559d071b2ac92f1"
+    },
+    {
+      "circuit": "icepi",
+      "connected": 50,
+      "requested": 50,
+      "seconds": 23.774999987000005,
+      "peakMiB": 1268.31640625,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "copperHash": "7ee33eae078f5e87c8087061ee60decc1933dff972fd1e9516ede63e84417850",
+      "fixtureHash": "b57d74e13dce25c63176a709ec9943be3d6c56188e65f6f05acec0622b54072d",
+      "userTsxHash": "811958e427195611e5e5c1f1efe39c96c706ce609abfa3e10559d071b2ac92f1"
+    }
+  ],
+  "h616FullRepeats": [
+    {
+      "side": "base",
+      "connected": 53,
+      "physical": 0,
+      "geometry": 0,
+      "seconds": 12.552919632000002,
+      "peakMiB": 1301.89453125,
+      "copperHash": "291e61ac57ae181d421a070d55392f282c0a14b90adbc8e869d86c3a514e9262",
+      "hardMet": 5,
+      "hardTotal": 9,
+      "coupling": [
+        {
+          "uncoupled": [
+            14.189052262901276,
+            14.289052272935704
+          ],
+          "skew": 0.1000000100339431,
+          "skewLimit": 0.1,
+          "matched": false,
+          "metAt7_5": false
+        },
+        {
+          "uncoupled": [
+            8.216265504463154,
+            8.316265504462125
+          ],
+          "skew": 0.09999999999871179,
+          "skewLimit": 0.1,
+          "matched": false,
+          "metAt7_5": false
+        },
+        {
+          "uncoupled": [
+            8.320752518939697,
+            8.420752518939763
+          ],
+          "skew": 0.09999999999999254,
+          "skewLimit": 0.1,
+          "matched": false,
+          "metAt7_5": false
+        }
+      ]
+    },
+    {
+      "side": "head",
+      "connected": 53,
+      "physical": 0,
+      "geometry": 0,
+      "seconds": 113.21534465,
+      "peakMiB": 1566.89453125,
+      "copperHash": "bc793f5d2b4a0f36a41c7fbe1f25cdf403a6fc76f3b62217920a00c3e09bf561",
+      "hardMet": 9,
+      "hardTotal": 9,
+      "coupling": [
+        {
+          "uncoupled": [
+            5.038823331402221,
+            4.829011836681939
+          ],
+          "skew": 0.09999899999999684,
+          "skewLimit": 0.1,
+          "matched": true,
+          "metAt7_5": true
+        },
+        {
+          "uncoupled": [
+            6.356544471648228,
+            6.388101080348646
+          ],
+          "skew": 0.09999899999999151,
+          "skewLimit": 0.1,
+          "matched": true,
+          "metAt7_5": true
+        },
+        {
+          "uncoupled": [
+            7.0938974681379,
+            7.169454255386903
+          ],
+          "skew": 0.07619899000036945,
+          "skewLimit": 0.07619999999999999,
+          "matched": true,
+          "metAt7_5": true
+        }
+      ]
+    },
+    {
+      "side": "repeat",
+      "connected": 53,
+      "physical": 0,
+      "geometry": 0,
+      "seconds": 115.934669988,
+      "peakMiB": 1417.1484375,
+      "copperHash": "bc793f5d2b4a0f36a41c7fbe1f25cdf403a6fc76f3b62217920a00c3e09bf561",
+      "hardMet": 9,
+      "hardTotal": 9,
+      "coupling": [
+        {
+          "uncoupled": [
+            5.038823331402221,
+            4.829011836681939
+          ],
+          "skew": 0.09999899999999684,
+          "skewLimit": 0.1,
+          "matched": true,
+          "metAt7_5": true
+        },
+        {
+          "uncoupled": [
+            6.356544471648228,
+            6.388101080348646
+          ],
+          "skew": 0.09999899999999151,
+          "skewLimit": 0.1,
+          "matched": true,
+          "metAt7_5": true
+        },
+        {
+          "uncoupled": [
+            7.0938974681379,
+            7.169454255386903
+          ],
+          "skew": 0.07619899000036945,
+          "skewLimit": 0.07619999999999999,
+          "matched": true,
+          "metAt7_5": true
+        }
+      ]
+    }
+  ]
+}
