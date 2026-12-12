@@ -47,7 +47,7 @@ jobs:
           python3 - <<'PYCODE'
           import json
           from pathlib import Path
-          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108'}}))
+          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
           PYCODE
           bun install --backend copyfile --ignore-scripts
       - name: Replay the captured stage while recording every pipeline transition
