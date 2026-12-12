@@ -10,7 +10,7 @@ test("packing preserves the authored origin under rotations and both PCB layers"
         pcbY={13}
         fontSize={0.55}
       />
-      <group pcbX={3} pcbY={-2} pcbPack pcbGap={1}>
+      <group pcbX={3} pcbY={-2} width={16} height={26} pcbPack pcbGap={1}>
         {["top", "bottom"].map((layer) =>
           [0, 90, 180, 270].map((ccwRotationDegrees) => (
             <chip
@@ -49,6 +49,7 @@ test("packing preserves the authored origin under rotations and both PCB layers"
     </board>,
   )
   circuit.render()
+  expect(circuit.db.pcb_packing_error.list()).toHaveLength(0)
   for (const component of circuit.db.pcb_component.list()) {
     const hole = circuit.db.pcb_plated_hole
       .list()
