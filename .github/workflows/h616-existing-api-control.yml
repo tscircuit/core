@@ -34,13 +34,13 @@ jobs:
       - run: bun run build
       - name: Pack the actual Bus-only Core integration
         run: |
-          mkdir -p ../packages
-          npm pack --ignore-scripts --json --pack-destination ../packages > ../packages/core-pack.json
+          mkdir -p packages
+          npm pack --ignore-scripts --json --pack-destination packages > packages/core-pack.json
           sha256sum dist/index.js
       - uses: actions/upload-artifact@v4
         with:
           name: existing-api-core
-          path: ../packages
+          path: packages
           retention-days: 14
   compare:
     needs: build
