@@ -1,4 +1,4 @@
-name: Published DDR matching baseline after Bus81
+name: Published SDK3346 DDR baseline after Bus81
 on:
   push:
     branches: [analysis/ddr-next-matching-20261212]

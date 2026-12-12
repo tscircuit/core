@@ -5,7 +5,7 @@ for side in ["base", "head", "validator"]:
     root = Path(".runtime") / side
     root.mkdir(parents=True, exist_ok=True)
     deps = {
-        "tscircuit": "0.0.3344",
+        "tscircuit": "0.0.3344" if previous else "0.0.3346",
         "@tscircuit/core": "0.0.2528" if previous else "0.0.2529",
         "@tscircuit/capacity-autorouter": "0.0.1176",
         "@tscircuit/fanout-solver": "0.0.108",
