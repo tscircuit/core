@@ -1,5 +1,6 @@
 import type { EnclosureComponentBody } from "@tscircuit/create-fdm-enclosure"
 import type { CadComponent, PcbComponent } from "circuit-json"
+import { mat4 } from "gl-matrix"
 import type { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 
 type Point3Like = { x?: number; y?: number; z?: number }
@@ -68,9 +69,9 @@ const getModelReachAboveOrigin = ({
  * one fact falls back to the owner prop and moves to the record in the later
  * schema PR.
  *
- * It also means the rotation and the Z datum are the ones the model is actually
- * rendered at: `rotation.z` already composes the footprint rotation with the
- * model's own `pcbRotationOffset`, and `position.z` already composes
+ * It also means the orientation and the Z datum are the ones the model is actually
+ * rendered at: `rotation` composes the footprint rotation with the model's
+ * own offset, and `position.z` already composes
  * `zOffsetFromSurface`, `positionOffset.z` and the mounting layer. Re-deriving
  * either here is how the two drift apart.
  *
@@ -113,10 +114,35 @@ export const getComponentBody = ({
       ? reach + Math.abs(originZ - boardSurfaceZ)
       : undefined
 
+  // Project the model-local box onto board-world X and Y. The emitted XYZ
+  // Euler angles describe Rx · Ry · Rz; rotation.z alone is not its heading.
+  let projectedSize: EnclosureComponentBody["size"]
+  if (x !== undefined && y !== undefined && cadComponent?.rotation) {
+    const rotation = cadComponent.rotation
+    const radians = Math.PI / 180
+    const matrix = mat4.identity(new Float64Array(16))
+    mat4.rotateX(matrix, matrix, rotation.x * radians)
+    mat4.rotateY(matrix, matrix, rotation.y * radians)
+    mat4.rotateZ(matrix, matrix, rotation.z * radians)
+    projectedSize = {
+      x:
+        Math.abs(matrix[0]) * x +
+        Math.abs(matrix[4]) * y +
+        Math.abs(matrix[8]) * (z ?? 0),
+      y:
+        Math.abs(matrix[1]) * x +
+        Math.abs(matrix[5]) * y +
+        Math.abs(matrix[9]) * (z ?? 0),
+      z,
+    }
+  }
+
   return {
-    size: x !== undefined && y !== undefined ? { x, y, z } : undefined,
+    size:
+      projectedSize ??
+      (x !== undefined && y !== undefined ? { x, y, z } : undefined),
     aboveBoardHeight,
-    rotation: cadComponent?.rotation?.z ?? pcbComponent.rotation ?? 0,
+    rotation: projectedSize ? 0 : (pcbComponent.rotation ?? 0),
     footprint: {
       width: pcbComponent.width,
       height: pcbComponent.height,
