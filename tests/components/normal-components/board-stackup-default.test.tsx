@@ -6,6 +6,10 @@ test("a default board emits the two-layer 1.6mm construction", async () => {
   circuit.add(<board />)
   await circuit.renderUntilSettled()
 
+  expect(circuit.db.pcb_board.list()[0]).toMatchObject({
+    num_layers: 2,
+    thickness: 1.6,
+  })
   expect(circuit.db.pcb_stackup.list()).toMatchObject([
     {
       layers: [{ layer: "top" }, { thickness: 1.43 }, { layer: "bottom" }],
