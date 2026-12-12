@@ -3,9 +3,9 @@ import { systemblock } from "lib"
 import { convertCircuitJsonToSystemSvg } from "circuit-to-svg"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 import { assertSystemGeometry } from "./assert-system-geometry"
-import { assertSystemWireSmoothness } from "./assert-system-wire-smoothness"
+import { assertSystemWireBends } from "./assert-system-wire-bends"
 
-test("rounded fanout and self-loops work in every page direction", async () => {
+test("orthogonal fanout and rounded self-loops work in every page direction", async () => {
   for (const direction of ["right", "left", "down", "up"] as const) {
     const { circuit } = getTestFixture()
     circuit.add(
@@ -29,11 +29,8 @@ test("rounded fanout and self-loops work in every page direction", async () => {
     circuit.render()
     const json = circuit.getCircuitJson()
     assertSystemGeometry(json)
-    // A wire may be straight; wherever it bends, the bend must be a fillet.
-    assertSystemWireSmoothness(circuit.db.system_block_connection.list(), {
-      minRadius: 1.5,
-      maxBends: 2,
-    })
+    // Ordinary connections use horizontal and vertical runs.
+    assertSystemWireBends(circuit.db.system_block_connection.list(), 2)
     const loop = circuit.db.system_block_connection
       .list()
       .find(

@@ -5,8 +5,6 @@ import type { SystemRoutingObstacle } from "./find-system-orthogonal-path"
 const TEXT_HALF_HEIGHT = 2
 /** Half the reserved label slot height, in diagram mm. */
 const SLOT_HALF_HEIGHT = 2.5
-/** Target fillet radius of the rounding pass, in diagram mm. */
-const CORNER_RADIUS = 12
 
 const overlaps = (
   a: SystemRoutingObstacle,
@@ -18,42 +16,10 @@ const overlaps = (
   a.bottom < b.top + margin &&
   a.top > b.bottom - margin
 
-/** Each corner with the bounds of the fillet that rounding would like to draw. */
-const filletsOf = (route: Point[]) =>
-  route.slice(1, -1).map((corner, index) => {
-    const previous = route[index]
-    const next = route[index + 2]
-    const trim = Math.min(
-      CORNER_RADIUS,
-      (Math.abs(corner.x - previous.x) + Math.abs(corner.y - previous.y)) / 2,
-      (Math.abs(next.x - corner.x) + Math.abs(next.y - corner.y)) / 2,
-    )
-    const xs = [
-      corner.x,
-      corner.x + Math.sign(previous.x - corner.x) * trim,
-      corner.x + Math.sign(next.x - corner.x) * trim,
-    ]
-    const ys = [
-      corner.y,
-      corner.y + Math.sign(previous.y - corner.y) * trim,
-      corner.y + Math.sign(next.y - corner.y) * trim,
-    ]
-    return {
-      corner,
-      bounds: {
-        left: Math.min(...xs),
-        right: Math.max(...xs),
-        bottom: Math.min(...ys),
-        top: Math.max(...ys),
-      },
-    }
-  })
-
 /**
  * Choose a label slot on an already routed wire instead of bending the wire to
- * reach a slot. Horizontal runs carry inline text; vertical runs carry text
- * beside them. The slot nearest the wire's midpoint wins among those clear of
- * blocks, other labels and other wires, and corners keep room for their fillets.
+ * reach a slot. Prefer a slot beside the wire near its midpoint, clear
+ * of blocks, other labels and other wires.
  * All geometry is page-centered diagram mm (+X right, +Y up); `width` includes
  * the label's horizontal padding. The result is the slot's center point.
  */
@@ -66,7 +32,7 @@ export function placeSystemConnectionLabel({
 }: {
   route: Point[]
   width: number
-  /** Blocks and group headings, which text must clear by 1 mm. */
+  /** Blocks and group headings, padded by the router. */
   obstacles: SystemRoutingObstacle[]
   /** Padded slots of the labels placed so far, which may touch but not overlap. */
   labels: SystemRoutingObstacle[]
@@ -84,7 +50,6 @@ export function placeSystemConnectionLabel({
   const otherSegments = otherRoutes.flatMap((other) =>
     other.slice(1).map((end, index) => [other[index], end] as const),
   )
-  const fillets = [route, ...otherRoutes].flatMap(filletsOf)
   let best: { center: Point; cost: number } | undefined
   const consider = (
     center: Point,
@@ -113,7 +78,7 @@ export function placeSystemConnectionLabel({
     // When nothing is clear, text over a wire still reads; text over a block
     // or over other text does not.
     let conflicts =
-      obstacles.filter((r) => overlaps(slot, r, 1)).length * 10 +
+      obstacles.filter((r) => overlaps(slot, r, -1.5)).length * 10 +
       labels.filter((r) => overlaps(slot, r)).length * 4
     for (const [a, b] of otherSegments) if (crosses(a, b)) conflicts++
     for (let index = 0; index < lengths.length; index++)
@@ -139,25 +104,11 @@ export function placeSystemConnectionLabel({
     const ambiguous =
       placement !== "inline" &&
       otherSegments.some((segment) => gap(segment) < ownGap + 1)
-    // Text inside a fillet's bounds shrinks that fillet to the trim at which
-    // its bounds clear the text. Avoid slots that leave a corner nearly sharp.
-    let squeeze = 0
-    for (const { corner, bounds } of fillets) {
-      if (!overlaps(text, bounds)) continue
-      const trim = Math.max(
-        text.left - corner.x,
-        corner.x - text.right,
-        text.bottom - corner.y,
-        corner.y - text.top,
-      )
-      squeeze += trim < 3 ? 150 : trim < 6 ? 60 : 15
-    }
     const cost =
       conflicts * 1000 +
-      squeeze +
       Math.abs(along - total / 2) +
       (ambiguous ? 300 : 0) +
-      { inline: 0, beside: 120, detached: 400 }[placement]
+      { inline: 120, beside: 0, detached: 400 }[placement]
     if (!best || cost < best.cost - 1e-9) best = { center, cost }
   }
   let traveled = 0
@@ -196,7 +147,7 @@ export function placeSystemConnectionLabel({
       for (const side of [1, -1])
         consider(
           horizontal
-            ? { x: anchor.x, y: anchor.y + side * 4.5 }
+            ? { x: anchor.x, y: anchor.y + side * 2.6 }
             : { x: anchor.x + side * (halfWidth + 2), y: anchor.y },
           host,
           traveled + offset,

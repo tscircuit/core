@@ -9,7 +9,6 @@ import type { SystemBlockPageProps } from "@tscircuit/props"
 import type { Point } from "circuit-json"
 import { applyToPoint, compose, scale, translate } from "transformation-matrix"
 import type { SystemBlockName, SystemBlockTree } from "./collect-system-blocks"
-import { roundSystemBlockConnections } from "./round-system-block-connections"
 import {
   routeSystemBlocks,
   getSystemConnectionLabelWidth,
@@ -18,7 +17,9 @@ import {
 } from "./route-system-blocks"
 
 import type { SystemBlockGroup } from "lib/components/primitive-components/SystemBlockGroup"
-import type { SystemBlockComponent } from "lib/components/primitive-components/SystemBlockComponent"
+import { roundSystemBlockSelfLoops } from "./round-system-block-self-loops"
+import { placePinnedSystemBlocks } from "./place-pinned-system-blocks"
+import { SystemBlockComponent } from "lib/components/primitive-components/SystemBlockComponent"
 import type { SystemBlockConnection } from "lib/components/primitive-components/SystemBlockConnection"
 type SystemLayoutBlock = SystemBlockGroup | SystemBlockComponent
 type ContainerLayout = {
@@ -86,7 +87,7 @@ export function layoutSystemBlocks(
       }
     }
   }
-  const routes = roundSystemBlockConnections(
+  const routes = roundSystemBlockSelfLoops(
     tree,
     layout.bounds,
     routeSystemBlocks(tree, layout.bounds, layout.routes),
@@ -116,6 +117,36 @@ export function layoutSystemBlocks(
   return { width, height, bounds: layout.bounds, routes }
 }
 
+/** Estimate diagram-mm text bounds before Dagre ranks boxes and reserves label slots. */
+function measureSystemBlock(block: SystemBlockComponent, degree: number) {
+  const props = block._parsedProps
+  const title = props.displayName ?? props.name
+  const description = props.description ?? ""
+  const naturalWidth =
+    Math.max(title.length * 1.7, description.length * 1.3) + 4
+  const width = props.width ?? Math.max(18, Math.min(62, naturalWidth))
+  const available = Math.max(1, width - 3)
+  const lines = (text: string, glyphWidth: number) =>
+    text
+      .split(/\r?\n/)
+      .reduce(
+        (total, line) =>
+          total +
+          Math.max(1, Math.ceil((line.length * glyphWidth) / available)),
+        0,
+      )
+  const titleLines = lines(title, 1.7)
+  const descriptionLines = description ? lines(description, 1.3) : 0
+  const baseHeight = 7 + descriptionLines * 3.5
+  // Budget a 4 mm landing pitch for fanout before routing picks block faces.
+  const portHeight = 4 * degree
+  return {
+    width,
+    height:
+      props.height ?? Math.max(baseHeight + (titleLines - 1) * 4, portHeight),
+  }
+}
+
 /** Container-local diagram mm: top-left origin, +X right, +Y down; all centers are points. */
 function layoutContainer(
   tree: SystemBlockTree,
@@ -138,14 +169,14 @@ function layoutContainer(
     rankdir: ({ right: "LR", left: "RL", down: "TB", up: "BT" } as const)[
       direction
     ],
-    nodesep: parent ? 12 : 18,
-    ranksep: 18,
-    edgesep: 8,
-    marginx: 8,
-    marginy: 8,
+    nodesep: 7,
+    ranksep: 12,
+    edgesep: 5,
+    marginx: 4,
+    marginy: 4,
   })
   for (const block of children) {
-    if (tree.groups.includes(block as SystemBlockGroup)) {
+    if (!(block instanceof SystemBlockComponent)) {
       const child = layoutContainer(
         tree,
         block as SystemBlockGroup,
@@ -155,18 +186,10 @@ function layoutContainer(
       groupLayouts.set(block as SystemBlockGroup, child)
       graph.setNode(block.name, { width: child.width, height: child.height })
     } else {
-      const { name, displayName, description } = block._parsedProps
-      const width = Math.max(
-        32,
-        Math.min(62, (displayName ?? name).length * 1.5 + 8),
+      graph.setNode(
+        block.name,
+        measureSystemBlock(block, degrees.get(block.name) ?? 0),
       )
-      const descriptionLines = description
-        ? Math.ceil(description.length / ((width - 8) / 1.3))
-        : 0
-      graph.setNode(name, {
-        width,
-        height: Math.max(18, 12 + descriptionLines * 3.5),
-      })
     }
   }
   const childFor = (
@@ -221,8 +244,79 @@ function layoutContainer(
         (parent._parsedProps.displayName ?? parent.name).length * 1.8 + 8,
       )
     : 32
-  const width = Math.max(minimumWidth, graph.graph().width ?? 0)
-  const height = Math.max(24, (graph.graph().height ?? 0) + heading)
+  let width = Math.max(minimumWidth, graph.graph().width ?? 0)
+  let height = Math.max(24, (graph.graph().height ?? 0) + heading)
+  const hasPins = children.some(
+    (block) =>
+      block instanceof SystemBlockComponent &&
+      (block._parsedProps.x !== undefined ||
+        block._parsedProps.y !== undefined),
+  )
+  if (hasPins) {
+    // Convert centers into the author's container-local frame, then grow the
+    // container symmetrically so its origin stays fixed, including group titles.
+    const toLocal = compose(
+      translate(-width / 2, height / 2 - heading),
+      scale(1, -1),
+    )
+    const boxes = children.map((block) => {
+      const node = graph.node(block.name) as Node
+      return {
+        name: block.name,
+        center: applyToPoint(toLocal, { x: node.x!, y: node.y! }),
+        width: node.width,
+        height: node.height,
+        pin:
+          block instanceof SystemBlockComponent
+            ? { x: block._parsedProps.x, y: block._parsedProps.y }
+            : {},
+      }
+    })
+    const margin = 4
+    placePinnedSystemBlocks(boxes, 7)
+    width = Math.max(
+      minimumWidth,
+      ...boxes.map((b) => 2 * (Math.abs(b.center.x) + b.width / 2 + margin)),
+    )
+    height = Math.max(
+      24,
+      ...boxes.map(
+        (b) =>
+          2 *
+          (Math.max(b.center.y + heading, -b.center.y) + b.height / 2 + margin),
+      ),
+    )
+    const toGraph = compose(
+      translate(width / 2, height / 2 - heading),
+      scale(1, -1),
+    )
+    for (const box of boxes) {
+      const node = graph.node(box.name) as Node
+      const center = applyToPoint(toGraph, box.center)
+      // A self-loop's approach sides and label move with its block.
+      for (const key of graph.outEdges(box.name, box.name) ?? []) {
+        const edge = graph.edge(key) as GraphEdge & Point
+        const shift = translate(center.x - node.x!, center.y - node.y!)
+        edge.points = edge.points!.map((point) => applyToPoint(shift, point))
+        Object.assign(edge, applyToPoint(shift, edge))
+      }
+      Object.assign(node, center)
+    }
+    // Rank hints from before pinning may lie behind or inside a box. Seed
+    // the orthogonal router from the new centers and leave obstacle avoidance to it.
+    for (const key of edges.values()) {
+      if (key.v === key.w) continue
+      const edge = graph.edge(key) as GraphEdge & Point
+      const from = graph.node(key.v) as Node,
+        to = graph.node(key.w) as Node
+      edge.points = [
+        { x: from.x!, y: from.y! },
+        { x: to.x!, y: to.y! },
+      ]
+      edge.x = (from.x! + to.x!) / 2
+      edge.y = (from.y! + to.y!) / 2
+    }
+  }
   const bounds = new Map<SystemLayoutBlock, SystemBlockBounds>()
   const routes = new Map<SystemBlockConnection, SystemConnectionRoute>()
   for (const block of children) {

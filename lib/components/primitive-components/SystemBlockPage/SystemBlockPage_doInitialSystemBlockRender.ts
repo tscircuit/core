@@ -72,6 +72,7 @@ export function SystemBlockPage_doInitialSystemBlockRender(
       name: component.name,
       display_name: component._parsedProps.displayName,
       description: component._parsedProps.description,
+      ...(component._parsedProps.fill && { fill: component._parsedProps.fill }),
       ...layout.bounds.get(component)!,
       ...associations.get(component),
     })

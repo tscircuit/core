@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { systemblock } from "lib"
 import { convertCircuitJsonToSystemSvg } from "circuit-to-svg"
 import { assertSystemGeometry } from "./assert-system-geometry"
-import { assertSystemWireSmoothness } from "./assert-system-wire-smoothness"
+import { assertSystemWireBends } from "./assert-system-wire-bends"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("TSX power fanout, parallel interfaces, cycles, and self-loops", () => {
@@ -57,11 +57,8 @@ test("TSX power fanout, parallel interfaces, cycles, and self-loops", () => {
   expect(watchdog.label_anchor_center!.x).toBeGreaterThan(
     Math.max(...watchdog.route.map((point) => point.x)),
   )
-  // Straight wires need no fillet; every wire that bends must be rounded.
-  assertSystemWireSmoothness(circuit.db.system_block_connection.list(), {
-    minRadius: 1.5,
-    maxBends: 4,
-  })
+  // Keep routes direct in the presence of cycles and parallel interfaces.
+  assertSystemWireBends(circuit.db.system_block_connection.list(), 4)
   for (const connection of circuit.db.system_block_connection.list())
     expect(connection.is_signal).toBe(!connection.is_power)
   return expect(

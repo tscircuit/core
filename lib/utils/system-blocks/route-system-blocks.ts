@@ -43,7 +43,7 @@ const facesAway = (side: number, center: Point, point: Point) =>
   ][side] < 0
 
 /** Length of the straight stub between a block face and its first bend, in mm. */
-const PORT_STUB_LENGTH = 6
+const PORT_STUB_LENGTH = 3
 
 /** Total horizontal padding around connection text, in diagram mm. */
 export const SYSTEM_CONNECTION_LABEL_HORIZONTAL_PADDING = 3
@@ -171,7 +171,7 @@ export function routeSystemBlocks(
       // slide into line with the block it connects to.
       const spacing = Math.min(
         6,
-        (span - 4) / Math.max(1, facePorts.length - 1),
+        Math.max(0, span - 4) / Math.max(1, facePorts.length - 1),
       )
       facePorts.forEach((port, index) => {
         const offset = (index - (facePorts.length - 1) / 2) * spacing
@@ -185,9 +185,10 @@ export function routeSystemBlocks(
               x: box.center.x + offset,
               y: box.center.y + (sign * box.height) / 2,
             }
+        const stub = port.other ? PORT_STUB_LENGTH : 6
         port.escape = horizontal
-          ? { x: port.point.x + sign * PORT_STUB_LENGTH, y: port.point.y }
-          : { x: port.point.x, y: port.point.y + sign * PORT_STUB_LENGTH }
+          ? { x: port.point.x + sign * stub, y: port.point.y }
+          : { x: port.point.x, y: port.point.y + sign * stub }
       })
     }
   }
@@ -585,6 +586,7 @@ export function routeSystemBlocks(
         proposals++
         const a = perimeter[i],
           b = perimeter[(i + 1) % perimeter.length]
+        if (!a.other || !b.other) continue
         const swap = () => {
           ;[a.point, b.point] = [b.point, a.point]
           ;[a.escape, b.escape] = [b.escape, a.escape]

@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "^0.0.751",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@ec67b20",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.254.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -79,12 +79,12 @@
     "bun-match-svg": "0.0.16",
     "calculate-elbow": "^0.0.12",
     "chokidar-cli": "^3.0.0",
-    "circuit-json": "0.0.567",
+    "circuit-json": "https://pkg.pr.new/circuit-json@bf21ff6",
     "circuit-json-to-bom-csv": "^0.0.28",
     "circuit-json-to-bpc": "^0.0.13",
     "circuit-json-to-connectivity-map": "0.0.38",
     "circuit-json-to-spice": "^0.0.52",
-    "circuit-to-svg": "^0.0.463",
+    "circuit-to-svg": "https://pkg.pr.new/circuit-to-svg@69423ba",
     "compute-differential-pair-phase-skew": "github:tscircuit/compute-differential-pair-phase-skew#ba2c1bddf82d70bba5b09e3ab1d32cc492b9d4d5",
     "concurrently": "^9.1.2",
     "connectivity-map": "^1.0.1",
@@ -170,9 +170,10 @@
     "@dagrejs/dagre": "^2.0.4"
   },
   "overrides": {
+    "circuit-json": "$circuit-json",
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "^0.0.751",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@ec67b20",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {

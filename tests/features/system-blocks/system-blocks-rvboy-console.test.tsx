@@ -44,19 +44,17 @@ test("RVBoy console: dense interfaces retain obstacle-free routes and readable l
       ? connection.route[0]
       : connection.route.at(-1)!
   }
-  // The three wires turn right above the CPU. Their top-face order must be
-  // USB, audio, debug so that the shorter turns do not cross the taller runs.
-  for (const label of [
+  // The three routes leave the right face of the CPU on distinct lanes.
+  const [usb, debug, audio] = [
     "USB 2.0",
-    "Codec LINEOUT",
     "UART2 or CPU SWD / recovery",
-  ]) {
-    expect(landing(label).y).toBeCloseTo(cpu.center.y + cpu.height / 2, 6)
+    "Codec LINEOUT",
+  ].map(landing)
+  for (const point of [usb, debug, audio]) {
+    expect(point.x).toBeCloseTo(cpu.center.x + cpu.width / 2, 6)
   }
-  expect(landing("USB 2.0").x).toBeLessThan(landing("Codec LINEOUT").x)
-  expect(landing("Codec LINEOUT").x).toBeLessThan(
-    landing("UART2 or CPU SWD / recovery").x,
-  )
+  expect(usb.y - debug.y).toBeGreaterThanOrEqual(3)
+  expect(debug.y - audio.y).toBeGreaterThanOrEqual(3)
   await expect(
     convertCircuitJsonToSystemSvg(json, {
       systemBlockPageId: page.system_block_page_id,
