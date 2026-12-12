@@ -15,6 +15,12 @@ for (const [index, limit] of [0.077716, 0.218502].entries()) {
   const byte = input.buses.find((bus) => bus.name === `U2_byte${index}`)
   input.buses.push({busId: `mask_${index}`, name: `mask_${index}`, connectionNames: byte.connectionNames.slice(-3), maxLengthSkew: limit})
 }
+if (process.env.SOURCE_MODE === "native_complete_requests") {
+  const clocks = input.differentialPairs[2].connectionNames
+  const address = input.buses.find((bus) => bus.name === "U2_address_command")
+  input.buses.push({busId: "address_to_clock", connectionNames: [...address.connectionNames, ...clocks], maxLengthSkew: 15.24})
+  input.buses.push({busId: "strobe_to_clock", connectionNames: input.differentialPairs.flatMap((pair) => pair.connectionNames), maxLengthSkew: 20.32})
+}
 const started = performance.now()
 const solver = new BusLanesPipelineSolver(input, {reserveEscapeSites: "auto", hasLaterBusRequest: false})
 const originalBudget = solver.MAX_ITERATIONS
