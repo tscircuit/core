@@ -1,0 +1,69 @@
+name: H616 existing API coupled lane rejection diagnostics
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-existing-api-diagnostics.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: existing-api-core
+          run-id: 48961020694
+          github-token: ${{ github.token }}
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install exact independent existing-API runtime
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-h616-existing-api.py
+          cd .runtime/existing
+          bun install --backend copyfile --ignore-scripts
+      - name: Preserve full requests and capture rejected children
+        working-directory: analysis
+        run: |
+          mkdir -p ../results
+          bun scripts/analysis/configure-h616-existing-api.ts full_ranges
+          bun scripts/analysis/diagnose-h616-existing-api.ts
+      - name: Run the full native board within 120 seconds
+        working-directory: analysis
+        run: bun scripts/analysis/run-published-ddr.ts .runtime/existing h616 "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Assess all requested constraints
+        working-directory: analysis
+        run: bun scripts/analysis/assess-h616-existing-api.ts
+      - name: Recover rejected attempts
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('results/h616/lane-diagnostics.json')
+          if p.exists():print('H616_CHILD_REJECTIONS:'+p.read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-existing-api-child-rejections
+          path: |
+            results/control.json
+            results/public.json
+            results/existing-api-result.json
+            results/h616/lane-diagnostics.json
+          retention-days: 14
