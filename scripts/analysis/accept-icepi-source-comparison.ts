@@ -14,7 +14,35 @@ const measured = ["base", "head"].map((side) => {
   const circuit = JSON.parse(readFileSync(`${root}/${circuitId}/circuit.json`, "utf8"))
   const coupling = pairCouplingReports(input, circuit.filter((entry) => entry.type === "pcb_trace")).map((pair) => ({matched: pair.matched, uncoupledMm: pair.conductors.map((leg) => leg.uncoupledLengthMm)}))
   const hard = row.constraints.filter((entry) => (entry.severity ?? "error") === "error")
-  return {...row, side, request, phaseInputHash: sha(JSON.stringify(input)), hardMet: hard.filter((entry) => entry.status === "met").length, hardTotal: hard.length, coupling}
+  const parent = new Map<string, string>()
+  function find(name: string): string {
+    const previous = parent.get(name)
+    if (!previous) { parent.set(name, name); return name }
+    if (previous === name) return name
+    const canonical = find(previous)
+    parent.set(name, canonical)
+    return canonical
+  }
+  for (const trace of circuit.filter(element => element.type === "source_trace")) {
+    const canonical = find(trace.source_trace_id)
+    for (const member of [...trace.connected_source_port_ids ?? [], ...trace.connected_source_net_ids ?? []]) {
+      const other = find(member)
+      if (other !== canonical) parent.set(other, canonical)
+    }
+  }
+  const leg = new Map<string, string>()
+  for (const pair of input.differentialPairs ?? []) for (const name of pair.connectionNames) {
+    const connection = input.connections.find(entry => entry.name === name)
+    const canonical = find(connection?.source_trace_id ?? name)
+    if (leg.has(canonical)) throw Error("Pair legs unexpectedly share one electrical net")
+    leg.set(canonical, name)
+  }
+  const aliases = circuit.filter(element => element.type === "pcb_trace").map(trace => {
+    const name = leg.get(find(trace.source_trace_id ?? trace.connection_name ?? ""))
+    return name ? {...trace, source_trace_id: name, connection_name: name} : trace
+  })
+  const fullNetCoupling = pairCouplingReports(input, aliases).map(pair => ({matched: pair.matched, uncoupledMm: pair.conductors.map(leg => leg.uncoupledLengthMm)}))
+  return {...row, side, request, phaseInputHash: sha(JSON.stringify(input)), hardMet: hard.filter((entry) => entry.status === "met").length, hardTotal: hard.length, coupling, fullNetCoupling}
 })
 const [base, head] = measured
 for (const name of ["@tscircuit/core", "@tscircuit/bus-lanes-solver"]) {

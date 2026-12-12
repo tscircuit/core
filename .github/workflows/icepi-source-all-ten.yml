@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/core
-          ref: cea0ede6a9848f63412a2955c030336e992cbd61
+          ref: 46acb072ede9e1359aa7adc2634c8c2bfcae5f41
           path: core
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -28,7 +28,7 @@ jobs:
           import json,os
           from pathlib import Path
           p=Path('package.json');j=json.loads(p.read_text())
-          j['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@3b20cd4' if os.environ['SIDE']=='head' else 'https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz'
+          j['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e3308b6' if os.environ['SIDE']=='head' else 'https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz'
           p.write_text(json.dumps(j,indent=2)+'\n')
           PY
             bun install --backend copyfile --ignore-scripts
@@ -39,7 +39,7 @@ jobs:
           import {readFileSync,writeFileSync} from 'node:fs'
           import {createHash} from 'node:crypto'
           const sha=(file)=>createHash('sha256').update(readFileSync(file)).digest('hex')
-          const result={side:process.env.SIDE,coreSource:'cea0ede6a9848f63412a2955c030336e992cbd61',coreHash:sha('dist/index.js'),busHash:sha(Bun.resolveSync('@tscircuit/bus-lanes-solver',process.cwd())),fanoutHash:sha(Bun.resolveSync('@tscircuit/fanout-solver',process.cwd())),busSource:process.env.SIDE==='head'?'3b20cd48785f08ab7e1daf28309ad26ae1c8790b':'published0.0.80'}
+          const result={side:process.env.SIDE,coreSource:'46acb072ede9e1359aa7adc2634c8c2bfcae5f41',coreHash:sha('dist/index.js'),busHash:sha(Bun.resolveSync('@tscircuit/bus-lanes-solver',process.cwd())),fanoutHash:sha(Bun.resolveSync('@tscircuit/fanout-solver',process.cwd())),busSource:process.env.SIDE==='head'?'e3308b6c5c186b87eed360b84f85ceb43798bbb4':'published0.0.80'}
           writeFileSync(`../packages/${process.env.SIDE}/proof.json`,JSON.stringify(result,null,2));console.log('SOURCE_BUILD_PROOF:'+JSON.stringify(result))
           JS
           done
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 3b20cd48785f08ab7e1daf28309ad26ae1c8790b
+          ref: e3308b6c5c186b87eed360b84f85ceb43798bbb4
           path: measurement
           sparse-checkout: lib
           persist-credentials: false
