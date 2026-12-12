@@ -21,14 +21,14 @@ export function Board_doInitialPcbStackupRender(
   )
   let layers = importedStackup?.layers
   let platedHoleCopperThickness = importedStackup?.plated_hole_copper_thickness
-  const { fabricatorPreset } = board._parsedProps
-  if (!layers && fabricatorPreset) {
+  if (!layers) {
     const {
       num_layers,
       thickness: boardThickness,
       material = "fr4",
     } = importedPcbBoard ?? db.pcb_board.get(pcb_board_id)!
     const thickness = boardThickness ?? board.boardThickness
+    // All current presets, including the implicit jlcpcb_standard, share this table.
     const jlcStackup = getJlcStackup({ num_layers, thickness, material })
     layers = jlcStackup?.layers
     platedHoleCopperThickness = jlcStackup?.plated_hole_copper_thickness
@@ -46,16 +46,18 @@ export function Board_doInitialPcbStackupRender(
             .map((stackup) => stackup.thickness),
         ),
       ].sort((a, b) => a - b)
+      const { fabricatorPreset } = board._parsedProps
+      const preset = fabricatorPreset ?? "jlcpcb_standard"
+      const hint =
+        supportedThicknesses.length > 0
+          ? `Supported thicknesses for ${num_layers}-layer ${material}: ${supportedThicknesses.map((t) => `${t}mm`).join(", ")}. Set thickness on <board> to one of these.`
+          : `No ${num_layers}-layer ${material} stackups are supported.`
       db.source_property_ignored_warning.insert({
         source_component_id: board.source_group_id ?? "",
         property_name: "fabricatorPreset",
         error_type: "source_property_ignored_warning",
         subcircuit_id: subcircuit_id ?? undefined,
-        message:
-          `fabricatorPreset "${fabricatorPreset}" has no stackup template for a ${num_layers}-layer ${thickness}mm ${material} board, so no pcb_stackup was emitted. ` +
-          (supportedThicknesses.length > 0
-            ? `Supported thicknesses for ${num_layers}-layer ${material}: ${supportedThicknesses.map((t) => `${t}mm`).join(", ")}. Set thickness on <board> to one of these.`
-            : `No ${num_layers}-layer ${material} stackups are supported.`),
+        message: `${fabricatorPreset ? "" : "Default "}fabricatorPreset "${preset}" has no stackup template for a ${num_layers}-layer ${thickness}mm ${material} board, so no pcb_stackup was emitted. ${hint}`,
       })
     }
   }
