@@ -38,8 +38,8 @@ test("pcb-grid fabrication note paths follow their group", async () => {
 
   const [r1, r2] = circuit.db.pcb_component.list()
   const [path1, path2] = circuit.db.pcb_fabrication_note_path.list()
-  expect(path1.pcb_group_id).toBe(r1.pcb_group_id)
-  expect(path2.pcb_group_id).toBe(r2.pcb_group_id)
+  expect(path1).toHaveProperty("pcb_group_id", r1.pcb_group_id)
+  expect(path2).toHaveProperty("pcb_group_id", r2.pcb_group_id)
   expect(path1.route[0].x).not.toBe(path2.route[0].x)
 
   const midX = (path: typeof path1) =>
