@@ -36,7 +36,7 @@ for(const connectionName of original.differentialPairs[2].connectionNames) {
  const portIds=new Set(members.flatMap(t=>t.connected_source_port_ids))
  const ports=new Map(final.filter(t=>t.type==='pcb_port'&&portIds.has(t.source_port_id)).map(t=>[t.source_port_id,t]))
  for(const [stage,copper] of [['before_remaining',starts[1].input.traces],['after_remaining',traces]]) {
-  const owned=copper.filter(t=>ids.has(t.source_trace_id))
+  const owned=copper.filter(t=>ids.has(t.source_trace_id ?? t.connection_name))
   const measure=createCopperPathMeasurer(owned,ports,final.filter(t=>t.type==='pcb_via'))
   console.log('H616_ELECTRICAL_CLOCK_PATH:'+JSON.stringify({stage,leg:connectionName,net:net.name,traces:owned.length,ports:portIds.size,from:named.connected_source_port_ids[0],to:named.connected_source_port_ids[1],length:measure(...named.connected_source_port_ids)}))
  }

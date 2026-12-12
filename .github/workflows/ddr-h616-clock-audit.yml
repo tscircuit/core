@@ -1,4 +1,4 @@
-name: H616 current API electrical clock audit
+name: H616 current API same-net clock audit
 on:
   push:
     branches: [analysis/ddr-current-api-restart-20261212]
