@@ -1,0 +1,49 @@
+name: Actual H616 coupling distance-query controls
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-coupling-distance-controls.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, axis, chebyshev]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixed-copper-base
+          run-id: 49012401612
+          github-token: '${{ github.token }}'
+          path: capture
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Select only the query bound implementation
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          if [ "$CONTROL" = axis ]; then cp analysis/experiments/copper-index-axis-distance.ts measurement/lib/copper-index.ts; fi
+          if [ "$CONTROL" = chebyshev ]; then cp analysis/experiments/copper-index-chebyshev-bound.ts measurement/lib/copper-index.ts; fi
+      - name: Install the same geometry dependencies
+        working-directory: measurement
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+      - name: Replay unchanged completed H616 copper measurements
+        working-directory: analysis
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: bun scripts/analysis/replay-h616-coupling.ts
