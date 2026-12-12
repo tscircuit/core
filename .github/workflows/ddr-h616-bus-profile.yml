@@ -1,0 +1,33 @@
+name: Profile the native H616 Bus stage through published Core
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-bus-profile.yml]
+permissions: {contents: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independent published SDK and Core with only the selected autorouter changed
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Sample the public SDK and stop after the unmodified Bus solve
+        working-directory: analysis
+        run: |
+          mkdir -p profile
+          timeout --signal=INT --kill-after=5s 120s bun --cpu-prof --cpu-prof-dir=profile scripts/analysis/profile-published-h616-bus.ts > profile/stages.log 2>&1 || true
+          tail -8 profile/stages.log
+          python3 scripts/analysis/summarize-cpu-profile.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-h616-bus-cpu
+          path: analysis/profile
+          retention-days: 14

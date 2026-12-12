@@ -361,9 +361,12 @@ export class SameNetViaMergerSolver extends BaseSolver {
   }): boolean {
     // Reusing an existing contact cannot add a shortcut around fixed copper.
     const removeRoute = this.mergedViaHdRoutes[remove.routeIndex]
-    if (removeRoute.vias.some((via) =>
-      Math.hypot(via.x - keep.x, via.y - keep.y) < 1e-8
-    )) return true
+    if (
+      removeRoute.vias.some(
+        (via) => Math.hypot(via.x - keep.x, via.y - keep.y) < 1e-8,
+      )
+    )
+      return true
 
     for (const route of this.input.otherHdRoutes ?? []) {
       if (

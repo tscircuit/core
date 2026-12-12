@@ -1,0 +1,17 @@
+import {resolve} from "node:path"
+const runtime=resolve(".runtime/head")
+const sdk=await import(Bun.resolveSync("tscircuit",runtime))
+const core=await import(Bun.resolveSync("@tscircuit/core",runtime))
+if(sdk.RootCircuit!==core.RootCircuit)throw Error("Wrong selected Core")
+const benchmark=resolve(runtime,"node_modules/@tscircuit/core-ddr-benchmark")
+const {default:Circuit}=await import(`${benchmark}/user-circuits/h616.tsx`)
+const {jsx}=await import(Bun.resolveSync("react/jsx-runtime",runtime))
+const circuit=new sdk.RootCircuit()
+const started=performance.now()
+circuit.on("autorouting:start",event=>console.log("PROFILE_STAGE_START:"+JSON.stringify({phase:event.phaseName,seconds:(performance.now()-started)/1000})))
+circuit.on("autorouting:end",event=>{
+ console.log("PROFILE_STAGE_END:"+JSON.stringify({phase:event.phaseName,seconds:(performance.now()-started)/1000}))
+ if(event.phaseName==="BUSES")process.exit(0)
+})
+circuit.add(jsx(Circuit,{}))
+await circuit.renderUntilSettled()
