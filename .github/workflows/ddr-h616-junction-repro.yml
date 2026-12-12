@@ -27,13 +27,6 @@ jobs:
         run: cp analysis/experiments/preserve-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
       - name: Use the unchanged real-board capture and shallow repro
         run: |
-          python3 - <<'PYCODE'
-          from pathlib import Path
-          p=Path('simplifier/lib/solvers/TraceSimplificationSolver/TraceSimplificationSolver.ts')
-          s=p.read_text();before='if (this.activeSubSolver) {\n      return this.activeSubSolver.visualize()'
-          assert s.count(before)==1
-          p.write_text(s.replace(before,'if (this.activeSubSolver && !this.solved) {\n      return this.activeSubSolver.visualize()'))
-          PYCODE
           mkdir -p simplifier/tests/fixtures
           cp analysis/experiments/h616-simplification-input.json.gz simplifier/tests/fixtures/
           cp analysis/experiments/h616-clock-junction.test.ts simplifier/tests/features/h616-clock-junction.test.ts
