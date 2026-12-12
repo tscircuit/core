@@ -1,0 +1,45 @@
+name: Immutable-copper simplifier contract checks
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-simplifier-contract-tests.yml]
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, preserve_contacts]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/trace-simplification-solver
+          ref: 4a148029c93c53d17d1c69fabf69bb724b02fbdf
+          path: simplifier
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Apply the candidate only to the selected source checkout
+        if: matrix.control == 'preserve_contacts'
+        run: cp analysis/experiments/preserve-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+      - name: Install isolated package files
+        working-directory: simplifier
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Run every existing solver test
+        working-directory: simplifier
+        run: bun run test
+      - name: Typecheck
+        working-directory: simplifier
+        if: always()
+        run: bun run typecheck
+      - name: Verify source formatting
+        working-directory: simplifier
+        if: always()
+        run: bunx biome format lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts --write && git diff --stat
+      - name: Export the exact formatted source
+        if: matrix.control == 'preserve_contacts'
+        working-directory: simplifier
+        run: python3 -c "import base64,pathlib;print('FORMATTED_MERGER:'+base64.b64encode(pathlib.Path('lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts').read_bytes()).decode())"
