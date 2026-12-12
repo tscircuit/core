@@ -1,0 +1,92 @@
+name: H616 immutable-net cleanup through the published SDK
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-immutable-core-control.yml]
+permissions: {contents: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, immutable_net]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e80345bf73dcafe6c710c1a9c867f78a43ea260b
+          path: autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Source build the actually executed autorouter
+        working-directory: autorouter
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import os
+          if os.environ['CONTROL']=='immutable_net':
+              p=Path('node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts')
+              s=p.read_text()
+              before='    for (const viasInNet of this.viasByNet.values()) {'
+              after='    const immutableViaNets = new Set(\n      this.vias.filter((via) => !via.mutable).map((via) => via.net),\n    )\n\n    for (const viasInNet of this.viasByNet.values()) {'
+              assert s.count(before)==1
+              s=s.replace(before,after)
+              before='              if (!candidate.mutable) continue'
+              after='              if (!candidate.mutable) continue\n              if (\n                keep.routeIndex !== candidate.routeIndex &&\n                immutableViaNets.has(keep.net)\n              ) continue'
+              assert s.count(before)==1
+              p.write_text(s.replace(before,after))
+          PYCODE
+          bun run build
+          mkdir -p ../packages
+          npm pack --ignore-scripts --json --pack-destination ../packages > ../packages/autorouter-pack.json
+      - name: Install independent published SDK and Core with only the selected autorouter changed
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-vertex-runtime.py
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Render the original H616 TSX with the unchanged budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: |
+          bun scripts/analysis/run-next-published-ddr.ts .runtime/head h616 "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/head.log" 2>&1 || { tail -15 "$GITHUB_WORKSPACE/head.log"; exit 1; }
+          grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/head.log"
+      - name: Install independent physical-path measurement dependencies
+        working-directory: measurement
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+      - name: Measure the final electrical paths and complete clock branches
+        working-directory: analysis
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: bun scripts/analysis/audit-immutable-core.ts
+      - name: Record the exact source diff
+        if: always()
+        working-directory: autorouter
+        run: git diff -- lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fixed-copper-${{ matrix.control }}
+          path: |
+            results/clock-audit.json
+            results/head/public.json
+            results/head/h616/circuit.json
+            results/head/h616/*start*.json
+          retention-days: 14
