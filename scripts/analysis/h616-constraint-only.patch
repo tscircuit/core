@@ -1,0 +1,17 @@
+diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
+index e997353..39f43f4 100644
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -152,10 +152,10 @@ export function* routeCoupledPairTopology({
+   // Bound fresh package approaches before ordinary lanes consume their
+   // tuning space. Supplied handoffs keep their existing matching contract.
+   const boundedPackageHandoffs =
+-    negotiation?.preferPackageOnlyTuning !== false &&
++    negotiation?.preferPackageOnlyTuning === true &&
+     pair.maxUncoupledLength !== undefined
+   const hasEndpointPads =
+-    boundedPackageHandoffs &&
++    pair.maxUncoupledLength !== undefined &&
+     members.every((connection) =>
+       connection.pointsToConnect.every(
+         (terminal) =>

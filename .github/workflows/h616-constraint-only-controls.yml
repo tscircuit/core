@@ -1,0 +1,63 @@
+name: Compare early constraint validation with planner preference
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-constraint-only-controls.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  controls:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        variant: [one-guard, constraint-only]
+    env:
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: a967d49a91c4bfa710b168c1b29460f1abbba637
+          path: bus
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: 16ef4b439e133aac1ca4f01d9757de00ac2a4105
+          path: adapter
+          sparse-checkout: lib/utils/autorouting
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48903292648
+          github-token: ${{ github.token }}
+          name: h616-source-packages
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Prepare isolated source controls and the public TSX runtime
+        working-directory: analysis
+        run: |
+          git -C ../bus fetch --depth 1 origin 5a75e78788a06842d77c5180792c61532d8f4ca8
+          if [ "$VARIANT" = constraint-only ]; then git -C ../bus apply ../analysis/scripts/analysis/h616-constraint-only.patch; fi
+          python3 scripts/analysis/install-h616-comparison.py
+          (cd .runtime/head && bun install --backend copyfile --ignore-scripts)
+          (cd ../bus && bun install --backend copyfile --ignore-scripts)
+          mkdir .runtime/head/adapter
+          cp ../adapter/lib/utils/autorouting/get-bus-lanes-input-from-srj.ts ../adapter/lib/utils/autorouting/get-bus-lanes-length-matching-buses.ts .runtime/head/adapter/
+          cp scripts/analysis/capture-h616-ablation.tsx .runtime/head/capture.tsx
+      - name: Intercept the real public TSX phase and compare source behavior without exporting board data
+        working-directory: analysis
+        run: |
+          for circuit in orangecrab h616; do
+            timeout 30s bun --tsconfig-override .runtime/head/tsconfig.json .runtime/head/capture.tsx .runtime/head "$circuit" "$GITHUB_WORKSPACE/$circuit-input.json"
+            timeout 125s bun scripts/analysis/run-h616-bus-ablation.ts "$GITHUB_WORKSPACE/$circuit-input.json" "$circuit" || test $? = 124
+          done
