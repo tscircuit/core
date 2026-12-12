@@ -1,0 +1,52 @@
+name: H616 final numerical acceptance and AM3352 evidence
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-final-evidence.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48903292648
+          github-token: ${{ github.token }}
+          pattern: h616-final-*
+          path: captured
+      - name: Accept all twenty immutable numerical records
+        run: python3 scripts/analysis/accept-final-h616-records.py
+  am3352:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: a967d49a91c4bfa710b168c1b29460f1abbba637
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          run-id: 48902957882
+          github-token: ${{ github.token }}
+          pattern: am3352-*
+          path: captured
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - name: Recover comparative metrics from the accepted eleven fresh solves
+        run: |
+          cat captured/am3352-comparison/comparison.md
+          bun --eval '
+            import { loadSamplePairs, summarizeComparison } from "./scripts/pr-benchmark/report.ts";
+            const samples = await loadSamplePairs("captured");
+            const summary = summarizeComparison({samples, mainSha:"5a75e78788a06842d77c5180792c61532d8f4ca8",prSha:"a967d49a91c4bfa710b168c1b29460f1abbba637",controllerSha:"5a75e78788a06842d77c5180792c61532d8f4ca8",prNumber:338,timeoutSeconds:3600,runUrl:"https://github.com/tscircuit/bus-lanes-solver/actions/runs/48902957882"});
+            console.log("ACCEPTED_AM3352_COMPARISON:"+JSON.stringify(summary));
+            for(const sample of samples)console.log("ACCEPTED_AM3352_REPORT:"+JSON.stringify(sample));
+            if(!summary.artifactComplete || !summary.inputComparable || !summary.metadataComparable || summary.main.accepted!==11 || summary.pr.accepted!==11)throw Error("Missing accepted paired evidence");
+          '
