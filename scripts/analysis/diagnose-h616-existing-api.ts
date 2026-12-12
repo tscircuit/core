@@ -42,6 +42,8 @@ const instrumented = adapter.replace("this.solver.visualize()", `(() => {
             ].find(reason => String(message).includes(reason)) ?? null,
             unfinishedConnectionIndices: input.connections.flatMap((c,i) => String(message).split(/[, :]+/).includes(c.name) ? [i] : []),
             matchingRejectionCounts: {...globalThis.__h616MatchingRejectCounts},
+            matchingCollectorExecuted: this.match.toString().includes('__h616MatchingRejectCounts'),
+            busClass: this.constructor.name,
             childPhase: this.phase, childIterations: this.iterations,
             childBudget: this.MAX_ITERATIONS,
             childAttempt: this.attempt, lane: this.lane,
