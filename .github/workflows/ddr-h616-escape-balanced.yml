@@ -1,0 +1,86 @@
+name: Same-runner isolated H616 failed-escape stop and completion control
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-escape-balanced.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: escape-stop-packages-base
+          run-id: 49041158528
+          github-token: '${{ github.token }}'
+          path: downloaded/base
+      - uses: actions/download-artifact@v4
+        with:
+          name: escape-stop-packages-head
+          run-id: 49041158528
+          github-token: '${{ github.token }}'
+          path: downloaded/head
+      - name: Install actual published SDK3346 and Core2529 with only the autorouter package changed
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              p=Path('.runtime')/side/'package.json'
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              for name,folder in [('@tscircuit/core','core'),('@tscircuit/capacity-autorouter','autorouter')]:
+                  artifactSide='head' if folder=='autorouter' else side
+                  spec='file:'+str(next((Path('../downloaded')/artifactSide/folder).glob('*.tgz')).resolve())
+                  j['dependencies'][name]=spec;j['overrides'][name]=spec
+              p.write_text(json.dumps(j))
+          PYCODE
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Verify actual source-built bundle hashes and separate writable files
+        working-directory: analysis
+        run: bun scripts/analysis/verify-escape-control-runtime.ts
+      - name: Install the same independent path measurer
+        working-directory: measurement
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+      - name: Run original native TSX, source constraints and independent electrical graph
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: |
+          attempt=0
+          for side in base head head base; do
+            attempt=$((attempt + 1))
+            output="$GITHUB_WORKSPACE/results/$attempt-$side"
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side h616 "$output" > "$GITHUB_WORKSPACE/$attempt-$side.log" 2>&1
+            grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/$attempt-$side.log"
+            CONTROL="$side" bun scripts/analysis/audit-immutable-core.ts "$output"
+            cp ../results/clock-audit.json "$output/clock-audit.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-escape-same-runner
+          path: |
+            results/*/public.json
+            results/*/clock-audit.json
+            results/*/h616/circuit.json
+          retention-days: 14
