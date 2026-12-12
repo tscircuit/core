@@ -49,7 +49,7 @@ jobs:
               p.write_text(json.dumps(j))
           PYCODE
           for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
-      - name: Verify only the bundled Bus implementation differs
+      - name: Verify actual source-built bundle hashes and separate writable files
         working-directory: analysis
         run: bun scripts/analysis/verify-box-control-runtime.ts
       - name: Install the same independent path measurer
