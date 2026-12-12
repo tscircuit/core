@@ -1,0 +1,56 @@
+name: Immutable junction cleanup on Dataset18
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-immutable-dataset18.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e80345bf73dcafe6c710c1a9c867f78a43ea260b
+          path: base-autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e80345bf73dcafe6c710c1a9c867f78a43ea260b
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Source build identical runtime dependencies with only the merger changed
+        run: |
+          for side in base-autorouter autorouter; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          cp analysis/experiments/preserve-immutable-junctions.ts autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          for root in ['base-autorouter','autorouter']:
+              for name in ['benchmark-run-task.ts','benchmark-solver.ts']:
+                  p=Path(root)/'scripts/benchmark'/name;s=p.read_text()
+                  assert '"../../lib"' in s
+                  p.write_text(s.replace('"../../lib"','"../../dist/index.js"'))
+          PYCODE
+          for side in base-autorouter autorouter; do (cd "$side" && bun run build); done
+          sha256sum base-autorouter/dist/index.js autorouter/dist/index.js
+          stat -c '%i %n' base-autorouter/dist/index.js autorouter/dist/index.js
+      - name: Official Dataset18 harness with one worker and one routing thread
+        run: |
+          for side in base-autorouter autorouter; do
+            (cd "$side" && bun scripts/benchmark/index.ts --dataset srj18 --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --concurrency 1 --threads 1 > benchmark.log 2>&1)
+          done
+      - name: Compare completed routing, DRC, vias, lint and timing
+        if: always()
+        run: bun analysis/scripts/analysis/report-immutable-dataset18.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immutable-junction-dataset18
+          path: public-dataset18.json
+          retention-days: 14
