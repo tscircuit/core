@@ -10,19 +10,22 @@ jobs:
     outputs:
       matches: ${{ steps.hash.outputs.matches }}
     steps:
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
       - id: hash
         run: |
-          python3 - <<'PYCODE'
-          import urllib.request,tarfile,io,hashlib,json,os
-          url='https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a'
-          with urllib.request.urlopen(url) as r: data=r.read()
-          with tarfile.open(fileobj=io.BytesIO(data),mode='r:gz') as t:
-              member=next(m for m in t.getmembers() if m.name.endswith('/dist/index.js'))
-              digest=hashlib.sha256(t.extractfile(member).read()).hexdigest()
-          same=digest=='dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938'
-          print('ACTUAL_CORE_PREVIEW_EQUIVALENCE:'+json.dumps({'url':url,'bundleSha256':digest,'matchesAcceptedAllTen':same}))
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('matches='+str(same).lower()+'\n')
-          PYCODE
+          mkdir runtime
+          cd runtime
+          echo '{"private":true,"dependencies":{"@tscircuit/core":"https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a"}}' > package.json
+          bun install --backend copyfile --ignore-scripts
+          bun - <<'JS'
+          import {appendFileSync} from 'node:fs'
+          import {createHash} from 'node:crypto'
+          const digest=createHash('sha256').update(await Bun.file('node_modules/@tscircuit/core/dist/index.js').arrayBuffer()).digest('hex')
+          const same=digest==='dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938'
+          console.log('ACTUAL_CORE_PREVIEW_EQUIVALENCE:'+JSON.stringify({bundleSha256:digest,matchesAcceptedAllTen:same}))
+          appendFileSync(process.env.GITHUB_OUTPUT,'matches='+same+'\n')
+          JS
   compare:
     needs: verify
     if: needs.verify.outputs.matches != 'true'
