@@ -1,0 +1,50 @@
+name: Audit the captured existing-API H616 requests
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-existing-api-input-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48961020694
+          github-token: ${{ github.token }}
+          pattern: h616-existing-api-*
+          path: captured
+      - name: Verify the real serialized rules and unchanged geometry
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64,gzip,hashlib,json
+          geometry_hashes=[]
+          expected={'ADDR_LEN':(6.35,16),'L_BYTE_LANE_LEN':(2.54,7),'H_BYTE_LANE_LEN':(2.54,9)}
+          for folder in sorted(Path('captured').iterdir()):
+            control=json.loads((folder/'control.json').read_text())
+            path=folder/'h616/phase-1-start.srj.json'
+            data=json.loads(path.read_text())
+            geometry={key:value for key,value in data.items() if key!='buses'}
+            geometry_hash=hashlib.sha256(json.dumps(geometry,sort_keys=True).encode()).hexdigest()
+            geometry_hashes.append(geometry_hash)
+            rules=[]
+            for name in control['requestedRangeClasses']:
+              bus=next(bus for bus in data['buses'] if bus['busId']==name)
+              limit,members=expected[name]
+              assert bus['maxLengthSkew']==limit and len(bus['connectionNames'])==members
+              assert bus.get('skewReference') is None
+              rules.append({'name':name,'rangeLimitMm':limit,'members':members})
+            pairs=data['differentialPairs']
+            assert len(pairs)==3
+            assert all(pair['traceGap']==0.1 and pair['maxUncoupledLength']==7.5 for pair in pairs)
+            print('EXISTING_API_INPUT_AUDIT:'+json.dumps({'variant':control['variant'],'geometryHash':geometry_hash,'connections':len(data['connections']),'pads':len(data['obstacles']),'suppliedTraces':len(data.get('traces',[])),'requestedRanges':rules,'pairSkewLimits':[pair['lengthTolerance'] for pair in pairs],'allThreePairsGapMm':0.1,'allThreePairsMaxUncoupledMm':7.5}))
+            if control['variant']=='full_ranges':
+              encoded=base64.b64encode(gzip.compress(path.read_bytes())).decode()
+              parts=[encoded[i:i+60000] for i in range(0,len(encoded),60000)]
+              for index,part in enumerate(parts):print('CAPTURED_H616_EXISTING_API_INPUT:'+json.dumps({'index':index,'parts':len(parts),'gzipBase64':part}))
+          assert len(geometry_hashes)==4 and len(set(geometry_hashes))==1
+          print('EXISTING_API_GEOMETRY_IDENTICAL:true')
+          PY
