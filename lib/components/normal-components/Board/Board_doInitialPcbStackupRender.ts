@@ -27,6 +27,10 @@ export function Board_doInitialPcbStackupRender(
       thickness: boardThickness,
       material = "fr4",
     } = importedPcbBoard ?? db.pcb_board.get(pcb_board_id)!
+    const { fabricatorPreset } = board._parsedProps
+    // The default construction table only applies to FR-4 boards.
+    if (!fabricatorPreset && material !== "fr4") return
+
     const thickness = boardThickness ?? board.boardThickness
     // All current presets, including the implicit jlcpcb_standard, share this table.
     const jlcStackup = getJlcStackup({ num_layers, thickness, material })
@@ -46,7 +50,6 @@ export function Board_doInitialPcbStackupRender(
             .map((stackup) => stackup.thickness),
         ),
       ].sort((a, b) => a - b)
-      const { fabricatorPreset } = board._parsedProps
       const presetLabel = fabricatorPreset
         ? `fabricatorPreset "${fabricatorPreset}"`
         : 'Default fabricatorPreset "jlcpcb_standard"'
