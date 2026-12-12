@@ -1,0 +1,52 @@
+name: iCEPi explicit layer domains and soft length bounds
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/ddr-next-icepi-negotiation.yml]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [context_per_bus_layers, context_soft_lengths]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7394df83c2194fb27d32df52baf5aa8b1845e138
+          path: bus
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independently
+        working-directory: bus
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('package.json');j=json.loads(p.read_text());j['devDependencies']['@tscircuit/fanout-solver']='0.0.108';p.write_text(json.dumps(j,indent=2)+'\n')
+          PY
+          bun install --backend copyfile --ignore-scripts
+      - name: Instrument existing searches
+        working-directory: analysis
+        env: {SOURCE_MODE: terminal_layer_context}
+        run: |
+          python3 scripts/analysis/try-next-icepi-allocation.py
+          SOURCE_MODE=${{ matrix.mode }} python3 scripts/analysis/try-next-icepi-negotiation.py
+          python3 scripts/analysis/profile-next-icepi-search.py
+          mkdir -p ../results
+      - name: Fresh complete request at 120 seconds
+        working-directory: analysis
+        env: {SOURCE_MODE: "${{ matrix.mode }}"}
+        run: bun scripts/analysis/run-next-icepi-source.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icepi-negotiation-${{ matrix.mode }}
+          path: results/source-result.json
