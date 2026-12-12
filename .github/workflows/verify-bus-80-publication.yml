@@ -1,0 +1,27 @@
+name: Verify published Bus Lanes 0.0.80
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/verify-bus-80-publication.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify the public release contains the merged coupling fix
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,re,tarfile,urllib.request
+          url='https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz'
+          data=urllib.request.urlopen(url,timeout=60).read()
+          archive=tarfile.open(fileobj=io.BytesIO(data),mode='r:gz')
+          package=json.load(archive.extractfile('package/package.json'))
+          bundle=archive.extractfile('package/dist/index.js').read()
+          source=bundle.decode()
+          assert package['name']=='@tscircuit/bus-lanes-solver'
+          assert package['version']=='0.0.80'
+          assert re.search(r'preferPackageOnlyTuning\s*!==\s*false',source), 'Merged package-handoff default missing'
+          print('VERIFIED_BUS_PUBLICATION:'+json.dumps({'url':url,'version':package['version'],'tarballSha256':hashlib.sha256(data).hexdigest(),'bundleSha256':hashlib.sha256(bundle).hexdigest(),'bytes':len(data),'mergedCouplingGuardPresent':True,'mergeCommit':'4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c'}))
+          PY
