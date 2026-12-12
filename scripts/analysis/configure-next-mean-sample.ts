@@ -32,6 +32,7 @@ if (request !== "unchanged") {
 const shape = (source: string): string => source
   .replace(/<bus\b[\s\S]*?\/>/g, "")
   .replace(/<differentialpair\b[\s\S]*?\/>/g, "")
+  .replace(/\s+/g, "")
 if (shape(board) !== shape(original)) throw Error("Unexpected geometry, connection, phase or rule change")
 writeFileSync(boardPath, board)
 const core = readFileSync(Bun.resolveSync("@tscircuit/core", runtime), "utf8")
