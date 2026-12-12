@@ -1,0 +1,58 @@
+name: iCEPi complete request through actual Core with native shortcuts
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/ddr-next-core-native-shortcuts.yml]
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        solver: [current, native_shortcuts]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install independently copied exact API and stable-validator runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-mean-stack.py
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Request original matching bounds and explicit physical coupling
+        working-directory: analysis
+        run: |
+          mkdir -p ../results
+          bun scripts/analysis/configure-next-mean-sample.ts icepi all_timing_and_coupling
+          bun scripts/analysis/try-next-core-native-shortcuts.ts '${{ matrix.solver }}'
+      - name: Fresh unchanged native full Core render within 120 seconds
+        working-directory: analysis
+        env:
+          COMMON_VALIDATOR_RUNTIME: .runtime/validator
+        run: bun scripts/analysis/run-published-ddr.ts .runtime/head icepi "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Independently assess all nine original length checks and coupling
+        working-directory: analysis
+        run: bun scripts/analysis/assess-next-mean-sample.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-core-native-shortcuts-${{ matrix.solver }}
+          path: |
+            results/control.json
+            results/public.json
+            results/next-sample-result.json
+          retention-days: 14

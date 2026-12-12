@@ -1,0 +1,23 @@
+import { createHash } from "node:crypto"
+import { readFileSync, writeFileSync } from "node:fs"
+import { resolve } from "node:path"
+
+const mode = process.argv[2]
+const entry = Bun.resolveSync("@tscircuit/core", resolve(".runtime/head"))
+let source = readFileSync(entry, "utf8")
+if (mode === "native_shortcuts") {
+  const gate = /!needsGroupedRouting\s*&&\s*/g
+  const guard = /!connection\s*\|\|\s*!old\s*\|\|\s*!surfaceBridgeEligible\(state\.native, connection\)/g
+  const calls = /yield\* routeSurfaceBridge\(local, connection, \{\s*maxLength: (nextCeiling|ceiling),\s*maxExpansions: options\.maxExpansions \?\? 750000\s*\}\)/g
+  console.log("CORE_PATCH_MATCHES:" + JSON.stringify({gate: [...source.matchAll(gate)].length, guard: [...source.matchAll(guard)].length, calls: [...source.matchAll(calls)].length, helper: source.includes("function* routeSurfaceBridgeOnCarriers(")}))
+  if ([...source.matchAll(gate)].length !== 1 || [...source.matchAll(guard)].length !== 1 || [...source.matchAll(calls)].length !== 2 || !source.includes("function* routeSurfaceBridgeOnCarriers(")) throw Error("Actual Core bundle does not match the verified source implementation")
+  source = source.replace(gate, "")
+  source = source.replace(guard, "!connection || !old || (!surfaceBridgeEligible(state.native, connection) && !surfaceCarrierLayers({input: state.native, connection}).length)")
+  source = source.replace(calls, (_match, ceiling) => `yield* routeSurfaceBridgeOnCarriers({input: local, connection, options: {maxLength: ${ceiling}, maxExpansions: options.maxExpansions ?? 750000}})`)
+} else if (mode !== "current") throw Error("Unknown actual Core control")
+writeFileSync(entry, source)
+const control = JSON.parse(readFileSync("../results/control.json", "utf8"))
+control.solverControl = mode
+control.executedCoreBundleHash = createHash("sha256").update(source).digest("hex")
+writeFileSync("../results/control.json", JSON.stringify(control, null, 2))
+console.log("EXECUTED_CORE_SHORTCUT_CONTROL:" + JSON.stringify(control))
