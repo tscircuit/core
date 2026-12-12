@@ -20,6 +20,8 @@ const instrumented = adapter.replace("this.solver.visualize()", `(() => {
     solver._step = function (...args) {
       const child = this.child;
       if (child && !child.__h616Diagnostic) {
+        if (!child.match.toString().includes('__h616MatchingRejectCounts'))
+          throw Error('The executed Core child matcher is missing the diagnostic collector');
         child.__h616Diagnostic = true;
         const fail = child.fail;
         const pipeline = this;

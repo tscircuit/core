@@ -1,4 +1,4 @@
-name: H616 existing API executed folded-bank matcher control
+name: H616 actual Core bundled Bus routing controls
 on:
   push:
     branches: [analysis/ddr3339-next-sample]
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [full_original_folding]
+        mode: [current, repair_all_grid_jogs, full_original_folding]
     steps:
       - uses: actions/checkout@v4
         with:
