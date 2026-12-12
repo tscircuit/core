@@ -1,0 +1,66 @@
+name: Verify cleanup topology without blocking existing via repair cases
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-cleanup-scope-regressions.yml]
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        control: [base, cleanup_only]
+        case: [bug107, srj33, lamp, nema, rp2040, gameboy, t113, sot23]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: dac4895d5e33b75815794b646d6505c21e227614
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independently and prepare native snapshot dependencies
+        working-directory: autorouter
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          npm rebuild sharp
+      - name: Apply only the cleanup-scoped candidate
+        if: matrix.control == 'cleanup_only'
+        run: |
+          cp analysis/experiments/preserve-cleanup-topology.ts autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/TraceSimplificationSolver/TraceSimplificationSolver.ts')
+          s=p.read_text();needle='new SameNetViaMergerSolver({'
+          assert s.count(needle)==1
+          p.write_text(s.replace(needle,needle+'\n            preserveOtherRouteTopology: true,'))
+          PYCODE
+      - name: Run original test assertions with the existing CI budget
+        working-directory: autorouter
+        env: {CASE: '${{ matrix.case }}'}
+        run: |
+          case "$CASE" in
+            bug107) path=tests/bugs/bugreport107-board-1726.test.ts ;;
+            srj33) path=tests/features/pipeline9-srj33-sample37-pair-repair.test.ts ;;
+            lamp) path=tests/bugs/bugreport109-book-reading-clip-lamp.test.ts ;;
+            nema) path=tests/bugs/nema-23-stepper-controller.test.ts ;;
+            rp2040) path=tests/bugs/rp2040-motor-controller.test.ts ;;
+            gameboy) path=tests/bugs/bugreport96-full-gameboy-no-breakout.test.ts ;;
+            t113) path=tests/repro/pipeline9-t113-hdmi-ddc-via-spacing.test.ts ;;
+            sot23) path=tests/repro/pipeline9-sot23-missing-via.test.ts ;;
+          esac
+          timeout=300000
+          if [ "$CASE" = bug107 ]; then timeout=1800000; fi
+          BUN_UPDATE_SNAPSHOTS=1 bun test "$path" --timeout "$timeout"
+      - name: Export only changed SVGs from tests that reached their snapshot assertion
+        if: always()
+        working-directory: autorouter
+        env: {CONTROL: '${{ matrix.control }}', CASE: '${{ matrix.case }}'}
+        run: |
+          bun -e 'import {execFileSync} from "node:child_process";import {readFileSync} from "node:fs";import {gzipSync} from "node:zlib";import {createHash} from "node:crypto";const paths=execFileSync("git",["diff","--name-only"],{encoding:"utf8"}).trim().split("\n").filter(p=>p.endsWith(".svg"));for(const path of paths){const svg=readFileSync(path);console.log("SCOPE_TEST_SNAPSHOT:"+JSON.stringify({control:process.env.CONTROL,case:process.env.CASE,path,sha256:createHash("sha256").update(svg).digest("hex"),gzipBase64:gzipSync(svg).toString("base64")}))}'
