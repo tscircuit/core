@@ -53,6 +53,7 @@ export class FabricationNotePath extends PrimitiveComponent<
       }),
       stroke_width: props.strokeWidth ?? 0.1,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
+      pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
     })
 
     this.fabrication_note_path_id =
