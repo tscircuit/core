@@ -1,0 +1,34 @@
+name: H616 CPU profile caller analysis
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-cpu-caller-report.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-h616-bus-cpu
+          run-id: 49022757580
+          github-token: '${{ github.token }}'
+          path: profile
+      - name: Identify the callers of the measured expensive operations
+        run: |
+          python3 - <<'PYCODE'
+          import json,collections
+          from pathlib import Path
+          p=json.loads(next(Path('profile').glob('*.cpuprofile')).read_text())
+          nodes={n['id']:n for n in p['nodes']};parents={c:n['id'] for n in p['nodes'] for c in n.get('children',[])}
+          counts=collections.Counter(p['samples'])
+          for target in ['lowerBound','distanceToPoint','sink','pop']:
+              rows=collections.Counter()
+              for node in p['nodes']:
+                  if node['callFrame'].get('functionName')!=target:continue
+                  chain=[];cur=parents.get(node['id'])
+                  while cur is not None and len(chain)<12:
+                      f=nodes[cur]['callFrame'];chain.append(f.get('functionName') or '(anonymous)');cur=parents.get(cur)
+                  rows[' <- '.join(chain)]+=counts[node['id']]
+              print('CPU_CALLERS:'+json.dumps({'target':target,'parents':rows.most_common(12)}))
+          PYCODE
