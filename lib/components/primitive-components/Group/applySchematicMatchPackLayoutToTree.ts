@@ -164,6 +164,14 @@ function getChipSize({
       schematicComponent.center.y - halfHeight - componentWithTextBounds.minY
   }
 
+  // Matchpack centers a test point's box on its symbol. Its reference is
+  // drawn entirely on one side, so reserving only the text's width leaves
+  // half of the name in the neighboring cell.
+  if (component?.componentName === "TestPoint") {
+    textPadLeft = textPadRight = Math.max(textPadLeft, textPadRight)
+    textPadTop = textPadBottom = Math.max(textPadTop, textPadBottom)
+  }
+
   const marginLeft =
     (component?._parsedProps?.schMarginLeft ??
       component?._parsedProps?.schMarginX ??

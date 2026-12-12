@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test"
+import { boundsAreaOverlap } from "@tscircuit/math-utils"
+import { getNetLabelTextBounds } from "lib/components/primitive-components/Group/Group_doInitialSchematicTraceRender/getNetLabelTextBounds"
+import { getSchematicComponentWithTextBounds } from "lib/utils/schematic/getSchematicComponentWithTextBounds"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const gndLabel = {
@@ -145,6 +148,27 @@ test("repro164: RP2040 SWD and status LED layout", async () => {
 
   circuit.add(<StatusAndSwdDebug />)
   await circuit.renderUntilSettled()
+
+  const { db } = circuit
+  const source = db.source_component.getWhere({ name: "TP_SWDIO" })!
+  const schematicComponent = db.schematic_component.getWhere({
+    source_component_id: source.source_component_id,
+  })!
+  const referenceBounds = getSchematicComponentWithTextBounds({
+    db,
+    schematicComponent,
+  })!
+  const supplyLabels = db.schematic_net_label
+    .list()
+    .filter((label) => label.text === "V3V3")
+  expect(supplyLabels.length).toBeGreaterThan(0)
+  for (const label of supplyLabels) {
+    const labelBounds = getNetLabelTextBounds({
+      center: label.center!,
+      text: label.text,
+    })
+    expect(boundsAreaOverlap(referenceBounds, labelBounds)).toBe(0)
+  }
 
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })
