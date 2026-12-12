@@ -1,0 +1,74 @@
+name: Source-built clock and box-bound integration all-ten DDR comparison
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-clock-box-all-ddr.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-core-base
+          run-id: 49024558869
+          github-token: '${{ github.token }}'
+          path: downloaded/base
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-core-chebyshev_bound
+          run-id: 49024558869
+          github-token: '${{ github.token }}'
+          path: downloaded/head
+      - name: Install actual published SDK3346 and Core2529 with only the autorouter package changed
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              p=Path('.runtime')/side/'package.json'
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              for name,folder in [('@tscircuit/core','core'),('@tscircuit/capacity-autorouter','autorouter')]:
+                  spec='file:'+str(next((Path('../downloaded')/side/'packages'/folder).glob('*.tgz')).resolve())
+                  j['dependencies'][name]=spec;j['overrides'][name]=spec
+              p.write_text(json.dumps(j))
+          PYCODE
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Fresh original TSX renders with independent published validation
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1 || { tail -15 "$GITHUB_WORKSPACE/$side.log"; exit 1; }
+            grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/$side.log"
+          done
+          bun scripts/analysis/accept-clock-box-ddr.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clock-box-ddr-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/acceptance.json
+            results/*/*/circuit.json
+          retention-days: 14
