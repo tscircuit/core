@@ -9,8 +9,8 @@ export const returnCurrentExcitationProps: PcbReturnCurrentExcitationProps = {
   current: "5mA",
   returnSource: ".U2 > .GND",
   returnSink: ".U1 > .GND",
-  sourceResistance: "25ohm",
-  loadResistance: "100ohm",
+  sourceImpedance: "25ohm",
+  loadImpedance: "100ohm",
 }
 
 /** Physical source/load and independent ground pads, all generated from TSX. */

@@ -276,13 +276,13 @@ export function PcbReturnCurrentExcitation_doInitialPcbSimulationRender(
       signal_pcb_port_id: signalSource.pcb_port_id,
       reference_pcb_port_id: returnSink.pcb_port_id,
       reference_layer: returnSinkContact.layer,
-      resistance: props.sourceResistance,
+      resistance: props.sourceImpedance,
     },
     load_port: {
       signal_pcb_port_id: signalLoad.pcb_port_id,
       reference_pcb_port_id: returnSource.pcb_port_id,
       reference_layer: returnSourceContact.layer,
-      resistance: props.loadResistance,
+      resistance: props.loadImpedance,
     },
   })
   excitation.simulation_return_current_excitation_id =
