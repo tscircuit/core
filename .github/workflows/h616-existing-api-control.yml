@@ -1,0 +1,99 @@
+name: H616 existing public API range-matching controls
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-existing-api-control.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: d2631da574a26b9a9e59186b7f38c8d06463772c
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Verify the unchanged public API and published dependency set
+        run: |
+          python3 - <<'PY'
+          import json
+          package=json.load(open('package.json'))
+          deps=package['devDependencies']
+          assert deps['@tscircuit/bus-lanes-solver']=='https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.80.tgz'
+          assert deps['@tscircuit/props']=='^0.0.751'
+          assert deps['@tscircuit/checks']=='^0.0.285'
+          assert deps['circuit-json']=='0.0.567'
+          assert 'pkg.pr.new' not in json.dumps(package)
+          PY
+      - run: bun install --backend copyfile --ignore-scripts
+      - run: bun run build
+      - name: Pack the actual Bus-only Core integration
+        run: |
+          mkdir -p ../packages
+          npm pack --ignore-scripts --json --pack-destination ../packages > ../packages/core-pack.json
+          sha256sum dist/index.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: existing-api-core
+          path: ../packages
+          retention-days: 14
+  compare:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [full_ranges, address_only, bytes_only, coupling_control]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4045bcd0bd59c96b40e8dc77c39b9c4dcdb5db7c
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: existing-api-core
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install exact isolated runtimes without API previews
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-h616-existing-api.py
+          cd .runtime/existing
+          bun install --backend copyfile --ignore-scripts
+      - name: Configure public range constraints without changing geometry
+        working-directory: analysis
+        run: |
+          mkdir -p ../results
+          bun scripts/analysis/configure-h616-existing-api.ts '${{ matrix.variant }}'
+      - name: Render the full native board through Core at the unchanged 120-second limit
+        working-directory: analysis
+        run: bun scripts/analysis/run-published-ddr.ts .runtime/existing h616 "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Check actual connectivity, DRC, range matching and coupling
+        working-directory: analysis
+        run: bun scripts/analysis/assess-h616-existing-api.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-existing-api-${{ matrix.variant }}
+          path: |
+            results/control.json
+            results/public.json
+            results/existing-api-result.json
+            results/accepted-h616.svg
+            results/h616/phase-1-start.srj.json
+          retention-days: 14
