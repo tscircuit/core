@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        solver: [shortcuts_only]
+        solver: [coupled_bus_shortcuts]
     steps:
       - uses: actions/checkout@v4
         with:
