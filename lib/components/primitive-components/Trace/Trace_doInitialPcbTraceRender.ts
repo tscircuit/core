@@ -1,4 +1,3 @@
-import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import { MultilayerIjump } from "@tscircuit/infgrid-ijump-astar"
 import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
 import { type LayerRef, type PcbTrace, type RouteHintPoint } from "circuit-json"
@@ -20,6 +19,7 @@ import {
 } from "lib/utils/getViaSpanLayers"
 import { getObstaclesFromCircuitJson } from "lib/utils/obstacles/getObstaclesFromCircuitJson"
 import { pairs } from "lib/utils/pairs"
+import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import { getRoutePointPosition } from "lib/utils/pcb-trace-route-point-utils"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { reversePcbTraceRoute } from "lib/utils/reverse-pcb-trace-route"
@@ -427,9 +427,15 @@ export function Trace_doInitialPcbTraceRender(trace: Trace) {
     const pcbPortA = "pcb_port_id" in a ? a.pcb_port_id : null
     const pcbPortB = "pcb_port_id" in b ? b.pcb_port_id : null
 
+    const subcircuitMinTraceWidth =
+      trace.getSubcircuit()._parsedProps.minTraceWidth
     const minTraceWidth =
       trace._getExplicitTraceThickness() ??
-      trace.getSubcircuit()._parsedProps.minTraceWidth ??
+      (typeof subcircuitMinTraceWidth === "number" &&
+      Number.isFinite(subcircuitMinTraceWidth) &&
+      subcircuitMinTraceWidth > 0
+        ? subcircuitMinTraceWidth
+        : undefined) ??
       jlcMinTolerances.min_trace_width!
 
     const ijump = new MultilayerIjump({
