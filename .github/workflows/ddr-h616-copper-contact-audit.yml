@@ -1,0 +1,42 @@
+name: Independently audit finite-width H616 clock copper contacts
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-copper-contact-audit.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-core-chebyshev_bound
+          run-id: 49024558869
+          github-token: '${{ github.token }}'
+          path: captured
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-core-base
+          run-id: 49024558869
+          github-token: '${{ github.token }}'
+          path: baseline
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install unchanged measurement dependencies
+        working-directory: measurement
+        run: |
+          echo '{"private":true,"type":"module","dependencies":{"@tscircuit/fanout-solver":"0.0.108","@tscircuit/math-utils":"0.0.39"}}' > package.json
+          bun install --backend copyfile --ignore-scripts
+          cp ../analysis/experiments/measure-signal-path-contact-audit.ts lib/measure-signal-path-contact-audit.ts
+      - name: Audit the unchanged completed copper with finite pad and wire widths
+        working-directory: analysis
+        run: bun scripts/analysis/audit-h616-copper-contacts.ts
