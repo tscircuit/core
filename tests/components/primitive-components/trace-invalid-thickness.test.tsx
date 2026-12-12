@@ -87,7 +87,7 @@ test("named manual diagonal <trace thickness={0} /> with explicit <autoroutingph
         thickness={0}
       />
       <trace name="auto_r3_r4" from=".R3 > .pin2" to=".R4 > .pin1" />
-      <autoroutingphase selectAll />
+      <autoroutingphase />
     </board>,
   )
 
