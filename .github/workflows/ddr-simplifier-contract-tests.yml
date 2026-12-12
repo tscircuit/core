@@ -27,7 +27,7 @@ jobs:
         run: cp analysis/experiments/preserve-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
       - name: Install isolated package files
         working-directory: simplifier
-        run: bun install --backend copyfile --ignore-scripts
+        run: bun install --backend copyfile --ignore-scripts && npm rebuild sharp
       - name: Run every existing solver test
         working-directory: simplifier
         run: bun run test
@@ -40,6 +40,6 @@ jobs:
         if: always()
         run: bunx biome format lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts --write && git diff --stat
       - name: Export the exact formatted source
-        if: matrix.control == 'preserve_contacts'
+        if: always() && matrix.control == 'preserve_contacts'
         working-directory: simplifier
         run: python3 -c "import base64,pathlib;print('FORMATTED_MERGER:'+base64.b64encode(pathlib.Path('lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts').read_bytes()).decode())"
