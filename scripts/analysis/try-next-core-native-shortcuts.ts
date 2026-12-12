@@ -8,7 +8,8 @@ let source = readFileSync(entry, "utf8")
 if (mode === "native_shortcuts") {
   const gate = /!needsGroupedRouting\s*&&\s*/g
   const guard = /!connection\s*\|\|\s*!old\s*\|\|\s*!surfaceBridgeEligible\(state\.native, connection\)/g
-  const calls = /yield\* routeSurfaceBridge\(local, connection, \{\s*maxLength: (nextCeiling|ceiling),\s*maxExpansions: options\.maxExpansions \?\? 750000\s*\}\)/g
+  const calls = /yield\* routeSurfaceBridge\(local, connection, \{\s*maxLength: (nextCeiling|ceiling),\s*maxExpansions: options\.maxExpansions \?\? (?:750000|75e4),?\s*\}\)/g
+  for (const match of source.matchAll(/let replacement = yield\* routeSurfaceBridge/g)) console.log("CORE_SHORTCUT_CONTEXT:" + source.slice(match.index, match.index + 800))
   console.log("CORE_PATCH_MATCHES:" + JSON.stringify({gate: [...source.matchAll(gate)].length, guard: [...source.matchAll(guard)].length, calls: [...source.matchAll(calls)].length, helper: source.includes("function* routeSurfaceBridgeOnCarriers(")}))
   if ([...source.matchAll(gate)].length !== 1 || [...source.matchAll(guard)].length !== 1 || [...source.matchAll(calls)].length !== 2 || !source.includes("function* routeSurfaceBridgeOnCarriers(")) throw Error("Actual Core bundle does not match the verified source implementation")
   source = source.replace(gate, "")
