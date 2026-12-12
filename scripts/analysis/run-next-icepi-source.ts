@@ -4,6 +4,8 @@ import { gunzipSync } from "node:zlib"
 import { BusLanesPipelineSolver } from "../../../bus/lib/bus-lanes-pipeline-solver.ts"
 import { busLengthReports, pairLengthReports } from "../../../bus/lib/route-lengths.ts"
 import { pairCouplingReports } from "../../../bus/lib/pair-coupling.ts"
+import { validateRoutedCopperDrc } from "../../../bus/node_modules/@tscircuit/fanout-solver"
+import { measureSignalPath } from "../../../bus/lib/measure-signal-path.ts"
 
 const capture = JSON.parse(readFileSync("scripts/analysis/icepi-profile-input.json", "utf8"))
 const raw = gunzipSync(Buffer.from(capture.gzipBase64, "base64"))
@@ -24,6 +26,9 @@ while (!solver.solved && !solver.failed && performance.now() - started < 120000)
   lastPhase = solver.phase
   phases.push({seconds: (performance.now() - started) / 1000, iterations: solver.iterations, phase: solver.phase, attempt: solver.attempt, strategy: solver.carrierStrategy.name, count: solver.child?.traces.length ?? 0})
 }
-const result = {sourceControl: process.env.SOURCE_MODE, inputHash: capture.sha256, diagnosticOnly: true, originalBudget, solved: solver.solved, failed: solver.failed, error: solver.error, phase: solver.phase, seconds: (performance.now() - started) / 1000, iterations: solver.iterations, traces: solver.traces.length, phases, buses: busLengthReports(input, solver.traces).map((bus) => ({matched: bus.matched, skewMm: bus.skewMm, limit: bus.toleranceMm})), pairs: pairLengthReports(input, solver.traces).map((pair) => ({matched: pair.matched, skewMm: pair.skewMm, limit: pair.toleranceMm})), coupling: pairCouplingReports(input, solver.traces).map((pair) => ({matched: pair.matched, uncoupledMm: pair.conductors.map((leg) => leg.uncoupledLengthMm)})), copperHash: createHash("sha256").update(JSON.stringify(solver.traces)).digest("hex")}
+const connected = solver.solved ? input.connections.filter((connection) => measureSignalPath({input, traces: solver.traces, connectionName: connection.name, from: connection.pointsToConnect[0], to: connection.pointsToConnect[1]}) !== null).length : 0
+const drc = solver.solved ? validateRoutedCopperDrc({inputSrj: input, routedSrj: {...input, traces: solver.traces}, clearance: input.minTraceToPadEdgeClearance, allowBlindAndBuriedVias: false}) : null
+if (solver.solved) writeFileSync("../results/accepted-traces.json", JSON.stringify(solver.traces))
+const result = {connected, requested: input.connections.length, physicalDrcValid: drc?.valid ?? null, sourceControl: process.env.SOURCE_MODE, inputHash: capture.sha256, diagnosticOnly: true, originalBudget, solved: solver.solved, failed: solver.failed, error: solver.error, phase: solver.phase, seconds: (performance.now() - started) / 1000, iterations: solver.iterations, traces: solver.traces.length, phases, buses: busLengthReports(input, solver.traces).map((bus) => ({matched: bus.matched, skewMm: bus.skewMm, limit: bus.toleranceMm})), pairs: pairLengthReports(input, solver.traces).map((pair) => ({matched: pair.matched, skewMm: pair.skewMm, limit: pair.toleranceMm})), coupling: pairCouplingReports(input, solver.traces).map((pair) => ({matched: pair.matched, uncoupledMm: pair.conductors.map((leg) => leg.uncoupledLengthMm)})), copperHash: createHash("sha256").update(JSON.stringify(solver.traces)).digest("hex")}
 writeFileSync("../results/source-result.json", JSON.stringify(result, null, 2))
 console.log("NEXT_SOURCE_ALLOCATION_RESULT:" + JSON.stringify(result))
