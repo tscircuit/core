@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/core
-          ref: 4897445e0fa3eb1388c7bdbf46f0d8b32d22f5ac
+          ref: 16ef4b439e133aac1ca4f01d9757de00ac2a4105
           path: core
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -41,13 +41,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: aae43fb0f225c6152e2da2c89783aad51f3a6f2d
+          ref: a967d49a91c4bfa710b168c1b29460f1abbba637
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: ShiboSoftwareDev/core-ddr-benchmark
-          ref: 56ac052502b435c2280ea76d42a6febb28341908
+          ref: 91f6d1ddda34f4dd5272ab3a07bd3669855c4893
           path: benchmark
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: aae43fb0f225c6152e2da2c89783aad51f3a6f2d
+          ref: a967d49a91c4bfa710b168c1b29460f1abbba637
           path: measurement
           sparse-checkout: lib
           persist-credentials: false
