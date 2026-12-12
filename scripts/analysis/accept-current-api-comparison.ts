@@ -2,13 +2,11 @@ import { readFileSync, writeFileSync, statSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { gzipSync } from "node:zlib"
 import { resolve } from "node:path"
-import { busLengthReports } from "../../../measurement/lib/route-lengths.ts"
 import { pairCouplingReports } from "../../../measurement/lib/pair-coupling.ts"
 
 const circuitId = process.env.CIRCUIT!
 const request = process.env.REQUEST!
 const sha = (bytes): string => createHash("sha256").update(bytes).digest("hex")
-const tracesForBusMeasurement = (circuit) => circuit.filter((entry) => entry.type === "pcb_trace")
 const measured = ["base", "head"].map((side) => {
   const root = `../results/${side}`
   const row = JSON.parse(readFileSync(`${root}/public.json`, "utf8"))
@@ -44,8 +42,7 @@ const measured = ["base", "head"].map((side) => {
     return name ? {...trace, source_trace_id: name, connection_name: name} : trace
   })
   const fullNetCoupling = pairCouplingReports(input, aliases).map(pair => ({matched: pair.matched, uncoupledMm: pair.conductors.map(leg => leg.uncoupledLengthMm)}))
-  const declaredBuses = busLengthReports(input, tracesForBusMeasurement(circuit))
-  return {...row, declaredBuses, side, request, phaseInputHash: sha(JSON.stringify(input)), hardMet: hard.filter((entry) => entry.status === "met").length, hardTotal: hard.length, coupling, fullNetCoupling}
+  return {...row, side, request, phaseInputHash: sha(JSON.stringify(input)), hardMet: hard.filter((entry) => entry.status === "met").length, hardTotal: hard.length, coupling, fullNetCoupling}
 })
 for (const side of process.env.MODE === "published" ? [] : ["base", "head"]) {
   const proof = JSON.parse(readFileSync(`../packages/${side}/proof.json`, "utf8"))

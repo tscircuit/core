@@ -32,6 +32,8 @@ jobs:
           j['devDependencies']['@tscircuit/checks']='0.0.285'
           j['devDependencies']['@tscircuit/props']='0.0.754'
           j['devDependencies']['circuit-json']='0.0.570'
+          for name in ['@tscircuit/checks','@tscircuit/props','circuit-json']:
+              if name in j.get('overrides',{}): j['overrides'][name]=j['devDependencies'][name]
           p.write_text(json.dumps(j,indent=2)+'\n')
           PY
             bun install --backend copyfile --ignore-scripts
