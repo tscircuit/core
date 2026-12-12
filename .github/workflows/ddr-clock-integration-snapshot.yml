@@ -1,0 +1,28 @@
+name: Inspect the changed SRJ33 clock-cleanup integration snapshot
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-clock-integration-snapshot.yml]
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e82b1f6e3976640a8ff4608b5bb873031d3a74ec
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile --ignore-scripts
+      - name: Preserve the old image and update only the failing snapshot after all routing assertions pass
+        run: |
+          cp tests/features/__snapshots__/pipeline9-srj33-sample37-pair-repair.snap.svg before.svg
+          BUN_UPDATE_SNAPSHOTS=1 bun test tests/features/pipeline9-srj33-sample37-pair-repair.test.ts
+          cp tests/features/__snapshots__/pipeline9-srj33-sample37-pair-repair.snap.svg after.svg
+          git diff --stat
+      - name: Export the public test SVG and before-after PNGs for inspection
+        run: |
+          bun -e 'import {readFileSync} from "node:fs"; import {gzipSync} from "node:zlib"; import {Resvg} from "@resvg/resvg-js"; console.log("UPDATED_SRJ33_SVG:"+gzipSync(readFileSync("after.svg")).toString("base64"));for(const side of ["before","after"]){const png=new Resvg(readFileSync(side+".svg","utf8"),{fitTo:{mode:"width",value:1200}}).render().asPng();console.log("SRJ33_PNG:"+JSON.stringify({side,base64:png.toString("base64")}))}'
