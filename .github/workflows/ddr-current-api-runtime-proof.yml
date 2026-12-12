@@ -37,8 +37,8 @@ jobs:
             const sameSDKAndCoreRuntime=sdk.RootCircuit===core.RootCircuit
             if(side!=='candidate'&&!sameSDKAndCoreRuntime) throw Error('Published SDK and Core do not share their runtime')
             const packages=Object.fromEntries(['tscircuit','@tscircuit/core','@tscircuit/bus-lanes-solver','@tscircuit/capacity-autorouter','@tscircuit/fanout-solver','@tscircuit/checks','@tscircuit/props','circuit-json'].map(name=>[name,{version:JSON.parse(readFileSync(resolve(root,'node_modules',name,'package.json'))).version,hash:sha(Bun.resolveSync(name,root))}]))
-            if(side==='candidate'&&packages['@tscircuit/core'].hash!=='72635b132dedd3a846394a549a76f5909ad40cd4123594238acc68fa39e445a6') throw Error('Exact integration bundle differs from tested source build')
             console.log('CURRENT_API_RUNTIME_PROOF:'+JSON.stringify({side,sameSDKAndCoreRuntime,testedAdapter:side==='candidate'?'Core integration source':'published SDK re-export',packages}))
+            if(side==='candidate'&&packages['@tscircuit/core'].hash!=='72635b132dedd3a846394a549a76f5909ad40cd4123594238acc68fa39e445a6') throw Error('Exact integration bundle differs from tested source build')
           }
           for(const name of ['@tscircuit/core','@tscircuit/bus-lanes-solver']) {
             const stats=['previous','latest','candidate'].map(side=>statSync(Bun.resolveSync(name,resolve(side))))
