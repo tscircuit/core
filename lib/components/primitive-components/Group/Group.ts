@@ -1978,13 +1978,25 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             }),
           }
         }
+        const currentPhasePlanIndex =
+          routingPhasePlans.indexOf(routingPhasePlan)
+        const laterRoutingPhasePlans =
+          currentPhasePlanIndex >= 0
+            ? routingPhasePlans
+                .slice(currentPhasePlanIndex + 1)
+                .filter(
+                  (laterPlan) =>
+                    !laterPlan.reroute && !laterPlan.testPointOptions,
+                )
+            : []
         if (
           transformedSimpleRouteJson &&
           !usesPreviousStageOutput &&
           ["fanout", "single_layer_fanout", "dogbone"].includes(
             phaseAutorouterConfig.preset ?? "",
           ) &&
-          routingPhasePlan.routingPcbGroupId
+          (routingPhasePlan.routingPcbGroupId ||
+            laterRoutingPhasePlans.length > 0)
         ) {
           const synchronizedFanout = Group_syncFanoutExitsWithGlobalConnections(
             {
@@ -1992,6 +2004,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
               fanoutOutputSimpleRouteJson: transformedSimpleRouteJson,
               baseSimpleRouteJson,
               routingPhasePlan,
+              laterRoutingPhasePlans,
             },
           )
           baseSimpleRouteJson = synchronizedFanout.baseSimpleRouteJson
