@@ -1,0 +1,49 @@
+name: Real H616 junction repro and snapshot control
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-junction-repro.yml]
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, preserve_contacts]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/trace-simplification-solver
+          ref: 4a148029c93c53d17d1c69fabf69bb724b02fbdf
+          path: simplifier
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Apply the candidate only to the selected source checkout
+        if: matrix.control == 'preserve_contacts'
+        run: cp analysis/experiments/preserve-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+      - name: Use the unchanged real-board capture and shallow repro
+        run: |
+          mkdir -p simplifier/tests/fixtures
+          cp analysis/experiments/h616-simplification-input.json.gz simplifier/tests/fixtures/
+          cp analysis/experiments/h616-clock-junction.test.ts simplifier/tests/features/h616-clock-junction.test.ts
+      - name: Install isolated package files
+        working-directory: simplifier
+        run: bun install --backend copyfile --ignore-scripts && npm rebuild sharp
+      - name: Render the same native input on both implementations
+        working-directory: simplifier
+        env: {BUN_UPDATE_SNAPSHOTS: '1'}
+        run: |
+          bunx biome format tests/features/h616-clock-junction.test.ts --write
+          bun test tests/features/h616-clock-junction.test.ts
+          bun run typecheck
+          python3 - <<'PYCODE'
+          import base64,gzip,json
+          from pathlib import Path
+          p=Path('tests/features/__snapshots__/h616-clock-junction.snap.svg')
+          print('REPRO_SVG:'+base64.b64encode(gzip.compress(p.read_bytes())).decode())
+          print('REPRO_TEST:'+base64.b64encode(Path('tests/features/h616-clock-junction.test.ts').read_bytes()).decode())
+          PYCODE
