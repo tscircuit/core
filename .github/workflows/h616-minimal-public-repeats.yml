@@ -1,0 +1,59 @@
+name: H616 minimal fix repeated full public Core acceptance
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-minimal-public-repeats.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prove:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: analysis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: a967d49a91c4bfa710b168c1b29460f1abbba637
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48903292648
+          github-token: ${{ github.token }}
+          name: h616-source-packages
+          path: packages
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install exact independently copied runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/install-h616-comparison.py
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          bun scripts/analysis/verify-h616-runtimes.ts
+      - name: Three fresh full-board renders with the same validator and unchanged 120-second budget
+        working-directory: analysis
+        env:
+          COMMON_VALIDATOR_RUNTIME: .runtime/base
+        run: |
+          bun scripts/analysis/run-published-ddr.ts .runtime/base h616 "$GITHUB_WORKSPACE/results/base" > "$GITHUB_WORKSPACE/base.log" 2>&1
+          tail -1 "$GITHUB_WORKSPACE/base.log"
+          for run in head repeat; do
+            bun scripts/analysis/run-published-ddr.ts .runtime/head h616 "$GITHUB_WORKSPACE/results/$run" > "$GITHUB_WORKSPACE/$run.log" 2>&1
+            tail -1 "$GITHUB_WORKSPACE/$run.log"
+          done
+          bun scripts/analysis/accept-h616-public-repeats.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h616-minimal-full-core-repeats
+          path: |
+            results/*/public.json
+            results/*/accepted-h616.svg
+          retention-days: 14

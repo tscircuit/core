@@ -1,0 +1,34 @@
+name: H616 minimal fix validated routing snapshots
+on:
+  push:
+    branches: [analysis/ddr3339-next-sample]
+    paths: [.github/workflows/h616-minimal-validated-svgs.yml]
+permissions:
+  contents: read
+jobs:
+  snapshots:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: a967d49a91c4bfa710b168c1b29460f1abbba637
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --backend copyfile
+      - name: Preserve all acceptance assertions and regenerate only the two affected snapshots
+        env:
+          BUN_UPDATE_SNAPSHOTS: '1'
+        run: bun test --update-snapshots tests/h616-eight-layer-staged-escape-sites.test.ts tests/h616-eight-layer-coupled-address-clock.test.ts
+      - name: Export approved SVGs only after both completed-route tests pass
+        run: |
+          python3 - <<'PY'
+          import subprocess,pathlib,gzip,base64,json,hashlib
+          for name in subprocess.check_output(['git','diff','--name-only'],text=True).splitlines():
+            if not name.endswith('.snap.svg'):raise RuntimeError('Unexpected changed file')
+            data=pathlib.Path(name).read_bytes();encoded=base64.b64encode(gzip.compress(data)).decode();parts=[encoded[i:i+60000] for i in range(0,len(encoded),60000)]
+            for index,part in enumerate(parts):print('H616_VALIDATED_TEST_SVG:'+json.dumps({'path':name,'sha256':hashlib.sha256(data).hexdigest(),'index':index,'parts':len(parts),'gzipBase64':part}))
+          PY
