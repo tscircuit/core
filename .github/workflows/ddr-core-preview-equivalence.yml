@@ -21,7 +21,7 @@ jobs:
           bun - <<'JS'
           import {appendFileSync} from 'node:fs'
           import {createHash} from 'node:crypto'
-          const digest=createHash('sha256').update(await Bun.file('node_modules/@tscircuit/core/dist/index.js').arrayBuffer()).digest('hex')
+          const digest=createHash('sha256').update(Buffer.from(await Bun.file('node_modules/@tscircuit/core/dist/index.js').arrayBuffer())).digest('hex')
           const same=digest==='dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938'
           console.log('ACTUAL_CORE_PREVIEW_EQUIVALENCE:'+JSON.stringify({bundleSha256:digest,matchesAcceptedAllTen:same}))
           appendFileSync(process.env.GITHUB_OUTPUT,'matches='+same+'\n')
