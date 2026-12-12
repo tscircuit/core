@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {control: [base]}
+      matrix: {control: [base, preserve_ends]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -38,6 +38,19 @@ jobs:
       - name: Apply only the vertex-attachment control
         if: matrix.control == 'native'
         run: cp analysis/experiments/no-via-attachments.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+      - name: Preserve the endpoints of newly routed branches during cleanup
+        if: matrix.control == 'preserve_ends'
+        working-directory: autorouter
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/pipeline9TraceRefinementSteps.ts')
+          s=p.read_text()
+          before='          enableCrossingViaReduction: true,\n          terminalLayerIndicesByPcbPortId:'
+          after='          enableCrossingViaReduction: true,\n          preserveRouteEndpoints: true,\n          terminalLayerIndicesByPcbPortId:'
+          assert s.count(before)==1
+          p.write_text(s.replace(before,after))
+          PYCODE
       - name: Install source dependencies with independent files
         working-directory: autorouter
         run: bun install --backend copyfile --ignore-scripts

@@ -15,7 +15,7 @@ while(!solver.solved&&!solver.failed&&performance.now()-start<120000){
  console.log("REPLAY_STAGE:"+JSON.stringify({control:process.env.CONTROL,stage:solver.pipelineDef[stage]?.solverName,seconds:(performance.now()-start)/1000,iterations:solver.iterations}))}
  const simplifier=solver.traceSimplificationSolver as any
  if(simplifier){
-  if(!captured){
+  if(!captured && process.env.CONTROL === "base"){
    captured=true
    const config=simplifier.simplificationConfig
    const ids=new Set<string>()
