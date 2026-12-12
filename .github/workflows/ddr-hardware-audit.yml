@@ -13,7 +13,13 @@ jobs:
         run: |
           curl --fail --location --max-time 60 https://files.catbox.moe/xzy0h1.pdf -o h3.pdf
           echo '4fcf5c17d72cf39ed0a46362f1a5ab66b5d7ea4369c25acda480baad970ac50a h3.pdf' | sha256sum --check
-          pdftotext -layout h3.pdf h3.txt
-          sed -n '1,180p' h3.txt
+          pip install --quiet pypdf
+          python - <<'PYCODE'
+          from pypdf import PdfReader
+          from pathlib import Path
+          text=PdfReader('h3.pdf').pages[1].extract_text()
+          Path('h3.txt').write_text(text)
+          print(text)
+          PYCODE
       - uses: actions/upload-artifact@v4
         with: {name: h3-primary-guidance, path: h3.txt, retention-days: 14}
