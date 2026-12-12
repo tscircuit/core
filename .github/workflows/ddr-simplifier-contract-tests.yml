@@ -10,21 +10,23 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: {control: [base, preserve_contacts]}
+      matrix:
+        control: [base, preserve_contacts]
+        source: [aa0d6d2511d2a0fae9bdc5f6d1a1792093ebb62e, 4a148029c93c53d17d1c69fabf69bb724b02fbdf]
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/trace-simplification-solver
-          ref: 4a148029c93c53d17d1c69fabf69bb724b02fbdf
+          ref: '${{ matrix.source }}'
           path: simplifier
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Apply the candidate only to the selected source checkout
         if: matrix.control == 'preserve_contacts'
-        run: cp analysis/experiments/preserve-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+        run: cp analysis/experiments/preserve-existing-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
       - name: Install isolated package files
         working-directory: simplifier
         run: bun install --backend copyfile --ignore-scripts && npm rebuild sharp
