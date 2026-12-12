@@ -9,5 +9,12 @@
   "afterCopperHash": "ca7d1d35cc9a89207386201b2537407c21b7f8e0b7c166f1ef5c3f326cfbc8b0",
   "narrowedFixControl": 48978024872,
   "narrowedFixControlCopperIdentical": true,
-  "scope": "Coupling limits refer to the declared controller-to-memory paths; full electrical branch audit remains separately reported"
+  "scope": "Coupling limits refer to the declared controller-to-memory paths; full electrical branch audit remains separately reported",
+  "finalCoreSource": "ae282e866b7f666741f58660aece41ee234514df",
+  "finalBusSource": "100b72a24d99bb80b64f586486a1fdfe2c0d3f52",
+  "finalExactRuntimeRun": 48981136215,
+  "finalHeadCopperMatchesCapturedSvg": true,
+  "am3352FreshAcceptance": 48980210649,
+  "am3352FreshGallery": 48980304897,
+  "all11GalleryImagesInspected": true
 }
