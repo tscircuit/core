@@ -1,0 +1,58 @@
+name: Immutable junction cleanup all-ten Core DDR comparison
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-immutable-all-ddr.yml]
+permissions: {contents: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        control: [base, immutable_net]
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: e80345bf73dcafe6c710c1a9c867f78a43ea260b
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Source build the actually executed autorouter
+        working-directory: autorouter
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          if [ "$CONTROL" = immutable_net ]; then
+            cp ../analysis/experiments/preserve-immutable-junctions.ts node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          fi
+          bun run build
+          mkdir -p ../packages
+          npm pack --ignore-scripts --json --pack-destination ../packages > ../packages/autorouter-pack.json
+      - name: Install independent published SDK and Core with only the selected autorouter changed
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-vertex-runtime.py
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Render the original native TSX with the unchanged budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          bun scripts/analysis/run-next-published-ddr.ts .runtime/head "$CIRCUIT" "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/head.log" 2>&1 || { tail -15 "$GITHUB_WORKSPACE/head.log"; exit 1; }
+          grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/head.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immutable-junction-${{ matrix.control }}-${{ matrix.circuit }}
+          path: |
+            results/head/public.json
+            results/head/*/circuit.json
+            results/head/*/*start*.json
+          retention-days: 14
