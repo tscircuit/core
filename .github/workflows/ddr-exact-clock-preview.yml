@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/core
-          ref: 51d18ea89dfbb3104ad7ee1daf8c23c06b1ec51b
+          ref: ec9580c664c80a8da898ffaf02f3de9bfb4eda18
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
@@ -62,7 +62,7 @@ jobs:
                   j['overrides']={}
                   specs={
                       '@tscircuit/core':'file:'+str(next(Path('../package-preview').glob('*.tgz')).resolve()),
-                      '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49030331322-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+                      '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
                       '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e0c2115',
                   }
                   for name,spec in specs.items():
