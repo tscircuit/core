@@ -1,4 +1,4 @@
-name: H616 immutable-net cleanup through the published SDK
+name: H616 contact-preserving cleanup through the published SDK
 on:
   push:
     branches: [analysis/ddr-next-matching-20261212]
@@ -34,21 +34,9 @@ jobs:
         env: {CONTROL: '${{ matrix.control }}'}
         run: |
           bun install --backend copyfile --ignore-scripts
-          python3 - <<'PYCODE'
-          from pathlib import Path
-          import os
-          if os.environ['CONTROL']=='immutable_net':
-              p=Path('node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts')
-              s=p.read_text()
-              before='    for (const viasInNet of this.viasByNet.values()) {'
-              after='    const immutableViaNets = new Set(\n      this.vias.filter((via) => !via.mutable).map((via) => via.net),\n    )\n\n    for (const viasInNet of this.viasByNet.values()) {'
-              assert s.count(before)==1
-              s=s.replace(before,after)
-              before='              if (!candidate.mutable) continue'
-              after='              if (!candidate.mutable) continue\n              if (\n                keep.routeIndex !== candidate.routeIndex &&\n                immutableViaNets.has(keep.net)\n              ) continue'
-              assert s.count(before)==1
-              p.write_text(s.replace(before,after))
-          PYCODE
+          if [ "$CONTROL" = immutable_net ]; then
+            cp ../analysis/experiments/preserve-immutable-junctions.ts node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          fi
           bun run build
           mkdir -p ../packages
           npm pack --ignore-scripts --json --pack-destination ../packages > ../packages/autorouter-pack.json
