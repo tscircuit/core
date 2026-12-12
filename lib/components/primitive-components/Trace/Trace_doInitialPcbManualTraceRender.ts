@@ -19,6 +19,7 @@ import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { renderPcbPaths } from "./render-pcb-paths"
 import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
+import { getInitialPcbPathLayer } from "./get-initial-pcb-path-layer"
 
 const findInflatedPcbViaForPoint = (
   vias: PcbVia[] | undefined,
@@ -285,13 +286,11 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
     }
 
     const [startPort, endPort] = ports
-    const startLayers = startPort.getAvailablePcbLayers()
-    const endLayers = endPort.getAvailablePcbLayers()
-    const sharedLayer = startLayers.find((layer) => endLayers.includes(layer))
-    const layer = (sharedLayer ??
-      startLayers[0] ??
-      endLayers[0] ??
-      "top") as LayerRef
+    const layer = getInitialPcbPathLayer({
+      trace,
+      anchorPort: startPort,
+      endPort,
+    })
 
     const startPos = startPort._getGlobalPcbPositionAfterLayout()
     const endPos = endPort._getGlobalPcbPositionAfterLayout()
@@ -346,20 +345,12 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
 
   if (!props.pcbPath) return
 
-  let anchorPort: Port | undefined
-  if (props.pcbPathRelativeTo) {
-    anchorPort = portsWithSelectors.find(
-      (p) => p.selector === props.pcbPathRelativeTo,
-    )?.port
-    if (!anchorPort) {
-      anchorPort = trace.getSubcircuit().selectOne(props.pcbPathRelativeTo) as
-        | Port
-        | undefined
-    }
-  }
-  if (!anchorPort) {
-    anchorPort = ports[0]
-  }
+  const rel = props.pcbPathRelativeTo
+  const anchorPort =
+    (rel &&
+      (portsWithSelectors.find((p) => p.selector === rel)?.port ??
+        (subcircuit.selectOne(rel) as Port | undefined))) ||
+    ports[0]
   if (!anchorPort) {
     db.source_trace_not_connected_error.insert({
       error_type: "source_trace_not_connected_error",
@@ -371,21 +362,26 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   }
   const otherPort = ports.find((p) => p !== anchorPort) ?? ports[1]
 
-  const layer = anchorPort.getAvailablePcbLayers()[0] || "top"
-  let currentLayer = layer as LayerRef
+  let currentLayer = getInitialPcbPathLayer({
+    trace,
+    anchorPort,
+    path: props.pcbPath,
+    endPort: otherPort,
+  })
 
   const anchorPos = anchorPort._getGlobalPcbPositionAfterLayout()
   const otherPos = otherPort?._getGlobalPcbPositionAfterLayout()
 
-  const route: PcbTraceRoutePoint[] = []
-  route.push({
-    route_type: "wire",
-    x: anchorPos.x,
-    y: anchorPos.y,
-    width,
-    layer: currentLayer,
-    start_pcb_port_id: anchorPort.pcb_port_id!,
-  })
+  const route: PcbTraceRoutePoint[] = [
+    {
+      route_type: "wire",
+      x: anchorPos.x,
+      y: anchorPos.y,
+      width,
+      layer: currentLayer,
+      start_pcb_port_id: anchorPort.pcb_port_id!,
+    },
+  ]
   const transform = subcircuit._isInflatedFromCircuitJson
     ? trace._computePcbGlobalTransformBeforeLayout()
     : anchorPort?._computePcbGlobalTransformBeforeLayout?.() || identity()

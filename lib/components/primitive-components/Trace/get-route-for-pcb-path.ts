@@ -3,6 +3,7 @@ import type { LayerRef, PcbTraceRoutePoint } from "circuit-json"
 import { applyToPoint, identity } from "transformation-matrix"
 import type { Port } from "../Port"
 import { getPcbSelectorErrorForTracePort } from "./getPcbSelectorErrorForTracePort"
+import { getInitialPcbPathLayer } from "./get-initial-pcb-path-layer"
 import type { Trace } from "./Trace"
 
 interface GetRouteForPcbPathInput {
@@ -30,8 +31,12 @@ export const getRouteForPcbPath = ({
   const pcbPathLocalToBoardTransform = subcircuit._isInflatedFromCircuitJson
     ? trace._computePcbGlobalTransformBeforeLayout()
     : (anchorPort._computePcbGlobalTransformBeforeLayout?.() ?? identity())
-  let currentLayer = (anchorPort.getAvailablePcbLayers()[0] ??
-    "top") as LayerRef
+  let currentLayer = getInitialPcbPathLayer({
+    trace,
+    anchorPort,
+    path,
+    startsAtAnchorPort: false,
+  })
   const route: PcbTraceRoutePoint[] = []
 
   for (const [index, point] of path.entries()) {
@@ -64,10 +69,6 @@ export const getRouteForPcbPath = ({
           pcb_port_ids: [],
         })
         return
-      }
-      if (index === 0) {
-        currentLayer = (resolvedPort.getAvailablePcbLayers()[0] ??
-          currentLayer) as LayerRef
       }
       const position = resolvedPort._getGlobalPcbPositionAfterLayout()
       route.push({
