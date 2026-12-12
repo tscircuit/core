@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/trace-simplification-solver
-          ref: 4a148029c93c53d17d1c69fabf69bb724b02fbdf
+          ref: aa0d6d2511d2a0fae9bdc5f6d1a1792093ebb62e
           path: simplifier
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
