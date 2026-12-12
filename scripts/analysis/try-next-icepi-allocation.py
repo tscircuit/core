@@ -24,6 +24,43 @@ elif mode == 'per_bus_pad_permissions':
     assert source.count(original) == 1
     source = source.replace(original, '''layer !== via.from_layer ||
               explicitlyAllowsCarrierLayer(this.routingInput, connection, layer)''')
+elif mode in ['terminal_layer_context', 'terminal_context_and_cleanup']:
+    original = '''        escapes: this.escapes,
+        dogboneOptions,
+      })'''
+    assert source.count(original) == 1
+    source = source.replace(original, '''        escapes: this.escapes,
+        dogboneOptions,
+        terminalLayers,
+      })''')
+    helper = Path('../bus/lib/resite-uncoupled-pair-dogbones.ts')
+    probe = helper.read_text().replace('Point, SimpleRouteJson, Terminal, Trace', 'ConnectionName, Point, SimpleRouteJson, Terminal, Trace')
+    original = '  pair: Pair\n}): Generator<void, boolean>'
+    assert probe.count(original) == 1
+    probe = probe.replace(original, '  pair: Pair\n  terminalLayers?: ReadonlyMap<ConnectionName, Terminal["layer"][]>\n}): Generator<void, boolean>')
+    original = '    variant: 0,\n  })'
+    assert probe.count(original) == 1
+    probe = probe.replace(original, '    variant: 0,\n    terminalLayers: params.terminalLayers,\n  })')
+    original = '  dogboneOptions: DogboneOptions\n}'
+    assert probe.count(original) == 1
+    probe = probe.replace(original, '  dogboneOptions: DogboneOptions\n  terminalLayers?: ReadonlyMap<ConnectionName, Terminal["layer"][]>\n}')
+    assert probe.count('input: pairInput, pair }') == 1
+    assert probe.count('input: resitedInput, pair }') == 1
+    probe = probe.replace('input: pairInput, pair }', 'input: pairInput, pair, terminalLayers: params.terminalLayers }').replace('input: resitedInput, pair }', 'input: resitedInput, pair, terminalLayers: params.terminalLayers }')
+    helper.write_text(probe)
+    helper = Path('../bus/lib/negotiate-lanes.ts')
+    lanes = helper.read_text()
+    original = '          variant: visit - 1,\n        })'
+    assert lanes.count(original) == 1
+    lanes = lanes.replace(original, '          variant: visit - 1,\n          terminalLayers,\n        })')
+    if mode == 'terminal_context_and_cleanup':
+        original = '''    if (
+      !deferRetainedSelfClearance &&
+      input.buses?.some((bus) => bus.skewReference)
+    ) {'''
+        assert lanes.count(original) == 1
+        lanes = lanes.replace(original, '    if (!deferRetainedSelfClearance) {')
+    helper.write_text(lanes)
 elif mode != 'current':
     raise ValueError('Unknown source control')
 p.write_text(source)
