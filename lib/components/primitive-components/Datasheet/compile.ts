@@ -11,10 +11,7 @@ import { inlineRuns, type PendingRef } from "./inline"
 import { resolveAxis } from "./resolve-axis"
 import { renderFigure } from "./schematic"
 
-type AuthoredTag = Exclude<
-  keyof typeof datasheetProps,
-  "document" | "ref" | "pinstate"
->
+export type DatasheetBlockTag = DatasheetBlockComponent["_parsedProps"]["tag"]
 type OutlineEntry = Pick<
   DatasheetBlockContentsEntry,
   "title" | "level" | "number" | "target_datasheet_block_id"
@@ -43,7 +40,7 @@ function schematicRows(
   }))
 }
 function lower(
-  tag: AuthoredTag,
+  tag: DatasheetBlockTag,
   input: unknown,
   position: Position,
   id: string,

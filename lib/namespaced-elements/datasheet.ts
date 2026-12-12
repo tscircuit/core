@@ -1,9 +1,9 @@
 import type { DatasheetPropsInput } from "@tscircuit/props"
 import { createElement, type ReactNode, type FunctionComponent } from "react"
+import type { DatasheetBlockTag } from "../components/primitive-components/Datasheet/compile"
 import { createNamespacedElement } from "./create-namespaced-element"
 
-type Tag = Exclude<keyof DatasheetPropsInput, "document" | "ref" | "pinstate">
-function element<K extends Tag>(tag: K, container = false) {
+function element<K extends DatasheetBlockTag>(tag: K, container = false) {
   function Element(props: DatasheetPropsInput[K]) {
     const { region, ...input } = props as DatasheetPropsInput[K] & {
       region?: DatasheetPropsInput["region"]
@@ -29,10 +29,9 @@ function element<K extends Tag>(tag: K, container = false) {
 export function DatasheetReference(_props: DatasheetPropsInput["ref"]): never {
   throw new Error("Place ds.ref inside ds.p")
 }
+type DatasheetTag = DatasheetBlockTag | "document" | "ref" | "pinstate"
 export const datasheet: {
-  [Tag in keyof DatasheetPropsInput]: FunctionComponent<
-    DatasheetPropsInput[Tag]
-  >
+  [Tag in DatasheetTag]: FunctionComponent<DatasheetPropsInput[Tag]>
 } = {
   document:
     createNamespacedElement<DatasheetPropsInput["document"]>(
