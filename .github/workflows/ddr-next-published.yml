@@ -1,0 +1,46 @@
+name: Published DDR matching baseline after Bus81
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-next-published.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual published SDK and selected Core with independent files
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Fresh original TSX renders and common unchanged assessment
+        working-directory: analysis
+        env:
+          CIRCUIT: '${{ matrix.circuit }}'
+          COMMON_VALIDATOR_RUNTIME: .runtime/validator
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1 || { tail -15 "$GITHUB_WORKSPACE/$side.log"; exit 1; }
+            grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/$side.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-bus81-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/*/*/circuit.json
+            results/*/*/assessment.json
+            results/*/*/render*.json
+            results/*/*/*start*.json
+          retention-days: 14
