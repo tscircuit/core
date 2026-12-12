@@ -17,10 +17,27 @@ type BoardStack = Pick<
   "layerCount" | "allowBlindAndBuriedVias"
 >
 type SavedRoute = SavedPcbTracePath["route"]
-type CopperContact = Point & { layers: readonly string[] }
-type CopperSegment = { start: Point; end: Point; layer: string; node: number }
+type CopperContact = Point & { layers: readonly string[]; radius?: number }
+type CopperSegment = {
+  start: Point
+  end: Point
+  layer: string
+  node: number
+  radius?: number
+}
 
 export const SAVED_ROUTE_CONTACT_TOLERANCE = 1e-4
+
+// A constant-width wire sweeps a disk along its centerline. A taper has
+// no single radius, so retain the centerline check for those segments.
+export function getSavedWireRadius(
+  start: SavedRoute[number],
+  end: SavedRoute[number],
+) {
+  if (start.route_type === "wire")
+    return start.width_interpolation_mode ? undefined : start.width / 2
+  if (end.route_type === "wire") return end.width / 2
+}
 
 export function getSavedRoutePointLayers(
   point: SavedRoute[number],
@@ -82,8 +99,8 @@ export function getSavedPhaseRouteContacts(
 /**
  * Find physical contacts in board-world mm (+X right, +Y up, +Z above).
  * Each route is already continuous through its declared layer transitions.
- * Wires touch on a shared layer at their centrelines; vias and plated ports
- * join the layers they occupy.
+ * Wires touch where their copper overlaps on a shared layer. Vias and
+ * plated ports join the layers they occupy.
  */
 export function getSavedRouteContacts(
   routes: readonly SavedRoute[],
@@ -118,6 +135,7 @@ export function getSavedRouteContacts(
           end: nextStart,
           layer: end.layer,
           node,
+          radius: getSavedWireRadius(point, next),
         })
       }
     }
@@ -134,16 +152,20 @@ export function getSavedRouteContacts(
   }
 
   const tolerance = SAVED_ROUTE_CONTACT_TOLERANCE
-  const bounds = (start: Point, end: Point) =>
+  // Only expand wire-to-wire contacts. Keep terminal and via checks unchanged.
+  const contactDistance = (a?: number, b?: number) =>
+    a === undefined || b === undefined ? tolerance : a + b + tolerance
+  const bounds = (start: Point, end: Point, radius = 0) =>
     [
-      Math.min(start.x, end.x) - tolerance,
-      Math.min(start.y, end.y) - tolerance,
-      Math.max(start.x, end.x) + tolerance,
-      Math.max(start.y, end.y) + tolerance,
+      Math.min(start.x, end.x) - radius - tolerance,
+      Math.min(start.y, end.y) - radius - tolerance,
+      Math.max(start.x, end.x) + radius + tolerance,
+      Math.max(start.y, end.y) + radius + tolerance,
     ] as const
   const index = segments.length > 0 ? new Flatbush(segments.length) : null
   if (index) {
-    for (const { start, end } of segments) index.add(...bounds(start, end))
+    for (const { start, end, radius } of segments)
+      index.add(...bounds(start, end, radius))
     index.finish()
   }
 
@@ -160,9 +182,9 @@ export function getSavedRouteContacts(
   }
   for (const [
     segmentIndex,
-    { start, end, layer, node },
+    { start, end, layer, node, radius },
   ] of segments.entries()) {
-    for (const candidateIndex of index!.search(...bounds(start, end))) {
+    for (const candidateIndex of index!.search(...bounds(start, end, radius))) {
       if (candidateIndex <= segmentIndex) continue
       const candidate = segments[candidateIndex]!
       if (candidate.layer !== layer) continue
@@ -175,7 +197,7 @@ export function getSavedRouteContacts(
           end,
           candidate.start,
           candidate.end,
-        ) <= tolerance
+        ) <= contactDistance(radius, candidate.radius)
       ) {
         parents[a] = b
       }
@@ -188,12 +210,15 @@ export function getSavedRouteContacts(
       component(routes.length + index),
     ),
     isEndpointConnected(routeIndex: number, point: CopperContact) {
-      return (index?.search(...bounds(point, point)) ?? []).some((i) => {
-        const { start, end, layer, node } = segments[i]!
+      const candidates =
+        index?.search(...bounds(point, point, point.radius)) ?? []
+      return candidates.some((i) => {
+        const { start, end, layer, node, radius } = segments[i]!
         return (
           node !== routeIndex &&
           point.layers.includes(layer) &&
-          pointToSegmentDistance(point, start, end) <= tolerance
+          pointToSegmentDistance(point, start, end) <=
+            contactDistance(point.radius, radius)
         )
       })
     },

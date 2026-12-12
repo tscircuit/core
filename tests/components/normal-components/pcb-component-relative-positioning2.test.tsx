@@ -29,7 +29,11 @@ test("pcb components include relative positioning metadata 2", async () => {
     source_component_id: sourceC1.source_component_id,
   })!
 
-  expect(pcbR1.position_mode).toBe("packed")
+  // G1 has an explicit position, so pack layout leaves the group and R1 in
+  // place and only packs C1
+  expect(pcbR1.position_mode).not.toBe("packed")
+  expect(pcbR1.center.x).toBeCloseTo(0)
+  expect(pcbR1.center.y).toBeCloseTo(0)
   expect(pcbR1.positioned_relative_to_pcb_group_id).toBeUndefined()
   expect(pcbR1.positioned_relative_to_pcb_board_id).toBeUndefined()
 

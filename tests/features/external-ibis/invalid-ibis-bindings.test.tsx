@@ -15,11 +15,7 @@ test("IBIS models reject missing and ambiguous physical component or pin selecto
         <chip name="U2" footprint="soic4" />
         <simulation.ibismodel
           componentRef={componentRef}
-          ibisModelAsset={{
-            project_relative_path: "models/model.ibs",
-            url: "https://example.com/model.ibs",
-            mimetype: "text/plain",
-          }}
+          ibisModelUrl="models/model.ibs"
           ibisComponentName="BUFFER"
           ibisPinNameToPortLabel={{ "1": "MISSING" }}
         />

@@ -11,11 +11,7 @@ test("PRBS7 channels in different runs get distinct default seeds", async () => 
       <trace from=".U1 > .pin3" to=".U1 > .pin4" />
       <simulation.ibismodel
         componentRef=".U1"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="U1"
         ibisPinNameToPortLabel={{
           "1": "pin1",

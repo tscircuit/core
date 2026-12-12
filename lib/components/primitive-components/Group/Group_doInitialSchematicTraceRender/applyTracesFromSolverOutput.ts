@@ -356,11 +356,18 @@ export function applyTracesFromSolverOutput(args: {
         terminals.push(portTerminal)
         // The pipeline's normalized input contains the actual routing
         // terminals, including pins projected out of custom symbol bodies.
-        // Preserve those endpoints as well as any real-pin stubs added above;
-        // schematic_port.center alone does not describe the routed geometry.
+        // A trace that stops at such a projected pin never touches
+        // schematic_port.center, so the projected pin is its terminal. When
+        // the real-pin stub added above continues to schematic_port.center,
+        // the projected pin is only a point on the trace.
         // Both positions are circuit-world mm, +X right and +Y up.
         const routedPin = routedPinBySchematicPortId.get(schematicPortId)
-        if (routedPin) {
+        const traceReachesPort = edges.some(
+          (edge) =>
+            pointToSegmentDistance(schematicPort.center, edge.from, edge.to) <=
+            PIN_CONNECTION_DISTANCE_TOLERANCE,
+        )
+        if (routedPin && !traceReachesPort) {
           terminals.push({
             position: { x: routedPin.x, y: routedPin.y },
             connectivityKey: subcircuit_connectivity_map_key,

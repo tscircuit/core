@@ -70,6 +70,9 @@ export function writeSignalIntegrityRecords(
     simulationRecord.aggressor_pattern = props.aggressorPattern
   if (props.aggressorDisabled !== undefined)
     simulationRecord.aggressor_disabled = props.aggressorDisabled
+  if (props.nearbyCopperInclusionDistance !== undefined)
+    simulationRecord.nearby_copper_inclusion_distance =
+      props.nearbyCopperInclusionDistance
   const {
     simulation_pcb_transient_channel_simulation_id: previousSimulationId,
   } = block

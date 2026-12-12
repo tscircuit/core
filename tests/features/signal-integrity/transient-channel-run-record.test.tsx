@@ -10,11 +10,7 @@ test("PCB transient simulation records the run settings", async () => {
       <trace from=".U1 > .pin1" to=".U1 > .pin2" />
       <simulation.ibismodel
         componentRef=".U1"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="U1"
         ibisPinNameToPortLabel={{ "1": "pin1", "2": "pin2" }}
       />

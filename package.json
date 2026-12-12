@@ -1,7 +1,7 @@
 {
   "name": "@tscircuit/core",
   "type": "module",
-  "version": "0.0.2504",
+  "version": "0.0.2527",
   "types": "dist/index.d.ts",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -39,16 +39,16 @@
     "@tsci/tscircuit.ti": "github:tscircuit/ti#57e314be4b2b06bc546d4def7453e619604d1157",
     "@tscircuit/alphabet": "0.0.25",
     "@tscircuit/bga-fanout-solver": "github:tscircuit/bga-fanout-solver#247c835cb8d69b65e53891dcf869731079415b39",
-    "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.70.tgz",
+    "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.79.tgz",
     "@tscircuit/cableprinter": "^0.0.6",
-    "@tscircuit/capacity-autorouter": "0.0.1165",
+    "@tscircuit/capacity-autorouter": "0.0.1176",
     "@tscircuit/checks": "^0.0.285",
     "@tscircuit/circuit-json-util": "^0.0.135",
     "@tscircuit/common": "^0.0.20",
     "@tscircuit/copper-pour-solver": "^0.0.74",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
     "@tscircuit/dogbone-solver": "https://jscdn.tscircuit.com/@tscircuit/dogbone-solver/0.0.4.tgz",
-    "@tscircuit/fanout-solver": "0.0.104",
+    "@tscircuit/fanout-solver": "0.0.108",
     "@tscircuit/flex-utils": "https://jscdn.tscircuit.com/@tscircuit/flex-utils/0.0.8.tgz",
     "@tscircuit/footprinter": "^0.0.451",
     "@tscircuit/image-utils": "^0.0.8",
@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "^0.0.747",
+    "@tscircuit/props": "^0.0.754",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.254.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -79,7 +79,7 @@
     "bun-match-svg": "0.0.16",
     "calculate-elbow": "^0.0.12",
     "chokidar-cli": "^3.0.0",
-    "circuit-json": "0.0.562",
+    "circuit-json": "0.0.570",
     "circuit-json-to-bom-csv": "^0.0.28",
     "circuit-json-to-bpc": "^0.0.13",
     "circuit-json-to-connectivity-map": "0.0.38",
@@ -124,7 +124,7 @@
     "dsn-converter": "^0.0.90",
     "easyeda": "^0.0.389",
     "circuit-json-to-pnp-csv": "^0.0.20",
-    "@tscircuit/core-ddr-benchmark": "github:ShiboSoftwareDev/core-ddr-benchmark#16b6352dc25e951192d88cb99a7cfe96abf62285"
+    "@tscircuit/core-ddr-benchmark": "github:ShiboSoftwareDev/core-ddr-benchmark#02a2dee87536092d61312265bdd9c51f575a30e4"
   },
   "peerDependencies": {
     "@tscircuit/capacity-autorouter": "*",
@@ -150,7 +150,7 @@
     "@tscircuit/manifold-2d": "*"
   },
   "dependencies": {
-    "@flatten-js/core": "^1.6.2",
+    "@flatten-js/core": "1.7.0",
     "@lume/kiwi": "^0.4.3",
     "calculate-cell-boundaries": "^0.0.25",
     "calculate-packing": "^0.0.90",
@@ -172,7 +172,7 @@
   "overrides": {
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "^0.0.747",
+    "@tscircuit/props": "^0.0.754",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {
