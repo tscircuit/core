@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/core
-          ref: 0445afd058ac8d9026dde6595627b3c39021298c
+          ref: a21ca552060e67fc5dc20e695d177350e99247cd
           path: core
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -28,7 +28,7 @@ jobs:
           import json,os
           from pathlib import Path
           p=Path('package.json');j=json.loads(p.read_text())
-          j['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@3671f68' if os.environ['SIDE']=='head' else 'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@100b72a'
+          j['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f5604d9' if os.environ['SIDE']=='head' else 'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@100b72a'
           j['devDependencies']['@tscircuit/checks']='0.0.285'
           j['devDependencies']['@tscircuit/props']='0.0.754'
           j['devDependencies']['circuit-json']='0.0.570'
@@ -44,7 +44,7 @@ jobs:
           import {readFileSync,writeFileSync} from 'node:fs'
           import {createHash} from 'node:crypto'
           const sha=(file)=>createHash('sha256').update(readFileSync(file)).digest('hex')
-          const result={side:process.env.SIDE,coreSource:'0445afd058ac8d9026dde6595627b3c39021298c',coreHash:sha('dist/index.js'),busHash:sha(Bun.resolveSync('@tscircuit/bus-lanes-solver',process.cwd())),fanoutHash:sha(Bun.resolveSync('@tscircuit/fanout-solver',process.cwd())),busSource:process.env.SIDE==='head'?'3671f68c0faed45f1d2f050516d8ec5174c5c1b6':'100b72a24d99bb80b64f586486a1fdfe2c0d3f52',apiPackages:Object.fromEntries(['@tscircuit/props','circuit-json','@tscircuit/checks'].map(name=>[name,JSON.parse(readFileSync(`node_modules/${name}/package.json`)).version]))}
+          const result={side:process.env.SIDE,coreSource:'a21ca552060e67fc5dc20e695d177350e99247cd',coreHash:sha('dist/index.js'),busHash:sha(Bun.resolveSync('@tscircuit/bus-lanes-solver',process.cwd())),fanoutHash:sha(Bun.resolveSync('@tscircuit/fanout-solver',process.cwd())),busSource:process.env.SIDE==='head'?'f5604d9a95331ac7215fd887aa78050b2251d640':'100b72a24d99bb80b64f586486a1fdfe2c0d3f52',apiPackages:Object.fromEntries(['@tscircuit/props','circuit-json','@tscircuit/checks'].map(name=>[name,JSON.parse(readFileSync(`node_modules/${name}/package.json`)).version]))}
           writeFileSync(`../packages/${process.env.SIDE}/proof.json`,JSON.stringify(result,null,2));console.log('SOURCE_BUILD_PROOF:'+JSON.stringify(result))
           JS
           done

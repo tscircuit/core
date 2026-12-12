@@ -64,6 +64,14 @@ if (head.connected < base.connected || head.physicalFindings > base.physicalFind
 for (const prior of base.constraints.filter((entry) => entry.status === "met" && (entry.severity ?? "error") === "error"))
   if (head.constraints.find((entry) => entry.name === prior.name)?.status !== "met") throw Error("Timing regression: " + prior.name)
 if (request === "complete" && (head.status !== "passed" || head.connected !== 50 || head.hardMet !== 9 || head.physicalFindings !== 0 || head.coupling.length !== 3 || head.coupling.some((pair) => !pair.matched))) throw Error("Complete iCEPi goal not met")
+if (process.env.MODE === "source" && circuitId === "h616") {
+  if (head.connected !== 53 || head.physicalFindings !== 0) throw Error("H616 completion goal not met")
+  for (const name of ["ADDR_LEN", "L_BYTE_LANE_LEN", "H_BYTE_LANE_LEN"]) {
+    const result = head.constraints.find((entry) => entry.name === name)
+    const lengths = Object.values(result.lengthsMm)
+    if (lengths.some((length) => length === null) || Math.max(...lengths) - Math.min(...lengths) > result.maxLengthSkew + 1e-6) throw Error("Declared range not met: " + name)
+  }
+}
 if (["icepi", "h616"].includes(circuitId)) {
   for (const row of measured) {
     if (row.status !== "passed" || row.connected !== row.requested || row.physicalFindings !== 0) continue
