@@ -24,7 +24,7 @@ jobs:
         with: {bun-version: '1.4.3'}
       - name: Apply the candidate only to the selected source checkout
         if: matrix.control == 'preserve_contacts'
-        run: cp analysis/experiments/preserve-existing-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+        run: cp analysis/experiments/preserve-shared-barrels.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
       - name: Use the unchanged real-board capture and shallow repro
         run: |
           mkdir -p simplifier/tests/fixtures

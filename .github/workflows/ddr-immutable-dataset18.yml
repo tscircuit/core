@@ -28,7 +28,7 @@ jobs:
       - name: Source build identical runtime dependencies with only the merger changed
         run: |
           for side in base-autorouter autorouter; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
-          cp analysis/experiments/preserve-immutable-junctions.ts autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          cp analysis/experiments/preserve-shared-barrels.ts autorouter/node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
           python3 - <<'PYCODE'
           from pathlib import Path
           for root in ['base-autorouter','autorouter']:

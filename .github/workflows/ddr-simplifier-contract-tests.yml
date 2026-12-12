@@ -26,7 +26,7 @@ jobs:
         with: {bun-version: '1.4.3'}
       - name: Apply the candidate only to the selected source checkout
         if: matrix.control == 'preserve_contacts'
-        run: cp analysis/experiments/preserve-existing-immutable-junctions.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+        run: cp analysis/experiments/preserve-shared-barrels.ts simplifier/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
       - name: Install isolated package files
         working-directory: simplifier
         run: bun install --backend copyfile --ignore-scripts && npm rebuild sharp
