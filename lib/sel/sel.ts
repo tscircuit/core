@@ -15,8 +15,15 @@ import type {
   TransistorPinNames,
 } from "./sel-utility-types"
 
-type NonPolarizedSel = Record<
-  `R${Nums40}` | `F${Nums40}`,
+type NumberedDesignators<
+  Prefix extends string,
+  Value,
+  AutocompleteNums extends string = Nums40,
+> = Record<`${Prefix}${AutocompleteNums}`, Value> &
+  Record<`${Prefix}${number}`, Value>
+
+type NonPolarizedSel = NumberedDesignators<
+  "R" | "F",
   {
     pin1: string
     pin2: string
@@ -25,8 +32,8 @@ type NonPolarizedSel = Record<
   }
 >
 
-type SwSel = Record<
-  `SW${Nums40}`,
+type SwSel = NumberedDesignators<
+  "SW",
   {
     pin1: string
     pin2: string
@@ -41,22 +48,20 @@ type SwSel = Record<
   }
 >
 
-type PolarizedSel = Record<
-  | `C${Nums40}`
-  | `L${Nums40}`
-  | `LED${Nums40}`
-  | `D${Nums40}`
-  | `Y${Nums40}`
-  | `B${Nums16}`,
-  {
-    pin1: string
-    pin2: string
-    anode: string
-    cathode: string
-    pos: string
-    neg: string
-  }
->
+type PolarizedSelValue = {
+  pin1: string
+  pin2: string
+  anode: string
+  cathode: string
+  pos: string
+  neg: string
+}
+
+type PolarizedSel = NumberedDesignators<
+  "C" | "L" | "LED" | "D" | "Y",
+  PolarizedSelValue
+> &
+  NumberedDesignators<"B", PolarizedSelValue, Nums16>
 
 type CommonNetNames =
   | "VCC"
@@ -94,17 +99,20 @@ type CommonNetNames =
   | "SWD"
   | `GPIO${Nums40}`
 
-type TransistorSel = Record<`Q${Nums40}`, Record<TransistorPinNames, string>>
+type TransistorSel = NumberedDesignators<
+  "Q",
+  Record<TransistorPinNames, string>
+>
 
-type JumperSel = Record<
-  `J${Nums40}` | `JP${Nums40}` | `CN${Nums40}`,
+type JumperSel = NumberedDesignators<
+  "J" | "JP" | "CN",
   Record<PinNumbers100 | CommonPinNames, string> & ChipFnSel
 >
 
-type ChipSel = Record<
-  `U${Nums40}` | "USBC",
-  Record<CommonPinNames | PinNumbers100, string> & ChipFnSel
->
+type ChipSelValue = Record<CommonPinNames | PinNumbers100, string> & ChipFnSel
+
+type ChipSel = NumberedDesignators<"U", ChipSelValue> &
+  Record<"USBC", ChipSelValue>
 
 type NetSelFn<N extends string = CommonNetNames> = (<
   N2 extends string,
@@ -115,7 +123,7 @@ type NetSel<N extends string = CommonNetNames> = Record<"net", NetSelFn<N>>
 
 type ExplicitModuleSel = Record<
   "subcircuit" | "module" | "group",
-  Record<`S${Nums40}` | `M${Nums40}` | `G${Nums40}`, SelWithoutSubcircuit>
+  NumberedDesignators<"S" | "M" | "G", SelWithoutSubcircuit>
 >
 
 export type GenericConnectionsAndSelectorsSel = Record<
@@ -136,7 +144,7 @@ export type GenericConnectionsAndSelectorsSel = Record<
         : never
     : never
 >
-type TestPointSel = Record<`TP${Nums40}`, { pin1: string }>
+type TestPointSel = NumberedDesignators<"TP", { pin1: string }>
 
 type SelWithoutSubcircuit = NonPolarizedSel &
   PolarizedSel &
