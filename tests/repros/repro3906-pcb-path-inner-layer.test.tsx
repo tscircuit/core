@@ -55,7 +55,7 @@ beforeAll(async () => {
   ).toMatchSvgSnapshot(import.meta.path, undefined, { diffThresholdPercent: 0 })
 })
 
-test.failing("pcbPath can select a shared inner copper layer", () => {
+test("pcbPath can select a shared inner copper layer", () => {
   expect(circuit.db.pcb_trace.list()).toHaveLength(1)
   expect(circuit.db.pcb_trace.list()[0].route).toMatchObject([
     { route_type: "wire", x: -3, y: 0, layer: "inner2" },

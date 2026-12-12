@@ -115,38 +115,34 @@ beforeAll(async () => {
     </board>,
   )
   await circuit.renderUntilSettled()
-  // Keep snapshot failures outside the expected-failure assertion.
   await expect(
     createPcbLayerStackSvg(circuit.getCircuitJson()),
   ).toMatchSvgSnapshot(import.meta.path, undefined, { diffThresholdPercent: 0 })
 })
 
-test.failing(
-  "pcbPath uses the bottom endpoint layer in either direction",
-  () => {
-    const forwardSource = circuit.db.source_trace
-      .list()
-      .find((trace) => trace.name === "FORWARD")!
-    const reverseSource = circuit.db.source_trace
-      .list()
-      .find((trace) => trace.name === "REVERSE")!
-    const [forward] = circuit.db.pcb_trace.list({
-      source_trace_id: forwardSource.source_trace_id,
-    })
-    const [reverse] = circuit.db.pcb_trace.list({
-      source_trace_id: reverseSource.source_trace_id,
-    })
-    expect(forward.route).toMatchObject([
-      { route_type: "wire", x: -3, y: 2, layer: "bottom", width: 0.25 },
-      { route_type: "wire", x: 0, y: 2, layer: "bottom", width: 0.25 },
-      { route_type: "wire", x: 3, y: 2, layer: "bottom", width: 0.25 },
-    ])
-    expect(reverse.route).toMatchObject([
-      { route_type: "wire", x: 3, y: -2, layer: "bottom", width: 0.25 },
-      { route_type: "wire", x: 0, y: -2, layer: "bottom", width: 0.25 },
-      { route_type: "wire", x: -3, y: -2, layer: "bottom", width: 0.25 },
-    ])
-    expect(circuit.db.pcb_via.list()).toHaveLength(2)
-    expect(circuit.db.pcb_trace_error.list()).toEqual([])
-  },
-)
+test("pcbPath uses the bottom endpoint layer in either direction", () => {
+  const forwardSource = circuit.db.source_trace
+    .list()
+    .find((trace) => trace.name === "FORWARD")!
+  const reverseSource = circuit.db.source_trace
+    .list()
+    .find((trace) => trace.name === "REVERSE")!
+  const [forward] = circuit.db.pcb_trace.list({
+    source_trace_id: forwardSource.source_trace_id,
+  })
+  const [reverse] = circuit.db.pcb_trace.list({
+    source_trace_id: reverseSource.source_trace_id,
+  })
+  expect(forward.route).toMatchObject([
+    { route_type: "wire", x: -3, y: 2, layer: "bottom", width: 0.25 },
+    { route_type: "wire", x: 0, y: 2, layer: "bottom", width: 0.25 },
+    { route_type: "wire", x: 3, y: 2, layer: "bottom", width: 0.25 },
+  ])
+  expect(reverse.route).toMatchObject([
+    { route_type: "wire", x: 3, y: -2, layer: "bottom", width: 0.25 },
+    { route_type: "wire", x: 0, y: -2, layer: "bottom", width: 0.25 },
+    { route_type: "wire", x: -3, y: -2, layer: "bottom", width: 0.25 },
+  ])
+  expect(circuit.db.pcb_via.list()).toHaveLength(2)
+  expect(circuit.db.pcb_trace_error.list()).toEqual([])
+})

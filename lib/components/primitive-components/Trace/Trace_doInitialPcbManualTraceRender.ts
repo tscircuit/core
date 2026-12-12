@@ -371,8 +371,32 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   }
   const otherPort = ports.find((p) => p !== anchorPort) ?? ports[1]
 
-  const layer = anchorPort.getAvailablePcbLayers()[0] || "top"
-  let currentLayer = layer as LayerRef
+  const anchorLayers = anchorPort.getAvailablePcbLayers()
+  let currentLayer: LayerRef = anchorLayers[0] ?? "top"
+  const hasVia = props.pcbPath.some(
+    (point) => typeof point !== "string" && point.via,
+  )
+  // Without a via, every wire stays on one layer shared by both ports.
+  // Explicit via paths retain their saved starting layer and transitions.
+  if (otherPort && !hasVia) {
+    const otherLayers = otherPort.getAvailablePcbLayers()
+    const sharedLayer = anchorLayers.find((layer) =>
+      otherLayers.includes(layer),
+    )
+    if (!sharedLayer) {
+      db.pcb_trace_error.insert({
+        error_type: "pcb_trace_error",
+        source_trace_id: trace.source_trace_id!,
+        message: `pcbPath for ${trace.getDisplayName()} has no shared copper layer between its endpoints. Add an explicit via to change layers.`,
+        pcb_trace_id: trace.pcb_trace_id!,
+        pcb_component_ids: [],
+        pcb_port_ids: [anchorPort.pcb_port_id!, otherPort.pcb_port_id!],
+        subcircuit_id: subcircuit.subcircuit_id ?? undefined,
+      })
+      return
+    }
+    currentLayer = sharedLayer
+  }
 
   const anchorPos = anchorPort._getGlobalPcbPositionAfterLayout()
   const otherPos = otherPort?._getGlobalPcbPositionAfterLayout()

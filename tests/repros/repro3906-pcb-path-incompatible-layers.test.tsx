@@ -44,7 +44,7 @@ beforeAll(async () => {
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
 
-test.failing("pcbPath rejects endpoints without a shared copper layer", () => {
+test("pcbPath rejects endpoints without a shared copper layer", () => {
   expect(circuit.db.pcb_trace.list()).toHaveLength(0)
   expect(circuit.db.pcb_trace_error.list()).toMatchObject([
     { message: expect.stringContaining("no shared copper layer") },
