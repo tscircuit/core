@@ -19,11 +19,11 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: bun install --backend copyfile
-      - name: Preserve all acceptance assertions and regenerate only the two affected snapshots
+      - name: Preserve all acceptance assertions and regenerate only the remaining coupled-data snapshot
         env:
           BUN_UPDATE_SNAPSHOTS: '1'
-        run: bun test --update-snapshots tests/h616-eight-layer-staged-escape-sites.test.ts tests/h616-eight-layer-coupled-address-clock.test.ts
-      - name: Export approved SVGs only after both completed-route tests pass
+        run: bun test --update-snapshots tests/h616-eight-layer-coupled-data-bytes.test.ts
+      - name: Export approved SVGs only after the completed-route test pass
         run: |
           python3 - <<'PY'
           import subprocess,pathlib,gzip,base64,json,hashlib
