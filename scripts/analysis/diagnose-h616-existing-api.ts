@@ -27,6 +27,18 @@ const instrumented = adapter.replace("this.solver.visualize()", `(() => {
           const input = this.input;
           const row = {
             elapsedMs: performance.now(), code,
+            matchingFailure: [
+              'Insufficient tuning clearance',
+              'Coupled tuning candidate budget exhausted',
+              'No clear conventional approach corners',
+              'Length tuning introduced a sharp corner',
+              'Length tuning separated the shared pair rails',
+              'Length tuning separated the exterior pair rails',
+              'Final self-clearance violation',
+              'Final copper clearance violation',
+              'Final bus length skew violation'
+            ].find(reason => String(message).includes(reason)) ?? null,
+            unfinishedConnectionIndices: input.connections.flatMap((c,i) => String(message).includes(c.name) ? [i] : []),
             childPhase: this.phase, childIterations: this.iterations,
             childBudget: this.MAX_ITERATIONS,
             childAttempt: this.attempt, lane: this.lane,

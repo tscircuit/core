@@ -1,4 +1,4 @@
-name: H616 existing API coupled lane rejection diagnostics
+name: H616 existing API lane rejection and grid-repair controls
 on:
   push:
     branches: [analysis/ddr3339-next-sample]
@@ -10,6 +10,10 @@ jobs:
   diagnose:
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [current, repair_all_grid_jogs]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +46,7 @@ jobs:
         run: |
           mkdir -p ../results
           bun scripts/analysis/configure-h616-existing-api.ts full_ranges
+          bun scripts/analysis/try-h616-grid-repair.ts '${{ matrix.mode }}'
           bun scripts/analysis/diagnose-h616-existing-api.ts
       - name: Run the full native board within 120 seconds
         working-directory: analysis
@@ -60,7 +65,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: h616-existing-api-child-rejections
+          name: h616-existing-api-child-rejections-${{ matrix.mode }}
           path: |
             results/control.json
             results/public.json
