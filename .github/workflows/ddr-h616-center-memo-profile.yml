@@ -1,0 +1,134 @@
+name: Reuse identical failed center searches across approach and corner choices
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-center-memo-profile.yml]
+permissions: {contents: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, memo, replay]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/core
+          ref: 78e95866a6209b8734617783403873c69158496b
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: dac4895d5e33b75815794b646d6505c21e227614
+          path: autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build actual autorouter source and change only the selected clock-merger implementation
+        working-directory: autorouter
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          cp ../analysis/experiments/preserve-cleanup-topology.ts node_modules/@tscircuit/trace-simplification-solver/lib/solvers/SameNetViaMergerSolver/SameNetViaMergerSolver.ts
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('node_modules/@tscircuit/trace-simplification-solver/lib/solvers/TraceSimplificationSolver/TraceSimplificationSolver.ts')
+          s=p.read_text();needle='new SameNetViaMergerSolver({'
+          assert s.count(needle)==1
+          p.write_text(s.replace(needle,needle+'\n            preserveOtherRouteTopology: true,'))
+          PYCODE
+          bun run build
+          mkdir -p ../packages/autorouter
+          npm pack --ignore-scripts --json --pack-destination ../packages/autorouter > ../packages/autorouter/pack.json
+      - name: Build the actual Bus runtime with identical Fanout dependency pins
+        working-directory: bus
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          cp ../analysis/experiments/copper-index-chebyshev-bound.ts lib/copper-index.ts
+          cp ../analysis/experiments/resite-center-memo-profile.ts lib/resite-uncoupled-pair-dogbones.ts
+          cp ../analysis/experiments/coupled-pair-cache-base-profile.ts lib/coupled-pair-cache.ts
+          cp ../analysis/experiments/coupled-center-memo-base-profile.ts lib/coupled-pair-routing.ts
+          if [ "$CONTROL" = memo ]; then cp ../analysis/experiments/coupled-center-memo-plain-profile.ts lib/coupled-pair-routing.ts; fi
+          if [ "$CONTROL" = replay ]; then cp ../analysis/experiments/coupled-center-memo-replay-profile.ts lib/coupled-pair-routing.ts; fi
+          bun run build
+          mkdir -p ../packages/bus
+          npm pack --ignore-scripts --json --pack-destination ../packages/bus > ../packages/bus/pack.json
+      - name: Bundle the selected Bus runtime into current Core without other source changes
+        working-directory: engine
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          p=Path('package.json');j=json.loads(p.read_text())
+          for name,folder in [('@tscircuit/bus-lanes-solver','bus'),('@tscircuit/capacity-autorouter','autorouter')]:
+              j['devDependencies'][name]='file:'+str(next((Path('../packages')/folder).glob('*.tgz')).resolve())
+          p.write_text(json.dumps(j))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir -p ../packages/core
+          npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
+          sha256sum dist/index.js ../bus/dist/index.js ../autorouter/dist/index.js
+      - name: Resolve the public SDK to the actual selected Core and autorouter packages
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          p=Path('.runtime/head/package.json');j=json.loads(p.read_text());j['overrides']={}
+          for name,folder in [('@tscircuit/core','core'),('@tscircuit/capacity-autorouter','autorouter')]:
+              spec='file:'+str(next((Path('../packages')/folder).glob('*.tgz')).resolve())
+              j['dependencies'][name]=spec;j['overrides'][name]=spec
+          p.write_text(json.dumps(j))
+          PYCODE
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Measure the full original H616 TSX with the unchanged 120 second limit
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: |
+          bun scripts/analysis/run-next-published-ddr.ts .runtime/head h616 "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/head.log" 2>&1 || { tail -15 "$GITHUB_WORKSPACE/head.log"; exit 1; }
+          grep -E 'SDK_CORE_RUNTIME_IDENTITY|PUBLISHED_DDR_(PACKAGES|RESULT)' "$GITHUB_WORKSPACE/head.log"
+          grep 'PAIR_PROBE_PROFILE:' ../results/head/h616/render.log || true
+      - name: Install independent whole-path measurement dependencies
+        working-directory: measurement
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          Path('package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PYCODE
+          bun install --backend copyfile --ignore-scripts
+      - name: Measure the final clock graph and declared and whole-net coupling separately
+        working-directory: analysis
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: bun scripts/analysis/audit-immutable-core.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: center-memo-core-${{ matrix.control }}
+          path: |
+            packages
+            results/clock-audit.json
+            results/head/public.json
+            results/head/h616/circuit.json
+            results/head/h616/*start*.json
+          retention-days: 14
