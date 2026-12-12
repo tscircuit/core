@@ -24,7 +24,7 @@ elif mode == 'per_bus_pad_permissions':
     assert source.count(original) == 1
     source = source.replace(original, '''layer !== via.from_layer ||
               explicitlyAllowsCarrierLayer(this.routingInput, connection, layer)''')
-elif mode in ['terminal_layer_context', 'terminal_context_and_cleanup']:
+elif mode in ['terminal_layer_context', 'terminal_context_and_cleanup', 'native_dispatch_and_context']:
     original = '''        escapes: this.escapes,
         dogboneOptions,
       })'''
@@ -61,6 +61,11 @@ elif mode in ['terminal_layer_context', 'terminal_context_and_cleanup']:
         assert lanes.count(original) == 1
         lanes = lanes.replace(original, '    if (!deferRetainedSelfClearance) {')
     helper.write_text(lanes)
-elif mode != 'current':
+elif mode not in ['current', 'native_matching_dispatch']:
     raise ValueError('Unknown source control')
+if mode in ['native_matching_dispatch', 'native_dispatch_and_context']:
+    original = '''(!needsGroupedRouting &&
+            surfaceCarrierLayers({ input, connection }).length > 0)'''
+    assert source.count(original) == 1
+    source = source.replace(original, 'surfaceCarrierLayers({ input, connection }).length > 0')
 p.write_text(source)
