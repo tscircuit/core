@@ -1,0 +1,34 @@
+name: Completed H616 coupling measurement numeric repro
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-coupling-fixture.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {control: [base]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixed-copper-base
+          run-id: 49012401612
+          github-token: '${{ github.token }}'
+          path: capture
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Export the completed public H616 measurement fixture
+        working-directory: analysis
+        run: bun scripts/analysis/export-h616-coupling-fixture.ts

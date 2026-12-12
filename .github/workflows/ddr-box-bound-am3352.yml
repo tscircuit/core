@@ -1,0 +1,93 @@
+name: Exact copper-bound optimization fresh paired AM3352 gallery
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-box-bound-am3352.yml]
+permissions:
+  contents: read
+env:
+  BUN_JSC_forceRAMSize: '2147483648'
+  BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+jobs:
+  route:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        sample: [control, control-inner1, right, left, above, inner-layers, inner-layers-right, inner-layers-left, inner-layers-above, inner-layers-complete-ca, outer-layers]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - name: Select only the conservative copper box bound
+        run: cp analysis/experiments/copper-index-chebyshev-bound.ts head/lib/copper-index.ts
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install copied dependencies and verify no shared writable package files
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          bun - <<'JS'
+          import {statSync} from 'node:fs'
+          import {resolve} from 'node:path'
+          const files=['base','head'].map(side=>Bun.resolveSync('@tscircuit/fanout-solver',resolve(side)))
+          const stats=files.map(file=>statSync(file));if(stats[0].ino===stats[1].ino&&stats[0].dev===stats[1].dev)throw Error('Shared writable dependency files')
+          JS
+      - name: Fresh paired solves using the pinned trusted benchmark and its accepted-route exporter
+        env: {SAMPLE: '${{ matrix.sample }}'}
+        run: |
+          mkdir -p results
+          order=$(SAMPLE="$SAMPLE" bun -e 'const names=await Bun.file("base/scripts/pr-benchmark/samples.json").json();console.log(names.indexOf(process.env.SAMPLE)%2?"head base":"base head")')
+          for side in $order; do
+            ./base/benchmark.sh --worker "$SAMPLE" --timeout-seconds 3600 --solver "$GITHUB_WORKSPACE/$side/lib/index.ts" --routes-directory "$GITHUB_WORKSPACE/results/$side/routes" > "results/$side.log" 2>&1 || { tail -15 "results/$side.log"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: box-bound-gallery-route-${{ matrix.sample }}
+          path: results/
+          retention-days: 14
+  gallery:
+    needs: route
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: box-bound-gallery-route-*
+          path: downloaded
+      - name: Organize fresh reports without changing their contents
+        run: |
+          mkdir reports gallery
+          for path in downloaded/box-bound-gallery-route-*; do sample=${path#downloaded/box-bound-gallery-route-}; mkdir -p "reports/$sample"; cp -r "$path" "reports/$sample/results"; done
+          (cd head && bun install --backend copyfile --ignore-scripts)
+      - name: Validate all eleven completed boards before rendering any gallery image
+        working-directory: analysis
+        run: bun scripts/analysis/export-box-bound-am3352-gallery.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: box-bound-accepted-am3352-gallery
+          path: gallery/
+          retention-days: 14
