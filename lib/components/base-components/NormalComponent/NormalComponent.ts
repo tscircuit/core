@@ -2304,6 +2304,8 @@ export class NormalComponent<
       manufacturer_part_number: source_component.manufacturer_part_number,
       standard: source_component.standard,
       pin_count: source_component.pin_count,
+      gender: source_component.gender,
+      is_right_angle: source_component.is_right_angle,
       footprinterString,
       // The values a parts engine searches by. A field the component does
       // not have is undefined, and JSON.stringify leaves it out of the key.
