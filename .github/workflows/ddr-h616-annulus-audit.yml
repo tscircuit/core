@@ -1,0 +1,37 @@
+name: Audit final H616 clock via-annulus contacts
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-h616-annulus-audit.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-core-chebyshev_bound
+          run-id: 49024558869
+          github-token: '${{ github.token }}'
+          path: captured
+      - name: Inspect manufactured via pads near the clock load attachment
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json,math
+          c=json.loads(next(Path('captured').rglob('circuit.json')).read_text())
+          near=lambda p:math.hypot(p.get('x',999)+5.62,p.get('y',999)-9.74)<1.25
+          vias=[e for e in c if e.get('type')=='pcb_via' and near(e)]
+          print('FINAL_CLOCK_VIAS:'+json.dumps(vias))
+          for trace in c:
+              if trace.get('type')!='pcb_trace':continue
+              for i,p in enumerate(trace.get('route',[])):
+                  if p.get('route_type')=='via' and near(p):
+                      print('FINAL_CLOCK_TRACE_VIA:'+json.dumps({'pcb_trace_id':trace.get('pcb_trace_id'),'source_trace_id':trace.get('source_trace_id'),'via':p,'neighbors':trace['route'][max(0,i-1):i+2]}))
+          for i,a in enumerate(vias):
+              for b in vias[i+1:]:
+                  radius=(a.get('outer_diameter',0)+b.get('outer_diameter',0))/2
+                  distance=math.hypot(a['x']-b['x'],a['y']-b['y'])
+                  if distance<radius:
+                      print('ANNULUS_CONTACT:'+json.dumps({'a':a['pcb_via_id'],'b':b['pcb_via_id'],'distance':distance,'radii':radius,'aLayers':a.get('layers'),'bLayers':b.get('layers')}))
+          PYCODE
