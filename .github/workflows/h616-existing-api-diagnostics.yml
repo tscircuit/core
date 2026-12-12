@@ -1,4 +1,4 @@
-name: H616 existing API full folded-bank retry experiment
+name: H616 existing API full folded-bank retry and matching diagnosis
 on:
   push:
     branches: [analysis/ddr3339-next-sample]

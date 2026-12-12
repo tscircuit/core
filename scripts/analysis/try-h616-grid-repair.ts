@@ -21,10 +21,14 @@ const classStart = updated.indexOf("var BusLanesSolver = class")
 const classEnd = updated.indexOf("\n// lib/", classStart)
 if (classStart < 0 || classEnd < 0) throw Error("Bus lane class boundary missing")
 const laneClass = updated.slice(classStart, classEnd)
-if (laneClass.split("error = e;").length < 2) throw Error("Expected matching rejection handlers")
-const measuredClass = laneClass.replaceAll("error = e;", `error = e;
+const rejectionHandler = /catch \(([\w$]+)\) \{\s*[\w$]+ = \1;/g
+if (![...laneClass.matchAll(rejectionHandler)].length) {
+  console.log(laneClass.slice(laneClass.indexOf("private match"), laneClass.indexOf("private match") + 100))
+  throw Error("Expected matching rejection handlers")
+}
+const measuredClass = laneClass.replace(rejectionHandler, (handler, caught) => `${handler}
   globalThis.__h616MatchingRejectCounts ??= {};
-  const rejectionKind = ${JSON.stringify(failureKinds)}.find(reason => String(e).includes(reason)) ?? 'other';
+  const rejectionKind = ${JSON.stringify(failureKinds)}.find(reason => String(${caught}).includes(reason)) ?? 'other';
   globalThis.__h616MatchingRejectCounts[rejectionKind] = (globalThis.__h616MatchingRejectCounts[rejectionKind] ?? 0) + 1;
 `)
 updated = updated.slice(0, classStart) + measuredClass + updated.slice(classEnd)

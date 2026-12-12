@@ -40,7 +40,7 @@ const instrumented = adapter.replace("this.solver.visualize()", `(() => {
               'Final copper clearance violation',
               'Final bus length skew violation'
             ].find(reason => String(message).includes(reason)) ?? null,
-            unfinishedConnectionIndices: input.connections.flatMap((c,i) => String(message).split(/[\s,:]+/).includes(c.name) ? [i] : []),
+            unfinishedConnectionIndices: input.connections.flatMap((c,i) => String(message).split(/[, :]+/).includes(c.name) ? [i] : []),
             matchingRejectionCounts: {...globalThis.__h616MatchingRejectCounts},
             childPhase: this.phase, childIterations: this.iterations,
             childBudget: this.MAX_ITERATIONS,
