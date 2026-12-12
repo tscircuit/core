@@ -90,6 +90,7 @@ export class CopperIndex {
     const lowerBound = (box: Box) => {
       const dx = Math.max(box.minX - point.x, 0, point.x - box.maxX)
       const dy = Math.max(box.minY - point.y, 0, point.y - box.maxY)
+      // Pruning needs a lower bound; leaf predicates measure exact clearance.
       if (dx === 0 && dy === 0) return -Infinity
       return Math.max(dx, dy) - queryRadius
     }

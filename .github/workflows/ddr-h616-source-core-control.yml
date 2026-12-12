@@ -1,4 +1,4 @@
-name: H616 original Core and source-built clock and distance controls
+name: H616 source-built clock fix with conservative box-distance bounds
 on:
   push:
     branches: [analysis/ddr-next-matching-20261212]
@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {control: [base, clock_fix, axis_distance]}
+      matrix: {control: [base, clock_fix, chebyshev_bound]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -57,7 +57,7 @@ jobs:
         env: {CONTROL: '${{ matrix.control }}'}
         run: |
           bun install --backend copyfile --ignore-scripts
-          if [ "$CONTROL" = axis_distance ]; then cp ../analysis/experiments/copper-index-axis-distance.ts lib/copper-index.ts; fi
+          if [ "$CONTROL" = chebyshev_bound ]; then cp ../analysis/experiments/copper-index-chebyshev-bound.ts lib/copper-index.ts; fi
           bun run build
           mkdir -p ../packages/bus
           npm pack --ignore-scripts --json --pack-destination ../packages/bus > ../packages/bus/pack.json
