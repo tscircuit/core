@@ -2305,6 +2305,23 @@ export class NormalComponent<
       standard: source_component.standard,
       pin_count: source_component.pin_count,
       footprinterString,
+      // The values a parts engine searches by. A field the component does
+      // not have is undefined, and JSON.stringify leaves it out of the key.
+      resistance: source_component.resistance,
+      capacitance: source_component.capacitance,
+      max_voltage_rating: source_component.max_voltage_rating,
+      max_resistance: source_component.max_resistance,
+      inductance: source_component.inductance,
+      voltage: source_component.voltage,
+      frequency: source_component.frequency,
+      load_capacitance: source_component.load_capacitance,
+      color: source_component.color,
+      transistor_type: source_component.transistor_type,
+      mosfet_mode: source_component.mosfet_mode,
+      channel_type: source_component.channel_type,
+      gender: source_component.gender,
+      pitch: source_component.pitch,
+      is_right_angle: source_component.is_right_angle,
     })
   }
 
