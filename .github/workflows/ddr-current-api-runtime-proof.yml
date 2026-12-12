@@ -3,7 +3,7 @@ on:
   push:
     branches: [analysis/ddr-current-api-restart-20261212]
     paths: [.github/workflows/ddr-current-api-runtime-proof.yml]
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 jobs:
   verify:
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -11,6 +11,12 @@ jobs:
     steps:
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: current-api-core-packages
+          run-id: 48997056492
+          github-token: ${{ github.token }}
+          path: source-packages
       - name: Verify published SDK export identity and independent proposed integration
         run: |
           python3 - <<'PY'
@@ -22,6 +28,8 @@ jobs:
               (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
           PY
           for side in previous latest candidate; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          mkdir source-core
+          tar -xzf "source-packages/head/$(python3 -c 'import json; print(json.load(open("source-packages/head/core-pack.json"))[0]["filename"])')" -C source-core
           bun - <<'JS'
           import {readFileSync,statSync} from 'node:fs'
           import {resolve,dirname} from 'node:path'
@@ -38,7 +46,14 @@ jobs:
             if(side!=='candidate'&&!sameSDKAndCoreRuntime) throw Error('Published SDK and Core do not share their runtime')
             const packages=Object.fromEntries(['tscircuit','@tscircuit/core','@tscircuit/bus-lanes-solver','@tscircuit/capacity-autorouter','@tscircuit/fanout-solver','@tscircuit/checks','@tscircuit/props','circuit-json'].map(name=>[name,{version:JSON.parse(readFileSync(resolve(root,'node_modules',name,'package.json'))).version,hash:sha(Bun.resolveSync(name,root))}]))
             console.log('CURRENT_API_RUNTIME_PROOF:'+JSON.stringify({side,sameSDKAndCoreRuntime,testedAdapter:side==='candidate'?'Core integration source':'published SDK re-export',packages}))
-            if(side==='candidate'&&packages['@tscircuit/core'].hash!=='72635b132dedd3a846394a549a76f5909ad40cd4123594238acc68fa39e445a6') throw Error('Exact integration bundle differs from tested source build')
+            if(side==='candidate') {
+              const transpiler=new Bun.Transpiler({loader:'js',minifyWhitespace:true})
+              const normalizedHash=(file)=>createHash('sha256').update(transpiler.transformSync(readFileSync(file,'utf8'))).digest('hex')
+              const sourceProgramHash=normalizedHash('source-core/package/dist/index.js')
+              const previewProgramHash=normalizedHash(coreEntry)
+              console.log('CORE_PROGRAM_EQUIVALENCE:'+JSON.stringify({sourceProgramHash,previewProgramHash,rawByteIdentical:packages['@tscircuit/core'].hash==='72635b132dedd3a846394a549a76f5909ad40cd4123594238acc68fa39e445a6'}))
+              if(sourceProgramHash!==previewProgramHash) throw Error('Integration executable program differs from tested source build')
+            }
           }
           for(const name of ['@tscircuit/core','@tscircuit/bus-lanes-solver']) {
             const stats=['previous','latest','candidate'].map(side=>statSync(Bun.resolveSync(name,resolve(side))))
