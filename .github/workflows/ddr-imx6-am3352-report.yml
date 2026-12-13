@@ -11,7 +11,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          run-id: 49126716870
+          run-id: 49160407053
           github-token: ${{ github.token }}
           name: am3352-comparison
           path: reports
