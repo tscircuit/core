@@ -1,0 +1,34 @@
+name: Inspect completed native OrangeCrab routing after BGA handoff
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-ar-snapshot-audit.yml]
+permissions: {contents: read}
+jobs:
+  snapshot:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 154eabbeabcdc8edfed92fd5ff70f9873ca196c4, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile --ignore-scripts
+      - name: Require original real-board assertions before snapshot export
+        run: |
+          mkdir evidence
+          cp tests/repro/__snapshots__/pipeline9-orangecrab-native-clearance.snap.svg evidence/base.svg
+          BUN_UPDATE_SNAPSHOTS=1 bun test tests/repro/pipeline9-orangecrab-native-clearance.test.ts
+          cp tests/repro/__snapshots__/pipeline9-orangecrab-native-clearance.snap.svg evidence/head.svg
+      - name: Export approved public real-board SVGs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,gzip,base64,hashlib
+          for p in sorted(Path('evidence').glob('*.svg')):
+            raw=p.read_bytes();encoded=base64.b64encode(gzip.compress(raw)).decode()
+            print('PUBLIC_OC_SVG_META:'+json.dumps({'name':p.name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}))
+            for i in range(0,len(encoded),12000):print('PUBLIC_OC_SVG_CHUNK:'+json.dumps({'name':p.name,'index':i//12000,'data':encoded[i:i+12000]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: imx6-native-oc-snapshot-audit, path: evidence, retention-days: 14}
