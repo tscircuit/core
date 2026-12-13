@@ -9,6 +9,7 @@ export async function renderTransientChannelRun(
     | "aggressorDisabled"
     | "nearbyCopperInclusionDistance"
     | "ibisCorner"
+    | "probeAtReceiverDie"
   >,
 ) {
   const { circuit } = getTestFixture()
