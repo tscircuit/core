@@ -1,4 +1,4 @@
-name: Inspect free boundary spans of the blocked iMX6 terminal
+name: Identify reservations beyond the free iMX6 terminal boundary
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: {control: [original_terminals, multilayer]}
+      matrix: {control: [multilayer]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}

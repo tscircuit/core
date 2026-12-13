@@ -25,6 +25,26 @@ export function summarizeTerminalBoundaries(pipeline: any, solver: any): unknown
         return {
           isTarget: !!node?._containsTarget,
           nodeLayerCount: node?.availableZ.length,
+          neighboringRegions: topology.regionIncidentPorts[regionId].flatMap(port => topology.incidentPortRegion[port].filter(other => other !== regionId)).map(other => {
+            const metadata = topology.regionMetadata[other]
+            const adjacent = pipeline.capacityNodes.find(node => node.capacityMeshNodeId === metadata.capacityMeshNodeId)
+            return {
+              reservedForeign: problem.regionNetId[other] !== -1 && problem.regionNetId[other] !== problem.routeNet[routeId],
+              isTarget: !!adjacent?._containsTarget,
+              isObstacle: !!adjacent?._containsObstacle,
+              layers: adjacent?.availableZ.length,
+              fixedCopperClosed: pipeline.nodeIdsBlockedByFixedCopper.has(metadata.capacityMeshNodeId),
+              ports: topology.regionIncidentPorts[other].map(p => ({
+                sectionDisabled: problem.portSectionMask[p] === 0,
+                endpointForeign: [...(solver.problemSetup.portEndpointNetIds[p] ?? [])].some(net => net !== problem.routeNet[routeId]),
+                copperReservationForeign: (problem.portReservationNetId?.[p] ?? -1) !== -1 && problem.portReservationNetId[p] !== problem.routeNet[routeId],
+                initialOwners: (problem.initialAssignments ?? []).filter(a => a.fromPortId === p || a.toPortId === p).map(a => ({
+                  fixed: problem.routeIsFixed[a.routeId] === 1,
+                  ownNet: problem.routeNet[a.routeId] === problem.routeNet[routeId],
+                })),
+              })),
+            }
+          }),
           regionPortCount: topology.regionIncidentPorts[regionId].length,
           boundaries: boundaries.map(segment => {
             const spans = lookup.getClearSpans({ ...segment, z })
