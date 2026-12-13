@@ -1,4 +1,4 @@
-name: Inspect changed public native-copper routing snapshots
+name: Inspect early native board routing on the existing public repros
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -38,9 +38,8 @@ jobs:
         run: |
           if [ "${{ matrix.control }}" = head ]; then
             cp analysis/experiments/imx6-bga/*.ts bga/lib/bga-escape-routing/
-            cp analysis/experiments/imx6-native-pairs/NetToPointPairsSolver.ts autorouter/lib/solvers/NetToPointPairsSolver/
-            cp analysis/experiments/imx6-native-pairs/tests/*.ts autorouter/tests/solvers/
-            cp analysis/experiments/imx6-native-pairs/get*.ts analysis/experiments/imx6-native-pairs/pipeline9HighDensitySteps.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/
+            cp -R analysis/experiments/imx6-early-board-routing/lib/. autorouter/lib/
+            cp -R analysis/experiments/imx6-early-board-routing/tests/. autorouter/tests/
             python3 - <<'PYCODE'
           import json
           from pathlib import Path
@@ -51,8 +50,6 @@ jobs:
           p.write_text(json.dumps(j))
           PYCODE
           fi
-          cp analysis/experiments/imx6-existing-repros/getOrangeCrabClearanceStageGraphics.ts autorouter/tests/fixtures/
-          cp analysis/experiments/imx6-existing-repros/pipeline9-orangecrab-native-clearance.test.ts autorouter/tests/repro/
           (cd bga && bun install)
           (cd autorouter && bun install)
       - name: Run unchanged real-board fixture assertions
@@ -67,6 +64,12 @@ jobs:
             orangecrab) test_file=tests/repro/pipeline9-orangecrab-native-clearance.test.ts ;;
           esac
           BUN_UPDATE_SNAPSHOTS=1 bun test "$test_file" --timeout 1800000 > ../fixture.log 2>&1
+          if [ "$SAMPLE" = butterstick ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          assert '55/55 nets connected' in Path('tests/repro/__snapshots__/pipeline9-butterstick-ddr-fixed-copper.snap.svg').read_text()
+          PY
+          fi
       - name: Report aggregate assertion outcomes
         if: always()
         run: |
