@@ -9,17 +9,20 @@ jobs:
   snapshot:
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: autorouter
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: 154eabbeabcdc8edfed92fd5ff70f9873ca196c4, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 154eabbeabcdc8edfed92fd5ff70f9873ca196c4, path: autorouter, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - run: bun install --backend copyfile
       - name: Require original real-board assertions before snapshot export
         run: |
-          cp analysis/experiments/imx6-oc-visual/getOrangeCrabClearanceStageGraphics.ts tests/fixtures/
+          cp ../analysis/experiments/imx6-oc-visual/getOrangeCrabClearanceStageGraphics.ts tests/fixtures/
           mkdir evidence
           cp tests/repro/__snapshots__/pipeline9-orangecrab-native-clearance.snap.svg evidence/base.svg
           BUN_UPDATE_SNAPSHOTS=1 bun test tests/repro/pipeline9-orangecrab-native-clearance.test.ts
@@ -35,4 +38,4 @@ jobs:
             for i in range(0,len(encoded),12000):print('PUBLIC_OC_SVG_CHUNK:'+json.dumps({'name':p.name,'index':i//12000,'data':encoded[i:i+12000]}))
           PY
       - uses: actions/upload-artifact@v4
-        with: {name: imx6-native-oc-snapshot-audit, path: evidence, retention-days: 14}
+        with: {name: imx6-native-oc-snapshot-audit, path: autorouter/evidence, retention-days: 14}
