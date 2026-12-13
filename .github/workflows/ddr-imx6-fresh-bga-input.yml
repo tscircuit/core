@@ -1,0 +1,53 @@
+name: Capture fresh iMX6 native BGA handoff
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-fresh-bga-input.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  capture:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: imx6-reviewed-stack-autorouter, run-id: 49114355198, github-token: '${{ github.token }}', path: packages}
+      - uses: actions/download-artifact@v4
+        with: {name: imx6-rounded-corners-rounded_banks_native_bga, run-id: 49118323575, github-token: '${{ github.token }}', path: completed}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Intercept the actual native routing constructor before solving
+        run: |
+          mkdir autorouter
+          tar -xzf packages/*.tgz --strip-components=1 -C autorouter
+          cat > capture.ts <<'BUN'
+          import {readFileSync,writeFileSync} from 'node:fs'
+          import {AutoroutingPipelineSolver9_PreloadedTraceGraph} from './autorouter/dist/index.js'
+          const inputPath=new Bun.Glob('completed/**/phase-2-start.srj.json').scanSync().next().value
+          if(!inputPath)throw Error('Missing fresh Core input')
+          const srj=JSON.parse(readFileSync(inputPath,'utf8'))
+          const solver=new AutoroutingPipelineSolver9_PreloadedTraceGraph(srj)
+          let captured=false
+          for(let i=0;i<10000&&!solver.solved&&!solver.failed;i++){
+            solver.step()
+            const bga=solver.preloadedTraceGraphSolver?.boardRouting?.solver
+            if(bga){
+              const input=bga.getConstructorParams()[0]
+              writeFileSync('fresh-bga-input.json',JSON.stringify(input))
+              console.log('FRESH_BGA_INPUT:'+JSON.stringify({pairs:input.pointPairs.length,connections:input.board.connections.length,fixed:input.board.fixedTraces.length,stage:solver.getCurrentPhase?.()}))
+              captured=true;break
+            }
+          }
+          if(!captured)throw Error('Native BGA constructor was not reached: '+solver.error)
+          BUN
+          bun capture.ts
+      - name: Export the approved actual constructor input
+        run: |
+          python3 - <<'PY'
+          import gzip,base64,json,hashlib
+          from pathlib import Path
+          raw=Path('fresh-bga-input.json').read_bytes();encoded=base64.b64encode(gzip.compress(raw)).decode()
+          print('BGA_CAPTURE_META:'+json.dumps({'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)}))
+          for i in range(0,len(encoded),12000):print('BGA_CAPTURE_CHUNK:'+json.dumps({'index':i//12000,'data':encoded[i:i+12000]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: imx6-fresh-native-bga-input, path: fresh-bga-input.json, retention-days: 14}
