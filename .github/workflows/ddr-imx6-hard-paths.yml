@@ -1,4 +1,4 @@
-name: Distinguish fixed-copper cuts from mutable congestion on iMX6
+name: Compare angular and physical terminal cuts on iMX6
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
