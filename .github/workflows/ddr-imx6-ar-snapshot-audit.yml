@@ -34,6 +34,7 @@ jobs:
       - run: bun install --backend copyfile
       - name: Require original real-board assertions before snapshot export
         run: |
+          cp ../analysis/experiments/imx6-oc-visual/getOrangeCrabClearanceStageGraphics.ts tests/fixtures/
           mkdir evidence
           cp tests/repro/__snapshots__/pipeline9-orangecrab-native-clearance.snap.svg evidence/base.svg
           BUN_UPDATE_SNAPSHOTS=1 bun test tests/repro/pipeline9-orangecrab-native-clearance.test.ts
