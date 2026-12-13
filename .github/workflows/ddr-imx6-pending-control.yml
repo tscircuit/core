@@ -1,0 +1,112 @@
+name: Isolate untouched bus terminals and surface-layer escape protection on iMX6
+on:
+  push:
+    branches: [analysis/ddr-imx6-next-20261213]
+    paths: [.github/workflows/ddr-imx6-pending-control.yml]
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, ports, layers, guard]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35, path: engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 7fd11dfcdca4802aedb398a9f9a06adf56cae5c9, path: autorouter, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: f8cf939d4c5f8cc1b00dcc2c5aa05fc830a9da48, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build the same physical via endpoint representation for every control
+        working-directory: autorouter
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          cp ../analysis/experiments/imx6-multilayer-attachment.ts lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+          bun run build
+          mkdir -p ../packages/autorouter
+          npm pack --ignore-scripts --pack-destination ../packages/autorouter
+      - name: Build the isolated Bus source controls
+        working-directory: bus
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          if [ "$CONTROL" != base ]; then cp ../analysis/experiments/imx6-pending-pad-endpoints.ts lib/pending-via-sites.ts; fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          control=os.environ['CONTROL']
+          if control in ['layers','guard']:
+              p=Path('lib/pending-via-sites.ts');s=p.read_text()
+              old='targetLayer: getCopperLayerNames(input.layerCount).at(-1)!,'
+              assert s.count(old)==1
+              s=s.replace(old,'targetLayer: getCopperLayerNames(input.layerCount).find(layer => !pad.layers.includes(layer))!,')
+              old='(p) => !p.pad.layers.includes(targetLayer),';assert s.count(old)==1
+              s=s.replace(old,'(p) => p.pad.layers.length === 1,')
+              p.write_text(s)
+          if control=='guard':
+              p=Path('lib/native-carrier-tuning.ts');s=p.read_text();old='candidateScore: bankCost,';assert s.count(old)==1
+              p.write_text(s.replace(old,old+'\n        keepPendingViaSites: true,'))
+          PY
+          bun run build
+          mkdir -p ../packages/bus
+          npm pack --ignore-scripts --pack-destination ../packages/bus
+      - name: Bundle only the selected Bus source into the reviewed Core integration
+        working-directory: engine
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('package.json');j=json.loads(p.read_text())
+          for name,folder in [('@tscircuit/bus-lanes-solver','bus'),('@tscircuit/capacity-autorouter','autorouter')]:
+              j['devDependencies'][name]='file:'+str(next((Path('../packages')/folder).glob('*.tgz')).resolve())
+          p.write_text(json.dumps(j))
+          PY
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir -p ../packages/core
+          npm pack --ignore-scripts --pack-destination ../packages/core
+          sha256sum dist/index.js ../bus/dist/index.js ../autorouter/dist/index.js
+      - uses: actions/upload-artifact@v4
+        with: {name: 'imx6-control-packages-${{ matrix.control }}', path: packages, retention-days: 7}
+  measure:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, ports, layers, guard]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: 'imx6-control-packages-${{ matrix.control }}', path: package-preview}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install isolated exact source builds with SDK3346 and the unchanged benchmark
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('.runtime/head/package.json');j=json.loads(p.read_text());j['overrides']={}
+          for name,folder in [('@tscircuit/core','core'),('@tscircuit/bus-lanes-solver','bus'),('@tscircuit/capacity-autorouter','autorouter')]:
+              spec='file:'+str(next((Path('../package-preview')/folder).glob('*.tgz')).resolve())
+              j['dependencies'][name]=spec;j['overrides'][name]=spec
+          p.write_text(json.dumps(j))
+          PY
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Measure the complete original Core board with the original 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun scripts/analysis/run-next-published-ddr.ts .runtime/head imx6 "$GITHUB_WORKSPACE/results/head" > ../render.log 2>&1
+          bun - <<'JS'
+          const r=await Bun.file('../results/head/public.json').json()
+          console.log('IMX6_CONTROL:'+JSON.stringify({control:process.env.CONTROL,connected:r.connected,requested:r.requested,physicalFindings:r.physicalFindings,geometryErrors:r.geometryErrors,seconds:r.seconds,peakMiB:r.peakMiB,copperHash:r.copperHash,hardChecks:r.constraints.filter(c=>c.severity!=='warning').length,hardChecksMet:r.constraints.filter(c=>c.severity!=='warning'&&c.status==='met').length,coreHash:r.packages['@tscircuit/core'].sha256,arHash:r.packages['@tscircuit/capacity-autorouter'].sha256,busHash:r.packages['@tscircuit/bus-lanes-solver'].sha256}))
+          JS
