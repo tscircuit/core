@@ -1,0 +1,41 @@
+name: Native ButterStick explicit coupled paths investigation
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-butterstick-coupled.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  render:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install published SDK and exact corrected public request
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-published-release-runtimes.py
+          (cd .runtime/head && bun install --backend copyfile --ignore-scripts)
+          cp scripts/analysis/butterstick-coupled-request.tsx .runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx
+      - name: Render through Core without custom router or changed budget
+        working-directory: analysis
+        run: bun scripts/analysis/run-next-published-ddr.ts .runtime/head butterstick "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Show aggregate outcome
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          p=Path('results/public.json')
+          if p.exists():
+            j=json.loads(p.read_text())
+            print('BUTTERSTICK_REQUEST_RESULT:'+json.dumps({k:j.get(k) for k in ['status','connected','requested','seconds','physicalFindings','phases','failures','constraints']}))
+          p=Path('results/butterstick/progress.json')
+          if p.exists():
+            j=json.loads(p.read_text());print('PROGRESS:'+json.dumps({k:j.get(k) for k in ['phases','errors','renderCompleted']}))
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: butterstick-coupled-investigation, path: results, retention-days: 14}
