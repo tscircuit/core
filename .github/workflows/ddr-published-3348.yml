@@ -1,0 +1,44 @@
+name: Published 3346 to 3348 on native Core DDR boards
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-published-3348.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install exact published SDKs without dependency overrides
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-published-release-runtimes.py
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PYTHON'
+          import json,hashlib
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+              for side,p in zip(['base','head'],paths):
+                  package=json.loads((p.parent.parent/'package.json').read_text())
+                  print('ACTUAL_PACKAGE',side,name,package['version'],hashlib.sha256(p.read_bytes()).hexdigest())
+                  if name=='@tscircuit/checks':assert package['version']=='0.0.285'
+          PYTHON
+      - name: Render identical TSX requests within the existing 120 second budget
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+          bun scripts/analysis/report-native-bga-ddr.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'published-3348-${{ matrix.circuit }}', path: results, retention-days: 14}
