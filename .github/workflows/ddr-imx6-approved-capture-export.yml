@@ -1,0 +1,40 @@
+name: Export approved iMX6 completed routing evidence
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-approved-capture-export.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: imx6-rounded-corners-rounded_banks_native_bga
+          run-id: 49118323575
+          github-token: ${{ github.token }}
+          path: head
+      - uses: actions/download-artifact@v4
+        with:
+          name: imx6-bus-control-base
+          run-id: 49117652985
+          github-token: ${{ github.token }}
+          path: base
+      - name: Export only the specifically approved public iMX6 captures
+        run: |
+          python3 - <<'PY'
+          import base64,gzip,hashlib,json
+          from pathlib import Path
+          selected=[]
+          for side in ['base','head']:
+              circuit=next(p for p in Path(side).rglob('circuit.json') if p.parent.name=='imx6')
+              selected.append((side+'-circuit',circuit))
+          for name in ['phase-1-start.srj.json','phase-1-end.srj.json','phase-2-start.srj.json','phase-2-end.srj.json']:
+              matches=list(Path('head').rglob(name))
+              if matches:selected.append((name,matches[0]))
+          for name,path in selected:
+              raw=path.read_bytes();encoded=base64.b64encode(gzip.compress(raw)).decode();chunks=[encoded[i:i+12000] for i in range(0,len(encoded),12000)]
+              print('IMX6_EXPORT_META:'+json.dumps({'name':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':len(chunks)}))
+              for index,chunk in enumerate(chunks):print('IMX6_EXPORT_CHUNK:'+json.dumps({'name':name,'index':index,'data':chunk}))
+          PY
