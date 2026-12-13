@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: {revision: [61643646d0d84418ea1c0cc88393f14b50c1873a]}
+      matrix: {revision: [8bdc37b50388c49d600fc7f8709f9ea0fd8db517]}
     steps:
       - uses: actions/checkout@v4
         with: {repository: tscircuit/bga-escape-routing-solver, ref: '${{ matrix.revision }}', persist-credentials: false}

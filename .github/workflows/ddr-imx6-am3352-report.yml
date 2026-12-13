@@ -1,0 +1,18 @@
+name: Retrieve final iMX6 Bus AM3352 numeric comparison
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-am3352-report.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          run-id: 49126716870
+          github-token: ${{ github.token }}
+          name: am3352-comparison
+          path: reports
+      - run: cat reports/comparison.md

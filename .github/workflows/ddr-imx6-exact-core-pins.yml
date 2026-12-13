@@ -1,0 +1,72 @@
+name: iMX6 exact Core dependency pins on all ten DDR boards
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-exact-core-pins.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual Core PR packages and their exact dependency pins
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          pins={
+            'base': ('fcd8a2a','f8cf939','49033878405'),
+            'head': ('4f74d0c','9001f2b','49129253154'),
+          }
+          for side,(core,bus,ar) in pins.items():
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              specs={
+                '@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+core,
+                '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@'+bus,
+                '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/'+ar+'-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+                '@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#bb46b37e6e72a4adb182bd81de5620f6b4aaf312',
+              }
+              for name,spec in specs.items():j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PY
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/bus-lanes-solver']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+              for side,p in zip(['base','head'],paths):
+                  digest=hashlib.sha256(p.read_bytes()).hexdigest()
+                  print('EXECUTED_BUNDLE',side,name,digest)
+                  if side=='head' and name=='@tscircuit/capacity-autorouter':assert digest=='b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a'
+          for side in ['base','head']:
+              root=Path('.runtime')/side/'node_modules/@tscircuit/core'
+              package=json.loads((root/'package.json').read_text())
+              for name in ['@tscircuit/bus-lanes-solver','@tscircuit/capacity-autorouter']:
+                  print('CORE_PACKAGE_PIN',side,name,package.get('dependencies',{}).get(name,package.get('devDependencies',{}).get(name)))
+              for path in root.glob('dist/*.map'):
+                  source_map=json.loads(path.read_text())
+                  for source,content in zip(source_map['sources'],source_map.get('sourcesContent',[])):
+                      if content and '/bus-lanes-solver/dist/' in source:print('CORE_BUNDLED_BUS',side,source,hashlib.sha256(content.encode()).hexdigest())
+          PY
+      - name: Run the unchanged user circuits with identical requests and 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+          bun scripts/analysis/report-native-bga-ddr.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'imx6-exact-pins-${{ matrix.circuit }}', path: results, retention-days: 14}
