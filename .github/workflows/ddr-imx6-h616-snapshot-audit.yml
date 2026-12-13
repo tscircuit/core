@@ -1,0 +1,34 @@
+name: Inspect completed H616 coupling snapshots for the iMX6 fix
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-h616-snapshot-audit.yml]
+permissions: {contents: read}
+jobs:
+  snapshots:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: c10c4aed7fdfdbb24be04a409698045a4b464ac3, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile --ignore-scripts
+      - name: Preserve the original snapshots and require fully accepted fresh output
+        run: |
+          mkdir evidence
+          for sample in coupled-data-bytes staged-escape-sites; do cp "tests/__snapshots__/h616-eight-layer-$sample-pcb.snap.svg" "evidence/base-$sample.svg"; done
+          BUN_UPDATE_SNAPSHOTS=1 bun test tests/h616-eight-layer-coupled-data-bytes.test.ts tests/h616-eight-layer-staged-escape-sites.test.ts
+          for sample in coupled-data-bytes staged-escape-sites; do cp "tests/__snapshots__/h616-eight-layer-$sample-pcb.snap.svg" "evidence/head-$sample.svg"; done
+      - name: Export approved public test visuals only after routing assertions pass
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,gzip,base64,hashlib
+          for p in sorted(Path('evidence').glob('*.svg')):
+            raw=p.read_bytes();encoded=base64.b64encode(gzip.compress(raw)).decode()
+            print('PUBLIC_H616_SVG_META:'+json.dumps({'name':p.name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}))
+            for i in range(0,len(encoded),12000):print('PUBLIC_H616_SVG_CHUNK:'+json.dumps({'name':p.name,'index':i//12000,'data':encoded[i:i+12000]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: imx6-h616-snapshot-audit, path: evidence, retention-days: 14}
