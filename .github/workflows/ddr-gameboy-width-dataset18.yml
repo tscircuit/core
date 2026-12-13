@@ -1,0 +1,58 @@
+name: Stable via identity on Dataset18
+on:
+  push:
+    branches: [analysis/gameboy-width-regression-20261213]
+    paths: [.github/workflows/ddr-gameboy-width-dataset18.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 7fd11dfcdca4802aedb398a9f9a06adf56cae5c9
+          path: base-autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 8deae8267dd8afad08dc154f06019fa3ba3cc08b
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independent files and the exact CI-built packages
+        run: |
+          for side in base-autorouter autorouter; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          curl -fLsS https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz -o base.tgz
+          curl -fLsS https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz -o head.tgz
+          tar -xzf base.tgz --strip-components=1 -C base-autorouter package/dist
+          tar -xzf head.tgz --strip-components=1 -C autorouter package/dist
+          python3 - <<'PY'
+          from pathlib import Path
+          for root in ['base-autorouter','autorouter']:
+              for name in ['benchmark-run-task.ts','benchmark-solver.ts']:
+                  p=Path(root)/'scripts/benchmark'/name;s=p.read_text()
+                  assert '"../../lib"' in s
+                  p.write_text(s.replace('"../../lib"','"../../dist/index.js"'))
+          PY
+          sha256sum base-autorouter/dist/index.js autorouter/dist/index.js
+          stat -c '%i %n' base-autorouter/dist/index.js autorouter/dist/index.js
+      - name: Run the official harness with one worker and routing thread
+        run: |
+          for side in base-autorouter autorouter; do
+            (cd "$side" && bun scripts/benchmark/index.ts --dataset srj18 --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --concurrency 1 --threads 1 > benchmark.log 2>&1)
+          done
+      - name: Check completion, DRC, vias, lint and timing
+        if: always()
+        run: bun analysis/scripts/analysis/report-immutable-dataset18.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-via-dataset18
+          path: public-dataset18.json
+          retention-days: 14

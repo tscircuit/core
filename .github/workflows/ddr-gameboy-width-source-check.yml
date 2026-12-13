@@ -1,0 +1,38 @@
+name: Actual-source Game Boy width verification
+on:
+  push:
+    branches: [analysis/gameboy-width-regression-20261213]
+    paths: [.github/workflows/ddr-gameboy-width-source-check.yml]
+permissions: {contents: read}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 8deae8267dd8afad08dc154f06019fa3ba3cc08b
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install exact source pins independently
+        working-directory: autorouter
+        run: bun install --backend copyfile --ignore-scripts && npm rebuild sharp
+      - name: Run existing complete-board assertions and the new width assertions
+        working-directory: autorouter
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/bugs/bugreport96-full-gameboy-no-breakout.test.ts')
+          s=p.read_text();needle='expect(viaCount).toBeLessThanOrEqual(144)'
+          assert s.count(needle)==1
+          p.write_text(s.replace(needle,'console.log("GAMEBOY_WIDTH_QUALITY:"+JSON.stringify({physicalFindings:errors.length,viaCount}));'+needle))
+          PY
+          BUN_UPDATE_SNAPSHOTS=1 bun test tests/bugs/bugreport96-full-gameboy-no-breakout.test.ts --timeout 9999999
+      - name: Verify upstream collision checks and source typing
+        working-directory: autorouter
+        run: |
+          cd node_modules/@tscircuit/power-trace-expander
+          bun test tests/via-collider-identity.test.ts tests/fixed-trace-obstacles.test.ts tests/declared-via-copper-clearance.test.ts tests/declared-via-pad-clearance.test.ts tests/cleanup-connectivity-monotonicity.test.ts tests/clearance-connectivity-monotonicity.test.ts --timeout 9999999

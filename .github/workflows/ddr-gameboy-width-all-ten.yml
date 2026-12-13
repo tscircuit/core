@@ -1,0 +1,81 @@
+name: Game Boy stable via identity on all ten unchanged Core DDR circuits
+on:
+  push:
+    branches: [analysis/gameboy-width-regression-20261213]
+    paths: [.github/workflows/ddr-gameboy-width-all-ten.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install separate copied reviewed-stack and candidate runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              ar='https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz'
+              if side=='head':ar='https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz'
+              for name,spec in {'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a','@tscircuit/capacity-autorouter':ar,'@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939'}.items():
+                  j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PY
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          for side in ['base','head']:
+              for name in ['@tscircuit/core','@tscircuit/capacity-autorouter']:
+                  p=Path('.runtime')/side/'node_modules'/name/'dist/index.js'
+                  print('EXECUTED_BUNDLE',side,name,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Run both unchanged native user TSX circuits and enforce regression gates
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1
+          done
+          bun scripts/analysis/report-native-bga-ddr.ts
+      - uses: actions/checkout@v4
+        if: matrix.circuit == 'h616'
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: f8cf939d4c5f8cc1b00dcc2c5aa05fc830a9da48
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - name: Independently verify H616 fixed clock junctions and coupling
+        if: matrix.circuit == 'h616'
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          Path('measurement/package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PY
+          (cd measurement && bun install --backend copyfile --ignore-scripts)
+          (cd analysis && CONTROL=immutable_net bun scripts/analysis/audit-immutable-core.ts)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-via-ddr-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/clock-audit.json
+          retention-days: 14
