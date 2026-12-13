@@ -17,12 +17,23 @@ jobs:
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: tscircuit/tscircuit-autorouter, ref: 154eabbeabcdc8edfed92fd5ff70f9873ca196c4, path: autorouter, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bga-escape-routing-solver, ref: 61643646d0d84418ea1c0cc88393f14b50c1873a, path: bga, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
+      - name: Use the compatible physical via-span default
+        working-directory: .
+        run: |
+          cp analysis/experiments/imx6-bga-span-default/*.ts bga/lib/bga-escape-routing/
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json
+          p=Path('autorouter/package.json');j=json.loads(p.read_text());j['devDependencies']['@tscircuit/bga-escape-routing-solver']='file:'+str(Path('bga').resolve());p.write_text(json.dumps(j))
+          PYCODE
+          (cd bga && bun install --backend copyfile)
       - run: bun install --backend copyfile
       - name: Require original real-board assertions before snapshot export
         run: |
-          cp ../analysis/experiments/imx6-oc-visual/getOrangeCrabClearanceStageGraphics.ts tests/fixtures/
           mkdir evidence
           cp tests/repro/__snapshots__/pipeline9-orangecrab-native-clearance.snap.svg evidence/base.svg
           BUN_UPDATE_SNAPSHOTS=1 bun test tests/repro/pipeline9-orangecrab-native-clearance.test.ts
