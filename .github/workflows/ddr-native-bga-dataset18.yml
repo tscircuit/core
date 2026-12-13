@@ -29,7 +29,7 @@ jobs:
         with:
           name: native-bga-autorouter-source-package
           path: packages
-          run-id: 49081059793
+          run-id: 49084425840
           github-token: '${{ github.token }}'
       - name: Install isolated harness dependencies and the actual compared bundles
         run: |
@@ -41,7 +41,7 @@ jobs:
           python3 - <<'PYCODE'
           import hashlib
           from pathlib import Path
-          expected=['879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514','858afcb046f60fd38e70e9bee12aeab603177601bdfebfb6babf9a90e4601285']
+          expected=['879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514','79d5c8ea6df4e85c168fb5eb1c21351c14f407d21ab142aa530d8aeddc55dc87']
           paths=[]
           for root,sha in zip(['base-autorouter','autorouter'],expected):
               paths.append(Path(root)/'dist/index.js')

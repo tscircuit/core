@@ -19,7 +19,7 @@ jobs:
         with:
           name: native-bga-autorouter-source-package
           path: packages
-          run-id: 49081059793
+          run-id: 49084425840
           github-token: '${{ github.token }}'
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
@@ -47,7 +47,7 @@ jobs:
               paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
               assert paths[0].stat().st_ino!=paths[1].stat().st_ino
           p=Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js')
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=='858afcb046f60fd38e70e9bee12aeab603177601bdfebfb6babf9a90e4601285'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='79d5c8ea6df4e85c168fb5eb1c21351c14f407d21ab142aa530d8aeddc55dc87'
           PY
       - name: Run both unchanged native user TSX circuits and enforce regression gates
         working-directory: analysis
