@@ -1,0 +1,167 @@
+name: iMX6 convention cleanup on all ten Core DDR boards
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-cleanup-core.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual Core PR packages and their exact dependency pins
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          pins={
+            'base': ('4f74d0c','9001f2b','49129253154'),
+            'head': ('ed9c15d','2d37175','49161034233'),
+          }
+          for side,(core,bus,ar) in pins.items():
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              specs={
+                '@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+core,
+                '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@'+bus,
+                '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/'+ar+'-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+                '@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#bb46b37e6e72a4adb182bd81de5620f6b4aaf312',
+              }
+              for name,spec in specs.items():j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PY
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/bus-lanes-solver']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+              for side,p in zip(['base','head'],paths):
+                  digest=hashlib.sha256(p.read_bytes()).hexdigest()
+                  print('EXECUTED_BUNDLE',side,name,digest)
+                  if side=='head' and name=='@tscircuit/capacity-autorouter':assert digest=='81a1463941373b6234c566f327b672e49b0ce77a62d7e215d90b2766207c8721'
+          for side in ['base','head']:
+              root=Path('.runtime')/side/'node_modules/@tscircuit/core'
+              package=json.loads((root/'package.json').read_text())
+              for name in ['@tscircuit/bus-lanes-solver','@tscircuit/capacity-autorouter']:
+                  print('CORE_PACKAGE_PIN',side,name,package.get('dependencies',{}).get(name,package.get('devDependencies',{}).get(name)))
+              for path in root.glob('dist/*.map'):
+                  source_map=json.loads(path.read_text())
+                  for source,content in zip(source_map['sources'],source_map.get('sourcesContent',[])):
+                      if content and '/bus-lanes-solver/dist/' in source:print('CORE_BUNDLED_BUS',side,source,hashlib.sha256(content.encode()).hexdigest())
+          PY
+      - name: Run the unchanged user circuits with identical requests and 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+          bun scripts/analysis/report-native-bga-ddr.ts
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          base,head=[json.loads((Path('../results')/side/'public.json').read_text()) for side in ['base','head']]
+          assert base['copperHash']==head['copperHash'], 'Cleanup changed exported copper'
+          print('CLEANUP_COPPER_IDENTICAL:'+head['circuit'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'imx6-cleanup-pins-${{ matrix.circuit }}', path: results, retention-days: 14}
+
+  audit:
+    needs: compare
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 2d37175f934aed0cab05dfecbce9dad083716391, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          pattern: imx6-cleanup-pins-*
+          path: samples
+      - name: Install independent packages for implementation inspection
+        run: |
+          (cd bus && bun install --backend copyfile --ignore-scripts)
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side,ref in [('base','4f74d0c'),('head','ed9c15d')]:
+              p=Path(side);p.mkdir()
+              (p/'package.json').write_text(json.dumps({'private':True,'dependencies':{'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+ref}}))
+          PY
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Check final copper against the verified capture and separate ID changes from physical changes
+        run: |
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          for name in ['imx6','orangecrab','icepi']:
+              record={}
+              for side in ['base','head']:
+                  root=Path('samples')/('imx6-cleanup-pins-'+name)/side/name
+                  raw=(root/'circuit.json').read_bytes()
+                  cj=json.loads(raw)
+                  traces=[t for t in cj if t['type']=='pcb_trace']
+                  vias=[t for t in cj if t['type']=='pcb_via']
+                  canonical=[]
+                  for t in traces:
+                      canonical.append(['trace',[[p.get(k) for k in ['route_type','x','y','layer','width','from_layer','to_layer','via_diameter','via_hole_diameter','layers']] for p in t['route']]])
+                  for v in vias:canonical.append(['via',[[k,v.get(k)] for k in ['x','y','outer_diameter','hole_diameter','layers']]])
+                  physical=sorted(json.dumps(t,sort_keys=True,separators=(',',':')) for t in canonical)
+                  record[side]={'traces':len(traces),'vias':len(vias),'circuitSha256':hashlib.sha256(raw).hexdigest(),'physicalHash':hashlib.sha256(json.dumps(physical).encode()).hexdigest()}
+                  if name=='imx6' and side=='head':assert record[side]['circuitSha256']=='1c25644f7d1148c5d11a8a9ccbb34c2ba90a85c51da7924908ded10e44a08d31'
+              assert record['base']['physicalHash']==record['head']['physicalHash']
+              print('FINAL_COPPER_AUDIT:'+json.dumps({'circuit':name,**record,'samePhysical':record['base']['physicalHash']==record['head']['physicalHash']}))
+          for side in ['base','head']:
+              entry=(Path(side)/'node_modules/@tscircuit/core/dist/index.js').read_bytes()
+              text=entry.decode()
+              evidence={}
+              for term in ['@tscircuit/bus-lanes-solver','uncoupledIntervalLength','roundSharedTuningCorners','provedUncoupled']:
+                  at=text.find(term)
+                  evidence[term]={'present':at>=0,'context':text[max(0,at-60):at+120] if at>=0 else None}
+              print('CORE_BUS_IMPLEMENTATION:'+json.dumps({'side':side,'coreSha256':hashlib.sha256(entry).hexdigest(),'evidence':evidence}))
+          PY
+      - name: Check all declared coupling budgets on the actual exported copper
+        run: |
+          cat > audit.ts <<'TS'
+          import { readFileSync,readdirSync,existsSync } from 'node:fs'
+          import { pairCouplingReports } from './bus/lib/pair-coupling'
+          for (const folder of readdirSync('samples')) {
+            const board=folder.replace('imx6-cleanup-pins-','')
+            const result={}
+            for(const side of ['base','head']) {
+              const root=`samples/${folder}/${side}/${board}`
+              const circuit=JSON.parse(readFileSync(`${root}/circuit.json`,'utf8'))
+              const traces=circuit.filter(e=>e.type==='pcb_trace')
+              const reports=[]
+              for(const name of readdirSync(root).filter(n=>n.endsWith('-start.srj.json'))) {
+                const input=JSON.parse(readFileSync(`${root}/${name}`,'utf8'))
+                if(!input.differentialPairs?.some(p=>p.maxUncoupledLength!==undefined))continue
+                for(const [index,pair] of pairCouplingReports(input,traces).entries()) {
+                  if(pair.maxUncoupledLengthMm===undefined)continue
+                  reports.push({phase:name,pair:index,matched:pair.matched,limit:pair.maxUncoupledLengthMm,uncoupled:pair.conductors.map(c=>c.uncoupledLengthMm)})
+                }
+              }
+              result[side]=reports
+            }
+            console.log('FINAL_COUPLING_AUDIT:'+JSON.stringify({board,...result}))
+            for(const before of result.base.filter(r=>r.matched)) {
+              const after=result.head.find(r=>r.phase===before.phase&&r.pair===before.pair)
+              if(!after?.matched)throw Error('Previously passing declared coupling lost')
+            }
+            if(board==='imx6' && (result.head.length!==3||result.head.some(p=>!p.matched)))throw Error('iMX6 declared coupling missing or exceeded')
+          }
+          TS
+          bun audit.ts
