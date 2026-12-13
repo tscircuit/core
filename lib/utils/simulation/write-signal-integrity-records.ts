@@ -70,6 +70,8 @@ export function writeSignalIntegrityRecords(
     simulationRecord.aggressor_pattern = props.aggressorPattern
   if (props.aggressorDisabled !== undefined)
     simulationRecord.aggressor_disabled = props.aggressorDisabled
+  if (props.ibisCorner !== undefined)
+    simulationRecord.ibis_corner = props.ibisCorner
   if (props.nearbyCopperInclusionDistance !== undefined)
     simulationRecord.nearby_copper_inclusion_distance =
       props.nearbyCopperInclusionDistance
