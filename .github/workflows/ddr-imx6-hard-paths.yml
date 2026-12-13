@@ -1,4 +1,4 @@
-name: Identify reservations beyond the free iMX6 terminal boundary
+name: Check physical escape availability before and after iMX6 bus routing
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -23,6 +23,12 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: f8cf939d4c5f8cc1b00dcc2c5aa05fc830a9da48
+          path: bus
+          persist-credentials: false
       - name: Install exact previously verified previews and the unchanged benchmark
         working-directory: analysis
         run: |
@@ -36,6 +42,8 @@ jobs:
           p.write_text(json.dumps(j))
           PY
           for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          ln -s ../analysis/.runtime/head/node_modules ../bus/node_modules
+          ln -s .runtime/head/node_modules node_modules
       - name: Run the original native TSX through the public SDK with its original 120s budget
         working-directory: analysis
         env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
