@@ -162,3 +162,8 @@ export { AssemblyDrawingNote } from "./primitive-components/AssemblyDrawingNote"
 export { AssemblyDrawingHarnessView } from "./primitive-components/AssemblyDrawingHarnessView"
 export { AssemblyDrawingWiringTable } from "./primitive-components/AssemblyDrawingWiringTable"
 export { AssemblyDrawingBomTable } from "./primitive-components/AssemblyDrawingBomTable"
+export {
+  DatasheetBlockComponent,
+  DatasheetDocumentComponent,
+  DatasheetPinState,
+} from "./primitive-components/Datasheet"

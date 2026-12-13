@@ -1,3 +1,5 @@
+import { Chip_drawInternalCircuit } from "./Chip_drawInternalCircuit"
+import { Chip_combineSameNamedPins } from "./Chip_combineSameNamedPins"
 import { normalizeDegrees } from "@tscircuit/math-utils"
 import { chipProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import { pcb_component_invalid_layer_error } from "circuit-json"
@@ -11,6 +13,11 @@ export class Chip<PinLabels extends string = never> extends NormalComponent<
   typeof chipProps,
   PinLabels
 > {
+  doInitialSchematicLabelNetsWithConflictingNames() {
+    Chip_drawInternalCircuit(this)
+    Chip_combineSameNamedPins(this)
+  }
+
   resolveFootprint() {
     const footprint = super.resolveFootprint()
     const parsed = parseFootprinterDefinition(footprint)

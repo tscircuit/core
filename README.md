@@ -1,6 +1,6 @@
 # @tscircuit/core
 
-The core logic used to build Circuit JSON from tscircuit React elements.
+The core logic used to build Circuit JSON from tscircuit React elements. See [Authoring a datasheet](./docs/datasheets.md) for the printable document API.
 
 [tscircuit](https://github.com/tscircuit/tscircuit) &middot; [Online Playground](https://tscircuit.com/editor) &middot; [Development Guide](./docs/DEVELOPMENT.md) &middot; [Core Benchmarks](https://core-benchmarks.tscircuit.com/) &middot; [Contributor Getting Started Video](https://share.cleanshot.com/rbJpnvJZ)
 

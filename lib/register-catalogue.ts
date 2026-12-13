@@ -8,6 +8,9 @@ extendCatalogue(Components)
 
 // Aliases (only when class name is different than the name of the component)
 extendCatalogue({
+  "datasheet.document": Components.DatasheetDocumentComponent,
+  "datasheet.block": Components.DatasheetBlockComponent,
+  "datasheet.pinstate": Components.DatasheetPinState,
   "assembly.drawing.dimension": Components.AssemblyDrawingDimension,
   "assembly.drawing.explosionview": Components.AssemblyDrawingExplosionView,
   "assembly.drawing.stage": Components.AssemblyDrawingStage,
