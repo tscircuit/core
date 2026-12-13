@@ -1,4 +1,4 @@
-name: Test restored crossings with the original physical pad terminals
+name: Isolate detailed-router grid resolution after restoring real border crossings
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: {control: [empty_ports_original_terminals]}
+      matrix: {control: [grid_50um, grid_25um]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -70,6 +70,16 @@ jobs:
           if [ "$CONTROL" != baseline ]; then
             cp analysis/experiments/imx6-empty-boundary-clearance-ports.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getPreloadedClearanceGapPorts.ts
           fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          control=os.environ['CONTROL']
+          if control.startswith('grid_'):
+              step={'grid_50um':'0.05','grid_25um':'0.025'}[control]
+              p=Path('autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/Pipeline9HighDensitySolver.ts')
+              s=p.read_text();needle='...defaultB01Params,';assert s.count(needle)==1
+              p.write_text(s.replace(needle,needle+'\n      highResolutionCellSize: '+step+','))
+          PY
       - name: Intercept the original remaining-stage request without altering its geometry
         working-directory: analysis
         run: |
