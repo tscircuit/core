@@ -1,0 +1,121 @@
+name: iMX6 final native coupling regression validation
+# Exact candidate source is committed alongside this workflow.
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-final-validation.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  build:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {side: [base, head]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35, path: engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && 'b33dce213c6ac7568e1a455fcb0a925c194618de' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: imx6-reviewed-stack-autorouter
+          run-id: 49114355198
+          github-token: ${{ github.token }}
+          path: native-ar
+      - name: Build the selected Bus implementation with identical dependencies
+        working-directory: bus
+        env: {SIDE: '${{ matrix.side }}'}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir -p ../packages/bus
+          npm pack --ignore-scripts --json --pack-destination ../packages/bus > ../packages/bus/pack.json
+      - name: Select the exact autorouter package
+        env: {SIDE: '${{ matrix.side }}'}
+        run: |
+          mkdir -p packages/autorouter
+          if [ "$SIDE" = head ]; then
+            cp native-ar/*.tgz packages/autorouter/
+          else
+            curl --fail --location https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz --output packages/autorouter/tscircuit-capacity-autorouter-0.0.1176.tgz
+          fi
+      - name: Rebuild Core with the selected actual Bus implementation
+        working-directory: engine
+        env: {SIDE: '${{ matrix.side }}'}
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('package.json');j=json.loads(p.read_text())
+          bus='file:'+str(next(Path('../packages/bus').glob('*.tgz')).resolve())
+          ar='file:'+str(next(Path('../packages/autorouter').glob('*.tgz')).resolve())
+          j['devDependencies']['@tscircuit/bus-lanes-solver']=bus
+          j['devDependencies']['@tscircuit/capacity-autorouter']=ar
+          p.write_text(json.dumps(j))
+          PY
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir -p ../packages/core
+          npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
+          sha256sum dist/index.js ../bus/dist/index.js
+      - uses: actions/upload-artifact@v4
+        with: {name: 'imx6-final-packages-${{ matrix.side }}', path: packages, retention-days: 14}
+  compare:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with: {name: imx6-final-packages-base, path: packages/base}
+      - uses: actions/download-artifact@v4
+        with: {name: imx6-final-packages-head, path: packages/head}
+      - name: Install isolated exact SDK runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PYCODE'
+          import json,hashlib
+          from pathlib import Path
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              specs={'@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#bb46b37e6e72a4adb182bd81de5620f6b4aaf312'}
+              for name,folder in [('@tscircuit/core','core'),('@tscircuit/capacity-autorouter','autorouter'),('@tscircuit/bus-lanes-solver','bus')]:
+                  specs[name]='file:'+str(next((Path('../packages')/side/folder).glob('*.tgz')).resolve())
+              for name,spec in specs.items():j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PYCODE
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PYCODE'
+          import hashlib
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/bus-lanes-solver']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+              for side,p in zip(['base','head'],paths):print('EXECUTED_BUNDLE',side,name,hashlib.sha256(p.read_bytes()).hexdigest())
+          PYCODE
+      - name: Solve both original user circuits with the unchanged 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+          bun scripts/analysis/report-native-bga-ddr.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imx6-final-ddr-${{ matrix.circuit }}
+          path: results
+          retention-days: 14
