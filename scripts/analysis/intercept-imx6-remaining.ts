@@ -1,6 +1,7 @@
 import { summarizeHardPaths } from "./summarize-imx6-hard-paths.ts"
 import { summarizeTerminalBoundaries } from "./summarize-imx6-terminal-boundaries.ts"
 import { summarizePendingEscape } from "./summarize-imx6-pending-escape.ts"
+import { summarizeDetailedFailure } from "./summarize-imx6-detailed-failure.ts"
 import { summarizeStaticCut } from "./summarize-imx6-static-cut.ts"
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -72,6 +73,7 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   hardPaths: summarizeHardPaths(child),
   terminalBoundaries: summarizeTerminalBoundaries(pipeline, child),
   pendingEscape: summarizePendingEscape(pipeline, child),
+  detailedFailure: summarizeDetailedFailure(pipeline),
 }))
 if (tiny?.input) writeFileSync("../diagnostics/tiny-input.json", JSON.stringify(tiny.input))
 if (pipeline.solved) writeFileSync("../diagnostics/output.srj.json", JSON.stringify(pipeline.getOutputSimpleRouteJson()))
