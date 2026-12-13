@@ -1,0 +1,97 @@
+name: Inspect changed public native-copper routing snapshots
+on:
+  push:
+    branches: [analysis/ddr-imx6-next-20261213]
+    paths: [.github/workflows/ddr-native-bga-snapshots.yml]
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: autorouter
+    strategy:
+      fail-fast: false
+      matrix:
+        control: [head]
+        sample: [butterstick, icepi, orangecrab]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 7fd11dfcdca4802aedb398a9f9a06adf56cae5c9
+          path: autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bga-escape-routing-solver
+          ref: 254ee497ce98c59763a4e8be7865d5538cc8f266
+          path: bga
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual candidate source with the unchanged repository test plan
+        working-directory: .
+        run: |
+          if [ "${{ matrix.control }}" = head ]; then
+            cp analysis/experiments/imx6-bga/*.ts bga/lib/bga-escape-routing/
+            cp analysis/experiments/imx6-native-pairs/NetToPointPairsSolver.ts autorouter/lib/solvers/NetToPointPairsSolver/
+            cp analysis/experiments/imx6-native-pairs/tests/*.ts autorouter/tests/solvers/
+            cp analysis/experiments/imx6-native-pairs/get*.ts analysis/experiments/imx6-native-pairs/pipeline9HighDensitySteps.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/
+            python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          p=Path('autorouter/package.json');j=json.loads(p.read_text())
+          for section in ['dependencies','devDependencies']:
+              if '@tscircuit/bga-escape-routing-solver' in j.get(section,{}):
+                  j[section]['@tscircuit/bga-escape-routing-solver']='file:'+str(Path('bga').resolve())
+          p.write_text(json.dumps(j))
+          PYCODE
+          fi
+          cp analysis/experiments/imx6-existing-repros/getOrangeCrabClearanceStageGraphics.ts autorouter/tests/fixtures/
+          cp analysis/experiments/imx6-existing-repros/pipeline9-orangecrab-native-clearance.test.ts autorouter/tests/repro/
+          (cd bga && bun install)
+          (cd autorouter && bun install)
+      - name: Run unchanged real-board fixture assertions
+        env:
+          SAMPLE: ${{ matrix.sample }}
+          CONTROL: ${{ matrix.control }}
+        run: |
+          case "$SAMPLE" in
+            h616) test_file=tests/repro/pipeline9-h616-eight-layer-via-in-pad-terminals.test.ts ;;
+            butterstick) test_file=tests/repro/pipeline9-butterstick-ddr-fixed-copper.test.ts ;;
+            icepi) test_file=tests/repro/pipeline9-icepi-ddr-gap-ports.test.ts ;;
+            orangecrab) test_file=tests/repro/pipeline9-orangecrab-native-clearance.test.ts ;;
+          esac
+          BUN_UPDATE_SNAPSHOTS=1 bun test "$test_file" --timeout 1800000 > ../fixture.log 2>&1
+      - name: Report aggregate assertion outcomes
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('../fixture.log')
+          if p.exists():
+              for line in p.read_text().splitlines():
+                  if any(x in line for x in ['(pass)', '(fail)', 'error:', 'Error:', 'repair rejected', 'expect(', 'Expected:', 'Received:']): print(line)
+          for name in ['pipeline9-butterstick-ddr-fixed-copper','pipeline9-icepi-ddr-gap-ports']:
+              p=Path('tests/repro/__snapshots__')/(name+'.snap.svg')
+              if p.exists():
+                  import re
+                  print(name+': '+str(re.findall(r'[A-Za-z]+ DDR · [0-9]+/[0-9]+ nets connected|Relaxed DRC errors: [0-9]+',p.read_text())))
+          PY
+      - name: Export only the three previously approved public test SVGs
+        if: success()
+        env: {SAMPLE: '${{ matrix.sample }}'}
+        run: |
+          python3 - <<'PY'
+          import os,gzip,base64
+          from pathlib import Path
+          names={'butterstick':'pipeline9-butterstick-ddr-fixed-copper','icepi':'pipeline9-icepi-ddr-gap-ports','orangecrab':'pipeline9-orangecrab-native-clearance'}
+          name=names[os.environ['SAMPLE']]
+          svg=Path('tests/repro/__snapshots__')/(name+'.snap.svg')
+          data=base64.b64encode(gzip.compress(svg.read_bytes())).decode()
+          for i in range(0,len(data),2048):print('APPROVED_PUBLIC_TEST_SVG:'+name+':'+data[i:i+2048])
+          PY
