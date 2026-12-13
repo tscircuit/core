@@ -1,0 +1,102 @@
+name: Native iMX6 constant-spacing tuning corner control
+# Exact candidate source is committed alongside this workflow.
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-rounded-corners-core.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  solve:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {control: [rounded_banks, rounded_banks_native_bga]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35, path: engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: f8cf939d4c5f8cc1b00dcc2c5aa05fc830a9da48, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: imx6-reviewed-stack-autorouter
+          run-id: 49114355198
+          github-token: ${{ github.token }}
+          path: native-ar
+      - name: Build the selected Bus implementation with identical dependencies
+        working-directory: bus
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          for file in pair-coupling bus-lanes-solver spread-coupled-tuning-lanes round-shared-tuning-corners; do cp "../analysis/experiments/imx6-coupled-bus/$file.ts" "lib/$file.ts"; done
+          bun run build
+          mkdir -p ../packages/bus
+          npm pack --ignore-scripts --json --pack-destination ../packages/bus > ../packages/bus/pack.json
+      - name: Rebuild Core with the selected actual Bus implementation
+        working-directory: engine
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('package.json');j=json.loads(p.read_text())
+          bus='file:'+str(next(Path('../packages/bus').glob('*.tgz')).resolve())
+          ar='https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz'
+          if os.environ['CONTROL']=='rounded_banks_native_bga':ar='file:'+str(next(Path('../native-ar').rglob('*.tgz')).resolve())
+          j['devDependencies']['@tscircuit/bus-lanes-solver']=bus
+          j['devDependencies']['@tscircuit/capacity-autorouter']=ar
+          p.write_text(json.dumps(j))
+          PY
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir -p ../packages/core
+          npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
+          sha256sum dist/index.js ../bus/dist/index.js
+      - name: Install the SDK with the exact source-built Core and approved coupling request
+        working-directory: analysis
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,os
+          p=Path('.runtime/head/package.json');j=json.loads(p.read_text());j['overrides']={}
+          specs={
+            '@tscircuit/core':'file:'+str(next(Path('../packages/core').glob('*.tgz')).resolve()),
+            '@tscircuit/bus-lanes-solver':'file:'+str(next(Path('../packages/bus').glob('*.tgz')).resolve()),
+            '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+            '@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#bb46b37e6e72a4adb182bd81de5620f6b4aaf312',
+          }
+          if os.environ['CONTROL']=='rounded_banks_native_bga':specs['@tscircuit/capacity-autorouter']='file:'+str(next(Path('../native-ar').rglob('*.tgz')).resolve())
+          for name,spec in specs.items():j['dependencies'][name]=spec;j['overrides'][name]=spec
+          p.write_text(json.dumps(j))
+          PY
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Solve the unmodified native TSX circuit with the unchanged 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: bun scripts/analysis/run-next-published-ddr.ts .runtime/head imx6 "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/board.log" 2>&1
+      - name: Report complete routing and constraint assessment
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('results/head/public.json')
+          if p.exists(): print('IMX6_ROUNDED_CORNERS_CORE:'+p.read_text().replace('\n',''))
+          else:
+              p=Path('board.log')
+              if p.exists():print(p.read_text()[-10000:])
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imx6-rounded-corners-${{ matrix.control }}
+          path: |
+            packages
+            results
+          retention-days: 14
