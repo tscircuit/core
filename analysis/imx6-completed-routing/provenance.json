@@ -1,0 +1,20 @@
+{
+  "source": "Unchanged public iMX6 TSX through Core",
+  "benchmarkCommit": "bb46b37e6e72a4adb182bd81de5620f6b4aaf312",
+  "coreCommit": "fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35",
+  "busCommit": "a9916172d2eeae2e7e0ab5ac77e75ee059068bfa",
+  "autorouterCommit": "154eabbeabcdc8edfed92fd5ff70f9873ca196c4",
+  "allTenRun": "https://github.com/tscircuit/core/actions/runs/49125310496",
+  "captureExportRun": "https://github.com/tscircuit/core/actions/runs/49126824816",
+  "busOnlyControlRun": "https://github.com/tscircuit/core/actions/runs/49118323575",
+  "fixedNativeInputSha256": "1ef15349f1738fcbf074c809755ff8403d7dff2f4c39039b92ac747807e975ca",
+  "finalCircuitSha256": "1c25644f7d1148c5d11a8a9ccbb34c2ba90a85c51da7924908ded10e44a08d31",
+  "finalConnected": 53,
+  "requested": 53,
+  "requestedLengthChecksMet": 7,
+  "declaredCouplingChecksMet": 3,
+  "physicalFindings": 0,
+  "nativeBusPathsPhysicallyPreserved": 52,
+  "referenceCaution": "Four assessment-only imported timing references remain unmet. These are distinct from seven actual requested timing checks.",
+  "rendering": "Existing circuit-to-svg renderer, identical board-world viewport and native copper; all three images inspected."
+}
