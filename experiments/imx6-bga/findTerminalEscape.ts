@@ -1,6 +1,6 @@
 import FlatQueue from "flatqueue"
 import type { BgaConnectionPoint, BgaTerminalId } from "./types"
-import { gridNeighbors } from "./BgaRoutingGrid"
+import { cellsPerBallPitch, gridNeighbors } from "./BgaRoutingGrid"
 import type { BgaRoutingCopper } from "./BgaRoutingCopper"
 
 export type RoutingTerminal = {
@@ -39,6 +39,8 @@ export function findTerminalEscape(
   while (frontier.length > 0) {
     const { cell, cost } = frontier.pop()!
     if (cost !== costs.get(cell)) continue
+    // Keep nearby sites preferred; continue farther only when none exists.
+    if (cost > 3 * cellsPerBallPitch && count > 0) break
     if (copper.canPlaceVia(cell % grid.layerSize, terminal.owner)) {
       count++
       distance = Math.min(distance, cost)
