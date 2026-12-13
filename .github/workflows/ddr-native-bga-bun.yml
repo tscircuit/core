@@ -47,6 +47,7 @@ jobs:
                   j[section]['@tscircuit/bga-escape-routing-solver']='file:'+str(Path('bga').resolve())
           p.write_text(json.dumps(j))
           PYCODE
+          (cd bga && bun install)
           (cd autorouter && bun install)
       - name: Generate balanced test plans
         run: bun scripts/generate-balanced-test-plan.ts
