@@ -18,6 +18,7 @@ export function summarizePendingEscape(pipeline: any, child: any): unknown {
       isRequestedBusTerminal: before.connections.some(connection => connection.pointsToConnect.some(terminal => terminal.pcb_port_id === point.pcb_port_id)),
       isPendingBeforeBus: pending.some(pad => pad.port === point.pcb_port_id),
       pendingCount: pending.length,
+      goalOnLastPhysicalLayer: point.layer === getCopperLayerNames(after.layerCount).at(-1),
       beforeHasEscape: beforeEscape !== null,
       afterHasEscape: afterEscape !== null,
       beforeHasViaSite: beforeEscape === "via_site",
