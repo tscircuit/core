@@ -1,0 +1,54 @@
+name: Audit published 3348 exported copper coupling
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-published-3348-coupling.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  audit:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: b59810a42d3a9d09afe49927a07769449a40810e, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49178696890
+          github-token: ${{ github.token }}
+          pattern: published-3348-*
+          path: samples
+      - name: Install the matching Bus measurement implementation
+        run: cd bus && bun install --backend copyfile --ignore-scripts
+      - name: Check all declared coupling budgets on the actual exported copper
+        run: |
+          cat > audit.ts <<'TS'
+          import { readFileSync,readdirSync,existsSync } from 'node:fs'
+          import { pairCouplingReports } from './bus/lib/pair-coupling'
+          for (const folder of readdirSync('samples')) {
+            const board=folder.replace('published-3348-','')
+            const result={}
+            for(const side of ['base','head']) {
+              const root=`samples/${folder}/${side}/${board}`
+              const circuit=JSON.parse(readFileSync(`${root}/circuit.json`,'utf8'))
+              const traces=circuit.filter(e=>e.type==='pcb_trace')
+              const reports=[]
+              for(const name of readdirSync(root).filter(n=>n.endsWith('-start.srj.json'))) {
+                const input=JSON.parse(readFileSync(`${root}/${name}`,'utf8'))
+                if(!input.differentialPairs?.some(p=>p.maxUncoupledLength!==undefined))continue
+                for(const [index,pair] of pairCouplingReports(input,traces).entries()) {
+                  if(pair.maxUncoupledLengthMm===undefined)continue
+                  reports.push({phase:name,pair:index,matched:pair.matched,limit:pair.maxUncoupledLengthMm,uncoupled:pair.conductors.map(c=>c.uncoupledLengthMm)})
+                }
+              }
+              result[side]=reports
+            }
+            console.log('FINAL_COUPLING_AUDIT:'+JSON.stringify({board,...result}))
+            for(const before of result.base.filter(r=>r.matched)) {
+              const after=result.head.find(r=>r.phase===before.phase&&r.pair===before.pair)
+              if(!after?.matched)throw Error('Previously passing declared coupling lost')
+            }
+            if(['imx6','h616','orangecrab','glider','icepi'].includes(board) && (result.head.length!==3||result.head.some(p=>!p.matched)))throw Error('Declared coupling missing or exceeded')
+          }
+          TS
+          bun audit.ts
