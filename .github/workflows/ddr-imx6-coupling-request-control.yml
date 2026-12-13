@@ -1,0 +1,62 @@
+name: Native iMX6 explicit coupling request control
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-coupling-request-control.yml]
+permissions: {contents: read}
+jobs:
+  measure:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {request: [length_only, coupling_requested]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the corrected reviewed runtime and selected native TSX request
+        working-directory: analysis
+        env: {REQUEST: '${{ matrix.request }}'}
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads(Path('.runtime/head/package.json').read_text());j['overrides']={}
+          ref='831c08fb0f4582088b363bf0c8dac9db9fb3c7ba' if os.environ['REQUEST']=='length_only' else 'bb46b37e6e72a4adb182bd81de5620f6b4aaf312'
+          specs={
+              '@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a',
+              '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+              '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939',
+              '@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#'+ref,
+          }
+          for name,spec in specs.items():j['dependencies'][name]=spec;j['overrides'][name]=spec
+          Path('.runtime/head/package.json').write_text(json.dumps(j))
+          PY
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Run the real user circuit under the unchanged 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: bun scripts/analysis/run-next-published-ddr.ts .runtime/head imx6 "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/board.log" 2>&1
+      - name: Report requested constraints and actual output
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('results/head/public.json')
+          if p.exists():
+              row=json.loads(p.read_text())
+              print('IMX6_COUPLING_REQUEST_CONTROL:'+json.dumps(row))
+          else:
+              print(Path('board.log').read_text()[-10000:])
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imx6-request-${{ matrix.request }}
+          path: results
+          retention-days: 14
