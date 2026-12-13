@@ -6,18 +6,33 @@ on:
 permissions: {contents: read, actions: read}
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 9001f2b6666ec2cc8a2885463fee0299dc507ace, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
       - uses: actions/download-artifact@v4
         with:
           run-id: 49131870063
           github-token: ${{ github.token }}
           pattern: imx6-exact-pins-*
           path: samples
+      - name: Install independent packages for implementation inspection
+        run: |
+          (cd bus && bun install --backend copyfile --ignore-scripts)
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side,ref in [('base','fcd8a2a'),('head','4f74d0c')]:
+              p=Path(side);p.mkdir()
+              (p/'package.json').write_text(json.dumps({'private':True,'dependencies':{'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+ref}}))
+          PY
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
       - name: Check final copper against the verified capture and separate ID changes from physical changes
         run: |
           python3 - <<'PY'
-          import json,hashlib,urllib.request,tarfile,io
+          import json,hashlib
           from pathlib import Path
           for name in ['imx6','orangecrab','icepi']:
               record={}
@@ -35,10 +50,8 @@ jobs:
                   record[side]={'traces':len(traces),'vias':len(vias),'circuitSha256':hashlib.sha256(raw).hexdigest(),'physicalHash':hashlib.sha256(json.dumps(physical).encode()).hexdigest()}
                   if name=='imx6' and side=='head':assert record[side]['circuitSha256']=='1c25644f7d1148c5d11a8a9ccbb34c2ba90a85c51da7924908ded10e44a08d31'
               print('FINAL_COPPER_AUDIT:'+json.dumps({'circuit':name,**record,'samePhysical':record['base']['physicalHash']==record['head']['physicalHash']}))
-          for side,ref in [('base','fcd8a2a'),('head','4f74d0c')]:
-              raw=urllib.request.urlopen('https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+ref).read()
-              archive=tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz')
-              entry=archive.extractfile('package/dist/index.js').read()
+          for side in ['base','head']:
+              entry=(Path(side)/'node_modules/@tscircuit/core/dist/index.js').read_bytes()
               text=entry.decode()
               evidence={}
               for term in ['@tscircuit/bus-lanes-solver','uncoupledIntervalLength','roundSharedTuningCorners','provedUncoupled']:
@@ -46,3 +59,35 @@ jobs:
                   evidence[term]={'present':at>=0,'context':text[max(0,at-60):at+120] if at>=0 else None}
               print('CORE_BUS_IMPLEMENTATION:'+json.dumps({'side':side,'coreSha256':hashlib.sha256(entry).hexdigest(),'evidence':evidence}))
           PY
+      - name: Check all declared coupling budgets on the actual exported copper
+        run: |
+          cat > audit.ts <<'TS'
+          import { readFileSync,readdirSync,existsSync } from 'node:fs'
+          import { pairCouplingReports } from './bus/lib/pair-coupling'
+          for (const folder of readdirSync('samples')) {
+            const board=folder.replace('imx6-exact-pins-','')
+            const result={}
+            for(const side of ['base','head']) {
+              const root=`samples/${folder}/${side}/${board}`
+              const circuit=JSON.parse(readFileSync(`${root}/circuit.json`,'utf8'))
+              const traces=circuit.filter(e=>e.type==='pcb_trace')
+              const reports=[]
+              for(const name of readdirSync(root).filter(n=>n.endsWith('-start.srj.json'))) {
+                const input=JSON.parse(readFileSync(`${root}/${name}`,'utf8'))
+                if(!input.differentialPairs?.some(p=>p.maxUncoupledLength!==undefined))continue
+                for(const [index,pair] of pairCouplingReports(input,traces).entries()) {
+                  if(pair.maxUncoupledLengthMm===undefined)continue
+                  reports.push({phase:name,pair:index,matched:pair.matched,limit:pair.maxUncoupledLengthMm,uncoupled:pair.conductors.map(c=>c.uncoupledLengthMm)})
+                }
+              }
+              result[side]=reports
+            }
+            console.log('FINAL_COUPLING_AUDIT:'+JSON.stringify({board,...result}))
+            for(const before of result.base.filter(r=>r.matched)) {
+              const after=result.head.find(r=>r.phase===before.phase&&r.pair===before.pair)
+              if(!after?.matched)throw Error('Previously passing declared coupling lost')
+            }
+            if(board==='imx6' && (result.head.length!==3||result.head.some(p=>!p.matched)))throw Error('iMX6 declared coupling missing or exceeded')
+          }
+          TS
+          bun audit.ts
