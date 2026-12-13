@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: tscircuit/core, ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35, path: engine, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && 'b33dce213c6ac7568e1a455fcb0a925c194618de' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && '177dd7d' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - uses: actions/download-artifact@v4
@@ -64,7 +64,7 @@ jobs:
           npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
           sha256sum dist/index.js ../bus/dist/index.js
       - uses: actions/upload-artifact@v4
-        with: {name: 'imx6-final-packages-${{ matrix.side }}', path: packages, retention-days: 14}
+        with: {name: 'imx6-refined-packages-${{ matrix.side }}', path: packages, retention-days: 14}
   compare:
     needs: build
     runs-on: blacksmith-8vcpu-ubuntu-2404
@@ -79,9 +79,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - uses: actions/download-artifact@v4
-        with: {name: imx6-final-packages-base, path: packages/base}
+        with: {name: imx6-refined-packages-base, path: packages/base}
       - uses: actions/download-artifact@v4
-        with: {name: imx6-final-packages-head, path: packages/head}
+        with: {name: imx6-refined-packages-head, path: packages/head}
       - name: Install isolated exact SDK runtimes
         working-directory: analysis
         run: |
