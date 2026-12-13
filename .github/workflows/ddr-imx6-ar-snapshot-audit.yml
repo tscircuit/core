@@ -13,7 +13,7 @@ jobs:
         with: {repository: tscircuit/tscircuit-autorouter, ref: 154eabbeabcdc8edfed92fd5ff70f9873ca196c4, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
-      - run: bun install --backend copyfile --ignore-scripts
+      - run: bun install --backend copyfile
       - name: Require original real-board assertions before snapshot export
         run: |
           mkdir evidence
