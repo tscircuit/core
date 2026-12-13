@@ -1,0 +1,88 @@
+name: Verify native fixed-copper BGA routing above the H616 review stack
+on:
+  push:
+    branches: [analysis/ddr-imx6-next-20261213]
+    paths: [.github/workflows/ddr-imx6-native-bga.yml]
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bga-escape-routing-solver
+          ref: 254ee497ce98c59763a4e8be7865d5538cc8f266
+          path: bga
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 7fd11dfcdca4802aedb398a9f9a06adf56cae5c9
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build the actual selected BGA and autorouter source
+        run: |
+          cp analysis/experiments/imx6-bga/*.ts bga/lib/bga-escape-routing/
+          cp analysis/experiments/imx6-native-pairs/NetToPointPairsSolver.ts autorouter/lib/solvers/NetToPointPairsSolver/
+          cp analysis/experiments/imx6-native-pairs/get*.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('autorouter/package.json');j=json.loads(p.read_text())
+          for section in ['dependencies','devDependencies']:
+              if '@tscircuit/bga-escape-routing-solver' in j.get(section,{}):
+                  j[section]['@tscircuit/bga-escape-routing-solver']='file:'+str(Path('bga').resolve())
+          p.write_text(json.dumps(j))
+          PY
+          (cd bga && bun install --backend copyfile && bun run typecheck && bun run format:check && bun test)
+          (cd autorouter && bun install --backend copyfile --ignore-scripts && bun run build)
+          mkdir packages
+          (cd autorouter && npm pack --ignore-scripts --pack-destination ../packages)
+          sha256sum autorouter/dist/index.js
+      - uses: actions/upload-artifact@v4
+        with: {name: native-bga-autorouter-source-package, path: packages, retention-days: 7}
+  compare:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {control: [base, head]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: native-bga-autorouter-source-package, path: packages}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install isolated exact reviewed Core and selected autorouter
+        working-directory: analysis
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('.runtime/head/package.json');j=json.loads(p.read_text());j['overrides']={}
+          ar='https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz'
+          if os.environ['CONTROL']=='head':ar='file:'+str(next(Path('../packages').glob('*.tgz')).resolve())
+          for name,spec in {'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a','@tscircuit/capacity-autorouter':ar,'@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939'}.items():
+              j['dependencies'][name]=spec;j['overrides'][name]=spec
+          p.write_text(json.dumps(j))
+          PY
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Run the unchanged native user TSX with its original 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CONTROL: '${{ matrix.control }}'}
+        run: |
+          bun scripts/analysis/run-next-published-ddr.ts .runtime/head imx6 "$GITHUB_WORKSPACE/results/head" > ../render.log 2>&1
+          bun - <<'JS'
+          const r=await Bun.file('../results/head/public.json').json()
+          const hard=r.constraints.filter(c=>(c.severity??'error')==='error')
+          console.log('IMX6_SAFE_RESULT:'+JSON.stringify({control:process.env.CONTROL,status:r.status,connected:r.connected,requested:r.requested,seconds:r.seconds,peakMiB:r.peakMiB,physicalFindings:r.physicalFindings,geometryErrors:r.geometryErrors,hardMet:hard.filter(c=>c.status==='met').length,hardTotal:hard.length,copperHash:r.copperHash,coreHash:r.packages['@tscircuit/core'].sha256,arHash:r.packages['@tscircuit/capacity-autorouter'].sha256,constraints:hard.map(c=>({status:c.status,actualSkewMm:c.actualSkewMm,marginMm:c.marginMm}))}))
+          JS
