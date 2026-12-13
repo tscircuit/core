@@ -1,0 +1,56 @@
+import { createPreloadedCopperLookup } from "../../../autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/createPreloadedCopperLookup.ts"
+
+export function summarizeTerminalBoundaries(pipeline: any, solver: any): unknown {
+  if (!solver?.topology) return null
+  const { topology, problem } = solver
+  const lookup = createPreloadedCopperLookup({ srj: pipeline.srj, connMap: pipeline.connMap, traceWidth: pipeline.minTraceWidth, viaDiameter: pipeline.viaDiameter })
+  const failures = [
+    ...(solver.staticallyUnroutableRoutes ?? []),
+    ...(solver.getNeverSuccessfullyRoutedRoutes?.() ?? []),
+  ]
+  return failures.map(({ routeId }) => {
+    const connection = problem.routeMetadata[routeId].simpleRouteConnection
+    const root = connection.__rootConnectionNames?.[0] ?? connection.name
+    const goal = problem.routeEndPort[routeId]
+    const point = connection.pointsToConnect[1]
+    const pad = pipeline.srj.obstacles.find(obstacle => obstacle.connectedTo.includes(point.pcb_port_id))
+    const z = topology.portZ[goal]
+    return {
+      endpointComponentPadCount: pad && pipeline.srj.obstacles.filter(other => other.componentId === pad.componentId).length,
+      endpointCopperBlockerCount: lookup.getBlockers({ ...point, z }).filter(route => !pipeline.connMap.areIdsConnected(route.rootConnectionName ?? route.connectionName, root)).length,
+      regions: topology.incidentPortRegion[goal].map(regionId => {
+        const nodeId = topology.regionMetadata[regionId].capacityMeshNodeId
+        const node = pipeline.capacityNodes.find(node => node.capacityMeshNodeId === nodeId)
+        const boundaries = pipeline.preloadedTraceGraphSolver.getOutput().filter(segment => segment.nodeIds.includes(nodeId) && segment.availableZ.includes(z))
+        return {
+          isTarget: !!node?._containsTarget,
+          nodeLayerCount: node?.availableZ.length,
+          regionPortCount: topology.regionIncidentPorts[regionId].length,
+          boundaries: boundaries.map(segment => {
+            const spans = lookup.getClearSpans({ ...segment, z })
+            const dx=segment.end.x-segment.start.x, dy=segment.end.y-segment.start.y
+            const lengthSquared=dx*dx+dy*dy
+            const fractions=segment.portPoints.filter(port => port.availableZ.includes(z)).map(port => ((port.x-segment.start.x)*dx+(port.y-segment.start.y)*dy)/lengthSquared)
+            return {
+              portCount: fractions.length,
+              clearSpanCount: spans.length,
+              clearSpanWithoutPort: spans.filter(([a,b]) => !fractions.some(f => f>a+1e-9 && f<b-1e-9)).length,
+              clearSpanLength: spans.reduce((sum,[a,b]) => sum+(b-a)*Math.sqrt(lengthSquared),0),
+              excludedGapCount: [...pipeline.preloadedTraceGraphSolver.clearanceGapsByPortId.values()].filter(gap => gap.port.nodeIds.includes(nodeId) && pipeline.excludedGaps.has(gap)).length,
+            }
+          }),
+          reservedPorts: topology.regionIncidentPorts[regionId].map(portId => {
+            const metadata = topology.portMetadata[portId]
+            const nets = metadata?._preloadedCopperNetIds ?? []
+            return {
+              isGoal: portId === goal,
+              copperNetCount: nets.length,
+              logicalOwnNetCount: nets.filter(net => pipeline.connMap.areIdsConnected(net, root)).length,
+              reservedForeign: (problem.portReservationNetId?.[portId] ?? -1) !== -1 && problem.portReservationNetId[portId] !== problem.routeNet[routeId],
+            }
+          }),
+        }
+      }),
+    }
+  })
+}

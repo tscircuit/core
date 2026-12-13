@@ -1,4 +1,5 @@
 import { summarizeHardPaths } from "./summarize-imx6-hard-paths.ts"
+import { summarizeTerminalBoundaries } from "./summarize-imx6-terminal-boundaries.ts"
 import { summarizeStaticCut } from "./summarize-imx6-static-cut.ts"
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -51,8 +52,6 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   phase: record.phase,
   pairCount: pairs?.length,
   multilayerPointCount: pairs?.flatMap(c => c.pointsToConnect).filter(p => p.layers?.length > 1).length,
-  tinyKeys: record.tinyKeys,
-  childKeys: record.childKeys,
   pathingStats: scalars(record.pathingStats),
   tinyStats: scalars(record.tinyStats),
   childStats: scalars(record.childStats),
@@ -69,6 +68,7 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   errorSignature: createHash("sha256").update(String(pipeline.error)).digest("hex"),
   cut: summarizeStaticCut(child),
   hardPaths: summarizeHardPaths(child),
+  terminalBoundaries: summarizeTerminalBoundaries(pipeline, child),
 }))
 if (tiny?.input) writeFileSync("../diagnostics/tiny-input.json", JSON.stringify(tiny.input))
 if (pipeline.solved) writeFileSync("../diagnostics/output.srj.json", JSON.stringify(pipeline.getOutputSimpleRouteJson()))
