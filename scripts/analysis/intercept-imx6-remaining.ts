@@ -1,3 +1,4 @@
+import { summarizeStaticCut } from "./summarize-imx6-static-cut.ts"
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { AutoroutingPipelineSolver9_PreloadedTraceGraph } from "../../../autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/AutoroutingPipelineSolver9_PreloadedTraceGraph.ts"
@@ -54,6 +55,12 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   pathingStats: scalars(record.pathingStats),
   tinyStats: scalars(record.tinyStats),
   childStats: scalars(record.childStats),
+  pipelineIterations: pipeline.iterations,
+  childIterations: child?.iterations,
+  errorKinds: ["static", "disconnected", "incomplete", "invalid", "missing", "region", "fixed", "contiguous", "same", "empty", "duplicate", "crossing", "fully", "route", "starting", "next", "reservation"].filter(term => String(pipeline.error).toLowerCase().includes(term)),
+  childErrorKinds: ["static", "disconnected", "incomplete", "invalid", "missing", "region", "fixed", "contiguous", "same", "empty", "duplicate", "crossing", "fully", "route", "starting", "next", "reservation"].filter(term => String(child?.error).toLowerCase().includes(term)),
+  errorSignature: createHash("sha256").update(String(pipeline.error)).digest("hex"),
+  cut: summarizeStaticCut(child),
 }))
 if (tiny?.input) writeFileSync("../diagnostics/tiny-input.json", JSON.stringify(tiny.input))
 if (pipeline.solved) writeFileSync("../diagnostics/output.srj.json", JSON.stringify(pipeline.getOutputSimpleRouteJson()))
