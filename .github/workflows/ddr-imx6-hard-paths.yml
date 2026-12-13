@@ -1,4 +1,4 @@
-name: Check physical escape availability with isolated solver dependencies
+name: Isolate active-net copper sampling and trace-sized mesh pieces on iMX6
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: {control: [multilayer]}
+      matrix: {control: [baseline, all_fixed_copper, trace_sized_pieces, all_fixed_trace_pieces]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -61,11 +61,18 @@ jobs:
       - name: Select only the source endpoint representation control
         env: {CONTROL: '${{ matrix.control }}'}
         run: |
-          case "$CONTROL" in
-            original_terminals) cp analysis/experiments/imx6-original-terminals.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts ;;
-            multilayer) cp analysis/experiments/imx6-multilayer-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts ;;
-            physical_multilayer) cp analysis/experiments/imx6-multilayer-physical-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts ;;
-          esac
+          cp analysis/experiments/imx6-multilayer-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+          if [ "$CONTROL" = all_fixed_copper ] || [ "$CONTROL" = all_fixed_trace_pieces ]; then
+            cp analysis/experiments/imx6-sample-all-fixed-copper.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/createTracePassageSampler.ts
+          fi
+          if [ "$CONTROL" = trace_sized_pieces ] || [ "$CONTROL" = all_fixed_trace_pieces ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path('autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/cutNodesAlongFixedCopper.ts')
+          s=p.read_text();needle='minPieceSize: viaDiameter / 2,';assert s.count(needle)==1
+          p.write_text(s.replace(needle,'minPieceSize: node.availableZ.length === 1 ? traceWidth / 2 : viaDiameter / 2,'))
+          PY
+          fi
       - name: Intercept the original remaining-stage request without altering its geometry
         working-directory: analysis
         run: |

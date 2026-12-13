@@ -52,6 +52,7 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   seconds: record.seconds,
   phase: record.phase,
   pairCount: pairs?.length,
+  capacityNodeCount: pipeline.capacityNodes?.length,
   multilayerPointCount: pairs?.flatMap(c => c.pointsToConnect).filter(p => p.layers?.length > 1).length,
   pathingStats: scalars(record.pathingStats),
   tinyStats: scalars(record.tinyStats),
