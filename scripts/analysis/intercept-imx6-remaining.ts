@@ -48,12 +48,12 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   seconds: record.seconds,
   phase: record.phase,
   pairCount: pairs?.length,
+  multilayerPointCount: pairs?.flatMap(c => c.pointsToConnect).filter(p => p.layers?.length > 1).length,
   tinyKeys: record.tinyKeys,
   childKeys: record.childKeys,
   pathingStats: scalars(record.pathingStats),
   tinyStats: scalars(record.tinyStats),
   childStats: scalars(record.childStats),
 }))
-if (pathing) writeFileSync("../diagnostics/pathing-input.json", JSON.stringify(pathing.params))
 if (tiny?.input) writeFileSync("../diagnostics/tiny-input.json", JSON.stringify(tiny.input))
 if (pipeline.solved) writeFileSync("../diagnostics/output.srj.json", JSON.stringify(pipeline.getOutputSimpleRouteJson()))
