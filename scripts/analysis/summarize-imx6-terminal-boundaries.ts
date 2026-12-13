@@ -15,10 +15,28 @@ export function summarizeTerminalBoundaries(pipeline: any, solver: any): unknown
     const point = connection.pointsToConnect[1]
     const pad = pipeline.srj.obstacles.find(obstacle => obstacle.connectedTo.includes(point.pcb_port_id))
     const z = topology.portZ[goal]
+    const reached = new Set<number>(topology.incidentPortRegion[goal])
+    const queue = [...reached]
+    for (let index=0; index<queue.length && queue.length<100; index++) {
+      const region=queue[index]
+      if (problem.regionNetId[region] !== -1 && problem.regionNetId[region] !== problem.routeNet[routeId]) continue
+      for (const port of topology.regionIncidentPorts[region]) {
+        const reserved=problem.portReservationNetId?.[port] ?? -1
+        if (reserved !== -1 && reserved !== problem.routeNet[routeId]) continue
+        if ([...(solver.problemSetup.portEndpointNetIds[port] ?? [])].some(net => net !== problem.routeNet[routeId])) continue
+        if ((problem.initialAssignments ?? []).some(a => (a.fromPortId===port || a.toPortId===port) && problem.routeNet[a.routeId] !== problem.routeNet[routeId])) continue
+        for (const next of topology.incidentPortRegion[port]) {
+          if (reached.has(next)) continue
+          reached.add(next)
+          queue.push(next)
+        }
+      }
+    }
     return {
       endpointComponentPadCount: pad && pipeline.srj.obstacles.filter(other => other.componentId === pad.componentId).length,
       endpointCopperBlockerCount: lookup.getBlockers({ ...point, z }).filter(route => !pipeline.connMap.areIdsConnected(route.rootConnectionName ?? route.connectionName, root)).length,
-      regions: topology.incidentPortRegion[goal].map(regionId => {
+      reachableRegionCount: reached.size,
+      regions: [...reached].slice(0,12).map(regionId => {
         const nodeId = topology.regionMetadata[regionId].capacityMeshNodeId
         const node = pipeline.capacityNodes.find(node => node.capacityMeshNodeId === nodeId)
         const boundaries = pipeline.preloadedTraceGraphSolver.getOutput().filter(segment => segment.nodeIds.includes(nodeId) && segment.availableZ.includes(z))
