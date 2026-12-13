@@ -18,15 +18,12 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: tscircuit/core, ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35, path: engine, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && '177dd7db46ae6b11bcb09125a327f49b6adff68b' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && 'c10c4aed7fdfdbb24be04a409698045a4b464ac3' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
-      - uses: actions/download-artifact@v4
-        with:
-          name: imx6-reviewed-stack-autorouter
-          run-id: 49114355198
-          github-token: ${{ github.token }}
-          path: native-ar
+      - uses: actions/checkout@v4
+        if: matrix.side == 'head'
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 154eabbeabcdc8edfed92fd5ff70f9873ca196c4, path: autorouter, persist-credentials: false}
       - name: Build the selected Bus implementation with identical dependencies
         working-directory: bus
         env: {SIDE: '${{ matrix.side }}'}
@@ -35,12 +32,21 @@ jobs:
           bun run build
           mkdir -p ../packages/bus
           npm pack --ignore-scripts --json --pack-destination ../packages/bus > ../packages/bus/pack.json
+      - name: Build the exact final autorouter implementation
+        if: matrix.side == 'head'
+        working-directory: autorouter
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+          mkdir -p ../packages/autorouter
+          npm pack --ignore-scripts --pack-destination ../packages/autorouter
+          sha256sum dist/index.js > ../packages/autorouter/BUILD-SHA256
       - name: Select the exact autorouter package
         env: {SIDE: '${{ matrix.side }}'}
         run: |
           mkdir -p packages/autorouter
           if [ "$SIDE" = head ]; then
-            cp native-ar/*.tgz packages/autorouter/
+            test -f packages/autorouter/BUILD-SHA256
           else
             curl --fail --location https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz --output packages/autorouter/tscircuit-capacity-autorouter-0.0.1176.tgz
           fi
@@ -64,7 +70,7 @@ jobs:
           npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
           sha256sum dist/index.js ../bus/dist/index.js
       - uses: actions/upload-artifact@v4
-        with: {name: 'imx6-refined-packages-${{ matrix.side }}', path: packages, retention-days: 14}
+        with: {name: 'imx6-minimal-packages-${{ matrix.side }}', path: packages, retention-days: 14}
   compare:
     needs: build
     runs-on: blacksmith-8vcpu-ubuntu-2404
@@ -79,9 +85,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - uses: actions/download-artifact@v4
-        with: {name: imx6-refined-packages-base, path: packages/base}
+        with: {name: imx6-minimal-packages-base, path: packages/base}
       - uses: actions/download-artifact@v4
-        with: {name: imx6-refined-packages-head, path: packages/head}
+        with: {name: imx6-minimal-packages-head, path: packages/head}
       - name: Install isolated exact SDK runtimes
         working-directory: analysis
         run: |
@@ -118,4 +124,67 @@ jobs:
         with:
           name: imx6-final-ddr-${{ matrix.circuit }}
           path: results
+          retention-days: 14
+
+  dataset18:
+    needs: build
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: cd8173f4440e94e3b8c85d5f23d6a047d3b90d73
+          path: base-autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: cd8173f4440e94e3b8c85d5f23d6a047d3b90d73
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: imx6-minimal-packages-head
+          path: packages
+          github-token: '${{ github.token }}'
+      - name: Install isolated harness dependencies and the actual compared bundles
+        run: |
+          for side in base-autorouter autorouter; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          curl --fail --location https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz --output packages/base.tgz
+          mkdir -p base-autorouter/dist autorouter/dist
+          tar -xzf packages/base.tgz --strip-components=2 -C base-autorouter/dist package/dist
+          tar -xzf packages/autorouter/tscircuit-capacity-autorouter-0.0.1176.tgz --strip-components=2 -C autorouter/dist package/dist
+          python3 - <<'PYCODE'
+          import hashlib
+          from pathlib import Path
+          expected=['55e0b229d8f2124bd7da45eb05832d5aad75fab3a08088dd3afbc36229575f90',Path('packages/autorouter/BUILD-SHA256').read_text().split()[0]]
+          paths=[]
+          for root,sha in zip(['base-autorouter','autorouter'],expected):
+              paths.append(Path(root)/'dist/index.js')
+              assert hashlib.sha256(paths[-1].read_bytes()).hexdigest()==sha
+              for name in ['benchmark-run-task.ts','benchmark-solver.ts']:
+                  p=Path(root)/'scripts/benchmark'/name;s=p.read_text()
+                  assert '"../../lib"' in s
+                  p.write_text(s.replace('"../../lib"','"../../dist/index.js"'))
+          assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          print('EXECUTED_AR_BUNDLES',expected)
+          PYCODE
+      - name: Official Dataset18 harness with one worker and one routing thread
+        run: |
+          for side in base-autorouter autorouter; do
+            (cd "$side" && bun scripts/benchmark/index.ts --dataset srj18 --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --concurrency 1 --threads 1 > benchmark.log 2>&1)
+          done
+      - name: Compare completed routing, DRC, vias, lint and timing
+        if: always()
+        run: bun analysis/scripts/analysis/report-immutable-dataset18.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imx6-minimal-dataset18
+          path: public-dataset18.json
           retention-days: 14
