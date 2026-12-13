@@ -1,4 +1,4 @@
-name: Full autorouter Bun suite with unchanged planner output
+name: Full autorouter Bun suite with early native board routing
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -36,9 +36,8 @@ jobs:
         working-directory: .
         run: |
           cp analysis/experiments/imx6-bga/*.ts bga/lib/bga-escape-routing/
-          cp analysis/experiments/imx6-native-pairs/NetToPointPairsSolver.ts autorouter/lib/solvers/NetToPointPairsSolver/
-          cp analysis/experiments/imx6-native-pairs/tests/*.ts autorouter/tests/solvers/
-          cp analysis/experiments/imx6-native-pairs/get*.ts analysis/experiments/imx6-native-pairs/pipeline9HighDensitySteps.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/
+          cp -R analysis/experiments/imx6-early-board-routing/lib/. autorouter/lib/
+          cp -R analysis/experiments/imx6-early-board-routing/tests/. autorouter/tests/
           python3 - <<'PYCODE'
           import json
           from pathlib import Path

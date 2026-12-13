@@ -217,6 +217,9 @@ export class PreloadedTraceGraphSolver extends BaseSolver {
   }
 
   override visualize(): GraphicsObject {
+    if (this.boardRouting) {
+      return this.boardRouting.solver.visualize()
+    }
     if (this.bgaEscapePlan) return this.bgaEscapePlan.graphics
     return super.visualize()
   }
