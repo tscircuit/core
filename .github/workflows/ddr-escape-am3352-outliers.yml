@@ -1,0 +1,81 @@
+name: Balanced AM3352 timing controls for the two slow outliers
+on:
+  push:
+    branches: [analysis/ddr-next-matching-20261212]
+    paths: [.github/workflows/ddr-escape-am3352-outliers.yml]
+permissions:
+  contents: read
+env:
+  BUN_JSC_forceRAMSize: '2147483648'
+  BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+jobs:
+  route:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sample: [inner-layers-left, inner-layers-complete-ca]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 7ccd94c51f6da3cd59e659a3c8eb24369f33dae3
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - name: Isolate the failed-escape stop with the same bound on both sides
+        run: |
+          cp analysis/experiments/copper-index-chebyshev-bound.ts base/lib/copper-index.ts
+          cp analysis/experiments/copper-index-chebyshev-bound.ts head/lib/copper-index.ts
+          cp analysis/experiments/coupled-escape-early-stop.ts head/lib/coupled-pair-routing.ts
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install copied dependencies and verify no shared writable package files
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          bun - <<'JS'
+          import {statSync} from 'node:fs'
+          import {resolve} from 'node:path'
+          const files=['base','head'].map(side=>Bun.resolveSync('@tscircuit/fanout-solver',resolve(side)))
+          const stats=files.map(file=>statSync(file));if(stats[0].ino===stats[1].ino&&stats[0].dev===stats[1].dev)throw Error('Shared writable dependency files')
+          JS
+      - name: Fresh paired solves using the pinned trusted benchmark and its accepted-route exporter
+        env: {SAMPLE: '${{ matrix.sample }}'}
+        run: |
+          mkdir -p results
+          attempt=0
+          for side in base head head base; do
+            attempt=$((attempt + 1))
+            ./base/benchmark.sh --worker "$SAMPLE" --timeout-seconds 3600 --solver "$GITHUB_WORKSPACE/$side/lib/index.ts" --routes-directory "$GITHUB_WORKSPACE/results/$attempt-$side/routes" > "results/$attempt-$side.log" 2>&1 || { tail -15 "results/$attempt-$side.log"; exit 1; }
+          done
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json,hashlib,os
+          rows=[]
+          for i,side in enumerate(['base','head','head','base'],1):
+              lines=Path(f'results/{i}-{side}.log').read_text().splitlines()
+              report=json.loads(next(l[7:] for l in lines if l.startswith('REPORT ')))
+              assert report['solved'] and report['validation']['valid'] and report['validation']['matched']
+              saved=json.loads(Path(f'results/{i}-{side}/routes/'+os.environ['SAMPLE']+'.json').read_text())
+              rows.append({'side':side,'sample':report['sample'],'seconds':report['milliseconds']/1000,'iterations':report['iterations'],'inputSha256':report['inputSha256'],'validation':report['validation'],'copperHash':hashlib.sha256(json.dumps(saved['traces'],sort_keys=True,separators=(',',':')).encode()).hexdigest()})
+          assert len({r['copperHash'] for r in rows})==1
+          assert len({r['inputSha256'] for r in rows})==1
+          assert len({json.dumps(r['validation'],sort_keys=True) for r in rows})==1
+          Path('results/balanced.json').write_text(json.dumps(rows))
+          print('BALANCED_AM3352_REPORT:'+json.dumps([{k:v for k,v in r.items() if k!='validation'} for r in rows]))
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: escape-stop-balanced-${{ matrix.sample }}
+          path: results/
+          retention-days: 14
