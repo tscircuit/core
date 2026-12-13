@@ -60,7 +60,8 @@ export class PreloadedTraceGraphSolver extends BaseSolver {
     this.sharedEdgeSegments = sharedEdgeSegments
     this.srj = srj
     this.MAX_ITERATIONS = 1
-    const routingInput = bgaEscapeBoard && getBgaEscapeRoutingInput(bgaEscapeBoard)
+    const routingInput =
+      bgaEscapeBoard && getBgaEscapeRoutingInput(bgaEscapeBoard)
     if (bgaEscapeBoard && routingInput) {
       const solver = new BgaEscapeRoutingSolver(routingInput)
       this.boardRouting = { board: bgaEscapeBoard, solver }
@@ -90,31 +91,8 @@ export class PreloadedTraceGraphSolver extends BaseSolver {
 
   override _step(): void {
     if (this.boardRouting) {
-      const { board, solver } = this.boardRouting
-      solver.step()
-      if (!solver.solved && !solver.failed) return
-      this.boardRouting = undefined
-      if (solver.solved) {
-        const routes = getBgaEscapeHdRoutes({
-          inputSrj: board.inputSrj,
-          pointPairs: board.pointPairs!,
-          traces: solver.getOutput(),
-        })
-        if (!routes) {
-          this.failed = true
-          this.error = "BGA escape routing: candidate violates board clearance"
-          return
-        }
-        this.bgaEscapePlan = { routes, graphics: solver.visualize() }
-      } else if (
-        solver.failure !== "grid_budget" &&
-        solver.failure !== "terminal_outside_grid" &&
-        solver.failure !== "no_via_site"
-      ) {
-        this.failed = true
-        this.error = `BGA escape routing: ${solver.error}`
-        return
-      }
+      this.stepBoardRouting()
+      if (this.boardRouting || this.failed) return
     }
     const inputPortCount = this.sharedEdgeSegments.reduce(
       (count, segment) => count + segment.portPoints.length,
@@ -179,6 +157,38 @@ export class PreloadedTraceGraphSolver extends BaseSolver {
       topologyChanged: portPoints.length !== inputPortCount,
     }
     this.solved = true
+  }
+
+  private stepBoardRouting(): void {
+    const { board, solver } = this.boardRouting!
+    solver.step()
+    if (
+      solver.failed &&
+      (solver.failure === "grid_budget" ||
+        solver.failure === "terminal_outside_grid" ||
+        solver.failure === "no_via_site")
+    ) {
+      this.boardRouting = undefined
+      return
+    }
+    if (solver.failed) {
+      this.failed = true
+      this.error = `BGA escape routing: ${solver.error}`
+      return
+    }
+    if (!solver.solved) return
+    const routes = getBgaEscapeHdRoutes({
+      inputSrj: board.inputSrj,
+      pointPairs: board.pointPairs!,
+      traces: solver.getOutput(),
+    })
+    if (!routes) {
+      this.failed = true
+      this.error = "BGA escape routing: candidate violates board clearance"
+      return
+    }
+    this.bgaEscapePlan = { routes, graphics: solver.visualize() }
+    this.boardRouting = undefined
   }
 
   private addClearanceGapPorts(): void {

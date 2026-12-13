@@ -1,4 +1,4 @@
-name: Verify native BGA board routing precedes mesh path assignment
+name: Verify early native board routing and unchanged worker dispatch
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -41,7 +41,7 @@ jobs:
           p.write_text(json.dumps(j))
           PY
           (cd bga && bun install --backend copyfile && bun run typecheck && bun run format:check && bun run test)
-          (cd autorouter && bun install --backend copyfile && bun test --timeout 120000 tests/features/preloaded-trace-graph-solver.test.ts tests/features/preloaded-clearance-gap-mesh-rebuild.test.ts tests/bugs/bugreport110/preloaded-trace-boundary-spatial-index.test.ts tests/solvers/net-to-point-pairs-preloaded-via-attachment.test.ts tests/solvers/net-to-point-pairs-through-barrel-attachment.test.ts tests/solvers/net-to-point-pairs-ordered-path1.test.ts tests/solvers/net-to-point-pairs-ordered-path2.test.ts && bunx tsc --noEmit && bun run build)
+          (cd autorouter && bun install --backend copyfile && bun test --timeout 120000 tests/features/pipeline9-high-density-async-batch-order.test.ts tests/features/preloaded-trace-graph-solver.test.ts tests/features/preloaded-clearance-gap-mesh-rebuild.test.ts tests/bugs/bugreport110/preloaded-trace-boundary-spatial-index.test.ts tests/solvers/net-to-point-pairs-preloaded-via-attachment.test.ts tests/solvers/net-to-point-pairs-through-barrel-attachment.test.ts tests/solvers/net-to-point-pairs-ordered-path1.test.ts tests/solvers/net-to-point-pairs-ordered-path2.test.ts && bunx tsc --noEmit && bun run build)
           mkdir packages
           (cd autorouter && npm pack --ignore-scripts --pack-destination ../packages)
           sha256sum autorouter/dist/index.js

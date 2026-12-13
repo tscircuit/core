@@ -53,7 +53,10 @@ test("preloaded copper indexes nearby boundaries without losing tolerance or lay
       },
     ],
   }
-  const solver = new PreloadedTraceGraphSolver({ sharedEdgeSegments: boundaries, srj })
+  const solver = new PreloadedTraceGraphSolver({
+    sharedEdgeSegments: boundaries,
+    srj,
+  })
   solver.solve()
   expect(solver.solved).toBe(true)
   expect(solver.getOutput()).toBe(boundaries)

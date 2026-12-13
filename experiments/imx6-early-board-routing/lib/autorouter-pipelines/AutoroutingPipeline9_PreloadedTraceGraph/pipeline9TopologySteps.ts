@@ -278,7 +278,8 @@ export const pipeline9TopologySteps = [
     solverClass: PreloadedTraceGraphSolver,
     getConstructorParams: (pipeline) => [
       {
-        sharedEdgeSegments: pipeline.sharedEdgeSegmentsWithNecessaryCrampedPortPoints!,
+        sharedEdgeSegments:
+          pipeline.sharedEdgeSegmentsWithNecessaryCrampedPortPoints!,
         srj: pipeline.srjWithPointPairs!,
         bgaEscapeBoard: {
           inputSrj: pipeline.originalSrj,
