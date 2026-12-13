@@ -1,0 +1,65 @@
+name: Balanced H616 timing control for iMX6 coupled tuning fix
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-h616-timing-control.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with: {name: imx6-final-packages-base, run-id: 49119591998, github-token: '${{ github.token }}', path: packages/base}
+      - uses: actions/download-artifact@v4
+        with: {name: imx6-final-packages-head, run-id: 49119591998, github-token: '${{ github.token }}', path: packages/head}
+      - name: Install separate copied reviewed-stack and candidate runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              specs={'@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#bb46b37e6e72a4adb182bd81de5620f6b4aaf312'}
+              for name,folder in [('@tscircuit/core','core'),('@tscircuit/capacity-autorouter','autorouter'),('@tscircuit/bus-lanes-solver','bus')]:
+                  specs[name]='file:'+str(next((Path('../packages')/side/folder).glob('*.tgz')).resolve())
+              for name,spec in specs.items():j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PY
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          for side in ['base','head']:
+              for name in ['@tscircuit/core','@tscircuit/capacity-autorouter']:
+                  p=Path('.runtime')/side/'node_modules'/name/'dist/index.js'
+                  print('EXECUTED_BUNDLE',side,name,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Run both unchanged native user TSX circuits and enforce regression gates
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: |
+          sequence=0
+          for side in base head head base; do
+            sequence=$((sequence + 1))
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side h616 "$GITHUB_WORKSPACE/results/$sequence-$side" > "$GITHUB_WORKSPACE/$sequence-$side.log" 2>&1
+            python3 - "$GITHUB_WORKSPACE/results/$sequence-$side/public.json" <<'PY'
+          import json,sys
+          j=json.load(open(sys.argv[1]));print('H616_BALANCED_CONTROL:'+json.dumps(j))
+          assert j['connected']==53 and j['physicalFindings']==0
+          assert all(c['status']=='met' for c in j['constraints'] if c.get('severity','error')=='error' and not c.get('assessmentOnly'))
+          PY
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: imx6-h616-balanced-timing, path: 'results/*/public.json', retention-days: 14}
