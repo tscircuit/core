@@ -54,6 +54,8 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   phase: record.phase,
   pairCount: pairs?.length,
   capacityNodeCount: pipeline.capacityNodes?.length,
+  bgaEscapeAttempted: pipeline.highDensityRouteSolver?.bgaEscapeAttempt !== undefined,
+  highDensityStats: scalars(pipeline.highDensityRouteSolver?.stats),
   multilayerPointCount: pairs?.flatMap(c => c.pointsToConnect).filter(p => p.layers?.length > 1).length,
   pathingStats: scalars(record.pathingStats),
   tinyStats: scalars(record.tinyStats),

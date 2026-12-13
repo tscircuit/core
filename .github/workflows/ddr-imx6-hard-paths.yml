@@ -1,4 +1,4 @@
-name: Trace detailed-router rejection after restoring missing border crossings
+name: Test restored crossings with the original physical pad terminals
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: {control: [empty_ports]}
+      matrix: {control: [empty_ports_original_terminals]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -63,6 +63,9 @@ jobs:
         run: |
           if [ "$CONTROL" = empty_ports_multilayer ]; then
             cp analysis/experiments/imx6-multilayer-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+          fi
+          if [ "$CONTROL" = empty_ports_original_terminals ]; then
+            cp analysis/experiments/imx6-original-terminals.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
           fi
           if [ "$CONTROL" != baseline ]; then
             cp analysis/experiments/imx6-empty-boundary-clearance-ports.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getPreloadedClearanceGapPorts.ts
