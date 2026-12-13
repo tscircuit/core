@@ -1,0 +1,67 @@
+name: Respect full multilayer terminal access when selecting iMX6 target regions
+on:
+  push:
+    branches: [analysis/ddr-imx6-next-20261213]
+    paths: [.github/workflows/ddr-imx6-target-region-controls.yml]
+permissions: {contents: read}
+jobs:
+  intercept:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: {control: [baseline, multilayer_target_regions, original_target_regions]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 7fd11dfcdca4802aedb398a9f9a06adf56cae5c9
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install exact previously verified previews and the unchanged benchmark
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('.runtime/head/package.json');j=json.loads(p.read_text());j['overrides']={}
+          for name,spec in {'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a','@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz','@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939'}.items():
+              j['dependencies'][name]=spec;j['overrides'][name]=spec
+          p.write_text(json.dumps(j))
+          PY
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Run the original native TSX through the public SDK with its original 120s budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: |
+          bun scripts/analysis/run-next-published-ddr.ts .runtime/head imx6 "$GITHUB_WORKSPACE/capture/head" > ../render.log 2>&1
+          bun - <<'JS'
+          const r=await Bun.file('../capture/head/public.json').json()
+          console.log('IMX6_SAFE_AGGREGATES:'+JSON.stringify({connected:r.connected,requested:r.requested,seconds:r.seconds,physicalFindings:r.physicalFindings,copperHash:r.copperHash,hardChecksMet:r.constraints.filter(c=>c.severity!=='warning'&&c.status==='met').length}))
+          JS
+      - name: Install isolated current autorouter source for stage diagnostics
+        working-directory: autorouter
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Select only the source endpoint representation control
+        env: {CONTROL: '${{ matrix.control }}'}
+        run: |
+          case "$CONTROL" in
+            multilayer_target_regions)
+              cp analysis/experiments/imx6-multilayer-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+              cp analysis/experiments/imx6-select-multilayer-target-region.ts autorouter/lib/solvers/PortPointPathingSolver/hgportpointpathingsolver/select-connection-point-region.ts ;;
+            original_target_regions)
+              cp analysis/experiments/imx6-original-terminals.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
+              cp analysis/experiments/imx6-select-multilayer-target-region.ts autorouter/lib/solvers/PortPointPathingSolver/hgportpointpathingsolver/select-connection-point-region.ts ;;
+            original_terminals) cp analysis/experiments/imx6-original-terminals.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts ;;
+            multilayer) cp analysis/experiments/imx6-multilayer-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts ;;
+            physical_multilayer) cp analysis/experiments/imx6-multilayer-physical-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts ;;
+          esac
+      - name: Intercept the original remaining-stage request without altering its geometry
+        working-directory: analysis
+        run: bun scripts/analysis/intercept-imx6-remaining.ts
