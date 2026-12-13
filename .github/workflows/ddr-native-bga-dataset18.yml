@@ -1,0 +1,69 @@
+name: Native fixed-copper BGA completion on Dataset18
+on:
+  push:
+    branches: [analysis/ddr-imx6-next-20261213]
+    paths: [.github/workflows/ddr-native-bga-dataset18.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 7fd11dfcdca4802aedb398a9f9a06adf56cae5c9
+          path: base-autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: 7fd11dfcdca4802aedb398a9f9a06adf56cae5c9
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-bga-autorouter-source-package
+          path: packages
+          run-id: 49081059793
+          github-token: '${{ github.token }}'
+      - name: Install isolated harness dependencies and the actual compared bundles
+        run: |
+          for side in base-autorouter autorouter; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          curl --fail --location https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz --output packages/base.tgz
+          mkdir -p base-autorouter/dist autorouter/dist
+          tar -xzf packages/base.tgz --strip-components=2 -C base-autorouter/dist package/dist
+          tar -xzf packages/tscircuit-capacity-autorouter-0.0.1176.tgz --strip-components=2 -C autorouter/dist package/dist
+          python3 - <<'PYCODE'
+          import hashlib
+          from pathlib import Path
+          expected=['879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514','858afcb046f60fd38e70e9bee12aeab603177601bdfebfb6babf9a90e4601285']
+          paths=[]
+          for root,sha in zip(['base-autorouter','autorouter'],expected):
+              paths.append(Path(root)/'dist/index.js')
+              assert hashlib.sha256(paths[-1].read_bytes()).hexdigest()==sha
+              for name in ['benchmark-run-task.ts','benchmark-solver.ts']:
+                  p=Path(root)/'scripts/benchmark'/name;s=p.read_text()
+                  assert '"../../lib"' in s
+                  p.write_text(s.replace('"../../lib"','"../../dist/index.js"'))
+          assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          print('EXECUTED_AR_BUNDLES',expected)
+          PYCODE
+      - name: Official Dataset18 harness with one worker and one routing thread
+        run: |
+          for side in base-autorouter autorouter; do
+            (cd "$side" && bun scripts/benchmark/index.ts --dataset srj18 --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --concurrency 1 --threads 1 > benchmark.log 2>&1)
+          done
+      - name: Compare completed routing, DRC, vias, lint and timing
+        if: always()
+        run: bun analysis/scripts/analysis/report-immutable-dataset18.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-bga-dataset18
+          path: public-dataset18.json
+          retention-days: 14
