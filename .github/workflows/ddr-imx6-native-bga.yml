@@ -1,4 +1,4 @@
-name: Verify final early-routing source and physical A64 via clearance
+name: Verify completed board plans and final A64 via safety
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
