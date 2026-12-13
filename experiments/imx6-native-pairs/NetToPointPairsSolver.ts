@@ -61,6 +61,8 @@ export class NetToPointPairsSolver extends BaseSolver {
 
   unprocessedConnections: Array<SimpleRouteConnection>
   newConnections: Array<SimpleRouteConnection>
+  /** MST pad terminals, before selecting attachment points on fixed copper. */
+  readonly originalPointPairs: SimpleRouteConnection[] = []
   readonly initiallyConnectedMap: ConnectivityMap
   /** Each connection's `path` as hops, in written order. */
   readonly pathHopsByConnectionName = new Map<ConnectionName, PathHop[]>()
@@ -153,6 +155,13 @@ export class NetToPointPairsSolver extends BaseSolver {
     if (pathWidth !== undefined) {
       connection.nominalTraceWidth = pathWidth
       connection.width = pathWidth
+    }
+    this.originalPointPairs.push(connection)
+    if (!pathEdge) {
+      connection = getConnectionWithPreloadedViaAttachments({
+        connection,
+        inputSrj: this.ogSrj,
+      })
     }
     this.newConnections.push(connection)
   }
@@ -259,12 +268,7 @@ export class NetToPointPairsSolver extends BaseSolver {
     const detachedSrj = structuredClone(this.ogSrj)
     return {
       ...detachedSrj,
-      connections: structuredClone(this.newConnections).map((connection) =>
-        getConnectionWithPreloadedViaAttachments({
-          connection,
-          inputSrj: this.ogSrj,
-        }),
-      ),
+      connections: structuredClone(this.newConnections),
     }
   }
 

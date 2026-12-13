@@ -81,7 +81,7 @@ export const pipeline9HighDensitySteps = [
           nodePortPoints: nodePortPointsSource,
           bgaEscapeBoard: {
             inputSrj: pipeline.originalSrj,
-            pointPairs: pipeline.netToPointPairsSolver?.newConnections,
+            pointPairs: pipeline.netToPointPairsSolver?.originalPointPairs,
             components: pipeline.componentDetectionSolver?.getOutput(),
           },
           boardGeometry: {

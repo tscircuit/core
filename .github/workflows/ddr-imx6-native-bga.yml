@@ -1,4 +1,4 @@
-name: Verify native BGA completion with unresolved-tree validation
+name: Verify native BGA endpoints without changing planning-pair output
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
