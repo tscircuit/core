@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: tscircuit/core, ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35, path: engine, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && 'a9916172d2eeae2e7e0ab5ac77e75ee059068bfa' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && '9001f2b6666ec2cc8a2885463fee0299dc507ace' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - uses: actions/download-artifact@v4
@@ -61,7 +61,7 @@ jobs:
           npm pack --ignore-scripts --json --pack-destination ../packages/core > ../packages/core/pack.json
           sha256sum dist/index.js ../bus/dist/index.js
       - uses: actions/upload-artifact@v4
-        with: {name: 'imx6-bounded-corners-packages-${{ matrix.side }}', path: packages, retention-days: 14}
+        with: {name: 'imx6-lower-bound-packages-${{ matrix.side }}', path: packages, retention-days: 14}
   compare:
     needs: build
     runs-on: blacksmith-8vcpu-ubuntu-2404
@@ -76,9 +76,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - uses: actions/download-artifact@v4
-        with: {name: imx6-bounded-corners-packages-base, path: packages/base}
+        with: {name: imx6-lower-bound-packages-base, path: packages/base}
       - uses: actions/download-artifact@v4
-        with: {name: imx6-bounded-corners-packages-head, path: packages/head}
+        with: {name: imx6-lower-bound-packages-head, path: packages/head}
       - name: Install isolated exact SDK runtimes
         working-directory: analysis
         run: |

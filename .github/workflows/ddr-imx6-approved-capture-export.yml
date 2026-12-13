@@ -11,27 +11,27 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: imx6-rounded-corners-rounded_banks_native_bga
-          run-id: 49118323575
+          name: imx6-final-ddr-imx6
+          run-id: 49125310496
           github-token: ${{ github.token }}
-          path: head
+          path: completed
       - uses: actions/download-artifact@v4
         with:
-          name: imx6-bus-control-base
-          run-id: 49117652985
+          name: imx6-rounded-corners-rounded_banks
+          run-id: 49118323575
           github-token: ${{ github.token }}
-          path: base
+          path: busonly
       - name: Export only the specifically approved public iMX6 captures
         run: |
           python3 - <<'PY'
           import base64,gzip,hashlib,json
           from pathlib import Path
           selected=[]
-          for side in ['base','head']:
-              circuit=next(p for p in Path(side).rglob('circuit.json') if p.parent.name=='imx6')
+          for side,root in [('base',Path('completed/base')),('head',Path('completed/head')),('busonly',Path('busonly'))]:
+              circuit=next(p for p in root.rglob('circuit.json') if p.parent.name=='imx6')
               selected.append((side+'-circuit',circuit))
           for name in ['phase-1-start.srj.json','phase-1-end.srj.json','phase-2-start.srj.json','phase-2-end.srj.json']:
-              matches=list(Path('head').rglob(name))
+              matches=list(Path('completed/head').rglob(name))
               if matches:selected.append((name,matches[0]))
           for name,path in selected:
               raw=path.read_bytes();encoded=base64.b64encode(gzip.compress(raw)).decode();chunks=[encoded[i:i+12000] for i in range(0,len(encoded),12000)]
