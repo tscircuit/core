@@ -57,7 +57,6 @@ export function getPendingPads(input: SimpleRouteJson): PendingPad[] {
     result.push(...pads.filter(({ pad, port }) => {
       if (assigned.has(port)) return false
       return !(input.traces ?? []).some(trace =>
-        trace.connectsTo?.includes(port) ||
         [trace.route[0], trace.route.at(-1)].some(endpoint =>
           endpoint?.route_type === "wire" &&
           pad.layers.includes(endpoint.layer) &&

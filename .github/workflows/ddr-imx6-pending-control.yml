@@ -1,4 +1,4 @@
-name: Isolate untouched bus terminals and surface-layer escape protection on iMX6
+name: Compare original routing with untouched-terminal and package escape protection
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix: {control: [base, ports, layers, guard]}
+      matrix: {control: [base, ports, layers, guard, all_packages]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -35,7 +35,8 @@ jobs:
         env: {CONTROL: '${{ matrix.control }}'}
         run: |
           bun install --backend copyfile --ignore-scripts
-          if [ "$CONTROL" != base ]; then cp ../analysis/experiments/imx6-pending-pad-endpoints.ts lib/pending-via-sites.ts; fi
+          if [ "$CONTROL" != base ] && [ "$CONTROL" != all_packages ]; then cp ../analysis/experiments/imx6-pending-pad-endpoints.ts lib/pending-via-sites.ts; fi
+          if [ "$CONTROL" = all_packages ]; then cp ../analysis/experiments/imx6-untouched-package-reservations.ts lib/escape-site-reservations.ts; fi
           python3 - <<'PY'
           from pathlib import Path
           import os
@@ -79,7 +80,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: {control: [base, ports, layers, guard]}
+      matrix: {control: [base, ports, layers, guard, all_packages]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
