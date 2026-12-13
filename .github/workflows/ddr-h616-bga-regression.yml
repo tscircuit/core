@@ -1,0 +1,108 @@
+name: Verify unchanged H616 after validating the unresolved BGA tree
+on:
+  push:
+    branches: [analysis/ddr-imx6-next-20261213]
+    paths: [.github/workflows/ddr-h616-bga-regression.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: {circuit: [h616]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-bga-autorouter-source-package
+          path: packages
+          run-id: 49082936419
+          github-token: '${{ github.token }}'
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install separate copied reviewed-stack and candidate runtimes
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          latest=json.loads(Path('.runtime/head/package.json').read_text())
+          for side in ['base','head']:
+              j=json.loads(json.dumps(latest));j['overrides']={}
+              ar='https://npm-releases.tscircuit.com/npm-tarballs/49033878405-1/tscircuit-capacity-autorouter-0.0.1176.tgz'
+              if side=='head':ar='file:'+str(next(Path('../packages').glob('*.tgz')).resolve())
+              for name,spec in {'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a','@tscircuit/capacity-autorouter':ar,'@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939'}.items():
+                  j['dependencies'][name]=spec;j['overrides'][name]=spec
+              (Path('.runtime')/side/'package.json').write_text(json.dumps(j))
+          PY
+          for side in base head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          p=Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='260d20277fde3ce7684edf0322fba4f64fc1ee14d8cc96b3a97fb39bb8a67463'
+          PY
+      - name: Observe optional strategy selection without changing requests or routing
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          diagnostics=r"""
+          import { Pipeline9HighDensitySolver } from '@tscircuit/capacity-autorouter'
+          const prototype=Pipeline9HighDensitySolver.prototype
+          const initialize=prototype.initializeBgaEscapeRouting
+          prototype.initializeBgaEscapeRouting=function(){
+            const result=initialize.call(this)
+            const input=this.bgaEscapeAttempt?.solver.input
+            console.log('BGA_INIT_SAFE:'+JSON.stringify({candidate:input!==undefined,pointPairs:this.params.bgaEscapeBoard?.pointPairs?.length,remainingTerminals:input?.board.connections.reduce((n,c)=>n+c.pointsToConnect.length,0)}))
+            return result
+          }
+          const step=prototype.stepBgaEscapeRouting
+          prototype.stepBgaEscapeRouting=function(attempt){
+            const result=step.call(this,attempt)
+            if(attempt.solver.failed||attempt.solver.solved)console.log('BGA_FINISH_SAFE:'+JSON.stringify({solved:attempt.solver.solved,failed:attempt.solver.failed,failure:attempt.solver.failure,accepted:this.solved}))
+            return result
+          }
+          """
+          for side in ['base','head']:
+              p=Path('.runtime')/side/'index.ts';p.write_text(p.read_text()+diagnostics)
+          PY
+      - name: Run both unchanged native user TSX circuits and enforce regression gates
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator, CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do
+            bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['base','head']:
+              for line in Path('../'+side+'.log').read_text().splitlines():
+                  if line.startswith(('BGA_INIT_SAFE:','BGA_FINISH_SAFE:')):print(side,line)
+          PY
+          bun scripts/analysis/report-native-bga-ddr.ts
+      - uses: actions/checkout@v4
+        if: matrix.circuit == 'imx6'
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: f8cf939d4c5f8cc1b00dcc2c5aa05fc830a9da48
+          path: measurement
+          sparse-checkout: lib
+          persist-credentials: false
+      - name: Measure declared and whole-net iMX6 coupling independently
+        if: matrix.circuit == 'imx6'
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          Path('measurement/package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'@tscircuit/fanout-solver':'0.0.108','@tscircuit/math-utils':'0.0.39'}}))
+          PY
+          (cd measurement && bun install --backend copyfile --ignore-scripts)
+          (cd analysis && bun scripts/analysis/audit-native-bga-coupling.ts)
