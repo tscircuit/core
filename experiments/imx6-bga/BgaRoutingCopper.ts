@@ -84,14 +84,11 @@ export class BgaRoutingCopper {
         this.ownerByConnectivityKey.set(id, owner)
     }
     for (const trace of this.board.fixedTraces) {
-      const owner =
-        this.ownerByConnectivityKey.get(trace.connection_name) ??
-        (trace.source_trace_id
-          ? this.ownerByConnectivityKey.get(trace.source_trace_id)
-          : undefined) ??
-        foreignCopper
-      this.markRoute(trace.route, owner)
-      if (owner === foreignCopper) continue
+      let owner = this.ownerByConnectivityKey.get(trace.connection_name)
+      if (owner === undefined && trace.source_trace_id)
+        owner = this.ownerByConnectivityKey.get(trace.source_trace_id)
+      this.markRoute(trace.route, owner ?? foreignCopper)
+      if (owner === undefined) continue
       for (const point of trace.route) {
         if (point.route_type !== "via") continue
         if (

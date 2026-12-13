@@ -1,4 +1,4 @@
-name: Verify native fixed-copper BGA routing above the H616 review stack
+name: Verify native BGA completion with unresolved-tree validation
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]

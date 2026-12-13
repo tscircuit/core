@@ -100,6 +100,11 @@ export function getBgaEscapeRoutingInput({
       ),
     }))
     .filter((connection) => connection.pointsToConnect.length >= 2)
+  const expectedPairs = connections.reduce(
+    (total, connection) => total + connection.pointsToConnect.length - 1,
+    0,
+  )
+  if (pointPairs.length !== expectedPairs) return
   const signalLayers = getBgaSignalLayers(inputSrj)
   if (!signalLayers.some((z) => z > 0 && z < inputSrj.layerCount - 1)) return
   const bgaIds = new Set(
