@@ -1,4 +1,5 @@
 name: Native iMX6 coupled bus source controls
+# Exact candidate source is committed alongside this workflow.
 on:
   push:
     branches: [analysis/imx6-coupling-next-20261213]
