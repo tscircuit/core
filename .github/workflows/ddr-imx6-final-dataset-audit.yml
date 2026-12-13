@@ -1,0 +1,53 @@
+name: Audit final Dataset18 records and repeat its memory outlier
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-final-dataset-audit.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.2'}
+      - uses: actions/download-artifact@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          run-id: 49129712720
+          github-token: ${{ github.token }}
+          name: same-machine-benchmark-srj18
+          path: reports
+      - name: Reuse the acceptance gate on every official record
+        run: |
+          mkdir base-autorouter autorouter
+          cp reports/base/benchmark-result.json base-autorouter/benchmark-result.json
+          cp reports/pr/benchmark-result.json autorouter/benchmark-result.json
+          bun analysis/scripts/analysis/report-immutable-dataset18.ts
+  sample15:
+    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: cd8173f4440e94e3b8c85d5f23d6a047d3b90d73, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 3c00ef21659ca10c22e7ded67d133f92bb50cde2, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.2'}
+      - name: Install independent dependencies
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Repeat the identical sample in balanced base-head-head-base order
+        run: |
+          for pass in base1 head1 head2 base2; do
+            side=${pass%?}
+            (cd "$side" && bun scripts/benchmark/index.ts --dataset srj18 --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --sample-numbers 15 --concurrency 1 --threads 1 > run.log 2>&1)
+            python3 - "$side" "$pass" <<'PY'
+          import json,sys
+          j=json.load(open(sys.argv[1]+'/benchmark-result.json'))
+          rows=[{k:r.get(k) for k in ['sampleNumber','didSolve','didTimeout','drcErrorCount','relaxedDrcPassed','elapsedTimeMs','peakRssBytes','viaCount','traceLintIssueCounts']} for r in j['tests']]
+          assert len(rows)==1 and rows[0]['didSolve'] and rows[0]['relaxedDrcPassed']
+          print('DATASET18_MEMORY_CONTROL:'+json.dumps({'pass':sys.argv[2],'records':rows}))
+          PY
+          done
