@@ -1,0 +1,48 @@
+name: Audit final Core package implementation and physical copper hashes
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-final-package-audit.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49131870063
+          github-token: ${{ github.token }}
+          pattern: imx6-exact-pins-*
+          path: samples
+      - name: Check final copper against the verified capture and separate ID changes from physical changes
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,urllib.request,tarfile,io
+          from pathlib import Path
+          for name in ['imx6','orangecrab','icepi']:
+              record={}
+              for side in ['base','head']:
+                  root=Path('samples')/('imx6-exact-pins-'+name)/side/name
+                  raw=(root/'circuit.json').read_bytes()
+                  cj=json.loads(raw)
+                  traces=[t for t in cj if t['type']=='pcb_trace']
+                  vias=[t for t in cj if t['type']=='pcb_via']
+                  canonical=[]
+                  for t in traces:
+                      canonical.append(['trace',[[p.get(k) for k in ['route_type','x','y','layer','width','from_layer','to_layer','via_diameter','via_hole_diameter','layers']] for p in t['route']]])
+                  for v in vias:canonical.append(['via',[[k,v.get(k)] for k in ['x','y','outer_diameter','hole_diameter','layers']]])
+                  physical=sorted(json.dumps(t,sort_keys=True,separators=(',',':')) for t in canonical)
+                  record[side]={'traces':len(traces),'vias':len(vias),'circuitSha256':hashlib.sha256(raw).hexdigest(),'physicalHash':hashlib.sha256(json.dumps(physical).encode()).hexdigest()}
+                  if name=='imx6' and side=='head':assert record[side]['circuitSha256']=='1c25644f7d1148c5d11a8a9ccbb34c2ba90a85c51da7924908ded10e44a08d31'
+              print('FINAL_COPPER_AUDIT:'+json.dumps({'circuit':name,**record,'samePhysical':record['base']['physicalHash']==record['head']['physicalHash']}))
+          for side,ref in [('base','fcd8a2a'),('head','4f74d0c')]:
+              raw=urllib.request.urlopen('https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+ref).read()
+              archive=tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz')
+              entry=archive.extractfile('package/dist/index.js').read()
+              text=entry.decode()
+              evidence={}
+              for term in ['@tscircuit/bus-lanes-solver','uncoupledIntervalLength','roundSharedTuningCorners','provedUncoupled']:
+                  at=text.find(term)
+                  evidence[term]={'present':at>=0,'context':text[max(0,at-60):at+120] if at>=0 else None}
+              print('CORE_BUS_IMPLEMENTATION:'+json.dumps({'side':side,'coreSha256':hashlib.sha256(entry).hexdigest(),'evidence':evidence}))
+          PY
