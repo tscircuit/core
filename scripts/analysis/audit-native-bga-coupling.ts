@@ -23,6 +23,7 @@ for(const side of ["base","head"]) {
     const name=pairNames.get(find(t.source_trace_id??t.connection_name??""))
     return name?{...t,source_trace_id:name,connection_name:name}:t
   })
-  const summarize = copper => pairCouplingReports(input,copper).map(p=>({matched:p.matched,uncoupledMm:p.conductors.map(c=>c.uncoupledLengthMm)}))
-  console.log("NATIVE_BGA_SAFE_COUPLING:"+JSON.stringify({side,declaredPaths:summarize(traces),wholeNets:summarize(aliases)}))
+  const engineeringInput={...input,differentialPairs:input.differentialPairs.map(pair=>({...pair,traceGap:pair.traceGap??input.minTraceToPadEdgeClearance,maxUncoupledLength:7.5}))}
+  const summarize = (request,copper) => pairCouplingReports(request,copper).map(p=>({matched:p.matched,uncoupledMm:p.conductors.map(c=>c.uncoupledLengthMm),coupledFraction:p.conductors.map(c=>c.coupledFraction)}))
+  console.log("NATIVE_BGA_SAFE_COUPLING:"+JSON.stringify({side,declaredPaths:summarize(input,traces),engineeringTarget:{maxUncoupledMm:7.5,gapMm:input.minTraceToPadEdgeClearance},engineeringPaths:summarize(engineeringInput,traces),engineeringWholeNets:summarize(engineeringInput,aliases)}))
 }
