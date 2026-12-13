@@ -1,0 +1,69 @@
+name: iMX6 final native handoff on Dataset18
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-final-dataset18.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: cd8173f4440e94e3b8c85d5f23d6a047d3b90d73
+          path: base-autorouter
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: cd8173f4440e94e3b8c85d5f23d6a047d3b90d73
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: imx6-reviewed-stack-autorouter
+          path: packages
+          run-id: 49114355198
+          github-token: '${{ github.token }}'
+      - name: Install isolated harness dependencies and the actual compared bundles
+        run: |
+          for side in base-autorouter autorouter; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          curl --fail --location https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz --output packages/base.tgz
+          mkdir -p base-autorouter/dist autorouter/dist
+          tar -xzf packages/base.tgz --strip-components=2 -C base-autorouter/dist package/dist
+          tar -xzf packages/tscircuit-capacity-autorouter-0.0.1176.tgz --strip-components=2 -C autorouter/dist package/dist
+          python3 - <<'PYCODE'
+          import hashlib
+          from pathlib import Path
+          expected=['55e0b229d8f2124bd7da45eb05832d5aad75fab3a08088dd3afbc36229575f90','eb0e983c0576c3773a3778a6db0d4fa375ab3bc67d21059bd2960cf353c22f8f']
+          paths=[]
+          for root,sha in zip(['base-autorouter','autorouter'],expected):
+              paths.append(Path(root)/'dist/index.js')
+              assert hashlib.sha256(paths[-1].read_bytes()).hexdigest()==sha
+              for name in ['benchmark-run-task.ts','benchmark-solver.ts']:
+                  p=Path(root)/'scripts/benchmark'/name;s=p.read_text()
+                  assert '"../../lib"' in s
+                  p.write_text(s.replace('"../../lib"','"../../dist/index.js"'))
+          assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          print('EXECUTED_AR_BUNDLES',expected)
+          PYCODE
+      - name: Official Dataset18 harness with one worker and one routing thread
+        run: |
+          for side in base-autorouter autorouter; do
+            (cd "$side" && bun scripts/benchmark/index.ts --dataset srj18 --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --concurrency 1 --threads 1 > benchmark.log 2>&1)
+          done
+      - name: Compare completed routing, DRC, vias, lint and timing
+        if: always()
+        run: bun analysis/scripts/analysis/report-immutable-dataset18.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imx6-final-dataset18
+          path: public-dataset18.json
+          retention-days: 14
