@@ -1,0 +1,1688 @@
+{
+  "run": 49131870063,
+  "coreBase": "fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35",
+  "coreHead": "4f74d0c29fa21d202d883113ee8a7a5f018017a6",
+  "arHead": "3c00ef21659ca10c22e7ded67d133f92bb50cde2",
+  "busHead": "9001f2b6666ec2cc8a2885463fee0299dc507ace",
+  "benchmark": "bb46b37e6e72a4adb182bd81de5620f6b4aaf312",
+  "checks": "0.0.285",
+  "bun": "1.4.3",
+  "boardBudgetSeconds": 120,
+  "copyfileInstalls": true,
+  "sdkRootCircuitIdentity": true,
+  "accepted": true,
+  "samples": [
+    {
+      "job": 151136593916,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "h3",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 53,
+          "seconds": 120.021400046,
+          "peakMiB": 1341.609375,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 0,
+          "hardTotal": 9,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 20.32,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 15.24,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.327098,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.16774,
+              "actualSkewMm": null,
+              "marginMm": null
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "h3",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 53,
+          "seconds": 120.02667802600001,
+          "peakMiB": 1280.6953125,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 0,
+          "hardTotal": 9,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 20.32,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 15.24,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.327098,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.16774,
+              "actualSkewMm": null,
+              "marginMm": null
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "h3",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": true
+      }
+    },
+    {
+      "job": 151136594132,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "butterstick",
+          "status": "passed",
+          "connected": 55,
+          "requested": 55,
+          "seconds": 64.608708108,
+          "peakMiB": 2429.38671875,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 5,
+          "hardTotal": 14,
+          "copperHash": "8e2ee19e47584dc3ea5bdad2f57c596f0b539a64e18adf0e7d37a789a7aa6134",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 6.00160297374461,
+              "marginMm": -4.731602973744611
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25399800000001704,
+              "marginMm": 1.9999999829600767e-06
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 4.594755372402197,
+              "marginMm": -3.324755372402197
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25399800000000994,
+              "marginMm": 1.999999990065504e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.2540000000000049,
+              "marginMm": -4.884981308350689e-15
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 0.6887434198112228,
+              "marginMm": 1.8512565801887773
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 11.859722130497804,
+              "marginMm": -9.319722130497805
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 24.404487689097543,
+              "marginMm": -23.134487689097543
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 12.617705867672068,
+              "marginMm": -12.363705867672069
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 35.547634363360956,
+              "marginMm": -34.27763436336095
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 18.862319674577297,
+              "marginMm": -18.608319674577295
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25400000000003686,
+              "marginMm": -3.68594044175552e-14
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 23.31554016405613,
+              "marginMm": -20.77554016405613
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 20.656515352716504,
+              "marginMm": -18.116515352716505
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "butterstick",
+          "status": "passed",
+          "connected": 55,
+          "requested": 55,
+          "seconds": 64.599777979,
+          "peakMiB": 2436.9921875,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 5,
+          "hardTotal": 14,
+          "copperHash": "8e2ee19e47584dc3ea5bdad2f57c596f0b539a64e18adf0e7d37a789a7aa6134",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 6.00160297374461,
+              "marginMm": -4.731602973744611
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25399800000001704,
+              "marginMm": 1.9999999829600767e-06
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 4.594755372402197,
+              "marginMm": -3.324755372402197
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25399800000000994,
+              "marginMm": 1.999999990065504e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.2540000000000049,
+              "marginMm": -4.884981308350689e-15
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 0.6887434198112228,
+              "marginMm": 1.8512565801887773
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 11.859722130497804,
+              "marginMm": -9.319722130497805
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 24.404487689097543,
+              "marginMm": -23.134487689097543
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 12.617705867672068,
+              "marginMm": -12.363705867672069
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 35.547634363360956,
+              "marginMm": -34.27763436336095
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 18.862319674577297,
+              "marginMm": -18.608319674577295
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25400000000003686,
+              "marginMm": -3.68594044175552e-14
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 23.31554016405613,
+              "marginMm": -20.77554016405613
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 20.656515352716504,
+              "marginMm": -18.116515352716505
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "butterstick",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": true
+      }
+    },
+    {
+      "job": 151136594133,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "a64",
+          "status": "failed",
+          "connected": 0,
+          "requested": 77,
+          "seconds": 8.343553306,
+          "peakMiB": 1642.76171875,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 0,
+          "hardTotal": 14,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.895291,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1.974587,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.553798,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.054759,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.045185,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.185016,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.48567,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.005948,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.980346,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.001616,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.018126,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.559146,
+              "actualSkewMm": null,
+              "marginMm": null
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "a64",
+          "status": "failed",
+          "connected": 0,
+          "requested": 77,
+          "seconds": 8.227545506999999,
+          "peakMiB": 1577.37109375,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 0,
+          "hardTotal": 14,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.895291,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1.974587,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.553798,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.054759,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.045185,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.185016,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.48567,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.005948,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.980346,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.001616,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.018126,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.559146,
+              "actualSkewMm": null,
+              "marginMm": null
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "a64",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": true
+      }
+    },
+    {
+      "job": 151136594145,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "stmp157",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 74,
+          "seconds": 120.023943053,
+          "peakMiB": 1798.66015625,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 0,
+          "hardTotal": 0,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": []
+        },
+        {
+          "side": "head",
+          "circuit": "stmp157",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 74,
+          "seconds": 120.019831954,
+          "peakMiB": 1725.46484375,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 0,
+          "hardTotal": 0,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": []
+        }
+      ],
+      "acceptance": {
+        "circuit": "stmp157",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": true
+      }
+    },
+    {
+      "job": 151136594155,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "orangecrab",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "seconds": 15.76579414,
+          "peakMiB": 1771.72265625,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 10,
+          "hardTotal": 10,
+          "copperHash": "eefb2e9fadcc841d9ad19cf8e6821b42c2b6ee14785b0a3af5516561c70a0b5e",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1,
+              "actualSkewMm": 0.9999990100473326,
+              "marginMm": 9.8995266739621e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1,
+              "actualSkewMm": 0.986965251762701,
+              "marginMm": 0.013034748237298999
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1,
+              "actualSkewMm": 0.9999990000000061,
+              "marginMm": 9.99999993922529e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.2699990000000092,
+              "marginMm": 9.999999908139046e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25399899999998965,
+              "marginMm": 1.0000000103538298e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.2699989999999985,
+              "marginMm": 1.0000000014720456e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.24096525176268813,
+              "marginMm": 0.013034748237311877
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.21384078209640833,
+              "marginMm": 0.04015921790359167
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 0.5239989999999963,
+              "marginMm": 2.0160010000000037
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 1.8161836242964071,
+              "marginMm": 0.7238163757035929
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "orangecrab",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "seconds": 13.474001834,
+          "peakMiB": 1476.96875,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 10,
+          "hardTotal": 10,
+          "copperHash": "47b8f1bb27f832a9de979bff9734d77f736f2498d63a1c9fd0c5d16ed6bf7a09",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1,
+              "actualSkewMm": 0.9999990100473326,
+              "marginMm": 9.8995266739621e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1,
+              "actualSkewMm": 0.986965251762701,
+              "marginMm": 0.013034748237298999
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1,
+              "actualSkewMm": 0.9999990000000061,
+              "marginMm": 9.99999993922529e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.2699990000000092,
+              "marginMm": 9.999999908139046e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.25399899999998965,
+              "marginMm": 1.0000000103538298e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.2699989999999985,
+              "marginMm": 1.0000000014720456e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.24096525176268813,
+              "marginMm": 0.013034748237311877
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.21384078209640833,
+              "marginMm": 0.04015921790359167
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 0.5239989999999963,
+              "marginMm": 2.0160010000000037
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 1.8161836242964071,
+              "marginMm": 0.7238163757035929
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "orangecrab",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": false
+      }
+    },
+    {
+      "job": 151136594173,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "glider",
+          "status": "passed",
+          "connected": 49,
+          "requested": 49,
+          "seconds": 35.505125771,
+          "peakMiB": 1653.34765625,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 3,
+          "hardTotal": 3,
+          "copperHash": "a31ca0e5329130d2c3bcce63592e2d4566b3065566c53a6311af981069fb360d",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.09757359312880354,
+              "marginMm": 0.15642640687119647
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.2539979999999993,
+              "marginMm": 2.000000000723645e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.09757359312880709,
+              "marginMm": 0.1564264068711929
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "glider",
+          "status": "passed",
+          "connected": 49,
+          "requested": 49,
+          "seconds": 35.309282902999996,
+          "peakMiB": 1443.015625,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 3,
+          "hardTotal": 3,
+          "copperHash": "a31ca0e5329130d2c3bcce63592e2d4566b3065566c53a6311af981069fb360d",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.09757359312880354,
+              "marginMm": 0.15642640687119647
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.2539979999999993,
+              "marginMm": 2.000000000723645e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.09757359312880709,
+              "marginMm": 0.1564264068711929
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "glider",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": true
+      }
+    },
+    {
+      "job": 151136594199,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "h616",
+          "status": "passed",
+          "connected": 53,
+          "requested": 53,
+          "seconds": 99.568388248,
+          "peakMiB": 1835.4296875,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 9,
+          "hardTotal": 9,
+          "copperHash": "31d0dc7c3a3d93282633c2cf64176d2ec1d1dc017aee14f785d3133ed9612811",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 6.35,
+              "actualSkewMm": 5.407544375304731,
+              "marginMm": 0.9424556246952687
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 1.9651252168414768,
+              "marginMm": 0.5748747831585233
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 1.9230304008743282,
+              "marginMm": 0.6169695991256718
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 7.546898,
+              "actualSkewMm": 5.079998999999997,
+              "marginMm": 2.4668990000000024
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.359685,
+              "actualSkewMm": 0.09999899999999684,
+              "marginMm": 0.25968600000000314
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 5.381748,
+              "actualSkewMm": 4.000703528899063,
+              "marginMm": 1.381044471100937
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 2.615682,
+              "actualSkewMm": 0.09999899999999151,
+              "marginMm": 2.5156830000000086
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.096629,
+              "actualSkewMm": 0.07619900000038449,
+              "marginMm": 0.02042999999961552
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 15.907342,
+              "actualSkewMm": 12.861514292926142,
+              "marginMm": 3.045827707073858
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "h616",
+          "status": "passed",
+          "connected": 53,
+          "requested": 53,
+          "seconds": 105.220953626,
+          "peakMiB": 1759.2421875,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 9,
+          "hardTotal": 9,
+          "copperHash": "31d0dc7c3a3d93282633c2cf64176d2ec1d1dc017aee14f785d3133ed9612811",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 6.35,
+              "actualSkewMm": 5.407544375304731,
+              "marginMm": 0.9424556246952687
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 1.9651252168414768,
+              "marginMm": 0.5748747831585233
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 2.54,
+              "actualSkewMm": 1.9230304008743282,
+              "marginMm": 0.6169695991256718
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 7.546898,
+              "actualSkewMm": 5.079998999999997,
+              "marginMm": 2.4668990000000024
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.359685,
+              "actualSkewMm": 0.09999899999999684,
+              "marginMm": 0.25968600000000314
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 5.381748,
+              "actualSkewMm": 4.000703528899063,
+              "marginMm": 1.381044471100937
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 2.615682,
+              "actualSkewMm": 0.09999899999999151,
+              "marginMm": 2.5156830000000086
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.096629,
+              "actualSkewMm": 0.07619900000038449,
+              "marginMm": 0.02042999999961552
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 15.907342,
+              "actualSkewMm": 12.861514292926142,
+              "marginMm": 3.045827707073858
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "h616",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": true
+      }
+    },
+    {
+      "job": 151136594219,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "icepi",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "seconds": 35.068652093,
+          "peakMiB": 2026.36328125,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 9,
+          "hardTotal": 9,
+          "copperHash": "ca7d1d35cc9a89207386201b2537407c21b7f8e0b7c166f1ef5c3f326cfbc8b0",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.2699990000000412,
+              "marginMm": 9.999999588394815e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.0777149999999871,
+              "marginMm": 0.1762850000000129
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.171112537128277,
+              "marginMm": 0.09888746287172312
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.1310895372438523,
+              "marginMm": 0.1229104627561477
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.10537258300202623,
+              "marginMm": 0.14862741699797377
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 20.32,
+              "actualSkewMm": 6.333196810815814,
+              "marginMm": 13.986803189184187
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 15.24,
+              "actualSkewMm": 14.836207347833884,
+              "marginMm": 0.40379265216611593
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.077716,
+              "actualSkewMm": 0.07771499999997644,
+              "marginMm": 1.000000023551606e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.218502,
+              "actualSkewMm": 0.1310895372438594,
+              "marginMm": 0.08741246275614059
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "icepi",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "seconds": 35.279529062,
+          "peakMiB": 1749.828125,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 9,
+          "hardTotal": 9,
+          "copperHash": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.2699990000000412,
+              "marginMm": 9.999999588394815e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.07771500000001552,
+              "marginMm": 0.17628499999998448
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.171112537128277,
+              "marginMm": 0.09888746287172312
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.1215534702342751,
+              "marginMm": 0.1324465297657249
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.09581779859696482,
+              "marginMm": 0.15818220140303518
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 20.32,
+              "actualSkewMm": 6.40604164786977,
+              "marginMm": 13.91395835213023
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 15.24,
+              "actualSkewMm": 14.9186256866884,
+              "marginMm": 0.3213743133115994
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.077716,
+              "actualSkewMm": 0.07771499999997644,
+              "marginMm": 1.000000023551606e-06
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.218502,
+              "actualSkewMm": 0.1215534702342822,
+              "marginMm": 0.0969485297657178
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "icepi",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": false
+      }
+    },
+    {
+      "job": 151136594238,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "a13",
+          "status": "passed",
+          "connected": 96,
+          "requested": 96,
+          "seconds": 17.447169024,
+          "peakMiB": 1397.640625,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 1,
+          "hardTotal": 6,
+          "copperHash": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.287858,
+              "actualSkewMm": 11.44622459108663,
+              "marginMm": -9.15836659108663
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.226855,
+              "actualSkewMm": 0.18269578283310395,
+              "marginMm": 0.04415921716689605
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.46337,
+              "actualSkewMm": 16.816384318685483,
+              "marginMm": -14.353014318685483
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.644203,
+              "actualSkewMm": 10.964766119680661,
+              "marginMm": -10.320563119680662
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.605243,
+              "actualSkewMm": 1.402151475470081,
+              "marginMm": -0.796908475470081
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 18.616186,
+              "actualSkewMm": 33.239437157865034,
+              "marginMm": -14.623251157865035
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "a13",
+          "status": "passed",
+          "connected": 96,
+          "requested": 96,
+          "seconds": 17.567233031,
+          "peakMiB": 1371.37109375,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 1,
+          "hardTotal": 6,
+          "copperHash": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.287858,
+              "actualSkewMm": 11.44622459108663,
+              "marginMm": -9.15836659108663
+            },
+            {
+              "status": "met",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.226855,
+              "actualSkewMm": 0.18269578283310395,
+              "marginMm": 0.04415921716689605
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 2.46337,
+              "actualSkewMm": 16.816384318685483,
+              "marginMm": -14.353014318685483
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.644203,
+              "actualSkewMm": 10.964766119680661,
+              "marginMm": -10.320563119680662
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 0.605243,
+              "actualSkewMm": 1.402151475470081,
+              "marginMm": -0.796908475470081
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "maxLengthSkew": 18.616186,
+              "actualSkewMm": 33.239437157865034,
+              "marginMm": -14.623251157865035
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "a13",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": true
+      }
+    },
+    {
+      "job": 151136594161,
+      "rows": [
+        {
+          "side": "base",
+          "circuit": "imx6",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 53,
+          "seconds": 120.02103729,
+          "peakMiB": 1352.43359375,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 0,
+          "hardTotal": 11,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arHash": "879db0c5947581f789169f18b1c9a8942cafae3f4289e96e6dcc9f0f9f1f9514",
+          "coreHash": "dd12c120c2ca7c2032e5f3dabb9623f700104bcca4d5c4e5fda43d09a362d938",
+          "constraints": [
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLength": 50.8,
+              "maxLengthSkew": 0.127,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.635,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "maxLength": 0,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.635,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "maxLength": 0,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.635,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "minLength": -5.08,
+              "maxLength": 0,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": null,
+              "marginMm": null
+            },
+            {
+              "status": "incomplete",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "minLength": -5.08,
+              "maxLength": 0,
+              "actualSkewMm": null,
+              "marginMm": null
+            }
+          ]
+        },
+        {
+          "side": "head",
+          "circuit": "imx6",
+          "status": "passed",
+          "connected": 53,
+          "requested": 53,
+          "seconds": 60.737426729999996,
+          "peakMiB": 3890,
+          "physicalFindings": 0,
+          "geometryErrors": 0,
+          "hardMet": 7,
+          "hardTotal": 11,
+          "copperHash": "245fa2c4e6511c5119ddb002b65c9e099b94f73496df178be79e2d32a4776dae",
+          "arHash": "b3b834f1a10bb04d37fd4044b8929c3e80163c37affd53200d719d6d4f9ca04a",
+          "coreHash": "3b8b8fc571aab18ed2b039dfbb7a1be90b1d96ab6badd0c5ac672d71996772e8",
+          "constraints": [
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLength": 50.8,
+              "maxLengthSkew": 0.127,
+              "actualSkewMm": 0.11684432786704946,
+              "marginMm": 0.010155672132950544
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.635,
+              "actualSkewMm": 0.6349990000000076,
+              "marginMm": 9.999999923682168e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.2336297433568575,
+              "marginMm": 0.020370256643142515
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "maxLength": 0,
+              "actualSkewMm": 0.6349990000000076,
+              "marginMm": -6.406021061598786
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.635,
+              "actualSkewMm": 0.6349990000005263,
+              "marginMm": 9.999994736720197e-07
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.254,
+              "actualSkewMm": 0.025713478624567188,
+              "marginMm": 0.22828652137543282
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "maxLength": 0,
+              "actualSkewMm": 0.6349990000005263,
+              "marginMm": -9.286021061598781
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 0.635,
+              "actualSkewMm": 0.6349990000011871,
+              "marginMm": 9.999988128672754e-07
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "minLength": -5.08,
+              "maxLength": 0,
+              "actualSkewMm": 0.6349990000011871,
+              "marginMm": -15.911117741517565
+            },
+            {
+              "status": "met",
+              "assessmentOnly": false,
+              "maxLengthSkew": 1.27,
+              "actualSkewMm": 1.269999000000162,
+              "marginMm": 9.999998380472164e-07
+            },
+            {
+              "status": "exceeded",
+              "assessmentOnly": true,
+              "lengthReference": "shortest",
+              "minLength": -5.08,
+              "maxLength": 0,
+              "actualSkewMm": 1.269999000000162,
+              "marginMm": -20.11911740211187
+            }
+          ]
+        }
+      ],
+      "acceptance": {
+        "circuit": "imx6",
+        "accepted": true,
+        "lostHard": 0,
+        "sameCopper": false
+      }
+    }
+  ]
+}
