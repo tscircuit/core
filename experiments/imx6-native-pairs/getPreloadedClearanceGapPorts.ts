@@ -1,3 +1,4 @@
+import { CRAMPED_NON_NECESSARY_PORT_PENALTY } from "lib/solvers/NecessaryCrampedPortPointSolver/MultiTargetNecessaryCrampedPortPointSolver"
 import type {
   SegmentPortPoint,
   SharedEdgeSegment,
@@ -27,6 +28,9 @@ export function getPreloadedClearanceGapPorts({
     port.availableZ.includes(z),
   )
   const template = layerPorts[0]
+  let tinyHypergraphPortPenalty = template?.tinyHypergraphPortPenalty
+  if (!template)
+    tinyHypergraphPortPenalty = CRAMPED_NON_NECESSARY_PORT_PENALTY
   const freePortFractions = layerPorts
     .filter((port) => !port._preloadedTracePortAssignments?.length)
     .map(
@@ -48,6 +52,7 @@ export function getPreloadedClearanceGapPorts({
       edgeId: segment.edgeId,
       nodeIds: segment.nodeIds,
       cramped: template === undefined || template.cramped,
+      tinyHypergraphPortPenalty,
       segmentPortPointId: `${segment.edgeId}_preloadgap${index}_z${z}`,
       x: segment.start.x + dx * fraction,
       y: segment.start.y + dy * fraction,
