@@ -1,0 +1,107 @@
+name: Native iMX6 coupled bus pipeline capture
+on:
+  push:
+    branches: [analysis/imx6-coupling-next-20261213]
+    paths: [.github/workflows/ddr-imx6-coupled-bus-capture.yml]
+permissions: {contents: read}
+jobs:
+  measure:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the corrected reviewed runtime and selected native TSX request
+        working-directory: analysis
+        env: {REQUEST: coupling_requested}
+        run: |
+          python3 scripts/analysis/prepare-next-published-runtimes.py
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads(Path('.runtime/head/package.json').read_text());j['overrides']={}
+          ref='831c08fb0f4582088b363bf0c8dac9db9fb3c7ba' if os.environ['REQUEST']=='length_only' else 'bb46b37e6e72a4adb182bd81de5620f6b4aaf312'
+          specs={
+              '@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@fcd8a2a',
+              '@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49110749303-1/tscircuit-capacity-autorouter-0.0.1176.tgz',
+              '@tscircuit/bus-lanes-solver':'https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@f8cf939',
+              '@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#'+ref,
+          }
+          for name,spec in specs.items():j['dependencies'][name]=spec;j['overrides'][name]=spec
+          Path('.runtime/head/package.json').write_text(json.dumps(j))
+          PY
+          for side in head validator; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Capture the actual bundled bus constructor and stage progression
+        working-directory: analysis
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/scripts/worker.tsx')
+          s=p.read_text()
+          marker='const circuit = new RootCircuit()'
+          code="""
+          const { SOLVERS } = await import(Bun.resolveSync("@tscircuit/core", corePath))
+          const busPrototype = SOLVERS.BusLanesPipelineSolver.prototype
+          const originalBusStep = busPrototype._step
+          let capturedBus = false
+          let previousBusPhase = ""
+          let lastBusReport = 0
+          busPrototype._step = function (...args) {
+            if (!capturedBus) {
+              writeFileSync(join(output, "bus-constructor.json"), JSON.stringify(this.getConstructorParams()))
+              capturedBus = true
+            }
+            const result = originalBusStep.apply(this, args)
+            const now = performance.now()
+            if (previousBusPhase !== this.phase || now - lastBusReport > 5000) {
+              const state = { elapsedMs: now-started, phase: this.phase, iterations: this.iterations, solved: this.solved, failed: this.failed, error: this.error, stats: this.stats, child: this.child && {name:this.child.constructor.name,iterations:this.child.iterations,phase:this.child.phase}, traces: this.traces?.length }
+              console.log("IMX6_BUS_STATE:" + JSON.stringify(state))
+              writeFileSync(join(output, "bus-state.json"), JSON.stringify(state))
+              previousBusPhase = this.phase
+              lastBusReport = now
+            }
+            return result
+          }
+          """
+          assert marker in s
+          p.write_text(s.replace(marker,code+'\n'+marker))
+          PYCODE
+      - name: Run the real user circuit under the unchanged 120 second budget
+        working-directory: analysis
+        env: {COMMON_VALIDATOR_RUNTIME: .runtime/validator}
+        run: bun scripts/analysis/run-next-published-ddr.ts .runtime/head imx6 "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/board.log" 2>&1
+      - name: Report requested constraints and actual output
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('results/head/public.json')
+          if p.exists():
+              row=json.loads(p.read_text())
+              print('IMX6_COUPLING_REQUEST_CONTROL:'+json.dumps(row))
+          else:
+              print(Path('board.log').read_text()[-10000:])
+              raise SystemExit(1)
+          PY
+      - name: Export the approved actual bus input and diagnostic state
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64,gzip
+          from pathlib import Path
+          p=Path('results/head/imx6/bus-constructor.json')
+          if p.exists():print('IMX6_BUS_CONSTRUCTOR_GZIP:'+base64.b64encode(gzip.compress(p.read_bytes())).decode())
+          log=Path('results/head/imx6/run.log')
+          for p in Path('results/head').rglob('*.log'):
+              for line in p.read_text(errors='replace').splitlines():
+                  if 'IMX6_BUS_STATE:' in line:print(line)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imx6-coupled-bus-capture
+          path: results
+          retention-days: 14
