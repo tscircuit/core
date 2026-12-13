@@ -40,7 +40,7 @@ jobs:
                   j[section]['@tscircuit/bga-escape-routing-solver']='file:'+str(Path('bga').resolve())
           p.write_text(json.dumps(j))
           PY
-          (cd bga && bun install --backend copyfile && bun run typecheck && bun run format:check && bun test)
+          (cd bga && bun install --backend copyfile && bun run typecheck && bun run format:check && bun run test)
           (cd autorouter && bun install --backend copyfile --ignore-scripts && bun run build)
           mkdir packages
           (cd autorouter && npm pack --ignore-scripts --pack-destination ../packages)
