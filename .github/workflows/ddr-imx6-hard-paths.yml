@@ -1,4 +1,4 @@
-name: Inspect the complete small terminal pocket for missing clearance ports
+name: Test restoring actual clear border crossings after all ordinary ports were removed
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: {control: [baseline]}
+      matrix: {control: [baseline, empty_ports, empty_ports_multilayer]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -61,17 +61,11 @@ jobs:
       - name: Select only the source endpoint representation control
         env: {CONTROL: '${{ matrix.control }}'}
         run: |
-          cp analysis/experiments/imx6-multilayer-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
-          if [ "$CONTROL" = all_fixed_copper ] || [ "$CONTROL" = all_fixed_trace_pieces ]; then
-            cp analysis/experiments/imx6-sample-all-fixed-copper.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/createTracePassageSampler.ts
+          if [ "$CONTROL" = empty_ports_multilayer ]; then
+            cp analysis/experiments/imx6-multilayer-attachment.ts autorouter/lib/solvers/NetToPointPairsSolver/getConnectionWithPreloadedViaAttachments.ts
           fi
-          if [ "$CONTROL" = trace_sized_pieces ] || [ "$CONTROL" = all_fixed_trace_pieces ]; then
-            python3 - <<'PY'
-          from pathlib import Path
-          p=Path('autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/cutNodesAlongFixedCopper.ts')
-          s=p.read_text();needle='minPieceSize: viaDiameter / 2,';assert s.count(needle)==1
-          p.write_text(s.replace(needle,'minPieceSize: node.availableZ.length === 1 ? traceWidth / 2 : viaDiameter / 2,'))
-          PY
+          if [ "$CONTROL" != baseline ]; then
+            cp analysis/experiments/imx6-empty-boundary-clearance-ports.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getPreloadedClearanceGapPorts.ts
           fi
       - name: Intercept the original remaining-stage request without altering its geometry
         working-directory: analysis
