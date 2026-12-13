@@ -1,0 +1,58 @@
+name: ButterStick source candidate through published Core
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-butterstick-source-candidate.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  render:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: b59810a42d3a9d09afe49927a07769449a40810e, path: bus, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/fanout-solver, ref: f322a9515abc859994a557ccbbcd4060fc32d5de, path: fanout, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install and substitute only the research Bus entry and Fanout source
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-published-release-runtimes.py
+          (cd .runtime/head && bun install --backend copyfile --ignore-scripts)
+          (cd ../bus && bun install --backend copyfile --ignore-scripts && git apply ../analysis/scripts/analysis/butterstick-bus-candidate.patch)
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('..').resolve()
+          link=root/'bus/node_modules/@tscircuit/fanout-solver'
+          link.rename(link.with_name('fanout-solver-original'))
+          link.symlink_to(root/'fanout',target_is_directory=True)
+          (root/'fanout/node_modules').symlink_to(root/'bus/node_modules',target_is_directory=True)
+          core=Path('.runtime/head/node_modules/@tscircuit/core/dist/index.js')
+          source=core.read_text();needle='var BusLanesPipelineSolver = class';assert source.count(needle)==1
+          source=source.replace(needle,'var PublishedBusLanesPipelineSolver = class')
+          core.write_text('import { BusLanesPipelineSolver } from "'+str(root/'bus/lib/bus-lanes-pipeline-solver.ts')+'";\n'+source)
+          shutil.copyfile('scripts/analysis/butterstick-coupled-request.tsx','.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
+          PY
+      - name: Render the same request under the unchanged 120 second budget
+        working-directory: analysis
+        run: bun scripts/analysis/run-next-published-ddr.ts .runtime/head butterstick "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
+      - name: Assess completed output, never treating a collection job as routing acceptance
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/public.json')
+          if p.exists():
+            j=json.loads(p.read_text());print('BUTTERSTICK_CANDIDATE:'+json.dumps({k:j.get(k) for k in ['status','connected','requested','seconds','physicalFindings','phases','failures']}))
+            print('LENGTH_STATUS:'+json.dumps([{k:c.get(k) for k in ['name','status','assessmentOnly','actualSkewMm','maxLengthSkew']} for c in j['constraints']]))
+            assert j['connected']==j['requested']==55 and j['physicalFindings']==0,'Whole-board completion is not proven'
+          else:raise RuntimeError('Missing source candidate results')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: butterstick-source-candidate, path: results, retention-days: 14}

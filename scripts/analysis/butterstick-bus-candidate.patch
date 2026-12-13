@@ -1,0 +1,207 @@
+diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
+index f4d3bfd..c2b2073 100644
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -1,3 +1,4 @@
++import { getConnectionCopperOwners } from "./get-connection-copper-owners"
+ import { getCoupledEndpointPads } from "./get-coupled-endpoint-pads"
+ import { packageApproachRegions, pointInBox } from "./package-approach-regions"
+ import { chamferOrdinaryCorners } from "./chamfer-ordinary-corners"
+@@ -417,7 +418,9 @@ export function* routeCoupledPairTopology({
+     ]
+   }
+   const names = new Set(
+-    members.flatMap((c) => [c.name, c.source_trace_id ?? c.name]),
++    members.flatMap((connection) => [
++      ...getConnectionCopperOwners({ input, connection }),
++    ]),
+   )
+   const corridorCopper = fixed.filter(
+     (c) => !c.owners.some((n) => names.has(n)),
+@@ -855,7 +858,9 @@ export function* routeCoupledPairTopology({
+                 // inside their packages. A zero-via surface pair is still fresh;
+                 // retain established pre-fanouted choices on supplied copper.
+                 const memberNames = new Set(
+-                  members.flatMap((c) => [c.name, c.source_trace_id ?? c.name]),
++                  members.flatMap((connection) => [
++                    ...getConnectionCopperOwners({ input, connection }),
++                  ]),
+                 )
+                 const memberEscapes = (pairInput.traces ?? []).filter(
+                   (t) =>
+diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
+index 646d021..1a60b20 100644
+--- a/lib/plan-shared-pair-corridors.ts
++++ b/lib/plan-shared-pair-corridors.ts
+@@ -1,3 +1,4 @@
++import { getConnectionCopperOwners } from "./get-connection-copper-owners"
+ import { maximumCarrierLength } from "./route-lengths"
+ import { reserveBusPackageExits } from "./reserve-bus-package-exits"
+ import { routeCoupledPair } from "./coupled-pair-routing"
+@@ -42,17 +43,27 @@ export function* planSharedPairCorridors(
+     input.minTraceToPadEdgeClearance ?? input.defaultObstacleMargin ?? 0.075
+   const scenes = new Map<string, SimpleRouteJson>()
+   let serial = 0
++  const ownersByConnectionName = new Map(
++    input.connections.map((connection) => [
++      connection.name,
++      getConnectionCopperOwners({ input, connection }),
++    ]),
++  )
+   const collides = (a: Choice, b: Choice) =>
+     a.layer === b.layer &&
+     a.traces.some((t) =>
+-      b.traces.some((r) =>
+-        conflicts.firstConflict(
+-          t.route,
+-          r.route,
+-          ((t.route[0] as Wire).width + (r.route[0] as Wire).width) / 2 +
+-            clearance -
+-            1e-8,
+-        ),
++      b.traces.some(
++        (r) =>
++          !ownersByConnectionName
++            .get(t.connection_name!)
++            ?.has(r.connection_name!) &&
++          conflicts.firstConflict(
++            t.route,
++            r.route,
++            ((t.route[0] as Wire).width + (r.route[0] as Wire).width) / 2 +
++              clearance -
++              1e-8,
++          ),
+       ),
+     )
+   // The native surface planner benefits from a direct corridor first. Retain
+diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
+index 7984018..1a162c2 100644
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -1,3 +1,4 @@
++import { resiteUncoupledPairDogbones } from "./resite-uncoupled-pair-dogbones"
+ import { hasBusLengthConstraints } from "./route-lengths"
+ import { planNativePairSeed } from "./plan-native-pair-seed"
+ import { routeSurfaceOrdinarySignals } from "./route-surface-ordinary-signals"
+@@ -410,12 +411,33 @@ function* freshPairPlans(
+ ): Generator<SurfacePairPlan | void> {
+   const paired = yield* planNativePairSeed(native)
+   if (paired) yield { traces: paired, escapes: [], nativeSeed: true }
+-  const original = priorityPairPlans(allocation, terminalLayers)
++  const placed = yield* resiteUncoupledPairDogbones({
++    nativeInput: native,
++    laneInput: allocation,
++    escapes,
++    dogboneOptions: signalDogboneOptions(
++      native,
++      new Map(
++        allocation.connections.map((connection) => [
++          connection.name,
++          connection.pointsToConnect[0].layer,
++        ]),
++      ),
++    ),
++  })
++  const original = priorityPairPlans(
++    {
++      ...allocation,
++      connections: placed.connections,
++      traces: [...(native.traces ?? []), ...placed.escapes],
++    },
++    terminalLayers,
++  )
+   let next = original.next()
+   try {
+     while (!next.done) {
+       yield next.value
+-        ? { traces: next.value, escapes, nativeSeed: false }
++        ? { traces: next.value, escapes: placed.escapes, nativeSeed: false }
+         : undefined
+       next = original.next()
+     }
+diff --git a/lib/types.ts b/lib/types.ts
+index 51c1bcf..10da604 100644
+--- a/lib/types.ts
++++ b/lib/types.ts
+@@ -10,6 +10,8 @@ export interface Terminal extends Point {
+   layers?: string[]
+ }
+ export interface Connection {
++  /** Electrical net shared by independently named terminal paths. */
++  netConnectionName?: ConnectionName
+   /** Internal carrier branch of this original multi-terminal connection. */
+   parentConnectionName?: ConnectionName
+   name: string
+diff --git a/lib/vector-scene.ts b/lib/vector-scene.ts
+index 2ab8df2..a6fa0f7 100644
+--- a/lib/vector-scene.ts
++++ b/lib/vector-scene.ts
+@@ -1,3 +1,4 @@
++import { getConnectionCopperOwners } from "./get-connection-copper-owners"
+ import {
+   applyToPoint,
+   compose,
+@@ -386,16 +387,7 @@ export class VectorScene {
+     readonly width: number,
+     all: Copper[],
+   ) {
+-    this.owners = new Set(
+-      [
+-        connection.name,
+-        connection.source_trace_id,
+-        ...connection.pointsToConnect.flatMap((p) => [
+-          p.pointId,
+-          p.pcb_port_id,
+-        ]),
+-      ].filter((s): s is string => !!s),
+-    )
++    this.owners = getConnectionCopperOwners({ input, connection })
+     this.copper = all.filter(
+       (c) =>
+         c.layer === connection.pointsToConnect[0].layer &&
+diff --git a/lib/get-connection-copper-owners.ts b/lib/get-connection-copper-owners.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/get-connection-copper-owners.ts
+@@ -0,0 +1,41 @@
++import type {
++  Connection,
++  ConnectionName,
++  PcbPortId,
++  SimpleRouteJson,
++} from "./types"
++
++type CopperOwnerId = ConnectionName | PcbPortId
++
++/** A named timing path and its siblings can belong to one electrical net. */
++export function getConnectionCopperOwners({
++  input,
++  connection,
++}: {
++  input: SimpleRouteJson
++  connection: Connection
++}): Set<CopperOwnerId> {
++  const netConnectionName =
++    connection.netConnectionName ??
++    connection.parentConnectionName ??
++    connection.name
++  const siblings = input.connections.filter(
++    (candidate) =>
++      (candidate.netConnectionName ??
++        candidate.parentConnectionName ??
++        candidate.name) === netConnectionName,
++  )
++  return new Set(
++    [connection, ...siblings]
++      .flatMap((member) => [
++        member.name,
++        member.source_trace_id,
++        member.netConnectionName,
++        ...member.pointsToConnect.flatMap((point) => [
++          point.pointId,
++          point.pcb_port_id,
++        ]),
++      ])
++      .filter((owner): owner is CopperOwnerId => owner !== undefined),
++  )
++}
