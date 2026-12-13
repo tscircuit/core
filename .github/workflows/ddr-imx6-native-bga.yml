@@ -1,4 +1,4 @@
-name: Verify restored ports retain the existing constrained crossing priority
+name: Verify native BGA board routing precedes mesh path assignment
 on:
   push:
     branches: [analysis/ddr-imx6-next-20261213]
@@ -29,11 +29,8 @@ jobs:
         run: |
           cp analysis/experiments/imx6-bga/*.ts bga/lib/bga-escape-routing/
           cp analysis/experiments/imx6-bga/tests/*.ts bga/tests/
-          cp analysis/experiments/imx6-native-pairs/NetToPointPairsSolver.ts autorouter/lib/solvers/NetToPointPairsSolver/
-          cp analysis/experiments/imx6-native-pairs/MultiTargetNecessaryCrampedPortPointSolver.ts autorouter/lib/solvers/NecessaryCrampedPortPointSolver/
-          cp analysis/experiments/imx6-native-pairs/tests/preloaded-clearance-gap-without-original-ports.test.ts autorouter/tests/features/
-          cp analysis/experiments/imx6-native-pairs/get*.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/
-          cp analysis/experiments/imx6-native-pairs/pipeline9HighDensitySteps.ts autorouter/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/
+          cp -R analysis/experiments/imx6-early-board-routing/lib/. autorouter/lib/
+          cp -R analysis/experiments/imx6-early-board-routing/tests/. autorouter/tests/
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -44,7 +41,7 @@ jobs:
           p.write_text(json.dumps(j))
           PY
           (cd bga && bun install --backend copyfile && bun run typecheck && bun run format:check && bun run test)
-          (cd autorouter && bun install --backend copyfile && bun test --timeout 120000 tests/features/preloaded-clearance-gap-without-original-ports.test.ts tests/solvers/net-to-point-pairs-preloaded-via-attachment.test.ts tests/solvers/net-to-point-pairs-through-barrel-attachment.test.ts tests/solvers/net-to-point-pairs-ordered-path1.test.ts tests/solvers/net-to-point-pairs-ordered-path2.test.ts && bun run build)
+          (cd autorouter && bun install --backend copyfile && bun test --timeout 120000 tests/features/preloaded-trace-graph-solver.test.ts tests/features/preloaded-clearance-gap-mesh-rebuild.test.ts tests/bugs/bugreport110/preloaded-trace-boundary-spatial-index.test.ts tests/solvers/net-to-point-pairs-preloaded-via-attachment.test.ts tests/solvers/net-to-point-pairs-through-barrel-attachment.test.ts tests/solvers/net-to-point-pairs-ordered-path1.test.ts tests/solvers/net-to-point-pairs-ordered-path2.test.ts && bunx tsc --noEmit && bun run build)
           mkdir packages
           (cd autorouter && npm pack --ignore-scripts --pack-destination ../packages)
           sha256sum autorouter/dist/index.js
