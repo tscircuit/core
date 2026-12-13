@@ -1,3 +1,4 @@
+import { summarizeHardPaths } from "./summarize-imx6-hard-paths.ts"
 import { summarizeStaticCut } from "./summarize-imx6-static-cut.ts"
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -67,6 +68,7 @@ console.log("IMX6_SAFE_DIAGNOSTIC:" + JSON.stringify({
   childErrorKinds: ["static", "disconnected", "incomplete", "invalid", "missing", "region", "fixed", "contiguous", "same", "empty", "duplicate", "crossing", "fully", "route", "starting", "next", "reservation", "congestion", "budget", "exhaust", "iteration", "candidate", "failed", "all", "path"].filter(term => String(child?.error).toLowerCase().includes(term)),
   errorSignature: createHash("sha256").update(String(pipeline.error)).digest("hex"),
   cut: summarizeStaticCut(child),
+  hardPaths: summarizeHardPaths(child),
 }))
 if (tiny?.input) writeFileSync("../diagnostics/tiny-input.json", JSON.stringify(tiny.input))
 if (pipeline.solved) writeFileSync("../diagnostics/output.srj.json", JSON.stringify(pipeline.getOutputSimpleRouteJson()))
