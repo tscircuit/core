@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: tscircuit/core, ref: fcd8a2ac8b4dfa2a29bd20abb48ca8540599ce35, path: engine, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && '177dd7d' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: "${{ matrix.side == 'head' && '177dd7db46ae6b11bcb09125a327f49b6adff68b' || '2966eec716eedce31245383cfc279085ee4dd6a4' }}", path: bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - uses: actions/download-artifact@v4
