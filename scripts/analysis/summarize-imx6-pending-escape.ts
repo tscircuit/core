@@ -12,12 +12,16 @@ export function summarizePendingEscape(pipeline: any, child: any): unknown {
     const point = connection.pointsToConnect[1]
     const local = { ...connection, pointsToConnect: [point, point] }
     const target = getCopperLayerNames(after.layerCount).find(layer => layer !== point.layer)!
+    const beforeEscape = getPadEscape({ input: before, connection: local, end: 0, viaTargetLayer: target })
+    const afterEscape = getPadEscape({ input: after, connection: local, end: 0, viaTargetLayer: target })
     return {
       isRequestedBusTerminal: before.connections.some(connection => connection.pointsToConnect.some(terminal => terminal.pcb_port_id === point.pcb_port_id)),
       isPendingBeforeBus: pending.some(pad => pad.port === point.pcb_port_id),
       pendingCount: pending.length,
-      before: getPadEscape({ input: before, connection: local, end: 0, viaTargetLayer: target }),
-      after: getPadEscape({ input: after, connection: local, end: 0, viaTargetLayer: target }),
+      beforeHasEscape: beforeEscape !== null,
+      afterHasEscape: afterEscape !== null,
+      beforeHasViaSite: beforeEscape === "via_site",
+      afterHasViaSite: afterEscape === "via_site",
     }
   })
 }
