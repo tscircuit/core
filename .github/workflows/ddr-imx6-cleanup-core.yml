@@ -27,7 +27,7 @@ jobs:
           latest=json.loads(Path('.runtime/head/package.json').read_text())
           pins={
             'base': ('4f74d0c','9001f2b','49129253154'),
-            'head': ('ed9c15d','2d37175','49161034233'),
+            'head': ('4f530470','2d37175','49163266335'),
           }
           for side,(core,bus,ar) in pins.items():
               j=json.loads(json.dumps(latest));j['overrides']={}
@@ -50,7 +50,7 @@ jobs:
               for side,p in zip(['base','head'],paths):
                   digest=hashlib.sha256(p.read_bytes()).hexdigest()
                   print('EXECUTED_BUNDLE',side,name,digest)
-                  if side=='head' and name=='@tscircuit/capacity-autorouter':assert digest=='81a1463941373b6234c566f327b672e49b0ce77a62d7e215d90b2766207c8721'
+                  if side=='head' and name=='@tscircuit/capacity-autorouter':assert digest=='6b6401d2c0ebb338db91ce6aea32b0ab63631aa314d63deb8f58158c78e4257b'
           for side in ['base','head']:
               root=Path('.runtime')/side/'node_modules/@tscircuit/core'
               package=json.loads((root/'package.json').read_text())
@@ -97,7 +97,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-          for side,ref in [('base','4f74d0c'),('head','ed9c15d')]:
+          for side,ref in [('base','4f74d0c'),('head','4f530470')]:
               p=Path(side);p.mkdir()
               (p/'package.json').write_text(json.dumps({'private':True,'dependencies':{'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+ref}}))
           PY
