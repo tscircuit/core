@@ -1,0 +1,43 @@
+name: Profile the actual complete-request Core Bus stages on ARM
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-butterstick-arm-profile.yml]
+permissions: {contents: read}
+jobs:
+  profile:
+    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 3a50dc683e9fb2099ffda31b4fb34a5a06088843, path: head, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: ShiboSoftwareDev/core-ddr-benchmark, ref: e22756083cfd84d481a53583a2ad4e5bfceb9e6a, path: benchmark, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: |
+          for side in head benchmark; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          mkdir -p results
+          cat >> head/index.ts <<'TS'
+          import {appendFileSync} from 'node:fs'
+          import {BusLanesPipelineSolver as ObservedBus} from '@tscircuit/bus-lanes-solver'
+          const originalBusStep=ObservedBus.prototype._step
+          const ids=new WeakMap(),phases=new WeakMap(),started=performance.now();let serial=0
+          ObservedBus.prototype._step=function(){
+            if(!ids.has(this))ids.set(this,++serial)
+            const value=originalBusStep.call(this)
+            const phase=this.phase
+            if(phases.get(this)!==phase||(this.iterations&16383)===0){
+              phases.set(this,phase)
+              appendFileSync('../results/bus-profile.jsonl',JSON.stringify({seconds:(performance.now()-started)/1000,id:ids.get(this),phase,connections:this.input.connections.length,traces:this.traces.length,iterations:this.iterations,stats:this.stats})+'\n')
+            }
+            return value
+          }
+          TS
+      - name: Same unmodified user TSX and original 120 second deadline
+        run: |
+          bun benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/head" --out "$GITHUB_WORKSPACE/results/head" --timeout 120 --circuit butterstick
+          cat results/bus-profile.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: complete-butterstick-arm-profile, path: results, retention-days: 30}
