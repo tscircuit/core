@@ -1,0 +1,48 @@
+name: Inspect retained final A13 AM3352 comparison reports
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-final-am3352-reports.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: tscircuit/bus-lanes-solver
+          run-id: 49414228287
+          pattern: am3352-*
+          path: reports
+      - name: Print aggregate acceptance fields only
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for path in sorted(Path('reports').rglob('*.json')):
+              report = json.loads(path.read_text())
+              if not isinstance(report, dict) or report.get('sample') not in ['control', 'control-inner1', 'right', 'left', 'above', 'inner-layers', 'inner-layers-right', 'inner-layers-left', 'inner-layers-above', 'inner-layers-complete-ca', 'outer-layers']:
+                  continue
+              result = {'sample': report['sample']}
+              for side in ['main', 'pr']:
+                  worker = report[side]
+                  data = worker.get('report') or {}
+                  validation = data.get('validation') or {}
+                  fields = {key: data.get(key) for key in ['solved', 'solveMilliseconds', 'requestedSignals', 'routedSignals', 'inputUnchanged', 'fixedPowerPreserved', 'fixedPowerDogbones'] if type(data.get(key)) in [bool, int, float]}
+                  fields['workerExitCode'] = worker.get('exitCode')
+                  fields['workerTimedOut'] = worker.get('timedOut')
+                  fields['hasWorkerError'] = worker.get('error') is not None
+                  fields['hasSolverError'] = data.get('error') is not None
+                  fields['validation'] = {key: validation.get(key) for key in ['valid', 'complete', 'matched', 'fixedPowerTraces', 'fixedPowerVias', 'fixedPowerPadJoins'] if type(validation.get(key)) in [bool, int, float]}
+                  fields['fixedDrcValid'] = (validation.get('fixedDrc') or {}).get('valid') is True
+                  fields['combinedDrcValid'] = (validation.get('combinedDrc') or {}).get('valid') is True
+                  for key in ['busLengths', 'pairLengths']:
+                      values = validation.get(key) or []
+                      fields[key + 'Count'] = len(values)
+                      fields[key + 'Skews'] = [value.get('skewMm') for value in values if type(value.get('skewMm')) in [int, float]]
+                  result[side] = fields
+              print('AGGREGATE_AM3352_ACCEPTANCE:' + json.dumps(result, separators=(',', ':')))
+          PY
