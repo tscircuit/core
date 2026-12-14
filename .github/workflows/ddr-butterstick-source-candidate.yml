@@ -1,4 +1,4 @@
-name: ButterStick via congestion and search-cost consistency through Core
+name: ButterStick connected-barrel routing through Core
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
@@ -6,6 +6,10 @@ on:
 permissions: {contents: read, actions: read}
 jobs:
   render:
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [published, timeslice]
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 20
     steps:
@@ -34,6 +38,10 @@ jobs:
           core=Path('.runtime/head/node_modules/@tscircuit/core/dist/index.js')
           source=core.read_text();needle='var BusLanesPipelineSolver = class';assert source.count(needle)==1
           source=source.replace(needle,'var PublishedBusLanesPipelineSolver = class')
+          if '${{ matrix.adapter }}' == 'timeslice':
+            needle='for (let i3 = 0; i3 < 200 && !this.solver.solved && !this.solver.failed; i3++)'
+            assert source.count(needle)==1
+            source=source.replace(needle,'const busTickStarted = performance.now(); while (performance.now() - busTickStarted < 250 && !this.solver.solved && !this.solver.failed)',1)
           core.write_text('import { BusLanesPipelineSolver } from "'+str(root/'bus/lib/bus-lanes-pipeline-solver.ts')+'";\n'+source)
           shutil.copyfile('scripts/analysis/butterstick-coupled-request.tsx','.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
           PY
@@ -72,4 +80,4 @@ jobs:
           bun audit.ts
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: butterstick-source-candidate, path: results, retention-days: 14}
+        with: {name: 'butterstick-connected-${{ matrix.adapter }}', path: results, retention-days: 14}
