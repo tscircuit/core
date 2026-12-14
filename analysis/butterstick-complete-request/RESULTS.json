@@ -1,0 +1,294 @@
+{
+  "publishedSDK": "0.0.3350",
+  "publishedCore": "0.0.2531",
+  "publishedAutorouter": "0.0.1178",
+  "publishedBus": "0.0.83 bundled by Core",
+  "publishedFanout": "0.0.108",
+  "checks": "0.0.285",
+  "runtime": "Bun1.4.3;8vCPU x86_64;oneworker;copyfile independent installs",
+  "boardBudgetSeconds": 120,
+  "benchmark": "e22756083cfd84d481a53583a2ad4e5bfceb9e6a",
+  "rowComparisons": [
+    {
+      "board": "orangecrab",
+      "requested": 50,
+      "before": 50,
+      "after": 50,
+      "secondsBefore": 15.585672106,
+      "secondsAfter": 15.5747508,
+      "peakMiBBefore": 1479.2890625,
+      "peakMiBAfter": 1487.66015625,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "47b8f1bb27f832a9de979bff9734d77f736f2498d63a1c9fd0c5d16ed6bf7a09",
+      "copperHashAfter": "09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7"
+    },
+    {
+      "board": "h3",
+      "requested": 53,
+      "before": 0,
+      "after": 0,
+      "secondsBefore": 120.02337605000001,
+      "secondsAfter": 120.023265658,
+      "peakMiBBefore": 1505.95703125,
+      "peakMiBAfter": 1375.75,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "copperHashAfter": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "board": "a64",
+      "requested": 77,
+      "before": 0,
+      "after": 0,
+      "secondsBefore": 7.8209500610000005,
+      "secondsAfter": 7.760471384000001,
+      "peakMiBBefore": 1621.62109375,
+      "peakMiBAfter": 1830.62109375,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "copperHashAfter": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "board": "stmp157",
+      "requested": 74,
+      "before": 0,
+      "after": 0,
+      "secondsBefore": 120.02739719499999,
+      "secondsAfter": 120.02260302500001,
+      "peakMiBBefore": 1771.3515625,
+      "peakMiBAfter": 1787.328125,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "copperHashAfter": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "board": "a13",
+      "requested": 96,
+      "before": 96,
+      "after": 96,
+      "secondsBefore": 19.7983314,
+      "secondsAfter": 20.172012245,
+      "peakMiBBefore": 1327.16796875,
+      "peakMiBAfter": 1462.6640625,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f",
+      "copperHashAfter": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f"
+    },
+    {
+      "board": "h616",
+      "requested": 53,
+      "before": 50,
+      "after": 50,
+      "secondsBefore": 120.03851023300001,
+      "secondsAfter": 120.048721669,
+      "peakMiBBefore": 1733.0078125,
+      "peakMiBAfter": 1615.84765625,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "222a9a319b2de2e62e35252268d467f018ce470800a8abceee0a39fb2f27f0fd",
+      "copperHashAfter": "222a9a319b2de2e62e35252268d467f018ce470800a8abceee0a39fb2f27f0fd"
+    },
+    {
+      "board": "butterstick",
+      "requested": 55,
+      "before": 0,
+      "after": 55,
+      "secondsBefore": 120.019981775,
+      "secondsAfter": 82.56300606699999,
+      "peakMiBBefore": 1458.48046875,
+      "peakMiBAfter": 2557.015625,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "copperHashAfter": "9020de10abfd110e86e3ae7c3ceeb1547c8162043973ac3e838a7b1d35041205"
+    },
+    {
+      "board": "glider",
+      "requested": 49,
+      "before": 49,
+      "after": 49,
+      "secondsBefore": 39.310142752,
+      "secondsAfter": 35.531788465999995,
+      "peakMiBBefore": 1656.1171875,
+      "peakMiBAfter": 1495.66796875,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "a31ca0e5329130d2c3bcce63592e2d4566b3065566c53a6311af981069fb360d",
+      "copperHashAfter": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096"
+    },
+    {
+      "board": "imx6",
+      "requested": 53,
+      "before": 53,
+      "after": 53,
+      "secondsBefore": 61.194665495,
+      "secondsAfter": 58.784059912000004,
+      "peakMiBBefore": 3935.37109375,
+      "peakMiBAfter": 2963.34765625,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "245fa2c4e6511c5119ddb002b65c9e099b94f73496df178be79e2d32a4776dae",
+      "copperHashAfter": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803"
+    },
+    {
+      "board": "icepi",
+      "requested": 50,
+      "before": 50,
+      "after": 50,
+      "secondsBefore": 43.02049179499999,
+      "secondsAfter": 43.310520619,
+      "peakMiBBefore": 2096.33984375,
+      "peakMiBAfter": 2099.34765625,
+      "physicalBefore": 0,
+      "physicalAfter": 0,
+      "copperHashBefore": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+      "copperHashAfter": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685"
+    }
+  ],
+  "summary": {
+    "base": {
+      "count": 10,
+      "signals": 348,
+      "requested": 610,
+      "complete": 5,
+      "physical": 0
+    },
+    "head": {
+      "count": 10,
+      "signals": 403,
+      "requested": 610,
+      "complete": 6,
+      "physical": 0
+    }
+  },
+  "implementationHashes": [
+    "FINAL_PACKED_HASH base tscircuit cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+    "FINAL_PACKED_HASH head tscircuit cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+    "FINAL_PACKED_HASH base @tscircuit/core 81bb187a82f71fca8fe209c1152b2e7e786466d640847cdbdd825ab1ff0b96de",
+    "FINAL_PACKED_HASH head @tscircuit/core a2a6e5bbe1dc7bf907588bc05cdccdecee3a8e60a6030c685b967ca335854d0b",
+    "FINAL_PACKED_HASH base @tscircuit/capacity-autorouter 26763f722584d643ed7ea59c3d05ce0cddf1153f1bdbe1f490a7b22bed2cfa83",
+    "FINAL_PACKED_HASH head @tscircuit/capacity-autorouter ae78b44dbc330c7422d00b2166d7c1cc7e3a3901707641aa6c95e58e0dbc95d5",
+    "FINAL_PACKED_HASH base @tscircuit/checks 62ebf7455aa6407bdb98553dd3a5e9c6557e57ddd86122f616fab63183e15a0f",
+    "FINAL_PACKED_HASH head @tscircuit/checks 62ebf7455aa6407bdb98553dd3a5e9c6557e57ddd86122f616fab63183e15a0f"
+  ],
+  "heads": {
+    "core": "3a50dc683e9fb2099ffda31b4fb34a5a06088843",
+    "autorouter": "6184978d879bf0870b98839f05d0039b634d4f36",
+    "bus": "63e221a5d4de5f528100895df7e67d17c5a35bcc",
+    "busRuntimeSource": "f58093c9ccdf11b09a5c3135f4f27627f638866d"
+  },
+  "constraints": [
+    {
+      "side": "base",
+      "board": "orangecrab",
+      "lengthChecks": 10,
+      "lengthPass": 10,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "head",
+      "board": "orangecrab",
+      "lengthChecks": 10,
+      "lengthPass": 10,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "head",
+      "board": "butterstick",
+      "lengthChecks": 8,
+      "lengthPass": 8,
+      "couplingChecks": 6,
+      "couplingPass": 6
+    },
+    {
+      "side": "base",
+      "board": "imx6",
+      "lengthChecks": 8,
+      "lengthPass": 8,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "head",
+      "board": "imx6",
+      "lengthChecks": 8,
+      "lengthPass": 8,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "base",
+      "board": "icepi",
+      "lengthChecks": 7,
+      "lengthPass": 7,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "head",
+      "board": "icepi",
+      "lengthChecks": 7,
+      "lengthPass": 7,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "base",
+      "board": "glider",
+      "lengthChecks": 3,
+      "lengthPass": 3,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "head",
+      "board": "glider",
+      "lengthChecks": 3,
+      "lengthPass": 3,
+      "couplingChecks": 3,
+      "couplingPass": 3
+    },
+    {
+      "side": "base",
+      "board": "a13",
+      "lengthChecks": 3,
+      "lengthPass": 3,
+      "couplingChecks": 0,
+      "couplingPass": 0
+    },
+    {
+      "side": "head",
+      "board": "a13",
+      "lengthChecks": 3,
+      "lengthPass": 3,
+      "couplingChecks": 0,
+      "couplingPass": 0
+    }
+  ],
+  "evidence": {
+    "packagedAllTen": 49223830441,
+    "officialSourceARMOriginalRequest": 49223779215,
+    "strictCompleteARMSource": 49226328146,
+    "strictCompleteARMPackaged": 49227142729,
+    "CPUProfile": 49228534585,
+    "AM3352All11": 49220425847,
+    "AMBalancedTiming": 49224297366,
+    "H616Balanced": 49225058123,
+    "Dataset18": 49222881236
+  },
+  "limits": [
+    "Complete request55/55,8declared length and6coupling checks,zero physical findings on x86; does not establish all imported reference-only DQ/CA timing rules pass.",
+    "Strict complete request remains0/55 at120s on ARM, source and packaged modes; product PRs remain draft.",
+    "7.5mm uncoupled limit is an engineering target, not complete manufacturer timing closure.",
+    "H616 is near deadline in both revisions: latest pair50/53 each, balanced four repeats53/53 with identical copper.",
+    "No broad speedup or memory reduction. Completed ButterStick2.5GiB versus incomplete baseline1.4GiB.",
+    "Unshipped via-cost-lower-bound research did not clear ARM deadline."
+  ]
+}
