@@ -1,0 +1,99 @@
+name: Balanced iMX6 timing after convention cleanup
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-cleanup-imx6-timing.yml]
+permissions: {contents: read}
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        circuit: [imx6]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 7e4b3f14a1ffbec7c7a737b47dd2650e86d1f238, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install actual packed packages with independent writable files
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          python3 scripts/analysis/prepare-published-release-runtimes.py
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path('.runtime')/side/'package.json';d=json.loads(p.read_text());d['dependencies']['tscircuit']='0.0.3350'
+              d['dependencies'].update({'@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#e22756083cfd84d481a53583a2ad4e5bfceb9e6a','@tscircuit/checks':'0.0.285','@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@'+('3a50dc6'if side=='base'else'58f393c'),'@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49222941240-1/tscircuit-capacity-autorouter-0.0.1178.tgz'})
+              d['overrides']={k:v for k,v in d['dependencies'].items()if k in ['@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks']}
+              p.write_text(json.dumps(d))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          (cd ../bus && bun install --backend copyfile --ignore-scripts)
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks']:
+              entries=[Path('.runtime')/side/'node_modules'/name/'dist/index.js'for side in ['base','head']]
+              assert entries[0].stat().st_ino!=entries[1].stat().st_ino,name
+              for side,p in zip(['base','head'],entries):print('PACKED_BUNDLE_HASH',side,name,hashlib.sha256(p.read_bytes()).hexdigest())
+          core=Path('.runtime/head/node_modules/@tscircuit/core/dist/index.js').read_text()
+          ar=Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js').read_text()
+          assert 'getSurfaceTerminalAttachments' in core and '@7e4b3f1' in core
+          assert 'getConnectionCopperOwners' in core and 'hasSharedPairNets' in core,'Bus implementation missing'
+          assert 'prepareEscapes()' in ar,'Joint BGA qualification missing'
+          import json
+          source_map=json.loads(Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js.map').read_text())
+          for name in ['getBgaEscapeRoutingInput.ts','BgaEscapeRoutingSolver.ts','hasLocalThroughViaEscapes.ts']:
+              sources=[text for path,text in zip(source_map['sources'],source_map['sourcesContent'])if path.endswith('/'+name)]
+              assert len(sources)==1,name
+              text=sources[0]
+              if name=='getBgaEscapeRoutingInput.ts':assert 'narrowChannel || hasSharedTerminal' in text
+              if name=='BgaEscapeRoutingSolver.ts':assert 'prepareEscapes(): boolean' in text
+              if name=='hasLocalThroughViaEscapes.ts':assert '.prepareEscapes()' in text
+              print('PACKED_SOURCE_HASH',name,hashlib.sha256(text.encode()).hexdigest())
+          PY
+      - name: Balanced base head head base render and declared constraint checks
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          cat > audit.ts <<'TS'
+          import {readFileSync} from 'node:fs'
+          import {pairCouplingReports} from '../bus/lib/pair-coupling'
+          import {busLengthReports,pairLengthReports} from '../bus/lib/route-lengths'
+          const root=process.argv[2],board=process.argv[3]
+          const input=JSON.parse(readFileSync(root+'/'+board+'/phase-1-start.srj.json','utf8'))
+          const traces=JSON.parse(readFileSync(root+'/'+board+'/circuit.json','utf8')).filter(e=>e.type==='pcb_trace')
+          const coupling=pairCouplingReports(input,traces)
+          const lengths=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null)
+          console.log('PACKED_CONSTRAINTS:'+JSON.stringify({root,board,coupling,lengths}))
+          if(coupling.some(r=>!r.matched)||lengths.some(r=>!r.matched))throw Error('Declared matching/coupling regression')
+          if(board==='butterstick'&&(coupling.length!==6||lengths.length!==8))throw Error('Missing strict ButterStick requests')
+          TS
+          iteration=0
+          for side in base head head base; do
+            iteration=$((iteration+1))
+            out="$GITHUB_WORKSPACE/results/$iteration-$side"
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$out" > "$GITHUB_WORKSPACE/$iteration-$side.log" 2>&1
+            if python3 -c "import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r['connected']==r['requested'] else 1)" "$out/public.json"; then bun audit.ts "$out" "$CIRCUIT"; fi
+          done
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          rows=[json.loads(p.read_text())for p in sorted(Path('../results').glob('*/public.json'))]
+          for p,row in zip(sorted(Path('../results').glob('*/public.json')),rows):
+              print('PACKED_RESULT:'+json.dumps({'side':p.parent.name,**{k:row[k]for k in ['circuit','connected','requested','physicalFindings','seconds','peakMiB','copperHash','phases']}}))
+              assert row['physicalFindings']==0,'Physical DRC finding'
+          assert rows[1]['connected']>=rows[0]['connected'] and rows[2]['connected']>=rows[3]['connected'],'Head-specific loss at the unchanged deadline'
+          assert len({r['userTsxHash']for r in rows})==1,'Changed TSX between base and head'
+          assert all(r['connected']==r['requested']==53 for r in rows),'Incomplete control'
+          assert len({r['copperHash']for r in rows})==1,'Changed copper in cleanup'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'cleanup-balanced-${{ matrix.circuit }}', path: results, retention-days: 14}
