@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test"
+import { checkFirmwareCompatibility } from "@tscircuit/checks"
+import type { Capacitor } from "lib/components/normal-components/Capacitor"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("an unpopulated reference capacitor cannot satisfy firmware requirements in a source-only build", async () => {
@@ -49,4 +51,13 @@ test("an unpopulated reference capacitor cannot satisfy firmware requirements in
       .filter((elm) => elm.type === "source_firmware_compatibility_error"),
   ).toMatchObject([{ rule: "required_capacitor_missing" }])
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
+  const capacitor = circuit.selectOne("capacitor") as Capacitor
+  capacitor.setProps({ name: "C_REF_DNP", capacitance: "1uF" })
+  capacitor.updateSourceParentAttachment()
+  expect(checkFirmwareCompatibility(circuit.getCircuitJson())).toMatchObject([
+    { rule: "required_capacitor_missing" },
+  ])
+  capacitor.setProps({ ...capacitor.props, doNotPlace: false })
+  capacitor.updateSourceParentAttachment()
+  expect(checkFirmwareCompatibility(circuit.getCircuitJson())).toEqual([])
 })

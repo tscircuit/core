@@ -835,9 +835,10 @@ export class NormalComponent<
    */
   doInitialSourceParentAttachment(): void {
     const { db } = this.root!
-    if (this.source_component_id && this._parsedProps.doNotPlace === true) {
+    // Population is an intent flag; merged props preserve it during partial updates.
+    if (this.source_component_id && this.props.doNotPlace === true) {
       db.source_component.update(this.source_component_id, {
-        do_not_place: this._parsedProps.doNotPlace,
+        do_not_place: this.props.doNotPlace,
       })
     }
 
@@ -869,6 +870,15 @@ export class NormalComponent<
 
   updateSourceParentAttachment(): void {
     const { db } = this.root!
+    if (
+      this.source_component_id &&
+      this.props.doNotPlace !== true &&
+      db.source_component.get(this.source_component_id)?.do_not_place === true
+    ) {
+      db.source_component.update(this.source_component_id, {
+        do_not_place: false,
+      })
+    }
 
     for (const internalConnection of db.source_component_internal_connection.list(
       {
