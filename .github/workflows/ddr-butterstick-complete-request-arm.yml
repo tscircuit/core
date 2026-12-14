@@ -1,0 +1,39 @@
+name: Complete public ButterStick request through source Core on ARM
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-butterstick-complete-request-arm.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: a24cc32ca6ee0b4fb9df811e2194b1e424fd41f2, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 3a50dc683e9fb2099ffda31b4fb34a5a06088843, path: head, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: ShiboSoftwareDev/core-ddr-benchmark, ref: e22756083cfd84d481a53583a2ad4e5bfceb9e6a, path: benchmark, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independent packages before timing
+        run: |
+          for side in base head benchmark; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Fresh source Core runs using the unchanged benchmark harness and budgets
+        run: |
+          for side in base head; do bun benchmark/scripts/run.ts --core "$GITHUB_WORKSPACE/$side" --out "$GITHUB_WORKSPACE/results/$side" --timeout 120 --circuit butterstick; done
+          bun benchmark/scripts/report.ts results/head/results.json results/base/results.json results/comparison.md
+          cat results/comparison.md >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          b,h=[json.loads((Path('results')/side/'results.json').read_text())for side in ['base','head']]
+          assert b['fixtureHashes']==h['fixtureHashes'] and b['assessmentRevision']==h['assessmentRevision'] and b['timeoutSeconds']==h['timeoutSeconds']==120
+          for side,d in [('base',b),('head',h)]:
+              c=d['cases'][0];print('COMPLETE_REQUEST_ARM:'+json.dumps({'side':side,'connected':c['assessment']['connectedNets'],'requested':c['assessment']['requestedNets'],'seconds':c['wallMs']/1000,'phases':c['progress']['phases']}))
+          assert h['cases'][0]['assessment']['connectedNets']==55,'Complete request is not routed within the unchanged ARM budget'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: complete-butterstick-arm, path: results, retention-days: 30}
