@@ -1,4 +1,4 @@
-name: Audit cleanup: exact packaged Core comparison on all ten boards
+name: Audit cleanup of exact packaged Core outputs on all ten boards
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
