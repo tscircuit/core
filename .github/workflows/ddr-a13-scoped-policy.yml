@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 5
-      matrix: {circuit: [a13, butterstick], variant: [shared-handoff-policy]}
+      matrix: {circuit: [a13, butterstick], variant: [bounded-shared-handoffs]}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}

@@ -72,15 +72,24 @@ index 43c5cbf..4716c42 100644
 -  return aligned
  }
 diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
-index 4ae9c69..ed67616 100644
+index 4ae9c69..d9d0474 100644
 --- a/lib/coupled-pair-routing.ts
 +++ b/lib/coupled-pair-routing.ts
-@@ -308,7 +308,7 @@ export function* routeCoupledPairTopology({
+@@ -1,3 +1,4 @@
++import { hasSharedPairNets } from "./has-shared-pair-nets"
+ import { alignDifferentialPairTerminals } from "./align-differential-pair-terminals"
+ import { getConnectionCopperOwners } from "./get-connection-copper-owners"
+ import { getCoupledEndpointPads } from "./get-coupled-endpoint-pads"
+@@ -308,7 +309,11 @@ export function* routeCoupledPairTopology({
        minY: bottom + margin,
        maxY: top - margin,
      })
 -    if (frame.ccwRotationRadians) {
-+    if (nativePairPads && boundedPackageHandoffs && frame.ccwRotationRadians) {
++    if (
++      boundedPackageHandoffs &&
++      !hasSharedPairNets(input) &&
++      frame.ccwRotationRadians
++    ) {
        const center = applyToPoint(frame.boardToPackage, p)
        approaches.push(
          ...[
