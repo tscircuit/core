@@ -28,7 +28,7 @@ jobs:
           import json
           from pathlib import Path
           for side in ['base','head']:
-              p=Path('.runtime')/side/'package.json';d=json.loads(p.read_text());d['dependencies'].update({'tscircuit':'0.0.3349','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#e22756083cfd84d481a53583a2ad4e5bfceb9e6a'})
+              p=Path('.runtime')/side/'package.json';d=json.loads(p.read_text());d['dependencies'].update({'tscircuit':'0.0.3350','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#e22756083cfd84d481a53583a2ad4e5bfceb9e6a'})
               if side=='head':d['dependencies'].update({'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@86f9dad','@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49218971114-1/tscircuit-capacity-autorouter-0.0.1178.tgz'})
               d['overrides']={k:v for k,v in d['dependencies'].items()if k in ['@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks']};p.write_text(json.dumps(d))
           PY
