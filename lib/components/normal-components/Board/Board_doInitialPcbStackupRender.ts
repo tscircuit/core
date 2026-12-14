@@ -1,6 +1,5 @@
 import {
   getJlcStackup,
-  getJlcStackupLayers,
   jlcStackups,
 } from "@tscircuit/jlcpcb-manufacturing-specs"
 import type { PcbBoard } from "circuit-json"
@@ -31,7 +30,7 @@ export function Board_doInitialPcbStackupRender(
     } = importedPcbBoard ?? db.pcb_board.get(pcb_board_id)!
     const thickness = boardThickness ?? board.boardThickness
     const jlcStackup = getJlcStackup({ num_layers, thickness, material })
-    if (jlcStackup) layers = getJlcStackupLayers(jlcStackup)
+    layers = jlcStackup?.layers
     platedHoleCopperThickness = jlcStackup?.plated_hole_copper_thickness
     if (!layers) {
       // Explain why the preset produced no stackup instead of silently

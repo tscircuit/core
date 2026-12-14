@@ -20,7 +20,7 @@ test("jlcpcb_economy resolves the sourced JLC04161H-3313 construction", async ()
   expect(stackup.layers).toEqual([
     {
       layer_type: "soldermask",
-      thickness: 0.6 * 0.0254,
+      thickness: 0.01524,
       relative_permittivity: 3.8,
     },
     {
@@ -70,12 +70,12 @@ test("jlcpcb_economy resolves the sourced JLC04161H-3313 construction", async ()
     },
     {
       layer_type: "soldermask",
-      thickness: 0.6 * 0.0254,
+      thickness: 0.01524,
       relative_permittivity: 3.8,
     },
   ])
   expect(
     stackup.layers.reduce((sum, layer) => sum + (layer.thickness ?? 0), 0),
-  ).toBeCloseTo(1.5642 + 2 * 0.6 * 0.0254, 6)
+  ).toBeCloseTo(1.5642 + 2 * 0.01524, 6)
   expect(circuit.db.pcb_placement_error.list()).toHaveLength(0)
 })
