@@ -4,6 +4,7 @@ import {
   getBoundFromCenteredRect,
   pointToBoundsDistance,
   pointToSegmentDistance,
+  segmentToBoundsMinDistance,
 } from "@tscircuit/math-utils"
 import { SchematicTracePipelineSolver } from "@tscircuit/schematic-trace-solver"
 import type { SchematicTrace } from "circuit-json"
@@ -12,18 +13,20 @@ import { getSchematicComponentWithTextBounds } from "lib/utils/schematic/getSche
 import { isCircuitJsonSymbol } from "lib/utils/schematic/isCircuitJsonSymbol"
 import { isValidElement } from "react"
 import { Port } from "../../Port"
-import type { SolverInputContext } from "./createSchematicTraceSolverInputProblem"
 import { Group } from "../Group"
 import { computeCrossings } from "./compute-crossings"
 import { computeJunctions } from "./compute-junctions"
+import type { SolverInputContext } from "./createSchematicTraceSolverInputProblem"
+import { findInteriorPinConnectionPath } from "./findInteriorPinConnectionPath"
 import { getConnectedSchematicTracePaths } from "./get-connected-schematic-trace-paths"
+import { getInteriorPinObstacles } from "./getInteriorPinObstacles"
 import { type SchematicPortId, asSchematicPortId } from "./port-id-types"
 import { removeOverlappingSameNetCrossingSegments } from "./remove-overlapping-same-net-crossing-segments"
-import type { Point } from "./segment-intersection"
 import {
-  removeRedundantTracesToNetLabels,
   type SchematicRoutingTerminal,
+  removeRedundantTracesToNetLabels,
 } from "./remove-redundant-traces-to-net-labels"
+import type { Point } from "./segment-intersection"
 
 const debug = Debug("Group_doInitialSchematicTraceRender")
 
@@ -46,21 +49,24 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
     schematicPortIds: SchematicPortId[]
     componentBoundsByPortId: Map<SchematicPortId, Bounds>
     connectedTracePaths: Point[][]
+    interiorPinObstaclesByPortId?: Map<SchematicPortId, Bounds[]>
   },
   db: CircuitJsonUtilObjects,
 ): Array<{ x: number; y: number }> {
   const { points, schematicPortIds, componentBoundsByPortId } = params
   const centers = schematicPortIds
     .map((id) => {
-      const center = db.schematic_port.get(id)?.center
+      const port = db.schematic_port.get(id)
+      const center = port?.center
       const bounds = componentBoundsByPortId.get(id)
       if (!center || !bounds) return null
-      return { center, bounds }
+      return { id, center, bounds }
     })
     .filter(
       (
         port,
       ): port is {
+        id: SchematicPortId
         center: { x: number; y: number }
         bounds: Bounds
       } => Boolean(port),
@@ -146,7 +152,52 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
     usedCenters.add(centerIndex)
     usedEndpoints.add(endpoint)
     if (dist <= 1e-12) continue
-    const center = centers[centerIndex]!.center
+    const { id, center } = centers[centerIndex]!
+    const obstacles = params.interiorPinObstaclesByPortId?.get(id)
+    const endpointPoint =
+      endpoint === "start" ? result[0]! : result[result.length - 1]!
+    if (
+      obstacles?.some(
+        (bounds) =>
+          segmentToBoundsMinDistance(center, endpointPoint, bounds) <=
+          PIN_CONNECTION_DISTANCE_TOLERANCE,
+      )
+    ) {
+      // The projected endpoint can itself touch another pin's label. Replace
+      // that terminal segment too, joining the next clear solver vertex.
+      const oriented = endpoint === "start" ? result : [...result].reverse()
+      for (let joinIndex = 1; joinIndex < oriented.length; joinIndex++) {
+        const path = findInteriorPinConnectionPath(
+          db.schematic_port.get(id)!,
+          oriented[joinIndex]!,
+          obstacles,
+        )
+        if (!path) continue
+        const joined: Point[] = []
+        for (const point of [...path, ...oriented.slice(joinIndex + 1)]) {
+          while (joined.length >= 2) {
+            const a = joined[joined.length - 2]!
+            const b = joined[joined.length - 1]!
+            if (
+              !(
+                (a.x === b.x && b.x === point.x) ||
+                (a.y === b.y && b.y === point.y)
+              )
+            )
+              break
+            joined.pop()
+          }
+          joined.push(point)
+        }
+        result.splice(
+          0,
+          result.length,
+          ...(endpoint === "start" ? joined : joined.reverse()),
+        )
+        break
+      }
+      continue
+    }
     if (endpoint === "start") result.unshift({ x: center.x, y: center.y })
     else result.push({ x: center.x, y: center.y })
   }
@@ -191,6 +242,11 @@ export function applyTracesFromSolverOutput(args: {
       .map(asSchematicPortId),
   )
 
+  const solverBoundsByComponentId = new Map(
+    solver.inputProblem.chips.map(
+      (chip) => [chip.chipId, getBoundFromCenteredRect(chip)] as const,
+    ),
+  )
   const componentBoundsByPortId = new Map<SchematicPortId, Bounds>()
   for (const schematicComponent of db.schematic_component.list()) {
     const textInclusiveBounds = getSchematicComponentWithTextBounds({
@@ -205,26 +261,18 @@ export function applyTracesFromSolverOutput(args: {
     for (const port of db.schematic_port.list({
       schematic_component_id: schematicComponent.schematic_component_id,
     })) {
-      const isInsideComponentBounds =
-        port.center.x > componentBounds.minX &&
-        port.center.x < componentBounds.maxX &&
-        port.center.y > componentBounds.minY &&
-        port.center.y < componentBounds.maxY
-
       const schematicPortId = asSchematicPortId(port.schematic_port_id)
       if (!textInclusiveBounds && !customSymbolPortIds.has(schematicPortId)) {
         continue
       }
 
-      // A custom symbol may intentionally place a port inside its body and
-      // rely on the solver to project the trace to the body edge. Do not draw
-      // back through the symbol in that case. Ports on or outside the normal
-      // boundary can still require reconnection after asymmetric expansion.
-      if (!textInclusiveBounds && isInsideComponentBounds) continue
-
       componentBoundsByPortId.set(
         schematicPortId,
-        textInclusiveBounds ?? componentBounds,
+        customSymbolPortIds.has(schematicPortId)
+          ? (solverBoundsByComponentId.get(
+              schematicComponent.schematic_component_id,
+            ) ?? componentBounds)
+          : (textInclusiveBounds ?? componentBounds),
       )
     }
   }
@@ -237,6 +285,21 @@ export function applyTracesFromSolverOutput(args: {
     solver.traceCleanupSolver?.getOutput().traces ??
     solver.traceLabelOverlapAvoidanceSolver?.getOutput().traces ??
     solver.schematicTraceLinesSolver?.solvedTracePaths
+  const netLabelPlacements =
+    solver.inlineNetLabelSolver?.getOutput().netLabelPlacements ??
+    solver.netLabelNetLabelCollisionSolver?.getOutput().netLabelPlacements ??
+    solver.netLabelTraceCollisionSolver?.getOutput().netLabelPlacements ??
+    solver.netLabelPlacementSolver?.netLabelPlacements ??
+    solver.traceLabelOverlapAvoidanceSolver?.getOutput().netLabelPlacements ??
+    []
+  const interiorPinObstaclesByPortId = getInteriorPinObstacles({
+    group,
+    customSymbolPortIds,
+    netLabelPlacements,
+    routedSchematicPortIds: new Set(
+      (traces ?? []).flatMap((trace) => trace.pinIds.map(asSchematicPortId)),
+    ),
+  })
   const pendingTraces: Array<{
     source_trace_id: string
     edges: SchematicTrace["edges"]
@@ -288,6 +351,7 @@ export function applyTracesFromSolverOutput(args: {
           schematicPortIds: solvedTraceSchematicPortIds,
           componentBoundsByPortId,
           connectedTracePaths,
+          interiorPinObstaclesByPortId,
         },
         db,
       )
@@ -420,13 +484,6 @@ export function applyTracesFromSolverOutput(args: {
     .filter((trace) => trace.schematic_sheet_id === schematicSheetId)
   // Preserve solver label connectors that will still be rendered. Placements
   // covered by a fixed label are omitted by applyNetLabelPlacements as well.
-  const netLabelPlacements =
-    solver.inlineNetLabelSolver?.getOutput().netLabelPlacements ??
-    solver.netLabelNetLabelCollisionSolver?.getOutput().netLabelPlacements ??
-    solver.netLabelTraceCollisionSolver?.getOutput().netLabelPlacements ??
-    solver.netLabelPlacementSolver?.netLabelPlacements ??
-    solver.traceLabelOverlapAvoidanceSolver?.getOutput().netLabelPlacements ??
-    []
   for (const placement of netLabelPlacements) {
     if (
       placement.pinIds.some((pinId) =>
