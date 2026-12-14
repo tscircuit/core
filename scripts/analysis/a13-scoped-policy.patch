@@ -29,27 +29,24 @@ index 4327ec2..bf501ff 100644
            ? useNative
              ? nativeMembers!.find((connection) => connection.name === c.name)!
 diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
-index c7ea897..9929624 100644
+index c7ea897..059a09e 100644
 --- a/lib/route-fresh-surface-buses.ts
 +++ b/lib/route-fresh-surface-buses.ts
-@@ -112,8 +112,20 @@ export function* routeFreshSurfaceBuses(
+@@ -112,8 +112,17 @@ export function* routeFreshSurfaceBuses(
              escapes: finished.escapes,
            }
        }
 -      // Retry the full scene only after controls have supplied reusable routes.
 -      if (candidate && candidate.controlOrdersComplete) {
-+      // Native surface controls provide a useful warm start. Inner-only
-+      // controls need joint via-site negotiation before separate insertions.
++      // Keep joint site negotiation first when the native bridge cannot
++      // seed control routes. Other controls can supply a useful warm start.
 +      const needsJointSites =
 +        candidate?.phase === "timing" &&
 +        native.connections.every(
 +          (connection) =>
 +            candidate.state.native.connections.some(
 +              (timed) => timed.name === connection.name,
-+            ) ||
-+            !signalLayers(native, connection).includes(
-+              connection.pointsToConnect[0].layer,
-+            ),
++            ) || !surfaceBridgeEligible(native, connection),
 +        )
 +      if (candidate && (candidate.controlOrdersComplete || needsJointSites)) {
          if (matchedTiming && candidate.controlOrdersComplete) {
