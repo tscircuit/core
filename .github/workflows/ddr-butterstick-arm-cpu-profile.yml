@@ -1,0 +1,37 @@
+name: Diagnostic CPU sample of the complete ButterStick bus request on ARM
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-butterstick-arm-cpu-profile.yml]
+permissions: {contents: read}
+jobs:
+  profile:
+    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 3a50dc683e9fb2099ffda31b4fb34a5a06088843, path: head, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: ShiboSoftwareDev/core-ddr-benchmark, ref: e22756083cfd84d481a53583a2ad4e5bfceb9e6a, path: benchmark, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Prepare an unchanged request and graceful diagnostic profile flush
+        run: |
+          for side in head benchmark; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          mkdir -p results/render
+          cat >> head/index.ts <<'TS'
+          // Diagnostic sampling only: flush before the unchanged outer deadline.
+          // This run is never counted as completed routing or benchmark acceptance.
+          setTimeout(() => { console.error('CPU_PROFILE_SAMPLING_COMPLETE'); process.exit(90) }, 110_000)
+          TS
+      - name: Sample actual Core worker CPU within the original 120 second cap
+        working-directory: head
+        run: |
+          diagnostic_status=0
+          timeout 120s bun --cpu-prof --cpu-prof-md --cpu-prof-name butterstick-arm --cpu-prof-dir "$GITHUB_WORKSPACE/results" --tsconfig-override "$GITHUB_WORKSPACE/head/tsconfig.json" "$GITHUB_WORKSPACE/benchmark/scripts/worker.tsx" "$GITHUB_WORKSPACE/head" butterstick "$GITHUB_WORKSPACE/results/render" render > "$GITHUB_WORKSPACE/results/diagnostic.log" 2>&1 || diagnostic_status=$?
+          test "$diagnostic_status" -eq 90
+          cat "$GITHUB_WORKSPACE/results/diagnostic.log"
+          find "$GITHUB_WORKSPACE/results" -maxdepth 1 -type f -name '*.md' -exec head -100 {} \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: complete-butterstick-arm-cpu-profile, path: results, retention-days: 30}
