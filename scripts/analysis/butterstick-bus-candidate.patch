@@ -1,5 +1,5 @@
 diff --git a/lib/bus-lanes-pipeline-solver.ts b/lib/bus-lanes-pipeline-solver.ts
-index cdf0b0a..c9402af 100644
+index cdf0b0a..fc1b514 100644
 --- a/lib/bus-lanes-pipeline-solver.ts
 +++ b/lib/bus-lanes-pipeline-solver.ts
 @@ -1,3 +1,4 @@
@@ -63,9 +63,14 @@ index cdf0b0a..c9402af 100644
      )
    }
    getConstructorParams() {
-@@ -1379,7 +1366,8 @@ export class BusLanesPipelineSolver extends BaseSolver {
-     // Untimed buses try ordinary lane routing first; retain surface-site search
-     // on the first retry when that simpler allocation cannot complete.
+@@ -1376,10 +1363,11 @@ export class BusLanesPipelineSolver extends BaseSolver {
+       hasMinBusLength ||
+       hasBusLengthSkew ||
+       hasDifferentialPairs
+-    // Untimed buses try ordinary lane routing first; retain surface-site search
+-    // on the first retry when that simpler allocation cannot complete.
++    // Fresh untimed buses use ordinary lanes first. Supplied copper already
++    // defines physical junctions, so negotiate those sites on the first pass.
      let surfaceRoutingAttempt = 0
 -    if (!hasTimingConstraints) surfaceRoutingAttempt = 1
 +    if (!hasTimingConstraints && !this.canNegotiateGeneratedSites)
@@ -162,7 +167,7 @@ index 0000000..bd92410
 +}
 diff --git a/lib/get-supplied-terminal-layers.ts b/lib/get-supplied-terminal-layers.ts
 new file mode 100644
-index 0000000..cefd751
+index 0000000..2191e14
 --- /dev/null
 +++ b/lib/get-supplied-terminal-layers.ts
 @@ -0,0 +1,56 @@
@@ -192,23 +197,23 @@ index 0000000..cefd751
 +        trace.source_trace_id !== connection.source_trace_id)
 +    )
 +      continue
-+    for (const via of trace.route) {
++    for (const point of trace.route) {
 +      if (
-+        via.route_type === "wire" &&
++        point.route_type === "wire" &&
 +        declaredLayers.length === 1 &&
-+        via.layer === terminal.layer &&
-+        Math.hypot(via.x - terminal.x, via.y - terminal.y) < 1e-8
++        point.layer === terminal.layer &&
++        Math.hypot(point.x - terminal.x, point.y - terminal.y) < 1e-8
 +      )
 +        return declaredLayers
 +      if (
-+        via.route_type !== "via" ||
-+        Math.hypot(via.x - terminal.x, via.y - terminal.y) > 1e-8
++        point.route_type !== "via" ||
++        Math.hypot(point.x - terminal.x, point.y - terminal.y) > 1e-8
 +      )
 +        continue
 +      const layers = getRouteViaSpanLayers({
-+        fromLayer: via.from_layer,
-+        toLayer: via.to_layer,
-+        layers: via.layers,
++        fromLayer: point.from_layer,
++        toLayer: point.to_layer,
++        layers: point.layers,
 +        layerNames: physicalLayers,
 +        allowBlindAndBuriedVias: input.allowBlindAndBuriedVias ?? false,
 +      })
@@ -245,7 +250,7 @@ index c07257d..e1028dc 100644
            : connection
        }),
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
-index 646d021..4757304 100644
+index 646d021..a749e37 100644
 --- a/lib/plan-shared-pair-corridors.ts
 +++ b/lib/plan-shared-pair-corridors.ts
 @@ -1,3 +1,4 @@
@@ -253,11 +258,23 @@ index 646d021..4757304 100644
  import { maximumCarrierLength } from "./route-lengths"
  import { reserveBusPackageExits } from "./reserve-bus-package-exits"
  import { routeCoupledPair } from "./coupled-pair-routing"
-@@ -42,17 +43,27 @@ export function* planSharedPairCorridors(
+@@ -5,7 +6,7 @@ import { length } from "./geometry"
+ import { RouteConflictIndex } from "./route-conflict-index"
+ import { runBoundedRouting } from "./run-bounded-routing"
+ import { fixedCopper, routeCopper } from "./vector-scene"
+-import type { SimpleRouteJson, Trace, Wire } from "./types"
++import type { ConnectionName, PcbPortId, SimpleRouteJson, Trace, Wire } from "./types"
+ 
+ interface Choice {
+   id: number
+@@ -42,17 +43,30 @@ export function* planSharedPairCorridors(
      input.minTraceToPadEdgeClearance ?? input.defaultObstacleMargin ?? 0.075
    const scenes = new Map<string, SimpleRouteJson>()
    let serial = 0
-+  const ownersByConnectionName = new Map(
++  const ownersByConnectionName = new Map<
++    ConnectionName,
++    ReturnType<typeof getConnectionCopperOwners>
++  >(
 +    input.connections.map((connection) => [
 +      connection.name,
 +      getConnectionCopperOwners({ input, connection }),
@@ -289,15 +306,28 @@ index 646d021..4757304 100644
        ),
      )
    // The native surface planner benefits from a direct corridor first. Retain
-@@ -187,10 +198,28 @@ export function* planSharedPairCorridors(
+@@ -187,10 +201,41 @@ export function* planSharedPairCorridors(
        length: state.value.reduce((sum, t) => sum + length(t.route), 0),
      })
    }
 -  for (const { variant, allowProvisionalPairTuning } of searches) {
 -    for (const index of pairs.keys())
 -      for (const layer of pairLayers(index))
++  const pairedConnectionNames = new Set(
++    pairs.flatMap((pair) => pair.connectionNames),
++  )
++  const pairedPortIds = input.connections
++    .filter((connection) => pairedConnectionNames.has(connection.name))
++    .flatMap((connection) => connection.pointsToConnect)
++    .map((terminal) => terminal.pcb_port_id)
++    .filter((portId): portId is PcbPortId => portId !== undefined)
++  const hasSharedTerminals = new Set(pairedPortIds).size < pairedPortIds.length
 +  const preferredSearches = []
-+  if (freshDogbones && options.preferPackageOnlyTuning)
++  if (
++    freshDogbones &&
++    options.preferPackageOnlyTuning &&
++    hasSharedTerminals
++  )
 +    preferredSearches.push(
 +      ...searches
 +        .slice(0, 2)
@@ -335,10 +365,17 @@ index 7984018..92ca58e 100644
      terminalLayers,
    )
 diff --git a/lib/route-surface-bridge-on-carriers.ts b/lib/route-surface-bridge-on-carriers.ts
-index 45ed160..ac969f2 100644
+index 45ed160..8d37e94 100644
 --- a/lib/route-surface-bridge-on-carriers.ts
 +++ b/lib/route-surface-bridge-on-carriers.ts
-@@ -36,7 +36,7 @@ export function* routeSurfaceBridgeOnCarriers({
+@@ -1,6 +1,5 @@
+ import { CopperConflictIndex } from "./copper-conflict-index"
+ import { generatedEscapeHolesConflict } from "./expanded-signal-sites"
+-import { length } from "./geometry"
+ import { joinSignalEscapes } from "./join-signal-escapes"
+ import {
+   routeSurfaceBridge,
+@@ -36,7 +35,7 @@ export function* routeSurfaceBridgeOnCarriers({
      input.minTraceToPadEdgeClearance ?? input.defaultObstacleMargin ?? 0.075
    let best: SurfaceBridgeRoute | null = null
    let bestConflicts = Infinity
@@ -347,12 +384,12 @@ index 45ed160..ac969f2 100644
    for (const carrier of carriers) {
      let allowedLayers = [native, carrier]
      if (/^inner\d+$/.test(carrier)) allowedLayers = [carrier]
-@@ -68,14 +68,14 @@ export function* routeSurfaceBridgeOnCarriers({
+@@ -68,14 +67,14 @@ export function* routeSurfaceBridgeOnCarriers({
        )
          count++
      }
 -    const routeLength = length(joined.route)
-+    const routeCost = candidate.searchCost ?? length(joined.route)
++    const routeCost = candidate.searchCost
      if (
        count < bestConflicts ||
 -      (count === bestConflicts && routeLength < bestLength)
@@ -366,7 +403,7 @@ index 45ed160..ac969f2 100644
      if (!count) return candidate
    }
 diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
-index d28a6d3..5e2ada0 100644
+index d28a6d3..7df6f06 100644
 --- a/lib/route-surface-bridge.ts
 +++ b/lib/route-surface-bridge.ts
 @@ -1,3 +1,5 @@
@@ -375,15 +412,16 @@ index d28a6d3..5e2ada0 100644
  import { effectiveCarrierLayers } from "./effective-carrier-layers"
  import { CopperIndex } from "./copper-index"
  import { CopperConflictIndex } from "./copper-conflict-index"
-@@ -47,6 +49,7 @@ export interface SurfaceBridgeOptions {
-   maxGridCells?: number
- }
- export interface SurfaceBridgeRoute {
-+  searchCost?: number
-   carrier: Trace
-   escapes: Trace[]
- }
-@@ -487,25 +490,50 @@ export function* routeSurfaceBridge(
+@@ -125,7 +127,7 @@ export function* routeSurfaceBridge(
+   input: SimpleRouteJson,
+   connection: Connection,
+   options: SurfaceBridgeOptions = {},
+-): Generator<void, SurfaceBridgeRoute | null> {
++): Generator<void, (SurfaceBridgeRoute & { searchCost: number }) | null> {
+   const physical = getCopperLayerNames(input.layerCount)
+   if (physical.length < 2 || connection.pointsToConnect.length !== 2)
+     return null
+@@ -487,25 +489,50 @@ export function* routeSurfaceBridge(
      }
      return softLands[cell] === 1 ? 0 : softPenalty
    }
@@ -452,7 +490,7 @@ index d28a6d3..5e2ada0 100644
    // A freshly placed first barrel must not suppress a longer middle-plane
    // path that has travelled far enough to place a second barrel. Keep those
    // drill-clear states separate while retaining a bounded raster state count.
-@@ -522,33 +550,34 @@ export function* routeSurfaceBridge(
+@@ -522,33 +549,35 @@ export function* routeSurfaceBridge(
    const queue = new MinHeap<Label>(),
      costs = new Float64Array(size * maxVias * 2)
    costs.fill(Infinity)
@@ -470,6 +508,7 @@ index d28a6d3..5e2ada0 100644
 -      attachment,
 -    })
 -  }
++  // An owned barrel can enter the carrier without manufacturing a new via.
 +  for (const plane of [0, 1])
 +    for (const [cell, attachment] of attachments[0][plane]) {
 +      const g = length(attachment)
