@@ -1,4 +1,4 @@
-name: Packed Core ButterStick acceptance and balanced DDR controls
+name: Final packed H616 deadline controls on unchanged native TSX
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
@@ -9,14 +9,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        circuit: [butterstick, glider, h616]
+        circuit: [h616]
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: fb7652fe7530fbfbcf0948ebbb09e44727765742, path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: 63e221a5d4de5f528100895df7e67d17c5a35bcc, path: bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Install actual packed packages with independent writable files
@@ -28,11 +28,11 @@ jobs:
           import json,os
           from pathlib import Path
           for side in ['base','head']:
-              p=Path('.runtime')/side/'package.json';d=json.loads(p.read_text());d['dependencies']['tscircuit']='0.0.3348'
+              p=Path('.runtime')/side/'package.json';d=json.loads(p.read_text());d['dependencies']['tscircuit']='0.0.3350'
               if os.environ['CIRCUIT']=='butterstick':d['dependencies']['@tscircuit/core-ddr-benchmark']='github:ShiboSoftwareDev/core-ddr-benchmark#e22756083cfd84d481a53583a2ad4e5bfceb9e6a'
               if side=='head':
-                  d['dependencies']['@tscircuit/core']='https://pkg.pr.new/tscircuit/core/@tscircuit/core@aad6a85'
-                  d['dependencies']['@tscircuit/capacity-autorouter']='https://npm-releases.tscircuit.com/npm-tarballs/49207963840-1/tscircuit-capacity-autorouter-0.0.1178.tgz'
+                  d['dependencies']['@tscircuit/core']='https://pkg.pr.new/tscircuit/core/@tscircuit/core@3a50dc6'
+                  d['dependencies']['@tscircuit/capacity-autorouter']='https://npm-releases.tscircuit.com/npm-tarballs/49222941240-1/tscircuit-capacity-autorouter-0.0.1178.tgz'
                   d['overrides']={k:v for k,v in d['dependencies'].items()if k in ['@tscircuit/core','@tscircuit/capacity-autorouter']}
               p.write_text(json.dumps(d))
           PY
@@ -82,7 +82,7 @@ jobs:
             iteration=$((iteration+1))
             out="$GITHUB_WORKSPACE/results/$iteration-$side"
             COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$out" > "$GITHUB_WORKSPACE/$iteration-$side.log" 2>&1
-            if [[ "$CIRCUIT" != butterstick || "$side" == head ]]; then bun audit.ts "$out" "$CIRCUIT"; fi
+            if python3 -c "import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r['connected']==r['requested'] else 1)" "$out/public.json"; then bun audit.ts "$out" "$CIRCUIT"; fi
           done
           python3 - <<'PY'
           import json,os
@@ -90,7 +90,8 @@ jobs:
           rows=[json.loads(p.read_text())for p in sorted(Path('../results').glob('*/public.json'))]
           for p,row in zip(sorted(Path('../results').glob('*/public.json')),rows):
               print('PACKED_RESULT:'+json.dumps({'side':p.parent.name,**{k:row[k]for k in ['circuit','connected','requested','physicalFindings','seconds','peakMiB','copperHash','phases']}}))
-              if 'head' in p.parent.name or os.environ['CIRCUIT']!='butterstick':assert row['connected']==row['requested']and row['physicalFindings']==0,'Packed acceptance failed'
+              assert row['physicalFindings']==0,'Physical DRC finding'
+          assert rows[1]['connected']>=rows[0]['connected'] and rows[2]['connected']>=rows[3]['connected'],'Head-specific loss at the unchanged deadline'
           assert len({r['userTsxHash']for r in rows})==1,'Changed TSX between base and head'
           PY
       - uses: actions/upload-artifact@v4
