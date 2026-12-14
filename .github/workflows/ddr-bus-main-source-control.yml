@@ -1,0 +1,140 @@
+name: Verify the plain Bus main source against its published implementation
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-bus-main-source-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {circuit: [butterstick]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 6ae06e2564bd83e3f297b57f5a58e57de5f817b9, path: candidate-core, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 2c914dda02bc3ddd5174325920023c8fed2f8bdc, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build the unchanged Bus main source
+        working-directory: bus
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun run build
+      - name: Build Core with the plain Bus main control
+        working-directory: candidate-core
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          cp ../bus/dist/index.js node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          bun run build
+          npm pack --ignore-scripts --pack-destination "$GITHUB_WORKSPACE" > ../core-pack.log
+          python3 - <<'PYCORE'
+          from pathlib import Path
+          import hashlib,json
+          core=Path('dist/index.js').read_bytes()
+          for marker in ['getReversedPcbTraceRouteIndices']:
+              assert marker.encode() in core,marker
+          bus=Path('node_modules/@tscircuit/bus-lanes-solver/dist/index.js').read_bytes()
+          print('ACTUAL_SOURCE_BUILD:'+json.dumps({'coreRevision':'6ae06e2564bd83e3f297b57f5a58e57de5f817b9','busSourceControlRevision':'2c914dda02bc3ddd5174325920023c8fed2f8bdc','coreSha256':hashlib.sha256(core).hexdigest(),'selectedBusSha256':hashlib.sha256(bus).hexdigest(),'selectedBusPin':json.loads(Path('package.json').read_text())['devDependencies']['@tscircuit/bus-lanes-solver']}))
+          PYCORE
+      - name: Install SDK3353 on both sides with separate writable package files
+        working-directory: analysis
+        run: |
+          python3 - <<'PYINSTALL'
+          import json
+          from pathlib import Path
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3353','@tscircuit/core':'0.0.2532','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PYINSTALL
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          (cd ../bus && bun install --backend copyfile --ignore-scripts)
+          python3 - <<'PYISOLATION'
+          from pathlib import Path
+          import hashlib,json,os,tarfile,shutil
+          names=['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks','@tscircuit/props']
+          for name in names:
+              entries=[Path('.runtime')/side/'node_modules'/name/'dist/index.js'for side in ['base','head']]
+              assert entries[0].stat().st_ino!=entries[1].stat().st_ino,name
+              hashes=[hashlib.sha256(path.read_bytes()).hexdigest()for path in entries]
+              assert hashes[0]==hashes[1],(name,hashes)
+              print('ISOLATED_PUBLISHED_PACKAGE:'+json.dumps({'name':name,'hashes':hashes}))
+          manifestTrees=[]
+          for side in ['base','head']:
+              root=Path('.runtime')/side/'node_modules'
+              manifestTrees.append({str(path.relative_to(root)):hashlib.sha256(path.read_bytes()).hexdigest()for path in root.rglob('package.json')if path.is_file()})
+          assert manifestTrees[0]==manifestTrees[1], 'Published nested package resolutions differ'
+          for relative in manifestTrees[0]:
+              first=Path('.runtime/base/node_modules')/relative
+              second=Path('.runtime/head/node_modules')/relative
+              assert first.stat().st_ino!=second.stat().st_ino,relative
+          print('IDENTICAL_PUBLISHED_MANIFEST_TREE:'+hashlib.sha256(json.dumps(manifestTrees[0],sort_keys=True).encode()).hexdigest())
+          base=Path('.runtime/base/node_modules/@tscircuit/core/dist/index.js')
+          assert hashlib.sha256(base.read_bytes()).hexdigest()=='bd38c1a6ce6ce80925f652fe9816dca414baf148b75610c7f6b71e235c0c9929'
+          head=Path('.runtime/head/node_modules/@tscircuit/core')
+          # Keep the published package's nested dependencies. Only packaged Core
+          # files are replaced; no transitive package is overridden or rewritten.
+          for child in head.iterdir():
+              if child.name=='node_modules':continue
+              if child.is_dir()and not child.is_symlink():shutil.rmtree(child)
+              else:child.unlink()
+          archives=list(Path(os.environ['GITHUB_WORKSPACE']).glob('tscircuit-core-*.tgz'));assert len(archives)==1
+          with tarfile.open(archives[0])as archive:
+              for entry in archive:
+                  if not entry.isfile():continue
+                  relative=Path(entry.name).relative_to('package')
+                  assert '..'not in relative.parts
+                  target=head/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(archive.extractfile(entry).read())
+          assert (head/'dist/index.js').read_bytes()==Path('../candidate-core/dist/index.js').read_bytes()
+          print('SELECTED_ACTUAL_CORE_BUILD:'+hashlib.sha256((head/'dist/index.js').read_bytes()).hexdigest())
+          PYISOLATION
+      - name: Fresh common-input renders with unchanged 120-second routing budgets
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+          python3 - <<'PYGATE'
+          from pathlib import Path
+          import json,os
+          base=json.loads(Path('../results/base/public.json').read_text());head=json.loads(Path('../results/head/public.json').read_text())
+          for side,row in [('base',base),('head',head)]:print('A13_INTEGRATION_DDR_RESULT:'+json.dumps({'side':side,**row}))
+          assert base['fixtureHash']==head['fixtureHash']and base['userTsxHash']==head['userTsxHash']
+          expectedPublishedComplete={'orangecrab':50,'h616':53,'butterstick':55,'glider':49,'imx6':53,'icepi':50}
+          if os.environ['CIRCUIT']in expectedPublishedComplete:
+              assert base['connected']==expectedPublishedComplete[os.environ['CIRCUIT']], 'Published completion baseline did not reproduce; comparison inconclusive'
+          assert head['connected']>=base['connected'], 'Lost connectivity'
+          assert head['physicalFindings']==0 and head['geometryErrors']==0,'Physical regression'
+          if os.environ['CIRCUIT']=='a13':assert head['connected']==head['requested']==96
+          PYGATE
+      - name: Check declared constraints against actual exported copper
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          cat > audit-coupled-integration.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{pairCouplingReports}from'../bus/lib/pair-coupling'
+          import{busLengthReports,pairLengthReports}from'../bus/lib/route-lengths'
+          for(const side of['base','head']){
+            const row=JSON.parse(readFileSync('../results/'+side+'/public.json','utf8'))
+            if(row.connected!==row.requested)continue
+            const root='../results/'+side+'/'+process.env.CIRCUIT
+            const input=JSON.parse(readFileSync(root+'/phase-1-start.srj.json','utf8'))
+            const traces=JSON.parse(readFileSync(root+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const coupling=pairCouplingReports(input,traces)
+            const lengths=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null)
+            console.log('A13_INTEGRATION_DECLARED_CONSTRAINTS:'+JSON.stringify({side,board:process.env.CIRCUIT,coupling,lengths}))
+            if(coupling.some(report=>!report.matched)||lengths.some(report=>!report.matched))throw Error('Exported declared matching or coupling failed')
+          }
+          TS
+          bun audit-coupled-integration.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'plain-bus-main-source-${{ matrix.circuit }}', path: results, retention-days: 14}
