@@ -1,9 +1,60 @@
 import {
   type Bounds,
   type Point,
+  getUnitVectorFromDirection,
   segmentToBoundsMinDistance,
 } from "@tscircuit/math-utils"
 import type { SchematicPort } from "circuit-json"
+
+/**
+ * Test a segment in schematic-world mm (+X right, +Y up, right-handed).
+ * `from` and `to` are points; `direction` is a unit vector, without translation.
+ */
+function isForwardPinSegment({
+  from,
+  to,
+  direction,
+}: {
+  from: Point
+  to: Point
+  direction: Point
+}) {
+  return (
+    (to.x - from.x) * direction.x + (to.y - from.y) * direction.y > 0 &&
+    (to.x - from.x) * direction.y === (to.y - from.y) * direction.x
+  )
+}
+
+/** Points and bounds use schematic-world mm, +X right, +Y up, right-handed. */
+function isInteriorPinSegmentClear({
+  from,
+  to,
+  obstacles,
+}: {
+  from: Point
+  to: Point
+  obstacles: Bounds[]
+}) {
+  return obstacles.every(
+    (bounds) => segmentToBoundsMinDistance(from, to, bounds) > 1e-6,
+  )
+}
+
+/** Return a point in schematic-world mm (+X right, +Y up, right-handed). */
+function getRoutingGridPoint({
+  node,
+  xs,
+  ys,
+}: {
+  node: number
+  xs: number[]
+  ys: number[]
+}): Point {
+  return {
+    x: xs[node % xs.length]!,
+    y: ys[Math.floor(node / xs.length)]!,
+  }
+}
 
 /**
  * Connect a pin to its solver route in schematic-world mm (+X right, +Y up).
@@ -12,26 +63,21 @@ import type { SchematicPort } from "circuit-json"
  * straight extension is blocked, using lanes just outside the other pins,
  * stems and net labels instead of drawing through a different electrical net.
  */
-export function findInteriorPinConnectionPath(
-  port: Pick<SchematicPort, "center" | "facing_direction">,
-  end: Point,
-  obstacles: Bounds[],
-): Point[] | undefined {
+export function findInteriorPinConnectionPath({
+  port,
+  end,
+  obstacles,
+}: {
+  port: Pick<SchematicPort, "center" | "facing_direction">
+  end: Point
+  obstacles: Bounds[]
+}): Point[] | undefined {
   const start = port.center
-  const direction = {
-    right: { x: 1, y: 0 },
-    left: { x: -1, y: 0 },
-    up: { x: 0, y: 1 },
-    down: { x: 0, y: -1 },
-  }[port.facing_direction ?? "right"]
-  const isForward = (from: Point, to: Point) =>
-    (to.x - from.x) * direction.x + (to.y - from.y) * direction.y > 0 &&
-    (to.x - from.x) * direction.y === (to.y - from.y) * direction.x
-  const isClear = (from: Point, to: Point) =>
-    obstacles.every(
-      (bounds) => segmentToBoundsMinDistance(from, to, bounds) > 1e-6,
-    )
-  if (isForward(start, end) && isClear(start, end)) {
+  const direction = getUnitVectorFromDirection(port.facing_direction ?? "right")
+  if (
+    isForwardPinSegment({ from: start, to: end, direction }) &&
+    isInteriorPinSegmentClear({ from: start, to: end, obstacles })
+  ) {
     return [start, end]
   }
 
@@ -59,10 +105,6 @@ export function findInteriorPinConnectionPath(
     ]),
   ].sort((a, b) => a - b)
   const columns = xs.length
-  const pointAt = (node: number): Point => ({
-    x: xs[node % columns]!,
-    y: ys[Math.floor(node / columns)]!,
-  })
   const startNode = ys.indexOf(start.y) * columns + xs.indexOf(start.x)
   const endNode = ys.indexOf(end.y) * columns + xs.indexOf(end.x)
   const costs = new Map<number, number>([[startNode, 0]])
@@ -72,7 +114,7 @@ export function findInteriorPinConnectionPath(
     let node = -1
     let bestCost = Infinity
     for (const candidate of pending) {
-      const point = pointAt(candidate)
+      const point = getRoutingGridPoint({ node: candidate, xs, ys })
       const cost =
         costs.get(candidate)! +
         Math.abs(point.x - end.x) +
@@ -87,12 +129,12 @@ export function findInteriorPinConnectionPath(
       const path: Point[] = []
       let cursor: number | undefined = node
       while (cursor !== undefined) {
-        path.push(pointAt(cursor))
+        path.push(getRoutingGridPoint({ node: cursor, xs, ys }))
         cursor = previous.get(cursor)
       }
       return path.reverse()
     }
-    const from = pointAt(node)
+    const from = getRoutingGridPoint({ node, xs, ys })
     const col = node % columns
     const row = Math.floor(node / columns)
     const neighbors = [
@@ -102,9 +144,10 @@ export function findInteriorPinConnectionPath(
       ...(row + 1 < ys.length ? [node + columns] : []),
     ]
     for (const neighbor of neighbors) {
-      const to = pointAt(neighbor)
-      if (node === startNode && !isForward(from, to)) continue
-      if (!isClear(from, to)) continue
+      const to = getRoutingGridPoint({ node: neighbor, xs, ys })
+      if (node === startNode && !isForwardPinSegment({ from, to, direction }))
+        continue
+      if (!isInteriorPinSegmentClear({ from, to, obstacles })) continue
       const cost =
         costs.get(node)! + Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
       if (cost >= (costs.get(neighbor) ?? Infinity)) continue

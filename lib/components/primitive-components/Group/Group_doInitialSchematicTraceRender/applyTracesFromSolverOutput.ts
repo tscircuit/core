@@ -167,11 +167,11 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
       // that terminal segment too, joining the next clear solver vertex.
       const oriented = endpoint === "start" ? result : [...result].reverse()
       for (let joinIndex = 1; joinIndex < oriented.length; joinIndex++) {
-        const path = findInteriorPinConnectionPath(
-          db.schematic_port.get(id)!,
-          oriented[joinIndex]!,
+        const path = findInteriorPinConnectionPath({
+          port: db.schematic_port.get(id)!,
+          end: oriented[joinIndex]!,
           obstacles,
-        )
+        })
         if (!path) continue
         const joined: Point[] = []
         for (const point of [...path, ...oriented.slice(joinIndex + 1)]) {
