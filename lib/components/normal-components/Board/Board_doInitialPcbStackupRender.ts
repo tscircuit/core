@@ -1,10 +1,10 @@
 import {
   getJlcStackup,
+  getJlcStackupLayers,
   jlcStackups,
 } from "@tscircuit/jlcpcb-manufacturing-specs"
 import type { PcbBoard } from "circuit-json"
 import type { Board } from "./Board"
-import { applyStackupMaterials } from "./applyStackupMaterials"
 
 export function Board_doInitialPcbStackupRender(
   board: Board,
@@ -31,7 +31,7 @@ export function Board_doInitialPcbStackupRender(
     } = importedPcbBoard ?? db.pcb_board.get(pcb_board_id)!
     const thickness = boardThickness ?? board.boardThickness
     const jlcStackup = getJlcStackup({ num_layers, thickness, material })
-    layers = jlcStackup?.layers
+    if (jlcStackup) layers = getJlcStackupLayers(jlcStackup)
     platedHoleCopperThickness = jlcStackup?.plated_hole_copper_thickness
     if (!layers) {
       // Explain why the preset produced no stackup instead of silently
@@ -66,10 +66,6 @@ export function Board_doInitialPcbStackupRender(
     plated_hole_copper_thickness: platedHoleCopperThickness,
     pcb_board_id,
     subcircuit_id: subcircuit_id ?? undefined,
-    layers: applyStackupMaterials({
-      layers,
-      materials: board._parsedProps.pcbStackupMaterials,
-      jlc: !importedStackup,
-    }),
+    layers: structuredClone(layers),
   })
 }

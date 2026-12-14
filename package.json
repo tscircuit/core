@@ -55,7 +55,7 @@
     "@tscircuit/implicit-copper-pour-solver": "github:tscircuit/implicit-copper-pour-solver#a5cbbda0cd65fd4707c5c1af25779837c25aba92",
     "@tscircuit/infer-cable-insertion-point": "^0.0.5",
     "@tscircuit/infgrid-ijump-astar": "^0.0.35",
-    "@tscircuit/jlcpcb-manufacturing-specs": "git+https://github.com/tscircuit/jlcpcb-manufacturing-specs#47a837bd7cbd4fb4b644c5009a5d3336f821a3f4",
+    "@tscircuit/jlcpcb-manufacturing-specs": "git+https://github.com/tscircuit/jlcpcb-manufacturing-specs#20b51f7db799354a24a835638867a5453a03749b",
     "@tscircuit/krt-wasm": "^0.1.10",
     "@tscircuit/log-soup": "^1.0.2",
     "@tscircuit/matchpack": "^0.0.100",
@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@3bb929075cfcdc824c2d7289458f4d798ca78548",
+    "@tscircuit/props": "^0.0.754",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.254.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -79,7 +79,7 @@
     "bun-match-svg": "0.0.16",
     "calculate-elbow": "^0.0.12",
     "chokidar-cli": "^3.0.0",
-    "circuit-json": "https://pkg.pr.new/circuit-json@dad8fa3648c57bcff98a49c59033260bf9ffa9ad",
+    "circuit-json": "0.0.570",
     "circuit-json-to-bom-csv": "^0.0.28",
     "circuit-json-to-bpc": "^0.0.13",
     "circuit-json-to-connectivity-map": "0.0.38",
@@ -170,10 +170,9 @@
     "@dagrejs/dagre": "^2.0.4"
   },
   "overrides": {
-    "circuit-json": "$circuit-json",
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@3bb929075cfcdc824c2d7289458f4d798ca78548",
+    "@tscircuit/props": "^0.0.754",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {

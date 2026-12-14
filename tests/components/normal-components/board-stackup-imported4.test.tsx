@@ -16,7 +16,13 @@ test("an imported board without thickness resolves its default 1.6mm stackup", a
   })
   expect(circuit.db.pcb_board.list()[0]!.thickness).toBe(1.6)
   expect(circuit.db.pcb_stackup.list()).toMatchObject([
-    { layers: jlc08161h2116Stackup.layers },
+    {
+      layers: [
+        { layer_type: "soldermask" },
+        ...jlc08161h2116Stackup.layers,
+        { layer_type: "soldermask" },
+      ],
+    },
   ])
   expect(circuit.db.pcb_placement_error.list()).toHaveLength(0)
 })
