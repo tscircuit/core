@@ -65,8 +65,12 @@ export const resolvePortSourcePinAttributes = (
         ((pinAttributes.activeCapability !== undefined ||
           pinAttributes.activeCapabilities !== undefined) &&
           attributeName.startsWith("is_configured_for_"))
-      )
+      ) {
+        // Explicit capability lists replace these defaults. Do not restore
+        // them when retaining mandatory hardware requirements below.
         delete attributes[attributeName]
+        delete inherited[attributeName]
+      }
     }
     applyPinAttributesToSourcePort(attributes, pinAttributes)
   }
