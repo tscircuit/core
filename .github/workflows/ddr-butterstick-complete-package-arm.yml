@@ -1,0 +1,91 @@
+name: Complete public ButterStick request in published-package mode on ARM
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-butterstick-complete-package-arm.yml]
+permissions: {contents: read}
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [butterstick]
+    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: f58093c9ccdf11b09a5c3135f4f27627f638866d, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install exact packed packages with independent writable files
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-published-release-runtimes.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path('.runtime')/side/'package.json';d=json.loads(p.read_text());d['dependencies'].update({'tscircuit':'0.0.3350','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#e22756083cfd84d481a53583a2ad4e5bfceb9e6a'})
+              if side=='head':d['dependencies'].update({'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@3a50dc6','@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49222941240-1/tscircuit-capacity-autorouter-0.0.1178.tgz'})
+              d['overrides']={k:v for k,v in d['dependencies'].items()if k in ['@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks']};p.write_text(json.dumps(d))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          (cd ../bus && bun install --backend copyfile --ignore-scripts)
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          expected={'tscircuit':['cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3']*2,'@tscircuit/core':['81bb187a82f71fca8fe209c1152b2e7e786466d640847cdbdd825ab1ff0b96de',None],'@tscircuit/capacity-autorouter':['26763f722584d643ed7ea59c3d05ce0cddf1153f1bdbe1f490a7b22bed2cfa83',None],'@tscircuit/checks':['62ebf7455aa6407bdb98553dd3a5e9c6557e57ddd86122f616fab63183e15a0f']*2}
+          for name,hashes in expected.items():
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js'for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino,name
+              for side,p,sha in zip(['base','head'],paths,hashes):
+                  actual=hashlib.sha256(p.read_bytes()).hexdigest();print('FINAL_PACKED_HASH',side,name,actual);assert sha is None or actual==sha,name
+          core=Path('.runtime/head/node_modules/@tscircuit/core/dist/index.js').read_text();assert 'getConnectionCopperOwners' in core and 'hasSharedPairNets' in core;assert 'getSurfaceHistoryPenalty' not in core;assert '49218971114-1/tscircuit-bus-lanes-solver-0.0.83.tgz' in core
+          source_map=json.loads(Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js.map').read_text())
+          expected_sources={'getBgaEscapeRoutingInput.ts':'5661b8c3ddec569edfab30a8c8392425c2114d4ec21148658629f02e9f87805f','BgaEscapeRoutingSolver.ts':'af55c1dbaab41b8bb0bc483613f1c1eb4168e87aaaf3253979d3043736a8118e','hasLocalThroughViaEscapes.ts':'b8ceff3ccbdfb540804e020fccf9f220c1e86a8be6248a05c4d3a48d0b21923a','BgaRoutingCopper.ts':'14895df3d8313b1e290aa7563af5aa966fed22fa6209e91fc709681b601b18ff','findTerminalEscape.ts':'b5e85e6bb6e5a3bd712d59ed0202624f790974bfb542289a9f2444de0c5327d4'}
+          for name,sha in expected_sources.items():
+              sources=[text for path,text in zip(source_map['sources'],source_map['sourcesContent'])if path.endswith('/'+name)];assert len(sources)==1,name;assert hashlib.sha256(sources[0].encode()).hexdigest()==sha,name
+          PY
+      - name: Fresh sequential comparison with identical public TSX and 120 second budgets
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          base,head=[json.loads((Path('../results')/side/'public.json').read_text())for side in ['base','head']]
+          for side,row in [('base',base),('head',head)]:print('FINAL_PACKED_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['circuit','status','connected','requested','physicalFindings','seconds','peakMiB','copperHash','phases']}}))
+          for key in ['fixtureHash','userTsxHash','timeoutSeconds','bunVersion']:assert base[key]==head[key],key
+          assert head['connected']>=base['connected'],'Lost connected signals'
+          assert head['physicalFindings']<=base['physicalFindings'],'New physical DRC'
+          if os.environ['CIRCUIT']=='butterstick':assert head['connected']==head['requested']==55 and head['physicalFindings']==0,'Strict whole-board acceptance failed'
+          PY
+      - name: Audit emitted matching and coupling on complete boards
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          cat > audit-final.ts <<'TS'
+          import {readFileSync} from 'node:fs'
+          import {pairCouplingReports} from '../bus/lib/pair-coupling'
+          import {busLengthReports,pairLengthReports} from '../bus/lib/route-lengths'
+          const board=process.env.CIRCUIT
+          for(const side of ['base','head']){
+            const row=JSON.parse(readFileSync('../results/'+side+'/public.json','utf8'))
+            if(row.connected!==row.requested)continue
+            const root='../results/'+side+'/'+board
+            const input=JSON.parse(readFileSync(root+'/phase-1-start.srj.json','utf8'))
+            const traces=JSON.parse(readFileSync(root+'/circuit.json','utf8')).filter(e=>e.type==='pcb_trace')
+            const coupling=pairCouplingReports(input,traces),lengths=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null)
+            console.log('FINAL_PACKED_CONSTRAINTS:'+JSON.stringify({side,board,coupling,lengths}))
+            if(coupling.some(r=>!r.matched)||lengths.some(r=>!r.matched))throw Error('Emitted matching/coupling failed')
+            if(board==='butterstick'&&(coupling.length!==6||lengths.length!==8))throw Error('Missing ButterStick matching requests')
+          }
+          TS
+          bun audit-final.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'final-packed-${{ matrix.circuit }}', path: results, retention-days: 14}
