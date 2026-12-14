@@ -40,17 +40,12 @@ jobs:
         working-directory: analysis
         run: |
           python3 - <<'PYINSTALL'
-          import json,os
+          import json
           from pathlib import Path
-          workspace=Path(os.environ['GITHUB_WORKSPACE'])
-          tarballs=list(workspace.glob('tscircuit-core-*.tgz'));assert len(tarballs)==1
           for side in ['base','head']:
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
-              core='0.0.2532'
-              if side=='head':core='file:'+str(tarballs[0])
-              deps={'tscircuit':'0.0.3353','@tscircuit/core':core,'@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
-              overrides={'@tscircuit/core':core,'@tscircuit/checks':'0.0.285','@tscircuit/capacity-autorouter':'0.0.1179','@tscircuit/props':'0.0.754','circuit-json':'0.0.570'}
-              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':overrides}))
+              deps={'tscircuit':'0.0.3353','@tscircuit/core':'0.0.2532','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
               (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
               (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
           PYINSTALL
@@ -58,13 +53,42 @@ jobs:
           (cd ../bus && bun install --backend copyfile --ignore-scripts)
           python3 - <<'PYISOLATION'
           from pathlib import Path
-          import hashlib,json
-          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks','@tscircuit/props']:
+          import hashlib,json,os,tarfile,shutil
+          names=['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks','@tscircuit/props']
+          for name in names:
               entries=[Path('.runtime')/side/'node_modules'/name/'dist/index.js'for side in ['base','head']]
               assert entries[0].stat().st_ino!=entries[1].stat().st_ino,name
               hashes=[hashlib.sha256(path.read_bytes()).hexdigest()for path in entries]
-              if name!='@tscircuit/core':assert hashes[0]==hashes[1],(name,hashes)
-              print('ISOLATED_PACKAGE:'+json.dumps({'name':name,'hashes':hashes}))
+              assert hashes[0]==hashes[1],(name,hashes)
+              print('ISOLATED_PUBLISHED_PACKAGE:'+json.dumps({'name':name,'hashes':hashes}))
+          manifestTrees=[]
+          for side in ['base','head']:
+              root=Path('.runtime')/side/'node_modules'
+              manifestTrees.append({str(path.relative_to(root)):hashlib.sha256(path.read_bytes()).hexdigest()for path in root.rglob('package.json')if path.is_file()})
+          assert manifestTrees[0]==manifestTrees[1], 'Published nested package resolutions differ'
+          for relative in manifestTrees[0]:
+              first=Path('.runtime/base/node_modules')/relative
+              second=Path('.runtime/head/node_modules')/relative
+              assert first.stat().st_ino!=second.stat().st_ino,relative
+          print('IDENTICAL_PUBLISHED_MANIFEST_TREE:'+hashlib.sha256(json.dumps(manifestTrees[0],sort_keys=True).encode()).hexdigest())
+          base=Path('.runtime/base/node_modules/@tscircuit/core/dist/index.js')
+          assert hashlib.sha256(base.read_bytes()).hexdigest()=='bd38c1a6ce6ce80925f652fe9816dca414baf148b75610c7f6b71e235c0c9929'
+          head=Path('.runtime/head/node_modules/@tscircuit/core')
+          # Keep the published package's nested dependencies. Only packaged Core
+          # files are replaced; no transitive package is overridden or rewritten.
+          for child in head.iterdir():
+              if child.name=='node_modules':continue
+              if child.is_dir()and not child.is_symlink():shutil.rmtree(child)
+              else:child.unlink()
+          archives=list(Path(os.environ['GITHUB_WORKSPACE']).glob('tscircuit-core-*.tgz'));assert len(archives)==1
+          with tarfile.open(archives[0])as archive:
+              for entry in archive:
+                  if not entry.isfile():continue
+                  relative=Path(entry.name).relative_to('package')
+                  assert '..'not in relative.parts
+                  target=head/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(archive.extractfile(entry).read())
+          assert (head/'dist/index.js').read_bytes()==Path('../candidate-core/dist/index.js').read_bytes()
+          print('SELECTED_ACTUAL_CORE_BUILD:'+hashlib.sha256((head/'dist/index.js').read_bytes()).hexdigest())
           PYISOLATION
       - name: Fresh common-input renders with unchanged 120-second routing budgets
         working-directory: analysis
@@ -77,6 +101,9 @@ jobs:
           base=json.loads(Path('../results/base/public.json').read_text());head=json.loads(Path('../results/head/public.json').read_text())
           for side,row in [('base',base),('head',head)]:print('A13_INTEGRATION_DDR_RESULT:'+json.dumps({'side':side,**row}))
           assert base['fixtureHash']==head['fixtureHash']and base['userTsxHash']==head['userTsxHash']
+          expectedPublishedComplete={'orangecrab':50,'h616':53,'butterstick':55,'glider':49,'imx6':53,'icepi':50}
+          if os.environ['CIRCUIT']in expectedPublishedComplete:
+              assert base['connected']==expectedPublishedComplete[os.environ['CIRCUIT']], 'Published completion baseline did not reproduce; comparison inconclusive'
           assert head['connected']>=base['connected'], 'Lost connectivity'
           assert head['physicalFindings']==0 and head['geometryErrors']==0,'Physical regression'
           if os.environ['CIRCUIT']=='a13':assert head['connected']==head['requested']==96
