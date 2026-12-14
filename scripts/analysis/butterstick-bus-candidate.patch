@@ -106,6 +106,35 @@ index 646d021..4757304 100644
      if (bounded)
        for (const choices of domains) choices.sort((a, b) => a.length - b.length)
      const plans: Choice[][] = []
+diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
+index 7984018..c0567d6 100644
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -56,9 +56,6 @@ export function* routeFreshSurfaceBuses(
+     (pair) =>
+       pair.traceGap !== undefined || pair.maxUncoupledLength !== undefined,
+   )
+-  const hasUncoupledLengthLimit = native.differentialPairs?.some(
+-    (pair) => pair.maxUncoupledLength !== undefined,
+-  )
+   const needsBusMatching = native.buses?.some(
+     (bus) => bus.connectionNames.length > 1 && bus.maxLengthSkew !== undefined,
+   )
+@@ -108,12 +105,8 @@ export function* routeFreshSurfaceBuses(
+             escapes: finished.escapes,
+           }
+       }
+-      // Coordinate bounded coupling before controls consume the pair approaches.
+-      if (
+-        candidate &&
+-        (candidate.controlOrdersComplete ||
+-          (candidate.phase === "timing" && hasUncoupledLengthLimit))
+-      ) {
++      // Reconsider joint routing after the control insertion passes.
++      if (candidate?.controlOrdersComplete) {
+         if (matchedTiming && candidate.controlOrdersComplete) {
+           const timing = yield* prepareSurfaceTimingBanks(
+             native,
 diff --git a/lib/types.ts b/lib/types.ts
 index 51c1bcf..10da604 100644
 --- a/lib/types.ts
