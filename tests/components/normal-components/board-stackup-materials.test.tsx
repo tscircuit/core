@@ -30,7 +30,7 @@ test("board material values augment a JLC stackup without changing other boards"
       dielectric_properties_frequency_hz: 1e9,
       loss_tangent: 0.02,
     })
-    expect(stack.layers[0]).toEqual(stack.layers.at(-1))
+    expect(stack.layers[0]).toEqual(stack.layers[8])
     if (maskThicknessMm === 0)
       expect(stack.layers[0]).toEqual({
         layer_type: "soldermask",
