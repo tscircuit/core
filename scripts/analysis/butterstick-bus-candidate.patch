@@ -29,6 +29,18 @@ index f4d3bfd..c2b2073 100644
                  )
                  const memberEscapes = (pairInput.traces ?? []).filter(
                    (t) =>
+diff --git a/lib/negotiate-surface-routes.ts b/lib/negotiate-surface-routes.ts
+index e826192..da4735e 100644
+--- a/lib/negotiate-surface-routes.ts
++++ b/lib/negotiate-surface-routes.ts
+@@ -289,6 +289,7 @@ export function* negotiateSurfaceRoutes(
+             pointsToConnect: [...connection.pointsToConnect].reverse(),
+           }
+         : connection
++    const started = performance.now()
+     const result = yield* routeSurfaceBridgeOnCarriers({
+       input,
+       connection: reversed,
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
 index 646d021..4757304 100644
 --- a/lib/plan-shared-pair-corridors.ts
@@ -107,34 +119,168 @@ index 646d021..4757304 100644
        for (const choices of domains) choices.sort((a, b) => a.length - b.length)
      const plans: Choice[][] = []
 diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
-index 7984018..c0567d6 100644
+index 7984018..92ca58e 100644
 --- a/lib/route-fresh-surface-buses.ts
 +++ b/lib/route-fresh-surface-buses.ts
-@@ -56,9 +56,6 @@ export function* routeFreshSurfaceBuses(
-     (pair) =>
-       pair.traceGap !== undefined || pair.maxUncoupledLength !== undefined,
+@@ -246,7 +246,7 @@ export function* routeFreshSurfaceSeeds(
+   }
+   const plans = freshPairPlans(
+     timing,
+-    timingAllocation,
++    { ...allocation, traces: timingAllocation.traces },
+     pairEscapes,
+     terminalLayers,
    )
--  const hasUncoupledLengthLimit = native.differentialPairs?.some(
--    (pair) => pair.maxUncoupledLength !== undefined,
--  )
-   const needsBusMatching = native.buses?.some(
-     (bus) => bus.connectionNames.length > 1 && bus.maxLengthSkew !== undefined,
-   )
-@@ -108,12 +105,8 @@ export function* routeFreshSurfaceBuses(
-             escapes: finished.escapes,
-           }
-       }
--      // Coordinate bounded coupling before controls consume the pair approaches.
--      if (
--        candidate &&
--        (candidate.controlOrdersComplete ||
--          (candidate.phase === "timing" && hasUncoupledLengthLimit))
--      ) {
-+      // Reconsider joint routing after the control insertion passes.
-+      if (candidate?.controlOrdersComplete) {
-         if (matchedTiming && candidate.controlOrdersComplete) {
-           const timing = yield* prepareSurfaceTimingBanks(
-             native,
+diff --git a/lib/route-surface-bridge-on-carriers.ts b/lib/route-surface-bridge-on-carriers.ts
+index 45ed160..366034f 100644
+--- a/lib/route-surface-bridge-on-carriers.ts
++++ b/lib/route-surface-bridge-on-carriers.ts
+@@ -36,25 +36,14 @@ export function* routeSurfaceBridgeOnCarriers({
+     input.minTraceToPadEdgeClearance ?? input.defaultObstacleMargin ?? 0.075
+   let best: SurfaceBridgeRoute | null = null
+   let bestConflicts = Infinity
+-  let bestLength = Infinity
++  let bestCost = Infinity
+   for (const carrier of carriers) {
+     let allowedLayers = [native, carrier]
+     if (/^inner\d+$/.test(carrier)) allowedLayers = [carrier]
+-    let history = options.history
+-    if (history?.layerNames) {
+-      history = {
+-        ...history,
+-        layerNames: [native, carrier],
+-        values: [
+-          history.values[history.layerNames.indexOf(native)],
+-          history.values[history.layerNames.indexOf(carrier)],
+-        ],
+-      }
+-    }
+     const candidate = yield* routeSurfaceBridge(
+       { ...input, allowedLayers },
+       connection,
+-      { ...options, history },
++      options,
+     )
+     if (!candidate) continue
+     if (carriers.length === 1) return candidate
+@@ -68,14 +57,14 @@ export function* routeSurfaceBridgeOnCarriers({
+       )
+         count++
+     }
+-    const routeLength = length(joined.route)
++    const routeCost = candidate.searchCost ?? length(joined.route)
+     if (
+       count < bestConflicts ||
+-      (count === bestConflicts && routeLength < bestLength)
++      (count === bestConflicts && routeCost < bestCost)
+     ) {
+       best = candidate
+       bestConflicts = count
+-      bestLength = routeLength
++      bestCost = routeCost
+     }
+     if (!count) return candidate
+   }
+diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
+index d28a6d3..16f314c 100644
+--- a/lib/route-surface-bridge.ts
++++ b/lib/route-surface-bridge.ts
+@@ -47,6 +47,7 @@ export interface SurfaceBridgeOptions {
+   maxGridCells?: number
+ }
+ export interface SurfaceBridgeRoute {
++  searchCost?: number
+   carrier: Trace
+   escapes: Trace[]
+ }
+@@ -430,36 +431,32 @@ export function* routeSurfaceBridge(
+       ? [new Uint8Array(size * 8), new Uint8Array(size * 8)]
+       : [],
+     softLands = hasSoft ? new Uint8Array(size) : undefined
++  const history = options.history
++  const historyColumns = history
++    ? Math.ceil((history.bounds.maxX - history.bounds.minX) / history.step) + 1
++    : 0
++  const historyRows = history
++    ? Math.ceil((history.bounds.maxY - history.bounds.minY) / history.step) + 1
++    : 0
++  const historyPlanes = layers.map((layer, index) =>
++    history?.values[history.layerNames?.indexOf(layer) ?? index],
++  )
++  const viaHistoryPlanes = history?.values ?? []
++  const historyCost = (values: Float32Array | undefined, cell: number) => {
++    if (!history || !values) return 0
++    const at = point(cell)
++    const x = Math.round((at.x - history.bounds.minX) / history.step)
++    const y = Math.round((at.y - history.bounds.minY) / history.step)
++    if (x < 0 || x >= historyColumns || y < 0 || y >= historyRows) return 0
++    return values[x + y * historyColumns] ?? 0
++  }
+   const edgeCostFactor = (
+     layer: number,
+     cell: number,
+     direction: number,
+     next: number,
+   ) => {
+-    const history = options.history
+-    const at = point(next)
+-    const historyX = history
+-      ? Math.round((at.x - history.bounds.minX) / history.step)
+-      : -1
+-    const historyY = history
+-      ? Math.round((at.y - history.bounds.minY) / history.step)
+-      : -1
+-    const historyColumns = history
+-      ? Math.ceil((history.bounds.maxX - history.bounds.minX) / history.step) +
+-        1
+-      : 0
+-    const historyRows = history
+-      ? Math.ceil((history.bounds.maxY - history.bounds.minY) / history.step) +
+-        1
+-      : 0
+-    const historic =
+-      history &&
+-      historyX >= 0 &&
+-      historyX < historyColumns &&
+-      historyY >= 0 &&
+-      historyY < historyRows
+-        ? (history.values[layer]?.[historyX + historyY * historyColumns] ?? 0)
+-        : 0
++    const historic = historyCost(historyPlanes[layer], next)
+     if (!hasSoft || !softPenalty) return 1 + historic
+     const index = cell * 8 + direction,
+       cache = softEdges[layer]
+@@ -470,7 +467,8 @@ export function* routeSurfaceBridge(
+     return (cache[index] === 1 ? 1 : 1 + softPenalty) + historic
+   }
+   const landingPenalty = (cell: number) => {
+-    if (!softLands || !softPenalty) return 0
++    const historic = Math.max(0, ...viaHistoryPlanes.map((values) => historyCost(values, cell)))
++    if (!softLands || !softPenalty) return historic
+     if (!softLands[cell]) {
+       const at = point(cell),
+         clear =
+@@ -485,7 +483,7 @@ export function* routeSurfaceBridge(
+           )
+       softLands[cell] = clear ? 1 : 2
+     }
+-    return softLands[cell] === 1 ? 0 : softPenalty
++    return historic + (softLands[cell] === 1 ? 0 : softPenalty)
+   }
+   const attachments = pads.map((pad, end) => {
+     const result = new Map<number, Point[]>(),
+@@ -565,7 +563,10 @@ export function* routeSurfaceBridge(
+         length(joinSignalEscapes(result.carrier, result.escapes).route) <=
+           maxLength + 1e-8
+       )
+-        return result
++        return {
++          ...result,
++          searchCost: current.g + length(attachments[1].get(current.cell)!),
++        }
+     }
+     const x = current.cell % columns,
+       y = Math.floor(current.cell / columns),
 diff --git a/lib/types.ts b/lib/types.ts
 index 51c1bcf..10da604 100644
 --- a/lib/types.ts
@@ -177,6 +323,7 @@ index 2ab8df2..a6fa0f7 100644
          c.layer === connection.pointsToConnect[0].layer &&
 diff --git a/lib/get-connection-copper-owners.ts b/lib/get-connection-copper-owners.ts
 new file mode 100644
+index 0000000..bd92410
 --- /dev/null
 +++ b/lib/get-connection-copper-owners.ts
 @@ -0,0 +1,41 @@

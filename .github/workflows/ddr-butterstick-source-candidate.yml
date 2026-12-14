@@ -1,4 +1,4 @@
-name: ButterStick matched checkpoint continuation through published Core
+name: ButterStick via congestion and search-cost consistency through Core
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
