@@ -1,13 +1,109 @@
+diff --git a/lib/align-differential-pair-terminals.ts b/lib/align-differential-pair-terminals.ts
+index 43c5cbf..4716c42 100644
+--- a/lib/align-differential-pair-terminals.ts
++++ b/lib/align-differential-pair-terminals.ts
+@@ -8,40 +8,34 @@ export function alignDifferentialPairTerminals({
+   pair,
+ }: {
+   input: SimpleRouteJson
+-  pair?: NonNullable<SimpleRouteJson["differentialPairs"]>[number]
++  pair: NonNullable<SimpleRouteJson["differentialPairs"]>[number]
+ }): SimpleRouteJson {
+-  let aligned = input
+-  for (const selected of pair ? [pair] : (input.differentialPairs ?? [])) {
+-    const positive = aligned.connections.find(
+-      (connection) => connection.name === selected.connectionNames[0],
+-    )
+-    const negative = aligned.connections.find(
+-      (connection) => connection.name === selected.connectionNames[1],
+-    )
+-    if (
+-      positive?.pointsToConnect.length !== 2 ||
+-      negative?.pointsToConnect.length !== 2
+-    )
+-      continue
+-    const [positiveStart, positiveEnd] = positive.pointsToConnect
+-    const [negativeStart, negativeEnd] = negative.pointsToConnect
+-    const direct =
+-      distance(positiveStart, negativeStart) +
+-      distance(positiveEnd, negativeEnd)
+-    const reversed =
+-      distance(positiveStart, negativeEnd) +
+-      distance(positiveEnd, negativeStart)
+-    if (reversed >= direct) continue
+-    aligned = {
+-      ...aligned,
+-      connections: aligned.connections.map((connection) => {
+-        if (connection !== negative) return connection
+-        return {
+-          ...connection,
+-          pointsToConnect: connection.pointsToConnect.toReversed(),
+-        }
+-      }),
+-    }
++  const positive = input.connections.find(
++    (connection) => connection.name === pair.connectionNames[0],
++  )
++  const negative = input.connections.find(
++    (connection) => connection.name === pair.connectionNames[1],
++  )
++  if (
++    positive?.pointsToConnect.length !== 2 ||
++    negative?.pointsToConnect.length !== 2
++  )
++    return input
++  const [positiveStart, positiveEnd] = positive.pointsToConnect
++  const [negativeStart, negativeEnd] = negative.pointsToConnect
++  const direct =
++    distance(positiveStart, negativeStart) + distance(positiveEnd, negativeEnd)
++  const reversed =
++    distance(positiveStart, negativeEnd) + distance(positiveEnd, negativeStart)
++  if (reversed >= direct) return input
++  return {
++    ...input,
++    connections: input.connections.map((connection) => {
++      if (connection !== negative) return connection
++      return {
++        ...connection,
++        pointsToConnect: connection.pointsToConnect.toReversed(),
++      }
++    }),
+   }
+-  return aligned
+ }
+diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
+index 4ae9c69..ed67616 100644
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -308,7 +308,7 @@ export function* routeCoupledPairTopology({
+       minY: bottom + margin,
+       maxY: top - margin,
+     })
+-    if (frame.ccwRotationRadians) {
++    if (nativePairPads && boundedPackageHandoffs && frame.ccwRotationRadians) {
+       const center = applyToPoint(frame.boardToPackage, p)
+       approaches.push(
+         ...[
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
-index 4327ec2..bf501ff 100644
+index 4327ec2..a8a8e4c 100644
 --- a/lib/plan-shared-pair-corridors.ts
 +++ b/lib/plan-shared-pair-corridors.ts
-@@ -149,11 +149,13 @@ export function* planSharedPairCorridors(options: {
+@@ -45,6 +45,9 @@ export function* planSharedPairCorridors(options: {
+ }): Generator<PairCorridorPlan | undefined> {
+   const { input, terminalLayers, freshDogbones = false } = options
+   const pairs = input.differentialPairs ?? []
++  // Shared electrical branches must keep their joint Fanout handoffs. A
++  // per-pair rematch owns only its two independent pad-to-pad connections.
++  const nativeInput = hasSharedPairNets(input) ? undefined : options.nativeInput
+   const bounded = input.buses?.some((bus) => bus.maxLength !== undefined)
+   const domains: Choice[][] = pairs.map(() => [])
+   const geometry = pairs.map(() => new Set<string>())
+@@ -149,38 +152,40 @@ export function* planSharedPairCorridors(options: {
      const pair = pairs[index]
      const reserved = typeof variant === "number" && variant >= 100
      const sceneKey = JSON.stringify([index, layer, reserved])
+-    const nativeInput = options.nativeInput
 +    const needsNativeAccess = pair.maxUncoupledLength !== undefined
-     const nativeInput = options.nativeInput
      const nativeMembers = nativeInput?.connections.filter((connection) =>
        pair.connectionNames.includes(connection.name),
      )
@@ -16,18 +112,83 @@ index 4327ec2..bf501ff 100644
        nativeInput &&
        pairHasUnroutedNativePads(nativeInput, pair) &&
        nativeMembers?.every((connection) =>
-@@ -161,7 +163,10 @@ export function* planSharedPairCorridors(options: {
+         connection.pointsToConnect.every((point) => point.layer === layer),
        )
++    const sceneConnections = needsNativeAccess
++      ? (nativeInput?.connections ?? input.connections)
++      : input.connections
      let local = scenes.get(sceneKey) ?? {
        ...input,
 -      connections: (nativeInput?.connections ?? input.connections).map((c) =>
-+      connections: (needsNativeAccess
-+        ? (nativeInput?.connections ?? input.connections)
-+        : input.connections
-+      ).map((c) =>
-         pair.connectionNames.includes(c.name)
-           ? useNative
-             ? nativeMembers!.find((connection) => connection.name === c.name)!
+-        pair.connectionNames.includes(c.name)
+-          ? useNative
+-            ? nativeMembers!.find((connection) => connection.name === c.name)!
+-            : {
+-                ...(input.connections.find(
+-                  (connection) => connection.name === c.name,
+-                ) ?? c),
+-                pointsToConnect: (
+-                  input.connections.find(
+-                    (connection) => connection.name === c.name,
+-                  ) ?? c
+-                ).pointsToConnect.map((p) => ({
+-                  ...p,
+-                  layer,
+-                })),
+-              }
+-          : c,
+-      ),
+-      traces: options.nativeInput
++      connections: sceneConnections.map((connection) => {
++        if (!pair.connectionNames.includes(connection.name)) return connection
++        if (useNative)
++          return nativeMembers!.find(
++            (member) => member.name === connection.name,
++          )!
++        const allocated =
++          input.connections.find((member) => member.name === connection.name) ??
++          connection
++        return {
++          ...allocated,
++          pointsToConnect: allocated.pointsToConnect.map((point) => ({
++            ...point,
++            layer,
++          })),
++        }
++      }),
++      traces: nativeInput
+         ? input.traces?.filter(
+             (trace) =>
+               !generatedEscapes.has(trace) ||
+@@ -348,10 +353,10 @@ export function* planSharedPairCorridors(options: {
+       options.preferPackageOnlyTuning &&
+       !plans.length &&
+       domains.every((choices) => choices.length) &&
+-      (!options.nativeInput || !allowProvisionalPairTuning)
++      (!nativeInput || !allowProvisionalPairTuning)
+     ) {
+       let repairs = 0
+-      const pairRepairLimit = options.nativeInput ? 4 : 2
++      const pairRepairLimit = nativeInput ? 4 : 2
+       const repairLimit = pairs.length * pairRepairLimit
+       for (
+         let index = pairs.length - 1;
+@@ -385,12 +390,11 @@ export function* planSharedPairCorridors(options: {
+             )
+           )
+             continue
+-          const nativeLayer = options.nativeInput?.connections.find(
+-            (connection) =>
+-              pairs[index].connectionNames.includes(connection.name),
++          const nativeLayer = nativeInput?.connections.find((connection) =>
++            pairs[index].connectionNames.includes(connection.name),
+           )?.pointsToConnect[0].layer
+           const repairLayers = pairLayers(index).flatMap((layer) => {
+-            if (!options.nativeInput || layer === nativeLayer) return [layer]
++            if (!nativeInput || layer === nativeLayer) return [layer]
+             // The existing Fanout matcher offers four routing-frame quadrants.
+             return [layer, layer, layer, layer]
+           })
 diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
 index c7ea897..059a09e 100644
 --- a/lib/route-fresh-surface-buses.ts
