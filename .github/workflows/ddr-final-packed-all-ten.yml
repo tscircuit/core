@@ -29,7 +29,7 @@ jobs:
           from pathlib import Path
           for side in ['base','head']:
               p=Path('.runtime')/side/'package.json';d=json.loads(p.read_text());d['dependencies'].update({'tscircuit':'0.0.3350','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#e22756083cfd84d481a53583a2ad4e5bfceb9e6a'})
-              if side=='head':d['dependencies'].update({'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@86f9dad','@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49218971114-1/tscircuit-capacity-autorouter-0.0.1178.tgz'})
+              if side=='head':d['dependencies'].update({'@tscircuit/core':'https://pkg.pr.new/tscircuit/core/@tscircuit/core@3a50dc6','@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49222941240-1/tscircuit-capacity-autorouter-0.0.1178.tgz'})
               d['overrides']={k:v for k,v in d['dependencies'].items()if k in ['@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks']};p.write_text(json.dumps(d))
           PY
           for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
@@ -45,7 +45,7 @@ jobs:
                   actual=hashlib.sha256(p.read_bytes()).hexdigest();print('FINAL_PACKED_HASH',side,name,actual);assert sha is None or actual==sha,name
           core=Path('.runtime/head/node_modules/@tscircuit/core/dist/index.js').read_text();assert 'getConnectionCopperOwners' in core and 'hasSharedPairNets' in core;assert 'getSurfaceHistoryPenalty' not in core;assert '49218971114-1/tscircuit-bus-lanes-solver-0.0.83.tgz' in core
           source_map=json.loads(Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js.map').read_text())
-          expected_sources={'getBgaEscapeRoutingInput.ts':'4d3e2b985da3ca9607a76d9c68124e4e50732e7046f94566324aefecd2909759','BgaEscapeRoutingSolver.ts':'af55c1dbaab41b8bb0bc483613f1c1eb4168e87aaaf3253979d3043736a8118e','hasLocalThroughViaEscapes.ts':'b8ceff3ccbdfb540804e020fccf9f220c1e86a8be6248a05c4d3a48d0b21923a','BgaRoutingCopper.ts':'14895df3d8313b1e290aa7563af5aa966fed22fa6209e91fc709681b601b18ff','findTerminalEscape.ts':'b5e85e6bb6e5a3bd712d59ed0202624f790974bfb542289a9f2444de0c5327d4'}
+          expected_sources={'getBgaEscapeRoutingInput.ts':'5661b8c3ddec569edfab30a8c8392425c2114d4ec21148658629f02e9f87805f','BgaEscapeRoutingSolver.ts':'af55c1dbaab41b8bb0bc483613f1c1eb4168e87aaaf3253979d3043736a8118e','hasLocalThroughViaEscapes.ts':'b8ceff3ccbdfb540804e020fccf9f220c1e86a8be6248a05c4d3a48d0b21923a','BgaRoutingCopper.ts':'14895df3d8313b1e290aa7563af5aa966fed22fa6209e91fc709681b601b18ff','findTerminalEscape.ts':'b5e85e6bb6e5a3bd712d59ed0202624f790974bfb542289a9f2444de0c5327d4'}
           for name,sha in expected_sources.items():
               sources=[text for path,text in zip(source_map['sources'],source_map['sourcesContent'])if path.endswith('/'+name)];assert len(sources)==1,name;assert hashlib.sha256(sources[0].encode()).hexdigest()==sha,name
           PY
@@ -60,6 +60,8 @@ jobs:
           base,head=[json.loads((Path('../results')/side/'public.json').read_text())for side in ['base','head']]
           for side,row in [('base',base),('head',head)]:print('FINAL_PACKED_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['circuit','status','connected','requested','physicalFindings','seconds','peakMiB','copperHash','phases']}}))
           for key in ['fixtureHash','userTsxHash','timeoutSeconds','bunVersion']:assert base[key]==head[key],key
+          prior_complete_copper={'imx6': '2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803', 'a13': '60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f', 'glider': '3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096', 'butterstick': '9020de10abfd110e86e3ae7c3ceeb1547c8162043973ac3e838a7b1d35041205', 'orangecrab': '09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7', 'h616': '31d0dc7c3a3d93282633c2cf64176d2ec1d1dc017aee14f785d3133ed9612811', 'icepi': 'cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685'}
+          if head['circuit'] in prior_complete_copper and head['connected']==head['requested']:assert head['copperHash']==prior_complete_copper[head['circuit']],'Changed copper from a default-only rule clarification'
           assert head['connected']>=base['connected'],'Lost connected signals'
           assert head['physicalFindings']<=base['physicalFindings'],'New physical DRC'
           if os.environ['CIRCUIT']=='butterstick':assert head['connected']==head['requested']==55 and head['physicalFindings']==0,'Strict whole-board acceptance failed'
