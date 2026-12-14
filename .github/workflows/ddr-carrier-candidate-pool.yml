@@ -1,0 +1,101 @@
+name: Retain searched carrier alternatives in the existing candidate pool
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-carrier-candidate-pool.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [glider, butterstick]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0745bc706569a69cbc68932fbeb6217fa2c758c2, path: bus, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/fanout-solver, ref: 12414dfa7272d6ac24fdde4b664f9cf4340848bc, path: fanout, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 3bf133f6658c3660fccdbf69069f8054c12b5bdb, path: autorouter, persist-credentials: false}
+      - name: Retain already searched carrier routes without changing ranking
+        working-directory: bus
+        run: git apply ../analysis/scripts/analysis/carrier-candidate-pool.patch
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install and substitute only the research Bus entry and Fanout source
+        working-directory: analysis
+        run: |
+          python3 scripts/analysis/prepare-published-release-runtimes.py
+          python3 - <<'PYBASE'
+          import json
+          from pathlib import Path
+          p=Path('.runtime/base/package.json');d=json.loads(p.read_text());d['dependencies']['tscircuit']='0.0.3348';p.write_text(json.dumps(d))
+          PYBASE
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          (cd ../bus && bun install --backend copyfile --ignore-scripts)
+          (cd ../autorouter && bun install --backend copyfile --ignore-scripts && bun build lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/AutoroutingPipelineSolver9_PreloadedTraceGraph.ts --target=bun --outfile=../source-ar-candidate.js)
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('..').resolve()
+          link=root/'bus/node_modules/@tscircuit/fanout-solver'
+          link.rename(link.with_name('fanout-solver-original'))
+          link.symlink_to(root/'fanout',target_is_directory=True)
+          (root/'fanout/node_modules').symlink_to(root/'bus/node_modules',target_is_directory=True)
+          core=Path('.runtime/head/node_modules/@tscircuit/core/dist/index.js')
+          source=core.read_text();needle='var BusLanesPipelineSolver = class';assert source.count(needle)==1
+          source=source.replace(needle,'var PublishedBusLanesPipelineSolver = class')
+          needle='  AutoroutingPipelineSolver9_PreloadedTraceGraph,\n'
+          assert source.count(needle)==2
+          source=source.replace(needle,'  AutoroutingPipelineSolver9_PreloadedTraceGraph as PublishedNativeAutorouter,\n',1)
+          source='import {AutoroutingPipelineSolver9_PreloadedTraceGraph} from "'+str(root/'source-ar-candidate.js')+'";\n'+source
+          core.write_text('import { BusLanesPipelineSolver } from "'+str(root/'bus/lib/bus-lanes-pipeline-solver.ts')+'";\n'+source)
+          observer='''
+          import {appendFileSync} from 'node:fs'
+          import {BusLanesPipelineSolver} from 'BUS_SOURCE'
+          const started=performance.now(),ids=new WeakMap(),phases=new WeakMap();let serial=0
+          const original=BusLanesPipelineSolver.prototype._step
+          BusLanesPipelineSolver.prototype._step=function(){
+            if(!ids.has(this))ids.set(this,++serial)
+            const value=original.call(this)
+            if(phases.get(this)!==this.phase){phases.set(this,this.phase);appendFileSync('PROFILE_PATH',JSON.stringify({seconds:(performance.now()-started)/1000,id:ids.get(this),phase:this.phase,connections:this.input.connections.length,solved:this.solved,failed:this.failed,error:this.error})+'\\n')}
+            return value
+          }
+          export {RootCircuit} from 'tscircuit'
+          '''.replace('BUS_SOURCE',str(root/'bus/lib/bus-lanes-pipeline-solver.ts')).replace('PROFILE_PATH',str(root/'bus-profile.jsonl'))
+          Path('.runtime/head/index.ts').write_text(observer)
+          PY
+          sha256sum ../source-ar-candidate.js ../bus/lib/route-fresh-surface-buses.ts .runtime/head/node_modules/@tscircuit/core/dist/index.js
+      - name: Compare unchanged user TSX with independent files and the same 120 second budget
+        working-directory: analysis
+        env: {CIRCUIT: '${{ matrix.circuit }}'}
+        run: |
+          python3 - <<'PYFILES'
+          from pathlib import Path
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/checks']:
+              paths=[Path('.runtime')/side/'node_modules'/name/'dist/index.js' for side in ['base','head']]
+              assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          PYFILES
+          if [[ "$CIRCUIT" == butterstick ]]; then
+            for side in base head; do cp scripts/analysis/butterstick-coupled-request.tsx .runtime/$side/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx; done
+          fi
+          for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+          python3 - <<'PYACCEPT'
+          import json
+          from pathlib import Path
+          base=json.loads(Path('../results/base/public.json').read_text())
+          head=json.loads(Path('../results/head/public.json').read_text())
+          for key in ['fixtureHash','userTsxHash','timeoutSeconds','bunVersion']:assert base[key]==head[key],key
+          for side,row in [('base',base),('head',head)]:print('ALL_TEN_CANDIDATE:'+json.dumps({'side':side,**{k:row[k]for k in ['circuit','status','connected','requested','physicalFindings','seconds','peakMiB','copperHash','phases']}}))
+          assert head['connected']>=base['connected'],'Lost connected signals'
+          assert head['physicalFindings']<=base['physicalFindings'],'New physical DRC findings'
+          if head['circuit']=='butterstick':assert head['connected']==55,'Strict full-board completion is not proven'
+          PYACCEPT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'candidate-pool-${{ matrix.circuit }}', path: results, retention-days: 14}
