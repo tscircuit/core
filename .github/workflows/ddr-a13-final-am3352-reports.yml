@@ -31,11 +31,13 @@ jobs:
                   worker = report[side]
                   data = worker.get('report') or {}
                   validation = data.get('validation') or {}
-                  fields = {key: data.get(key) for key in ['solved', 'solveMilliseconds', 'requestedSignals', 'routedSignals', 'inputUnchanged', 'fixedPowerPreserved', 'fixedPowerDogbones'] if type(data.get(key)) in [bool, int, float]}
+                  fields = {key: data.get(key) for key in ['solved', 'solveMilliseconds', 'iterations', 'requestedSignals', 'routedSignals', 'inputUnchanged', 'fixedPowerPreserved', 'fixedPowerDogbones'] if type(data.get(key)) in [bool, int, float]}
                   fields['workerExitCode'] = worker.get('exitCode')
                   fields['workerTimedOut'] = worker.get('timedOut')
                   fields['hasWorkerError'] = worker.get('error') is not None
                   fields['hasSolverError'] = data.get('error') is not None
+                  categories = ['search_budget_exhausted', 'routing_timeout', 'native_group_matching_failed', 'native_single_carrier_matching_failed', 'local_dogbone_failed']
+                  fields['failureCategory'] = data.get('failureCode') if data.get('failureCode') in categories else 'other_or_none'
                   fields['validation'] = {key: validation.get(key) for key in ['valid', 'complete', 'matched', 'fixedPowerTraces', 'fixedPowerVias', 'fixedPowerPadJoins'] if type(validation.get(key)) in [bool, int, float]}
                   fields['fixedDrcValid'] = (validation.get('fixedDrc') or {}).get('valid') is True
                   fields['combinedDrcValid'] = (validation.get('combinedDrc') or {}).get('valid') is True
