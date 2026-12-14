@@ -1,0 +1,21 @@
+name: Native DDR repair on unchanged Bus main
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-native-repair-main-control.yml]
+permissions: {contents: read}
+jobs:
+  control:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: {bun: ['1.4.3', '1.4.5']}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 2c914dda02bc3ddd5174325920023c8fed2f8bdc, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '${{ matrix.bun }}'}
+      - run: bun install --backend copyfile --ignore-scripts
+      - name: Run the unchanged native recovery test
+        run: bun test ./tests/native-ddr-repair-budget.test.ts
