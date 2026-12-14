@@ -1,0 +1,1109 @@
+{
+  "audit": {
+    "date": "2026-12-14",
+    "basis": "Current handbook code/bootstrapping guides; cached complete relevant seven-repo Seve review history including closed PRs, freshly checked29Fanout reviewed PRs+inline threads, all10current PR reviews/threads; current PRs have no submitted reviews or threads.",
+    "cleanupCommit": "7e4b3f14a1ffbec7c7a737b47dd2650e86d1f238",
+    "cleanup": "Move new nested terminal-attachment search into a focused module with named object args, explicit return and named cell key. Give planner scene/connection maps domain key types. No search policy, arithmetic/order, thresholds, API, fixtures, snapshots or dependency version changes.",
+    "localTests": "18pass343assertions;actualButter40freshbranches+58retainedpaths all98valid andSVGunchanged;manufactured-via regressions pass",
+    "busCIRuns": {
+      "AM3352": 49294031998,
+      "bun": 49294032091,
+      "preview": 49294031913,
+      "types": 49294032198,
+      "format": 49294031988,
+      "package": 49294031921
+    },
+    "status": "Buscleanup pushed; repinning oneCoreintegration to rebuiltBuspreview then fresh actual-packaged all10 cleanup check. AR/BGA/Fanout source unchanged; existing DS18 andupstream tests still apply.",
+    "coreCommit": "58f393c952215a55dd6dab644780c2beccfd1452",
+    "busPreview": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@7e4b3f1",
+    "corePreview": "https://pkg.pr.new/tscircuit/core/@tscircuit/core@58f393c",
+    "dependencyGuard": "Core Dependency Check rejects pkg.pr.new specs before merge. Correctly blocked by temporary preview; do not change guard or hide preview via another host. KeepDraftuntilrealpublishedversions.",
+    "freshSearchDelta": "Only5Seve-reviewedPRsupdatedsince2026-12-13; relevantCore5978 reread (SRJspec clarity, avoidslowCoretests). No newSevereviewonour10PRs.",
+    "previewBuild": 49294524870,
+    "allTenRun": 49295545511,
+    "allTenResult": "All20rowsaccepted,allheadcompletecoppermatchespriorgolden;9pairedexportsidentical. H616base50/53timeout120,head53/53at119.8s matchespreviousfullgolden; do notclaimnewroutinggain. Butter55/55,8/8length,6/6coupling,0physical both109.16->109.34s. Glider+7.0% andiMX6+14.7%singlepair;balancedcontrolsrequiredbeforeclaimingtimingneutral.",
+    "busBun": "49294032091all6pass",
+    "coreBun": "49294524967all10pass",
+    "gliderControlRun": 49296467260,
+    "imx6ControlCommit": "8ae606337a667ba49b578166cc57603f9ae3f054",
+    "gliderControl": "49296467260:36.008/35.773base vs36.638/37.248head;mean35.891->36.943(+2.93%),all49/49identicalcopper,APIchecks/DRCpass. Disclose smalltimingcost, notzerooverhead.",
+    "imx6Control": "49297374497:62.181/59.607base vs59.784/62.666head;mean60.894->61.225(+0.54%),overlappingranges,all53/53identicalcopper;initial+14.7%doesnotrepeat.",
+    "AMProgress": "10/11passed;control-inner1 stillrunning,do notshortenbudget",
+    "codeAuditComplete": true,
+    "allTenVerificationComplete": true,
+    "AM3352Complete": false,
+    "remaining": "One AM3352 control-inner1 paired fresh solve is still running within original3600s per-side budget. Do not claim11/11orreadiness yet.",
+    "cleanupReport": "analysis/butterstick-complete-request/CONVENTIONS.md"
+  },
+  "heads": {
+    "bus": "7e4b3f14a1ffbec7c7a737b47dd2650e86d1f238",
+    "autorouter": "6184978d879bf0870b98839f05d0039b634d4f36",
+    "bga": "9bd0e5b2d4e9481b84ebe3edad99fae42387a28c",
+    "fanout": "12414dfa7272d6ac24fdde4b664f9cf4340848bc",
+    "benchmark": "e22756083cfd84d481a53583a2ad4e5bfceb9e6a",
+    "core": "58f393c952215a55dd6dab644780c2beccfd1452"
+  },
+  "allTen": {
+    "run": 49295545511,
+    "baseCore": "3a50dc683e9fb2099ffda31b4fb34a5a06088843",
+    "headCore": "58f393c952215a55dd6dab644780c2beccfd1452",
+    "baseBus": "63e221a5d4de5f528100895df7e67d17c5a35bcc",
+    "headBus": "7e4b3f14a1ffbec7c7a737b47dd2650e86d1f238",
+    "compared": [
+      {
+        "board": "a13",
+        "base": {
+          "side": "base",
+          "circuit": "a13",
+          "status": "passed",
+          "connected": 96,
+          "requested": 96,
+          "physicalFindings": 0,
+          "seconds": 20.081484774999996,
+          "peakMiB": 1411.45703125,
+          "copperHash": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 1083.351938,
+              "durationMs": 16262.509082,
+              "connections": 94,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 17378.331123,
+              "durationMs": 2272.260381,
+              "connections": 2,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "a13",
+          "status": "passed",
+          "connected": 96,
+          "requested": 96,
+          "physicalFindings": 0,
+          "seconds": 19.111027932000002,
+          "peakMiB": 1417.4921875,
+          "copperHash": "60b4afd0b4a636d214c518d2a190f38b7460cb44a15ef6252efd71bac2f3145f",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 899.7154300000001,
+              "durationMs": 15759.116862000003,
+              "connections": 94,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 16689.090015,
+              "durationMs": 2025.494272,
+              "connections": 2,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "orangecrab",
+        "base": {
+          "side": "base",
+          "circuit": "orangecrab",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "physicalFindings": 0,
+          "seconds": 14.804168218000001,
+          "peakMiB": 1496.87890625,
+          "copperHash": "09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 890.5839000000001,
+              "durationMs": 11352.573037000002,
+              "connections": 49,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 12266.555206,
+              "durationMs": 1980.2194459999992,
+              "connections": 3,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "orangecrab",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "physicalFindings": 0,
+          "seconds": 14.704621190000001,
+          "peakMiB": 1462.49609375,
+          "copperHash": "09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 811.569389,
+              "durationMs": 11257.740207,
+              "connections": 49,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 12105.438255000001,
+              "durationMs": 2033.5497560000003,
+              "connections": 3,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "h3",
+        "base": {
+          "side": "base",
+          "circuit": "h3",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 53,
+          "physicalFindings": 0,
+          "seconds": 120.02045872600002,
+          "peakMiB": 1290.7421875,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "running",
+              "startedMs": 1140.562987,
+              "durationMs": null,
+              "connections": 52,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "h3",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 53,
+          "physicalFindings": 0,
+          "seconds": 120.03753624699999,
+          "peakMiB": 1237.55859375,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "running",
+              "startedMs": 839.705575,
+              "durationMs": null,
+              "connections": 52,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "icepi",
+        "base": {
+          "side": "base",
+          "circuit": "icepi",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "physicalFindings": 0,
+          "seconds": 45.557853521999995,
+          "peakMiB": 2120.1015625,
+          "copperHash": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 1659.472982,
+              "durationMs": 39347.105238000004,
+              "connections": 50,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 41044.340526,
+              "durationMs": 3724.0444510000016,
+              "connections": 2,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "icepi",
+          "status": "passed",
+          "connected": 50,
+          "requested": 50,
+          "physicalFindings": 0,
+          "seconds": 44.254201217,
+          "peakMiB": 2100.0625,
+          "copperHash": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 980.206718,
+              "durationMs": 38676.319604,
+              "connections": 50,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 39701.952451,
+              "durationMs": 3793.049202000002,
+              "connections": 2,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "stmp157",
+        "base": {
+          "side": "base",
+          "circuit": "stmp157",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 74,
+          "physicalFindings": 0,
+          "seconds": 120.02250948300001,
+          "peakMiB": 1190.13671875,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "running",
+              "startedMs": 1441.456265,
+              "durationMs": null,
+              "connections": 73,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "stmp157",
+          "status": "timeout",
+          "connected": 0,
+          "requested": 74,
+          "physicalFindings": 0,
+          "seconds": 120.022071841,
+          "peakMiB": 1161.13671875,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "running",
+              "startedMs": 1192.474788,
+              "durationMs": null,
+              "connections": 73,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "butterstick",
+        "base": {
+          "side": "base",
+          "circuit": "butterstick",
+          "status": "passed",
+          "connected": 55,
+          "requested": 55,
+          "physicalFindings": 0,
+          "seconds": 109.162519086,
+          "peakMiB": 2560.05859375,
+          "copperHash": "9020de10abfd110e86e3ae7c3ceeb1547c8162043973ac3e838a7b1d35041205",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 1095.042195,
+              "durationMs": 103216.891524,
+              "connections": 58,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 104387.21869800001,
+              "durationMs": 4168.411395999996,
+              "connections": 5,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "butterstick",
+          "status": "passed",
+          "connected": 55,
+          "requested": 55,
+          "physicalFindings": 0,
+          "seconds": 109.34413381499999,
+          "peakMiB": 2481.6953125,
+          "copperHash": "9020de10abfd110e86e3ae7c3ceeb1547c8162043973ac3e838a7b1d35041205",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 1206.764798,
+              "durationMs": 101973.74325099999,
+              "connections": 58,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 103274.694674,
+              "durationMs": 5151.876522999999,
+              "connections": 5,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "imx6",
+        "base": {
+          "side": "base",
+          "circuit": "imx6",
+          "status": "passed",
+          "connected": 53,
+          "requested": 53,
+          "physicalFindings": 0,
+          "seconds": 64.515510773,
+          "peakMiB": 3405.6640625,
+          "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 915.955041,
+              "durationMs": 54016.178348999994,
+              "connections": 52,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 54997.521479999996,
+              "durationMs": 5308.950260000005,
+              "connections": 11,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "imx6",
+          "status": "passed",
+          "connected": 53,
+          "requested": 53,
+          "physicalFindings": 0,
+          "seconds": 73.970808006,
+          "peakMiB": 3787.4609375,
+          "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 1054.16467,
+              "durationMs": 63224.547397,
+              "connections": 52,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 64338.045115,
+              "durationMs": 5720.647393000007,
+              "connections": 11,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "a64",
+        "base": {
+          "side": "base",
+          "circuit": "a64",
+          "status": "failed",
+          "connected": 0,
+          "requested": 77,
+          "physicalFindings": 0,
+          "seconds": 9.527230939999999,
+          "peakMiB": 1808.43359375,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "failed",
+              "startedMs": 1203.039385,
+              "durationMs": 8017.5464680000005,
+              "connections": 76,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "a64",
+          "status": "failed",
+          "connected": 0,
+          "requested": 77,
+          "physicalFindings": 0,
+          "seconds": 9.566813907,
+          "peakMiB": 2054.9453125,
+          "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "failed",
+              "startedMs": 1172.834226,
+              "durationMs": 8034.07008,
+              "connections": 76,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      },
+      {
+        "board": "h616",
+        "base": {
+          "side": "base",
+          "circuit": "h616",
+          "status": "timeout",
+          "connected": 50,
+          "requested": 53,
+          "physicalFindings": 0,
+          "seconds": 120.03644169,
+          "peakMiB": 1610.75390625,
+          "copperHash": "222a9a319b2de2e62e35252268d467f018ce470800a8abceee0a39fb2f27f0fd",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 934.1760459999999,
+              "durationMs": 104457.724335,
+              "connections": 52,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "running",
+              "startedMs": 105430.40265799999,
+              "durationMs": null,
+              "connections": 3,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "h616",
+          "status": "passed",
+          "connected": 53,
+          "requested": 53,
+          "physicalFindings": 0,
+          "seconds": 119.79766250799999,
+          "peakMiB": 1877.1953125,
+          "copperHash": "31d0dc7c3a3d93282633c2cf64176d2ec1d1dc017aee14f785d3133ed9612811",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 878.150586,
+              "durationMs": 102207.762675,
+              "connections": 52,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 103130.268975,
+              "durationMs": 16014.505517000012,
+              "connections": 3,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": false
+      },
+      {
+        "board": "glider",
+        "base": {
+          "side": "base",
+          "circuit": "glider",
+          "status": "passed",
+          "connected": 49,
+          "requested": 49,
+          "physicalFindings": 0,
+          "seconds": 35.892862801,
+          "peakMiB": 1683.32421875,
+          "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 1285.343306,
+              "durationMs": 33427.527915,
+              "connections": 47,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 34741.15952,
+              "durationMs": 881.926787000004,
+              "connections": 4,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "head": {
+          "side": "head",
+          "circuit": "glider",
+          "status": "passed",
+          "connected": 49,
+          "requested": 49,
+          "physicalFindings": 0,
+          "seconds": 38.41084525,
+          "peakMiB": 1664.04296875,
+          "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+          "phases": [
+            {
+              "phase": "BUSES",
+              "stage": 0,
+              "solver": "BusLanesPipelineSolver",
+              "status": "completed",
+              "startedMs": 846.588078,
+              "durationMs": 36110.14432299999,
+              "connections": 47,
+              "cacheStatus": "disabled"
+            },
+            {
+              "phase": "REMAINING",
+              "stage": 1,
+              "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+              "status": "completed",
+              "startedMs": 36997.032309999995,
+              "durationMs": 1012.6206250000032,
+              "connections": 4,
+              "cacheStatus": "disabled"
+            }
+          ]
+        },
+        "identicalCopper": true
+      }
+    ],
+    "hashes": [
+      "FINAL_PACKED_HASH base tscircuit cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+      "FINAL_PACKED_HASH head tscircuit cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+      "FINAL_PACKED_HASH base @tscircuit/core a2a6e5bbe1dc7bf907588bc05cdccdecee3a8e60a6030c685b967ca335854d0b",
+      "FINAL_PACKED_HASH head @tscircuit/core bf807fc7565b0a4bbbdbcd0a698dbb10ba8fc1fa967486c790401fb7bbbe8a27",
+      "FINAL_PACKED_HASH base @tscircuit/capacity-autorouter ae78b44dbc330c7422d00b2166d7c1cc7e3a3901707641aa6c95e58e0dbc95d5",
+      "FINAL_PACKED_HASH head @tscircuit/capacity-autorouter ae78b44dbc330c7422d00b2166d7c1cc7e3a3901707641aa6c95e58e0dbc95d5",
+      "FINAL_PACKED_HASH base @tscircuit/checks 62ebf7455aa6407bdb98553dd3a5e9c6557e57ddd86122f616fab63183e15a0f",
+      "FINAL_PACKED_HASH head @tscircuit/checks 62ebf7455aa6407bdb98553dd3a5e9c6557e57ddd86122f616fab63183e15a0f"
+    ],
+    "constraints": [
+      {
+        "side": "base",
+        "board": "a13",
+        "lengthChecks": 3,
+        "lengthPass": 3,
+        "couplingChecks": 0,
+        "couplingPass": 0
+      },
+      {
+        "side": "head",
+        "board": "a13",
+        "lengthChecks": 3,
+        "lengthPass": 3,
+        "couplingChecks": 0,
+        "couplingPass": 0
+      },
+      {
+        "side": "base",
+        "board": "orangecrab",
+        "lengthChecks": 10,
+        "lengthPass": 10,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "head",
+        "board": "orangecrab",
+        "lengthChecks": 10,
+        "lengthPass": 10,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "base",
+        "board": "icepi",
+        "lengthChecks": 7,
+        "lengthPass": 7,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "head",
+        "board": "icepi",
+        "lengthChecks": 7,
+        "lengthPass": 7,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "base",
+        "board": "butterstick",
+        "lengthChecks": 8,
+        "lengthPass": 8,
+        "couplingChecks": 6,
+        "couplingPass": 6
+      },
+      {
+        "side": "head",
+        "board": "butterstick",
+        "lengthChecks": 8,
+        "lengthPass": 8,
+        "couplingChecks": 6,
+        "couplingPass": 6
+      },
+      {
+        "side": "base",
+        "board": "imx6",
+        "lengthChecks": 8,
+        "lengthPass": 8,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "head",
+        "board": "imx6",
+        "lengthChecks": 8,
+        "lengthPass": 8,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "head",
+        "board": "h616",
+        "lengthChecks": 8,
+        "lengthPass": 8,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "base",
+        "board": "glider",
+        "lengthChecks": 3,
+        "lengthPass": 3,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      },
+      {
+        "side": "head",
+        "board": "glider",
+        "lengthChecks": 3,
+        "lengthPass": 3,
+        "couplingChecks": 3,
+        "couplingPass": 3
+      }
+    ],
+    "summary": {
+      "acceptedComparisons": 10,
+      "noLostConnections": true,
+      "noNewPhysicalFindings": true,
+      "identicalPairedExports": 9,
+      "H616": "Base50/53deadline;head53/53withpreviouslyverifiedgoldenfullcopper. Do not attribute a gain to this cleanup.",
+      "ButterStick": "Both55/55,8length,6coupling,0physical,109.16->109.34sec. Earlier82.6s headline belongs to a different host run."
+    }
+  },
+  "gliderControl": {
+    "run": 49296467260,
+    "order": "base-head-head-base",
+    "rows": [
+      {
+        "side": "1-base",
+        "circuit": "glider",
+        "connected": 49,
+        "requested": 49,
+        "physicalFindings": 0,
+        "seconds": 36.008325875000004,
+        "peakMiB": 1722.51953125,
+        "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 931.337709,
+            "durationMs": 33760.521817,
+            "connections": 47,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 34724.655056999996,
+            "durationMs": 984.2247560000033,
+            "connections": 4,
+            "cacheStatus": "disabled"
+          }
+        ]
+      },
+      {
+        "side": "2-head",
+        "circuit": "glider",
+        "connected": 49,
+        "requested": 49,
+        "physicalFindings": 0,
+        "seconds": 36.638079514,
+        "peakMiB": 1672.05859375,
+        "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 905.097359,
+            "durationMs": 34364.636731000006,
+            "connections": 47,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 35307.665658000005,
+            "durationMs": 993.9885479999939,
+            "connections": 4,
+            "cacheStatus": "disabled"
+          }
+        ]
+      },
+      {
+        "side": "3-head",
+        "circuit": "glider",
+        "connected": 49,
+        "requested": 49,
+        "physicalFindings": 0,
+        "seconds": 37.248088618,
+        "peakMiB": 1392.16796875,
+        "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 894.163651,
+            "durationMs": 34938.406269,
+            "connections": 47,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 35866.336049,
+            "durationMs": 1091.016091000005,
+            "connections": 4,
+            "cacheStatus": "disabled"
+          }
+        ]
+      },
+      {
+        "side": "4-base",
+        "circuit": "glider",
+        "connected": 49,
+        "requested": 49,
+        "physicalFindings": 0,
+        "seconds": 35.773365019,
+        "peakMiB": 1871.55859375,
+        "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 935.491045,
+            "durationMs": 33456.11418899999,
+            "connections": 47,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 34430.133576,
+            "durationMs": 994.7294350000011,
+            "connections": 4,
+            "cacheStatus": "disabled"
+          }
+        ]
+      }
+    ],
+    "baseMean": 35.890845447000004,
+    "headMean": 36.943084066,
+    "changePct": 2.9317744006722712,
+    "identicalCopper": true,
+    "allComplete": true
+  },
+  "imx6Control": {
+    "run": 49297374497,
+    "order": "base-head-head-base",
+    "rows": [
+      {
+        "side": "1-base",
+        "circuit": "imx6",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "seconds": 62.180576167,
+        "peakMiB": 3807.98828125,
+        "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 857.308036,
+            "durationMs": 54149.141815999996,
+            "connections": 52,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 55059.285978,
+            "durationMs": 4389.436284000003,
+            "connections": 11,
+            "cacheStatus": "disabled"
+          }
+        ]
+      },
+      {
+        "side": "2-head",
+        "circuit": "imx6",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "seconds": 59.784476106,
+        "peakMiB": 3094.31640625,
+        "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 832.774278,
+            "durationMs": 51838.356751,
+            "connections": 52,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 52716.055488,
+            "durationMs": 4305.980452000003,
+            "connections": 11,
+            "cacheStatus": "disabled"
+          }
+        ]
+      },
+      {
+        "side": "3-head",
+        "circuit": "imx6",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "seconds": 62.665559382,
+        "peakMiB": 2950.00390625,
+        "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 843.663619,
+            "durationMs": 54684.596328,
+            "connections": 52,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 55575.064303,
+            "durationMs": 4342.353050000005,
+            "connections": 11,
+            "cacheStatus": "disabled"
+          }
+        ]
+      },
+      {
+        "side": "4-base",
+        "circuit": "imx6",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "seconds": 59.607058994,
+        "peakMiB": 2860.6875,
+        "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+        "phases": [
+          {
+            "phase": "BUSES",
+            "stage": 0,
+            "solver": "BusLanesPipelineSolver",
+            "status": "completed",
+            "startedMs": 822.4563929999999,
+            "durationMs": 51620.637638,
+            "connections": 52,
+            "cacheStatus": "disabled"
+          },
+          {
+            "phase": "REMAINING",
+            "stage": 1,
+            "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+            "status": "completed",
+            "startedMs": 52485.639397,
+            "durationMs": 4321.224603000002,
+            "connections": 11,
+            "cacheStatus": "disabled"
+          }
+        ]
+      }
+    ],
+    "baseMean": 60.8938175805,
+    "headMean": 61.225017744,
+    "changePct": 0.543897848188224,
+    "identicalCopper": true,
+    "allComplete": true
+  },
+  "codeCI": {
+    "BusBun": {
+      "run": 49294032091,
+      "passed": 6
+    },
+    "CoreBun": {
+      "run": 49294524967,
+      "passed": 10
+    },
+    "CoreDependencyGate": "fails by design on pkg.pr.new until upstream publication; guard unchanged"
+  },
+  "scope": "Relevant Seve history including closedPRs, currenthandbook, all10currentPRthreads. No Seve approval inferred."
+}
