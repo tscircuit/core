@@ -1,4 +1,4 @@
-name: Preserve preferred carrier and retain compatible routing alternatives
+name: Preserve the original preferred carrier and retain its alternatives
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
@@ -22,7 +22,7 @@ jobs:
         with: {repository: tscircuit/fanout-solver, ref: 12414dfa7272d6ac24fdde4b664f9cf4340848bc, path: fanout, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: tscircuit/tscircuit-autorouter, ref: 3bf133f6658c3660fccdbf69069f8054c12b5bdb, path: autorouter, persist-credentials: false}
-      - name: Preserve history-aware ranking and retain searched alternatives
+      - name: Preserve original carrier ranking and retain searched alternatives
         working-directory: bus
         run: git apply ../analysis/scripts/analysis/carrier-candidate-pool.patch
       - uses: oven-sh/setup-bun@v2

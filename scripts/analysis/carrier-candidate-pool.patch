@@ -52,7 +52,7 @@ index e826192..fa8a88a 100644
      return value
    }
 diff --git a/lib/route-surface-bridge-on-carriers.ts b/lib/route-surface-bridge-on-carriers.ts
-index 76777fc..e1392bd 100644
+index 76777fc..2652861 100644
 --- a/lib/route-surface-bridge-on-carriers.ts
 +++ b/lib/route-surface-bridge-on-carriers.ts
 @@ -17,10 +17,12 @@ export function* routeSurfaceBridgeOnCarriers({
@@ -76,3 +76,12 @@ index 76777fc..e1392bd 100644
      if (carriers.length === 1) return candidate
      const joined = joinSignalEscapes(candidate.carrier, candidate.escapes)
      const copper = fixedCopper({ ...input, obstacles: [], traces: [joined] })
+@@ -68,7 +71,7 @@ export function* routeSurfaceBridgeOnCarriers({
+       )
+         count++
+     }
+-    const routeCost = length(joined.route) + candidate.historyCost
++    const routeCost = length(joined.route)
+     if (
+       count < bestConflicts ||
+       (count === bestConflicts && routeCost < bestCost)
