@@ -23,7 +23,7 @@ test("TPS63031 firmware control cannot be replaced by a permanent supply tie", a
         schWidth={3}
         schHeight={2}
       />
-      <net name="BATTERY" isPower />
+      <net name="BATTERY" />
       <trace from="U2.VIN" to="net.BATTERY" />
     </board>,
   )

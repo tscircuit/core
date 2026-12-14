@@ -21,7 +21,7 @@ test("MSPM0 reference capacitor requirements reach the standard netlist DRC", as
         schWidth={3}
         schHeight={2}
       />
-      <net name="GND" isGround />
+      <net name="GND" />
       <trace from="U1.VSS" to="net.GND" />
     </board>,
   )

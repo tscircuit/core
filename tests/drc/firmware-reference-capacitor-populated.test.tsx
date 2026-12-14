@@ -29,7 +29,7 @@ test("a populated MSPM0 reference capacitor satisfies its hardware requirement",
         schY={-2}
         connections={{ pin1: "U1.VREFP", pin2: "U1.VSS" }}
       />
-      <net name="GND" isGround />
+      <net name="GND" />
       <trace from="U1.VSS" to="net.GND" />
     </board>,
   )
