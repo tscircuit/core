@@ -1,5 +1,5 @@
 diff --git a/lib/negotiate-surface-routes.ts b/lib/negotiate-surface-routes.ts
-index e826192..90fb5a7 100644
+index e826192..fa8a88a 100644
 --- a/lib/negotiate-surface-routes.ts
 +++ b/lib/negotiate-surface-routes.ts
 @@ -289,6 +289,7 @@ export function* negotiateSurfaceRoutes(
@@ -32,7 +32,7 @@ index e826192..90fb5a7 100644
 -            escapes: [...result.escapes].reverse(),
 -          }
 -        : result,
-+    const candidates = alternatives.map((route) =>
++    const candidates = [result, ...alternatives.filter((route) => route !== result)].map((route) =>
 +      candidate(
 +        reverse
 +          ? {
@@ -47,12 +47,12 @@ index e826192..90fb5a7 100644
      )
 -    remember(index, value)
 +    for (const value of candidates) remember(index, value)
-+    const value = candidates[alternatives.indexOf(result)]
++    const value = candidates[0]
      searches.set(key, value)
      return value
    }
 diff --git a/lib/route-surface-bridge-on-carriers.ts b/lib/route-surface-bridge-on-carriers.ts
-index 76777fc..2652861 100644
+index 76777fc..e1392bd 100644
 --- a/lib/route-surface-bridge-on-carriers.ts
 +++ b/lib/route-surface-bridge-on-carriers.ts
 @@ -17,10 +17,12 @@ export function* routeSurfaceBridgeOnCarriers({
@@ -76,12 +76,3 @@ index 76777fc..2652861 100644
      if (carriers.length === 1) return candidate
      const joined = joinSignalEscapes(candidate.carrier, candidate.escapes)
      const copper = fixedCopper({ ...input, obstacles: [], traces: [joined] })
-@@ -68,7 +71,7 @@ export function* routeSurfaceBridgeOnCarriers({
-       )
-         count++
-     }
--    const routeCost = length(joined.route) + candidate.historyCost
-+    const routeCost = length(joined.route)
-     if (
-       count < bestConflicts ||
-       (count === bestConflicts && routeCost < bestCost)
