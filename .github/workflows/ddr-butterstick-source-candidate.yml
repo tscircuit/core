@@ -1,4 +1,4 @@
-name: ButterStick source candidate through published Core
+name: ButterStick preferred carrier candidate through published Core
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: tscircuit/bus-lanes-solver, ref: b59810a42d3a9d09afe49927a07769449a40810e, path: bus, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/fanout-solver, ref: f322a9515abc859994a557ccbbcd4060fc32d5de, path: fanout, persist-credentials: false}
+        with: {repository: tscircuit/fanout-solver, ref: 12414df, path: fanout, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Install and substitute only the research Bus entry and Fanout source
@@ -53,6 +53,23 @@ jobs:
             assert j['connected']==j['requested']==55 and j['physicalFindings']==0,'Whole-board completion is not proven'
           else:raise RuntimeError('Missing source candidate results')
           PY
+      - name: Check requested length and coupling on actual emitted copper
+        run: |
+          cat > audit.ts <<'TS'
+          import { readFileSync } from 'node:fs'
+          import { pairCouplingReports } from './bus/lib/pair-coupling'
+          import { pairLengthReports, busLengthReports } from './bus/lib/route-lengths'
+          const root='results/butterstick'
+          const input=JSON.parse(readFileSync(root+'/phase-1-start.srj.json','utf8'))
+          const circuit=JSON.parse(readFileSync(root+'/circuit.json','utf8'))
+          const traces=circuit.filter(e=>e.type==='pcb_trace')
+          const coupling=pairCouplingReports(input,traces)
+          const lengths=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null)
+          console.log('BUTTERSTICK_ACTUAL_COUPLING:'+JSON.stringify(coupling))
+          console.log('BUTTERSTICK_ACTUAL_LENGTH:'+JSON.stringify(lengths.map(r=>({busId:r.busId,matched:r.matched,skew:r.skewMm,tolerance:r.toleranceMm}))))
+          if(coupling.length!==6||coupling.some(r=>!r.matched)||lengths.length!==8||lengths.some(r=>!r.matched))throw Error('Requested coupling or length matching missing or exceeded')
+          TS
+          bun audit.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: butterstick-source-candidate, path: results, retention-days: 14}

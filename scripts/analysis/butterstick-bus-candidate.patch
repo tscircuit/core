@@ -30,7 +30,7 @@ index f4d3bfd..c2b2073 100644
                  const memberEscapes = (pairInput.traces ?? []).filter(
                    (t) =>
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
-index 646d021..1a60b20 100644
+index 646d021..4757304 100644
 --- a/lib/plan-shared-pair-corridors.ts
 +++ b/lib/plan-shared-pair-corridors.ts
 @@ -1,3 +1,4 @@
@@ -74,51 +74,38 @@ index 646d021..1a60b20 100644
        ),
      )
    // The native surface planner benefits from a direct corridor first. Retain
-diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
-index 7984018..1a162c2 100644
---- a/lib/route-fresh-surface-buses.ts
-+++ b/lib/route-fresh-surface-buses.ts
-@@ -1,3 +1,4 @@
-+import { resiteUncoupledPairDogbones } from "./resite-uncoupled-pair-dogbones"
- import { hasBusLengthConstraints } from "./route-lengths"
- import { planNativePairSeed } from "./plan-native-pair-seed"
- import { routeSurfaceOrdinarySignals } from "./route-surface-ordinary-signals"
-@@ -410,12 +411,33 @@ function* freshPairPlans(
- ): Generator<SurfacePairPlan | void> {
-   const paired = yield* planNativePairSeed(native)
-   if (paired) yield { traces: paired, escapes: [], nativeSeed: true }
--  const original = priorityPairPlans(allocation, terminalLayers)
-+  const placed = yield* resiteUncoupledPairDogbones({
-+    nativeInput: native,
-+    laneInput: allocation,
-+    escapes,
-+    dogboneOptions: signalDogboneOptions(
-+      native,
-+      new Map(
-+        allocation.connections.map((connection) => [
-+          connection.name,
-+          connection.pointsToConnect[0].layer,
-+        ]),
-+      ),
-+    ),
-+  })
-+  const original = priorityPairPlans(
-+    {
-+      ...allocation,
-+      connections: placed.connections,
-+      traces: [...(native.traces ?? []), ...placed.escapes],
-+    },
-+    terminalLayers,
-+  )
-   let next = original.next()
-   try {
-     while (!next.done) {
-       yield next.value
--        ? { traces: next.value, escapes, nativeSeed: false }
-+        ? { traces: next.value, escapes: placed.escapes, nativeSeed: false }
-         : undefined
-       next = original.next()
-     }
+@@ -187,10 +198,28 @@ export function* planSharedPairCorridors(
+       length: state.value.reduce((sum, t) => sum + length(t.route), 0),
+     })
+   }
+-  for (const { variant, allowProvisionalPairTuning } of searches) {
+-    for (const index of pairs.keys())
+-      for (const layer of pairLayers(index))
++  const preferredSearches = []
++  if (freshDogbones && options.preferPackageOnlyTuning)
++    preferredSearches.push(
++      ...searches
++        .slice(0, 2)
++        .map((search) => ({ ...search, firstLayerOnly: true })),
++    )
++  const orderedSearches = [
++    ...preferredSearches,
++    ...searches.map((search) => ({ ...search, firstLayerOnly: false })),
++  ]
++  for (const {
++    variant,
++    allowProvisionalPairTuning,
++    firstLayerOnly,
++  } of orderedSearches) {
++    for (const index of pairs.keys()) {
++      let layers = pairLayers(index)
++      if (firstLayerOnly) layers = layers.slice(0, 1)
++      for (const layer of layers)
+         yield* searchChoice(index, layer, variant, allowProvisionalPairTuning)
++    }
+     if (bounded)
+       for (const choices of domains) choices.sort((a, b) => a.length - b.length)
+     const plans: Choice[][] = []
 diff --git a/lib/types.ts b/lib/types.ts
 index 51c1bcf..10da604 100644
 --- a/lib/types.ts
