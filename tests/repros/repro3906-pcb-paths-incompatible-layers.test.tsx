@@ -51,7 +51,9 @@ test("pcbPaths rejects incompatible layers without dropping valid sibling paths"
   ])
   expect(circuit.db.pcb_trace_error.list()).toMatchObject([
     {
-      message: expect.stringMatching(/pcbPaths\[0\].*no shared copper layer/),
+      message:
+        'pcbPaths[0] for trace "INCOMPATIBLE" has no shared copper layer between its ports. Add an explicit via to change layers.',
+      pcb_port_ids: circuit.db.pcb_port.list().map((port) => port.pcb_port_id),
     },
   ])
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)

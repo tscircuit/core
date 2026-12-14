@@ -47,6 +47,10 @@ beforeAll(async () => {
 test("pcbPath rejects endpoints without a shared copper layer", () => {
   expect(circuit.db.pcb_trace.list()).toHaveLength(0)
   expect(circuit.db.pcb_trace_error.list()).toMatchObject([
-    { message: expect.stringContaining("no shared copper layer") },
+    {
+      message:
+        'pcbPath for trace "INCOMPATIBLE" has no shared copper layer between its ports. Add an explicit via to change layers.',
+      pcb_port_ids: circuit.db.pcb_port.list().map((port) => port.pcb_port_id),
+    },
   ])
 })

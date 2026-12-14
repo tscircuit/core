@@ -6,6 +6,7 @@ import { getViaDiameterDefaults } from "../../../utils/pcbStyle/getViaDiameterDe
 import type { Port } from "../Port"
 import type { Trace } from "./Trace"
 import { getRouteForPcbPath } from "./get-route-for-pcb-path"
+import { insertPcbPathError } from "./insert-pcb-path-error"
 import { insertPcbPathViaContactErrors } from "./insert-pcb-path-via-contact-errors"
 import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
 import { getTraceLength } from "./trace-utils/compute-trace-length"
@@ -55,14 +56,18 @@ export const renderPcbPaths = ({
     db.source_trace.get(trace.source_trace_id!)?.subcircuit_connectivity_map_key
 
   for (const [pathIndex, path] of paths.entries()) {
-    const route = getRouteForPcbPath({
+    const result = getRouteForPcbPath({
       trace,
       path,
-      pathIndex,
       anchorPort,
       width,
     })
-    if (!route || route.length < 2) continue
+    if ("error" in result) {
+      insertPcbPathError({ trace, error: result.error, pathIndex })
+      continue
+    }
+    const { route } = result
+    if (route.length < 2) continue
 
     const pcbTrace = db.pcb_trace.insert({
       route,
