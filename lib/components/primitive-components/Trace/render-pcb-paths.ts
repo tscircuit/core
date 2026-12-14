@@ -1,15 +1,15 @@
+import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import type { PcbPath } from "@tscircuit/props"
 import type { LayerRef } from "circuit-json"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
-import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import { getViaDiameterDefaults } from "../../../utils/pcbStyle/getViaDiameterDefaults"
 import type { Port } from "../Port"
-import type { Trace } from "./Trace"
 import { getRouteForPcbPath } from "./get-route-for-pcb-path"
-import { insertPcbPathError } from "./insert-pcb-path-error"
 import { insertPcbPathViaContactErrors } from "./insert-pcb-path-via-contact-errors"
 import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
+import type { Trace } from "./Trace"
 import { getTraceLength } from "./trace-utils/compute-trace-length"
+import { insertPcbPathError } from "./insert-pcb-path-error"
 
 interface RenderPcbPathsInput {
   trace: Trace
@@ -56,12 +56,7 @@ export const renderPcbPaths = ({
     db.source_trace.get(trace.source_trace_id!)?.subcircuit_connectivity_map_key
 
   for (const [pathIndex, path] of paths.entries()) {
-    const result = getRouteForPcbPath({
-      trace,
-      path,
-      anchorPort,
-      width,
-    })
+    const result = getRouteForPcbPath({ trace, path, anchorPort, width })
     if ("error" in result) {
       insertPcbPathError({ trace, error: result.error, pathIndex })
       continue

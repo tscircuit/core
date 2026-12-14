@@ -2,8 +2,9 @@ import type { PcbPath } from "@tscircuit/props"
 import type { LayerRef, PcbTraceRoutePoint } from "circuit-json"
 import { applyToPoint, identity } from "transformation-matrix"
 import type { Port } from "../Port"
-import type { Trace } from "./Trace"
 import { getPcbSelectorErrorForTracePort } from "./getPcbSelectorErrorForTracePort"
+import type { Trace } from "./Trace"
+import { getSharedPcbLayer } from "./get-shared-pcb-layer"
 
 interface GetRouteForPcbPathInput {
   trace: Trace
@@ -106,15 +107,11 @@ export const getRouteForPcbPath = ({
     }
   }
 
-  const hasVia = path.some((point) => typeof point !== "string" && point.via)
+  const hasVia = route.some((point) => point.route_type === "via")
   // Independent paths constrain only their own selector ports. Coordinate-only
   // paths keep the anchor layer; explicit vias keep their saved transitions.
   if (!hasVia && pathPorts.length > 0) {
-    const sharedLayer = pathPorts[0]
-      .getAvailablePcbLayers()
-      .find((layer) =>
-        pathPorts.every((port) => port.getAvailablePcbLayers().includes(layer)),
-      )
+    const sharedLayer = getSharedPcbLayer(pathPorts)
     if (!sharedLayer) {
       return { error: { type: "no_shared_copper_layer", ports: pathPorts } }
     }

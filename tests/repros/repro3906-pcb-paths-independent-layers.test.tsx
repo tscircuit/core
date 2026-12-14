@@ -1,15 +1,22 @@
-import { expect, test } from "bun:test"
+import { beforeAll, expect, test } from "bun:test"
 import { createPcbLayerStackSvg } from "tests/fixtures/create-pcb-layer-stack-svg"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("pcbPaths chooses each branch layer independently of its coordinate anchor", async () => {
-  const { circuit } = getTestFixture({ platform: { schematicDisabled: true } })
+const { circuit } = getTestFixture({ platform: { schematicDisabled: true } })
+
+beforeAll(async () => {
   circuit.add(
-    <board width={10} height={10} layers={2} routingDisabled>
+    <board
+      width={12}
+      height={12}
+      layers={4}
+      routingDisabled
+      allowBlindAndBuriedVias
+    >
       <chip
         name="TOP"
         pcbX={-3}
-        pinLabels={{ pin1: "SIGNAL" }}
+        pinLabels={{ pin1: "TOP" }}
         footprint={
           <footprint>
             <smtpad portHints={["1"]} shape="rect" width={1} height={1} />
@@ -18,7 +25,7 @@ test("pcbPaths chooses each branch layer independently of its coordinate anchor"
       />
       <chip
         name="J1"
-        pinLabels={{ pin1: "SIGNAL" }}
+        pinLabels={{ pin1: "PTH" }}
         footprint={
           <footprint>
             <platedhole
@@ -34,52 +41,50 @@ test("pcbPaths chooses each branch layer independently of its coordinate anchor"
         name="BOTTOM"
         pcbX={3}
         layer="bottom"
-        pinLabels={{ pin1: "SIGNAL" }}
+        pinLabels={{ pin1: "BOTTOM" }}
         footprint={
           <footprint>
             <smtpad portHints={["1"]} shape="rect" width={1} height={1} />
           </footprint>
         }
       />
+      <via name="V1" pcbY={-3} fromLayer="inner2" toLayer="bottom" />
       <trace
-        path={["TOP.pin1", "J1.pin1", "BOTTOM.pin1"]}
+        path={["TOP.pin1", "J1.pin1", "BOTTOM.pin1", "V1.inner2"]}
         pcbPathRelativeTo="TOP.pin1"
         pcbPaths={[
           ["TOP.pin1", { x: 1.5, y: 1 }, "J1.pin1"],
           ["J1.pin1", { x: 4.5, y: 1 }, "BOTTOM.pin1"],
-          [{ x: 6, y: -1 }, "BOTTOM.pin1"],
+          ["BOTTOM.pin1", { x: 4.5, y: -1 }, "J1.pin1"],
+          [{ x: 6, y: -2 }, "BOTTOM.pin1"],
+          ["J1.pin1", { x: 3, y: -1.5 }, "V1.inner2"],
         ]}
-        thickness={0.25}
       />
       <pcbnotetext
-        text="Top branch reaches PTH; bottom branches reach bottom pad"
-        pcbY={3.5}
+        text="Each pcbPaths branch uses its own ports' layer"
+        pcbY={4.5}
+        fontSize={0.3}
+      />
+      <pcbnotetext
+        text="Top anchor; bottom branches; inner2 to V1"
+        pcbY={-4.5}
         fontSize={0.3}
       />
     </board>,
   )
   await circuit.renderUntilSettled()
-
-  expect(circuit.db.pcb_trace.list().map((trace) => trace.route)).toMatchObject(
-    [
-      [
-        { route_type: "wire", x: -3, y: 0, layer: "top" },
-        { route_type: "wire", x: -1.5, y: 1, layer: "top" },
-        { route_type: "wire", x: 0, y: 0, layer: "top" },
-      ],
-      [
-        { route_type: "wire", x: 0, y: 0, layer: "bottom" },
-        { route_type: "wire", x: 1.5, y: 1, layer: "bottom" },
-        { route_type: "wire", x: 3, y: 0, layer: "bottom" },
-      ],
-      [
-        { route_type: "wire", x: 3, y: -1, layer: "bottom" },
-        { route_type: "wire", x: 3, y: 0, layer: "bottom" },
-      ],
-    ],
-  )
-  expect(circuit.db.pcb_trace_error.list()).toEqual([])
   await expect(
     createPcbLayerStackSvg(circuit.getCircuitJson()),
   ).toMatchSvgSnapshot(import.meta.path, undefined, { diffThresholdPercent: 0 })
+})
+
+test("pcbPaths selects each branch's copper layer", () => {
+  expect(circuit.db.pcb_trace.list().map(({ route }) => route)).toMatchObject([
+    [{ layer: "top" }, { layer: "top" }, { layer: "top" }],
+    [{ layer: "bottom" }, { layer: "bottom" }, { layer: "bottom" }],
+    [{ layer: "bottom" }, { layer: "bottom" }, { layer: "bottom" }],
+    [{ x: 3, y: -2, layer: "bottom" }, { layer: "bottom" }],
+    [{ layer: "inner2" }, { layer: "inner2" }, { layer: "inner2" }],
+  ])
+  expect(circuit.db.pcb_trace_error.list()).toEqual([])
 })

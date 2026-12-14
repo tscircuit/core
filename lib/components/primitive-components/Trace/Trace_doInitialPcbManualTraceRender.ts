@@ -1,25 +1,26 @@
-import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
+import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import {
+  pcb_via,
   type LayerRef,
   type PcbTraceRoutePoint,
   type PcbVia,
-  pcb_via,
 } from "circuit-json"
-import { TraceConnectionError } from "lib/errors"
-import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
-import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
-import type { ManualPcbPathPoint } from "lib/utils/pcbTraceRouteToPcbPath"
-import { applyToPoint, identity } from "transformation-matrix"
-import { getViaDiameterDefaults } from "../../../utils/pcbStyle/getViaDiameterDefaults"
-import { clipTraceEndAtPad } from "../../../utils/trace-clipping/clipTraceEndAtPad"
+import { getTraceLength } from "./trace-utils/compute-trace-length"
+import { insertPcbPathViaContactErrors } from "./insert-pcb-path-via-contact-errors"
 import type { Port } from "../Port"
 import type { Trace } from "./Trace"
+import { applyToPoint, identity } from "transformation-matrix"
+import { clipTraceEndAtPad } from "../../../utils/trace-clipping/clipTraceEndAtPad"
+import { getViaDiameterDefaults } from "../../../utils/pcbStyle/getViaDiameterDefaults"
+import type { ManualPcbPathPoint } from "lib/utils/pcbTraceRouteToPcbPath"
+import { TraceConnectionError } from "lib/errors"
 import { getPcbSelectorErrorForTracePort } from "./getPcbSelectorErrorForTracePort"
-import { insertPcbPathError } from "./insert-pcb-path-error"
-import { insertPcbPathViaContactErrors } from "./insert-pcb-path-via-contact-errors"
-import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
+import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
+import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { renderPcbPaths } from "./render-pcb-paths"
-import { getTraceLength } from "./trace-utils/compute-trace-length"
+import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
+import { getSharedPcbLayer } from "./get-shared-pcb-layer"
+import { insertPcbPathError } from "./insert-pcb-path-error"
 
 const findInflatedPcbViaForPoint = (
   vias: PcbVia[] | undefined,
@@ -380,10 +381,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   // Without a via, every wire stays on one layer shared by both ports.
   // Explicit via paths retain their saved starting layer and transitions.
   if (otherPort && !hasVia) {
-    const otherLayers = otherPort.getAvailablePcbLayers()
-    const sharedLayer = anchorLayers.find((layer) =>
-      otherLayers.includes(layer),
-    )
+    const sharedLayer = getSharedPcbLayer([anchorPort, otherPort])
     if (!sharedLayer) {
       insertPcbPathError({
         trace,
