@@ -290,5 +290,37 @@
     "H616 is near deadline in both revisions: latest pair50/53 each, balanced four repeats53/53 with identical copper.",
     "No broad speedup or memory reduction. Completed ButterStick2.5GiB versus incomplete baseline1.4GiB.",
     "Unshipped via-cost-lower-bound research did not clear ARM deadline."
+  ],
+  "unshippedResearch": [
+    {
+      "name": "remaining via cost lower bound",
+      "commit": "6eaef03edea8af8a748220fdc09be64d0c832872",
+      "run": 49230309593,
+      "outcome": "ARM0/55timeout120"
+    },
+    {
+      "name": "cell history cache",
+      "commit": "1c4cdc9437fc064173e4c7b654c64e51ff0e9c07",
+      "run": 49231196691,
+      "outcome": "ARM0/55timeout120"
+    },
+    {
+      "name": "existing grid frontier",
+      "commit": "58d727e2d9c4e71d4b4060d6db6447242ff00c47",
+      "run": 49232207852,
+      "outcome": "ARM0/55timeout120;19focusedtests pass"
+    },
+    {
+      "name": "multi-goal bounding box",
+      "commit": "f3abf257d57f4964bd1ee5a2625d4f16cfddc02a",
+      "run": 49233197489,
+      "outcome": "both x86 and ARM0/55timeout120;rejected"
+    },
+    {
+      "name": "exact multi-goal distance field",
+      "commit": "0f062ded548cb55c31673492b213cf1ca9695dea",
+      "run": 49235639909,
+      "outcome": "x86fully accepted55/55,8length,6coupling,0physical90.32s;ARM0/55timeout120;no promotion;20focusedtests pass"
+    }
   ]
 }
