@@ -413,7 +413,11 @@ export function Group_getRoutingPhasePlans(
       autorouter === undefined
         ? group._getAutorouterConfig()
         : getPresetAutoroutingConfig(autorouter, group.root?.platform)
-    if (config.preset === "fanout" || config.preset === "single_layer_fanout")
+    if (
+      ["fanout", "single_layer_fanout", "grid_escape"].includes(
+        config.preset ?? "",
+      )
+    )
       continue
 
     const selected = selectedTracesByPhaseIndex.get(phaseIndex)!
@@ -596,7 +600,7 @@ export function Group_getRoutingPhasePlans(
       plan.autorouter !== undefined
         ? getPresetAutoroutingConfig(plan.autorouter, group.root?.platform)
         : group._getAutorouterConfig()
-    const isFanout = ["fanout", "single_layer_fanout"].includes(
+    const isFanout = ["fanout", "single_layer_fanout", "grid_escape"].includes(
       config.preset ?? "",
     )
     plan.getPrecomputedRoutingResult = (input) =>

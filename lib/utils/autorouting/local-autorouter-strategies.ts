@@ -15,6 +15,7 @@ import {
 } from "./CapacityMeshAutorouter"
 import { FanoutAutorouter, type FanoutAutorouterMode } from "./FanoutAutorouter"
 import type { GenericLocalAutorouter } from "./GenericLocalAutorouter"
+import { GridEscapeAutorouter } from "./GridEscapeAutorouter"
 import type { SimpleRouteBounds, SimpleRouteJson } from "./SimpleRouteJson"
 import {
   type NormalizedAutorouterConfig,
@@ -124,6 +125,21 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
     createFanoutAutorouterStrategy("single_layer_fanout"),
   ],
   ["fanout", createFanoutAutorouterStrategy("fanout")],
+  [
+    "grid_escape",
+    {
+      name: "grid_escape",
+      preserveOutputTracesInLaterPhases: true,
+      followUpAutorouter: "default",
+      cacheable: false,
+      getSolverName: () => "GridEscapeSolver",
+      create: ({ simpleRouteJson, fanoutRoutingLayers, onSolverStarted }) =>
+        new GridEscapeAutorouter(simpleRouteJson, {
+          fanoutRoutingLayers,
+          onSolverStarted,
+        }),
+    },
+  ],
   [
     "dogbone",
     {
