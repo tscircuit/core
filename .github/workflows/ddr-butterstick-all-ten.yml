@@ -1,4 +1,4 @@
-name: ButterStick fix on all ten unchanged native Core DDR circuits
+name: Final ButterStick fix on all ten unchanged native Core DDR circuits
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
@@ -17,11 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: b59810a42d3a9d09afe49927a07769449a40810e, path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: fb7652fe7530fbfbcf0948ebbb09e44727765742, path: bus, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: tscircuit/fanout-solver, ref: 12414dfa7272d6ac24fdde4b664f9cf4340848bc, path: fanout, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: 967e39edf9341bb328538a8c361f5de5c604d918, path: autorouter, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 3bf133f6658c3660fccdbf69069f8054c12b5bdb, path: autorouter, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Install and substitute only the research Bus entry and Fanout source
@@ -34,8 +34,8 @@ jobs:
           p=Path('.runtime/base/package.json');d=json.loads(p.read_text());d['dependencies']['tscircuit']='0.0.3348';p.write_text(json.dumps(d))
           PYBASE
           for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
-          (cd ../bus && bun install --backend copyfile --ignore-scripts && git apply ../analysis/scripts/analysis/butterstick-bus-candidate.patch)
-          (cd ../autorouter && bun install --backend copyfile --ignore-scripts && git apply ../analysis/scripts/analysis/butterstick-autorouter-candidate.patch && bun build lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/AutoroutingPipelineSolver9_PreloadedTraceGraph.ts --target=bun --outfile=../source-ar-candidate.js)
+          (cd ../bus && bun install --backend copyfile --ignore-scripts)
+          (cd ../autorouter && bun install --backend copyfile --ignore-scripts && bun build lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/AutoroutingPipelineSolver9_PreloadedTraceGraph.ts --target=bun --outfile=../source-ar-candidate.js)
           python3 - <<'PY'
           from pathlib import Path
           import shutil
