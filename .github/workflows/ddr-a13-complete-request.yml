@@ -1,0 +1,43 @@
+name: A13 complete public pair request on published SDK3352
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-complete-request.yml]
+permissions: {contents: read}
+jobs:
+  capture:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual published SDK and public TSX request
+        run: |
+          mkdir -p .runtime/request
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('.runtime/request')
+          (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3352','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}}))
+          (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+          (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          (cd .runtime/request && bun install --backend copyfile --ignore-scripts)
+      - name: Capture the unchanged 120-second public user workflow
+        run: |
+          bun scripts/analysis/run-next-published-ddr.ts .runtime/request a13 results > request.log 2>&1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          row=json.loads(Path('results/public.json').read_text())
+          print('A13_COMPLETE_REQUEST:'+json.dumps(row))
+          input=json.loads(Path('results/a13/phase-1-start.srj.json').read_text())
+          assert len(input['differentialPairs'])==6
+          assert all(pair['maxUncoupledLength']==7.5 and pair['traceGap']==0.1249 for pair in input['differentialPairs'])
+          print('A13_COMPLETE_REQUEST_PHASES:'+Path('results/a13/progress.json').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: a13-complete-request, path: results, retention-days: 14}
