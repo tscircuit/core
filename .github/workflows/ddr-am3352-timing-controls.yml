@@ -1,0 +1,46 @@
+name: Balanced AM3352 timing control for unchanged accepted routing
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-am3352-timing-controls.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: b9c456945d1d7bbfac054e8c078b9962efc238fc, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 63e221a5d4de5f528100895df7e67d17c5a35bcc, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.0'}
+      - name: Independent installs before timing
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ['lib/index.ts','node_modules/@tscircuit/checks/dist/index.js']:
+              a,b=[Path(side)/name for side in ['base','head']];assert a.stat().st_ino!=b.stat().st_ino,name
+          PY
+      - name: Same trusted harness and original 3600 second budget in both orders
+        run: |
+          bun base/scripts/pr-benchmark/run-pair.ts --sample inner-layers-right --timeout-seconds 3600 --main base/lib/index.ts --pr head/lib/index.ts --main-sha b9c456945d1d7bbfac054e8c078b9962efc238fc --pr-sha 63e221a5d4de5f528100895df7e67d17c5a35bcc --controller-sha b9c456945d1d7bbfac054e8c078b9962efc238fc --output results/forward.json
+          bun base/scripts/pr-benchmark/run-pair.ts --sample inner-layers-right --timeout-seconds 3600 --main head/lib/index.ts --pr base/lib/index.ts --main-sha 63e221a5d4de5f528100895df7e67d17c5a35bcc --pr-sha b9c456945d1d7bbfac054e8c078b9962efc238fc --controller-sha b9c456945d1d7bbfac054e8c078b9962efc238fc --output results/reverse.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          reports=[]
+          for p in [Path('results/forward.json'),Path('results/reverse.json')]:
+              d=json.loads(p.read_text())
+              for side in d['metadata']['order']:
+                  r=d[side]['report'];assert r['solved'] and r['status']=='solved' and r['routedSignals']==r['requestedSignals']==47
+                  assert r['fixedPowerPreserved'] and r['inputUnchanged'] and r['validation']['valid'] and r['validation']['matched']
+                  reports.append({'source':d['metadata'][side+'Sha'],'report':r})
+          for row in reports[1:]:
+              for field in ['inputSha256','iterations','validation']:assert row['report'][field]==reports[0]['report'][field],field
+          for row in reports:print('BALANCED_AM3352:'+json.dumps({'source':row['source'],'seconds':row['report']['solveMilliseconds']/1000,'iterations':row['report']['iterations'],'signals':row['report']['routedSignals']}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: balanced-am3352-timing, path: results, retention-days: 30}
