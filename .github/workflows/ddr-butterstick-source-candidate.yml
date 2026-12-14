@@ -2,7 +2,7 @@ name: ButterStick connected-barrel routing through Core
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
-    paths: [.github/workflows/ddr-butterstick-source-candidate.yml]
+    paths: [.github/workflows/ddr-butterstick-source-candidate.yml, scripts/analysis/butterstick-bus-candidate.patch]
 permissions: {contents: read, actions: read}
 jobs:
   render:
@@ -43,6 +43,20 @@ jobs:
             assert source.count(needle)==1
             source=source.replace(needle,'const busTickStarted = performance.now(); while (performance.now() - busTickStarted < 250 && !this.solver.solved && !this.solver.failed)',1)
           core.write_text('import { BusLanesPipelineSolver } from "'+str(root/'bus/lib/bus-lanes-pipeline-solver.ts')+'";\n'+source)
+          observer='''
+          import {appendFileSync} from 'node:fs'
+          import {BusLanesPipelineSolver} from 'BUS_SOURCE'
+          const started=performance.now(),ids=new WeakMap(),phases=new WeakMap();let serial=0
+          const original=BusLanesPipelineSolver.prototype._step
+          BusLanesPipelineSolver.prototype._step=function(){
+            if(!ids.has(this))ids.set(this,++serial)
+            const value=original.call(this)
+            if(phases.get(this)!==this.phase){phases.set(this,this.phase);appendFileSync('PROFILE_PATH',JSON.stringify({seconds:(performance.now()-started)/1000,id:ids.get(this),phase:this.phase,connections:this.input.connections.length,solved:this.solved,failed:this.failed,error:this.error})+'\\n')}
+            return value
+          }
+          export {RootCircuit} from 'tscircuit'
+          '''.replace('BUS_SOURCE',str(root/'bus/lib/bus-lanes-pipeline-solver.ts')).replace('PROFILE_PATH',str(root/'bus-profile.jsonl'))
+          Path('.runtime/head/index.ts').write_text(observer)
           shutil.copyfile('scripts/analysis/butterstick-coupled-request.tsx','.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
           PY
       - name: Render the same request under the unchanged 120 second budget
@@ -56,6 +70,8 @@ jobs:
           from pathlib import Path
           p=Path('results/public.json')
           if p.exists():
+            profile=Path('bus-profile.jsonl')
+            if profile.exists():print('BUS_PHASE_PROFILE:'+profile.read_text())
             j=json.loads(p.read_text());print('BUTTERSTICK_CANDIDATE:'+json.dumps({k:j.get(k) for k in ['status','connected','requested','seconds','physicalFindings','phases','failures']}))
             print('LENGTH_STATUS:'+json.dumps([{k:c.get(k) for k in ['name','status','assessmentOnly','actualSkewMm','maxLengthSkew']} for c in j['constraints']]))
             assert j['connected']==j['requested']==55 and j['physicalFindings']==0,'Whole-board completion is not proven'

@@ -1,13 +1,13 @@
 diff --git a/lib/bus-lanes-pipeline-solver.ts b/lib/bus-lanes-pipeline-solver.ts
-index cdf0b0a..6d98c16 100644
+index cdf0b0a..c9402af 100644
 --- a/lib/bus-lanes-pipeline-solver.ts
 +++ b/lib/bus-lanes-pipeline-solver.ts
 @@ -1,3 +1,4 @@
-+import { getTerminalViaLayers } from "./get-terminal-via-layers"
++import { getSuppliedTerminalLayers } from "./get-supplied-terminal-layers"
  import { getComponentPad } from "./get-component-pad"
  import {
    surfaceBridgeEligible,
-@@ -175,8 +176,11 @@ function canRouteOnPadLayers(input: SimpleRouteJson): boolean {
+@@ -175,8 +176,14 @@ function canRouteOnPadLayers(input: SimpleRouteJson): boolean {
          (surfaceBridgeEligible(input, connection) ||
            (!needsGroupedRouting &&
              surfaceCarrierLayers({ input, connection }).length > 0)) &&
@@ -16,12 +16,15 @@ index cdf0b0a..6d98c16 100644
 +        connection.pointsToConnect.every(
 +          (point) =>
 +            isUnroutedComponentPad(input, connection, point) ||
-+            getTerminalViaLayers({ input, connection, terminal: point }) !==
-+              undefined,
++            getSuppliedTerminalLayers({
++              input,
++              connection,
++              terminal: point,
++            }) !== undefined,
          ),
      )
    )
-@@ -771,32 +775,12 @@ export class BusLanesPipelineSolver extends BaseSolver {
+@@ -771,32 +778,12 @@ export class BusLanesPipelineSolver extends BaseSolver {
    ): boolean {
      if (getComponentPad({ input: this.routingInput, connection, point }))
        return true
@@ -52,7 +55,7 @@ index cdf0b0a..6d98c16 100644
 -          )
 -        }),
 +    return (
-+      getTerminalViaLayers({
++      getSuppliedTerminalLayers({
 +        input: this.routingInput,
 +        connection,
 +        terminal: point,
@@ -60,6 +63,25 @@ index cdf0b0a..6d98c16 100644
      )
    }
    getConstructorParams() {
+@@ -1379,7 +1366,8 @@ export class BusLanesPipelineSolver extends BaseSolver {
+     // Untimed buses try ordinary lane routing first; retain surface-site search
+     // on the first retry when that simpler allocation cannot complete.
+     let surfaceRoutingAttempt = 0
+-    if (!hasTimingConstraints) surfaceRoutingAttempt = 1
++    if (!hasTimingConstraints && !this.canNegotiateGeneratedSites)
++      surfaceRoutingAttempt = 1
+     const needsSharedSurfaceRouting = buses.length > 1 || hasMaxBusLength
+     if (
+       this.attempt === surfaceRoutingAttempt &&
+@@ -1387,7 +1375,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+       this.options.denseSearch &&
+       needsSharedSurfaceRouting &&
+       canRouteOnPadLayers(this.routingInput) &&
+-      !independentGroups
++      (!independentGroups || this.canNegotiateGeneratedSites)
+     ) {
+       this.sharedPackages = routeFreshSurfaceBuses(
+         this.routingInput,
 diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
 index f4d3bfd..c2b2073 100644
 --- a/lib/coupled-pair-routing.ts
@@ -138,20 +160,20 @@ index 0000000..bd92410
 +      .filter((owner): owner is CopperOwnerId => owner !== undefined),
 +  )
 +}
-diff --git a/lib/get-terminal-via-layers.ts b/lib/get-terminal-via-layers.ts
+diff --git a/lib/get-supplied-terminal-layers.ts b/lib/get-supplied-terminal-layers.ts
 new file mode 100644
-index 0000000..f925ea1
+index 0000000..cefd751
 --- /dev/null
-+++ b/lib/get-terminal-via-layers.ts
-@@ -0,0 +1,48 @@
++++ b/lib/get-supplied-terminal-layers.ts
+@@ -0,0 +1,56 @@
 +import {
 +  getCopperLayerNames,
 +  getRouteViaSpanLayers,
 +} from "@tscircuit/fanout-solver"
 +import type { Connection, SimpleRouteJson, Terminal } from "./types"
 +
-+/** The terminal's declared layers must exist in its supplied, owned barrel. */
-+export function getTerminalViaLayers({
++/** Reuse a supplied wire junction or the verified span of its owned barrel. */
++export function getSuppliedTerminalLayers({
 +  input,
 +  connection,
 +  terminal,
@@ -160,7 +182,8 @@ index 0000000..f925ea1
 +  connection: Connection
 +  terminal: Terminal
 +}): Terminal["layer"][] | undefined {
-+  if (!terminal.layers?.includes(terminal.layer)) return undefined
++  const declaredLayers = terminal.layers ?? [terminal.layer]
++  if (!declaredLayers.includes(terminal.layer)) return undefined
 +  const physicalLayers = getCopperLayerNames(input.layerCount)
 +  for (const trace of input.traces ?? []) {
 +    if (
@@ -170,6 +193,13 @@ index 0000000..f925ea1
 +    )
 +      continue
 +    for (const via of trace.route) {
++      if (
++        via.route_type === "wire" &&
++        declaredLayers.length === 1 &&
++        via.layer === terminal.layer &&
++        Math.hypot(via.x - terminal.x, via.y - terminal.y) < 1e-8
++      )
++        return declaredLayers
 +      if (
 +        via.route_type !== "via" ||
 +        Math.hypot(via.x - terminal.x, via.y - terminal.y) > 1e-8
@@ -183,15 +213,37 @@ index 0000000..f925ea1
 +        allowBlindAndBuriedVias: input.allowBlindAndBuriedVias ?? false,
 +      })
 +      if (
-+        terminal.layers.every(
++        declaredLayers.every(
 +          (layer) => physicalLayers.includes(layer) && layers.includes(layer),
 +        )
 +      )
-+        return terminal.layers
++        return declaredLayers
 +    }
 +  }
 +  return undefined
 +}
+diff --git a/lib/normalize-surface-carriers.ts b/lib/normalize-surface-carriers.ts
+index c07257d..e1028dc 100644
+--- a/lib/normalize-surface-carriers.ts
++++ b/lib/normalize-surface-carriers.ts
+@@ -240,7 +240,7 @@ export function normalizeSurfaceCarriers(
+       input,
+       {
+         ...connection,
+-        pointsToConnect: [trace.route[0], trace.route.at(-1)!] as Wire[],
++        pointsToConnect: [trace.route[0], trace.route.at(-1)!].map(point=>({...point,layers:undefined})) as Wire[],
+       },
+       (trace.route[0] as Wire).width,
+       hard,
+@@ -316,7 +316,7 @@ export function normalizeSurfaceCarriers(
+         return trace
+           ? {
+               ...connection,
+-              pointsToConnect: [trace.route[0], trace.route.at(-1)!] as Wire[],
++              pointsToConnect: [trace.route[0], trace.route.at(-1)!].map(point=>({...point,layers:undefined})) as Wire[],
+             }
+           : connection
+       }),
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
 index 646d021..4757304 100644
 --- a/lib/plan-shared-pair-corridors.ts
@@ -314,12 +366,12 @@ index 45ed160..ac969f2 100644
      if (!count) return candidate
    }
 diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
-index d28a6d3..4690824 100644
+index d28a6d3..5e2ada0 100644
 --- a/lib/route-surface-bridge.ts
 +++ b/lib/route-surface-bridge.ts
 @@ -1,3 +1,5 @@
 +import { getConnectedCopperTerminals } from "./get-connected-copper-terminals"
-+import { getTerminalViaLayers } from "./get-terminal-via-layers"
++import { getSuppliedTerminalLayers } from "./get-supplied-terminal-layers"
  import { effectiveCarrierLayers } from "./effective-carrier-layers"
  import { CopperIndex } from "./copper-index"
  import { CopperConflictIndex } from "./copper-conflict-index"
@@ -331,7 +383,7 @@ index d28a6d3..4690824 100644
    carrier: Trace
    escapes: Trace[]
  }
-@@ -487,25 +490,48 @@ export function* routeSurfaceBridge(
+@@ -487,25 +490,50 @@ export function* routeSurfaceBridge(
      }
      return softLands[cell] === 1 ? 0 : softPenalty
    }
@@ -359,9 +411,11 @@ index d28a6d3..4690824 100644
 +      for (const anchor of anchors[end]) {
 +        if (
 +          !(
-+            getTerminalViaLayers({ input, connection, terminal: anchor }) ?? [
-+              anchor.layer,
-+            ]
++            getSuppliedTerminalLayers({
++              input,
++              connection,
++              terminal: anchor,
++            }) ?? [anchor.layer]
 +          ).includes(layer)
 +        )
 +          continue
@@ -398,7 +452,7 @@ index d28a6d3..4690824 100644
    // A freshly placed first barrel must not suppress a longer middle-plane
    // path that has travelled far enough to place a second barrel. Keep those
    // drill-clear states separate while retaining a bounded raster state count.
-@@ -522,33 +548,34 @@ export function* routeSurfaceBridge(
+@@ -522,33 +550,34 @@ export function* routeSurfaceBridge(
    const queue = new MinHeap<Label>(),
      costs = new Float64Array(size * maxVias * 2)
    costs.fill(Infinity)
@@ -450,7 +504,7 @@ index d28a6d3..4690824 100644
          point,
          input,
          connection,
-@@ -565,7 +592,12 @@ export function* routeSurfaceBridge(
+@@ -565,7 +594,12 @@ export function* routeSurfaceBridge(
          length(joinSignalEscapes(result.carrier, result.escapes).route) <=
            maxLength + 1e-8
        )
@@ -464,34 +518,38 @@ index d28a6d3..4690824 100644
      }
      const x = current.cell % columns,
        y = Math.floor(current.cell / columns),
-@@ -733,7 +765,7 @@ function materialize(
+@@ -732,8 +766,9 @@ function materialize(
+   chain.reverse()
    let route: Trace["route"] = chain[0].attachment!.map((at) => ({
      ...at,
++    layers: undefined,
      route_type: "wire",
 -    layer: layers[0],
 +    layer: layers[chain[0].count % 2],
      width,
    }))
    for (const label of chain.slice(1)) {
-@@ -755,7 +787,7 @@ function materialize(
+@@ -754,8 +789,9 @@ function materialize(
+   route.push(
      ...goal.slice(1).map((at) => ({
        ...at,
++      layers: undefined,
        route_type: "wire" as const,
 -      layer: layers[0],
 +      layer: layers[found.count % 2],
        width,
      })),
    )
-@@ -872,7 +904,7 @@ function materialize(
+@@ -872,7 +908,7 @@ function materialize(
    if (!vias.length)
      return {
        carrier: joined,
 -      escapes: connection.pointsToConnect.map((pad, end) => ({
-+      escapes: [route[0], route.at(-1)!].map((pad, end) => ({
++      escapes: [route[0] as Wire, route.at(-1)! as Wire].map((pad, end) => ({
          ...joined,
          pcb_trace_id: uniqueId(
            `surface_bridge_escape_${connection.name}_${end}`,
-@@ -880,7 +912,9 @@ function materialize(
+@@ -880,7 +916,9 @@ function materialize(
          route: [{ ...pad, route_type: "wire", width }],
        })),
      }
@@ -502,7 +560,7 @@ index d28a6d3..4690824 100644
    // Check every manufactured barrel, including later transitions within the
    // target-owned approach, rather than only the two carrier handoffs.
    if (
-@@ -897,8 +931,10 @@ function materialize(
+@@ -897,8 +935,10 @@ function materialize(
      )
    )
      return null
@@ -515,7 +573,7 @@ index d28a6d3..4690824 100644
      reverse = (points: Trace["route"]) =>
        [...points]
          .reverse()
-@@ -916,12 +952,15 @@ function materialize(
+@@ -916,12 +956,15 @@ function materialize(
        {
          ...joined,
          pcb_trace_id: uniqueId(`surface_bridge_escape_${connection.name}_0`),
