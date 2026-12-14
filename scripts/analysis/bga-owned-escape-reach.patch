@@ -1,0 +1,37 @@
+diff --git a/lib/bga-escape-routing/findTerminalEscape.ts b/lib/bga-escape-routing/findTerminalEscape.ts
+index fcbbc56..ba5df28 100644
+--- a/lib/bga-escape-routing/findTerminalEscape.ts
++++ b/lib/bga-escape-routing/findTerminalEscape.ts
+@@ -39,10 +39,19 @@ export function findTerminalEscape(
+   // Search up to three pitches along the surface. A long excursion is a routing
+   // problem in its own right and does not qualify as a local pad escape.
+   const maxSteps = 3 * cellsPerBallPitch
++  const ownedViaSites = new Set(
++    [...copper.existingViaOwners]
++      .filter(([, owner]) => owner === terminal.owner)
++      .map(([site]) => site),
++  )
+   while (frontier.length > 0) {
+     const { cell, cost } = frontier.pop()!
+     if (cost !== costs.get(cell)) continue
+-    if (copper.canPlaceVia(cell % grid.layerSize, terminal.owner)) {
++    const viaSite = cell % grid.layerSize
++    if (
++      (cost <= maxSteps || ownedViaSites.has(viaSite)) &&
++      copper.canPlaceVia(viaSite, terminal.owner)
++    ) {
+       count++
+       distance = Math.min(distance, cost)
+       if (!countSites) {
+@@ -69,7 +78,10 @@ export function findTerminalEscape(
+       const owner = wireMask[neighbor]
+       if (owner !== 0 && owner !== terminal.owner) continue
+       const nextCost = cost + (dx && dy ? Math.SQRT2 : 1)
+-      if (nextCost > maxSteps || nextCost >= (costs.get(neighbor) ?? Infinity))
++      if (
++        (nextCost > maxSteps && ownedViaSites.size === 0) ||
++        nextCost >= (costs.get(neighbor) ?? Infinity)
++      )
+         continue
+       costs.set(neighbor, nextCost)
+       parents.set(neighbor, cell)
