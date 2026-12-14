@@ -1,4 +1,4 @@
-name: Preserve original carrier ranking and reach existing native barrels
+name: Original carrier ranking and rule-aware existing-barrel escapes
 on:
   push:
     branches: [analysis/ddr-next-sample-20261214]
@@ -26,10 +26,19 @@ jobs:
         with: {repository: tscircuit/bga-escape-routing-solver, ref: 394b93586f56ab55dcc545cbd38e6f0eee173f92, path: bga, persist-credentials: false}
       - name: Reuse supplied via sites without limiting their approach to new-escape distance
         working-directory: bga
-        run: git apply ../analysis/scripts/analysis/bga-owned-escape-reach.patch
-      - name: Preserve original carrier ranking and retain searched alternatives
+        run: git apply --unidiff-zero ../analysis/scripts/analysis/bga-owned-escape-reach.patch
+      - name: Restore original carrier ranking without adding candidate-pool logic
         working-directory: bus
-        run: git apply ../analysis/scripts/analysis/carrier-candidate-pool.patch
+        run: git apply --unidiff-zero ../analysis/scripts/analysis/carrier-candidate-pool.patch
+      - name: Pass the declared via copper spacing into BGA routing
+        working-directory: autorouter
+        run: |
+          python3 - <<'PYCLEARANCE'
+          from pathlib import Path
+          p=Path('lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getBgaEscapeRoutingInput.ts')
+          s=p.read_text();needle='          traceClearance: clearance,';assert s.count(needle)==1
+          p.write_text(s.replace(needle,'          minPadEdgeToPadEdgeClearance: inputSrj.minPadEdgeToPadEdgeClearance,\n'+needle))
+          PYCLEARANCE
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Install and substitute only the research Bus entry and Fanout source

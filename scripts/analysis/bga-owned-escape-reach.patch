@@ -1,37 +1,46 @@
+diff --git a/lib/bga-escape-routing/BgaRoutingCopper.ts b/lib/bga-escape-routing/BgaRoutingCopper.ts
+index e32c0d5..23e80bf 100644
+--- a/lib/bga-escape-routing/BgaRoutingCopper.ts
++++ b/lib/bga-escape-routing/BgaRoutingCopper.ts
+@@ -237 +237,2 @@ export class BgaRoutingCopper {
+-              (padDiameter + this.via.padDiameter) / 2 + this.clearance,
++              (padDiameter + this.via.padDiameter) / 2 +
++                (this.board.minPadEdgeToPadEdgeClearance ?? this.clearance),
+@@ -280,0 +282,8 @@ export class BgaRoutingCopper {
++  getReusableViaSites(owner: number): Set<ViaSiteId> {
++    return new Set(
++      [...this.existingViaOwners]
++        .filter(([site, viaOwner]) => viaOwner === owner && this.canPlaceVia(site, owner))
++        .map(([site]) => site),
++    )
++  }
++
 diff --git a/lib/bga-escape-routing/findTerminalEscape.ts b/lib/bga-escape-routing/findTerminalEscape.ts
-index fcbbc56..ba5df28 100644
+index fcbbc56..8745a93 100644
 --- a/lib/bga-escape-routing/findTerminalEscape.ts
 +++ b/lib/bga-escape-routing/findTerminalEscape.ts
-@@ -39,10 +39,19 @@ export function findTerminalEscape(
-   // Search up to three pitches along the surface. A long excursion is a routing
-   // problem in its own right and does not qualify as a local pad escape.
-   const maxSteps = 3 * cellsPerBallPitch
-+  const ownedViaSites = new Set(
-+    [...copper.existingViaOwners]
-+      .filter(([, owner]) => owner === terminal.owner)
-+      .map(([site]) => site),
-+  )
-   while (frontier.length > 0) {
-     const { cell, cost } = frontier.pop()!
-     if (cost !== costs.get(cell)) continue
+@@ -39,2 +39 @@ export function findTerminalEscape(
+-  // Search up to three pitches along the surface. A long excursion is a routing
+-  // problem in its own right and does not qualify as a local pad escape.
++  // Keep newly placed vias local; an existing owned barrel may need a longer approach.
+@@ -41,0 +41 @@ export function findTerminalEscape(
++  const ownedViaSites = copper.getReusableViaSites(terminal.owner)
+@@ -45 +45,5 @@ export function findTerminalEscape(
 -    if (copper.canPlaceVia(cell % grid.layerSize, terminal.owner)) {
 +    const viaSite = cell % grid.layerSize
 +    if (
 +      (cost <= maxSteps || ownedViaSites.has(viaSite)) &&
 +      copper.canPlaceVia(viaSite, terminal.owner)
 +    ) {
-       count++
-       distance = Math.min(distance, cost)
-       if (!countSites) {
-@@ -69,7 +78,10 @@ export function findTerminalEscape(
-       const owner = wireMask[neighbor]
-       if (owner !== 0 && owner !== terminal.owner) continue
-       const nextCost = cost + (dx && dy ? Math.SQRT2 : 1)
+@@ -72 +76,4 @@ export function findTerminalEscape(
 -      if (nextCost > maxSteps || nextCost >= (costs.get(neighbor) ?? Infinity))
 +      if (
 +        (nextCost > maxSteps && ownedViaSites.size === 0) ||
 +        nextCost >= (costs.get(neighbor) ?? Infinity)
 +      )
-         continue
-       costs.set(neighbor, nextCost)
-       parents.set(neighbor, cell)
+diff --git a/lib/bga-escape-routing/types.ts b/lib/bga-escape-routing/types.ts
+index 477ed91..745b574 100644
+--- a/lib/bga-escape-routing/types.ts
++++ b/lib/bga-escape-routing/types.ts
+@@ -65,0 +66 @@ export interface BgaRoutingBoard {
++  minPadEdgeToPadEdgeClearance?: number
