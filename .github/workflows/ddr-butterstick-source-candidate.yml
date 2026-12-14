@@ -41,14 +41,10 @@ jobs:
           core=Path('.runtime/head/node_modules/@tscircuit/core/dist/index.js')
           source=core.read_text();needle='var BusLanesPipelineSolver = class';assert source.count(needle)==1
           source=source.replace(needle,'var PublishedBusLanesPipelineSolver = class')
-          if '${{ matrix.adapter }}' == 'timeslice':
-            needle='for (let i3 = 0; i3 < 200 && !this.solver.solved && !this.solver.failed; i3++)'
-            assert source.count(needle)==1
-            source=source.replace(needle,'const busTickStarted = performance.now(); while (performance.now() - busTickStarted < 250 && !this.solver.solved && !this.solver.failed)',1)
           needle='  AutoroutingPipelineSolver9_PreloadedTraceGraph,\n'
           assert source.count(needle)==2
           source=source.replace(needle,'  AutoroutingPipelineSolver9_PreloadedTraceGraph as PublishedNativeAutorouter,\n',1)
-          source='import {AutoroutingPipelineSolver9_PreloadedTraceGraph} from \"'+str(root/'source-ar-candidate.js')+'\";\n'+source
+          source='import {AutoroutingPipelineSolver9_PreloadedTraceGraph} from "'+str(root/'source-ar-candidate.js')+'";\n'+source
           core.write_text('import { BusLanesPipelineSolver } from "'+str(root/'bus/lib/bus-lanes-pipeline-solver.ts')+'";\n'+source)
           observer='''
           import {appendFileSync} from 'node:fs'
@@ -66,6 +62,7 @@ jobs:
           Path('.runtime/head/index.ts').write_text(observer)
           shutil.copyfile('scripts/analysis/butterstick-coupled-request.tsx','.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/butterstick.tsx')
           PY
+          sha256sum ../source-ar-candidate.js ../bus/lib/route-fresh-surface-buses.ts .runtime/head/node_modules/@tscircuit/core/dist/index.js
       - name: Render the same request under the unchanged 120 second budget
         working-directory: analysis
         run: bun scripts/analysis/run-next-published-ddr.ts .runtime/head butterstick "$GITHUB_WORKSPACE/results" > "$GITHUB_WORKSPACE/render.log" 2>&1
