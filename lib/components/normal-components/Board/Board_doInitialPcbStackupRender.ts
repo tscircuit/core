@@ -4,6 +4,7 @@ import {
 } from "@tscircuit/jlcpcb-manufacturing-specs"
 import type { PcbBoard } from "circuit-json"
 import type { Board } from "./Board"
+import { applyStackupMaterials } from "./applyStackupMaterials"
 
 export function Board_doInitialPcbStackupRender(
   board: Board,
@@ -65,6 +66,10 @@ export function Board_doInitialPcbStackupRender(
     plated_hole_copper_thickness: platedHoleCopperThickness,
     pcb_board_id,
     subcircuit_id: subcircuit_id ?? undefined,
-    layers: structuredClone(layers),
+    layers: applyStackupMaterials({
+      layers,
+      materials: board._parsedProps.pcbStackupMaterials,
+      jlc: !importedStackup,
+    }),
   })
 }
