@@ -11,7 +11,7 @@ jobs:
       max-parallel: 5
       matrix:
         circuit: [icepi]
-        variant: [cost, context, owners, combined]
+        variant: [cost-context, cost-owners, context-owners]
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 20
     steps:
@@ -46,16 +46,16 @@ jobs:
           link.symlink_to(root/'fanout',target_is_directory=True)
           (root/'fanout/node_modules').symlink_to(root/'bus/node_modules',target_is_directory=True)
           variant='${{ matrix.variant }}'
-          if variant in ['cost','combined']:
+          if 'cost' in variant:
             p=root/'bus/lib/route-surface-bridge-on-carriers.ts';s=p.read_text()
             s='import { length } from "./geometry";\n'+s
             assert s.count('candidate.searchCost')==1
             s=s.replace('candidate.searchCost','length(joined.route)');p.write_text(s)
-          if variant in ['context','combined']:
+          if 'context' in variant:
             p=root/'bus/lib/route-fresh-surface-buses.ts';s=p.read_text()
             needle='{ ...allocation, traces: timingAllocation.traces }'
             assert s.count(needle)==1;s=s.replace(needle,'timingAllocation');p.write_text(s)
-          if variant in ['owners','combined']:
+          if 'owners' in variant:
             import subprocess
             p=root/'bus/lib/vector-scene.ts'
             p.write_bytes(subprocess.check_output(['git','-C',str(root/'bus'),'show','b59810a42d3a9d09afe49927a07769449a40810e:lib/vector-scene.ts']))
