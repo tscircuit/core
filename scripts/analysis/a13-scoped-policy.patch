@@ -1,0 +1,57 @@
+diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
+index 4327ec2..bf501ff 100644
+--- a/lib/plan-shared-pair-corridors.ts
++++ b/lib/plan-shared-pair-corridors.ts
+@@ -149,11 +149,13 @@ export function* planSharedPairCorridors(options: {
+     const pair = pairs[index]
+     const reserved = typeof variant === "number" && variant >= 100
+     const sceneKey = JSON.stringify([index, layer, reserved])
++    const needsNativeAccess = pair.maxUncoupledLength !== undefined
+     const nativeInput = options.nativeInput
+     const nativeMembers = nativeInput?.connections.filter((connection) =>
+       pair.connectionNames.includes(connection.name),
+     )
+     const useNative =
++      needsNativeAccess &&
+       nativeInput &&
+       pairHasUnroutedNativePads(nativeInput, pair) &&
+       nativeMembers?.every((connection) =>
+@@ -161,7 +163,10 @@ export function* planSharedPairCorridors(options: {
+       )
+     let local = scenes.get(sceneKey) ?? {
+       ...input,
+-      connections: (nativeInput?.connections ?? input.connections).map((c) =>
++      connections: (needsNativeAccess
++        ? (nativeInput?.connections ?? input.connections)
++        : input.connections
++      ).map((c) =>
+         pair.connectionNames.includes(c.name)
+           ? useNative
+             ? nativeMembers!.find((connection) => connection.name === c.name)!
+diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
+index c7ea897..9929624 100644
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -112,8 +112,20 @@ export function* routeFreshSurfaceBuses(
+             escapes: finished.escapes,
+           }
+       }
+-      // Retry the full scene only after controls have supplied reusable routes.
+-      if (candidate && candidate.controlOrdersComplete) {
++      // Native surface controls provide a useful warm start. Inner-only
++      // controls need joint via-site negotiation before separate insertions.
++      const needsJointSites =
++        candidate?.phase === "timing" &&
++        native.connections.every(
++          (connection) =>
++            candidate.state.native.connections.some(
++              (timed) => timed.name === connection.name,
++            ) ||
++            !signalLayers(native, connection).includes(
++              connection.pointsToConnect[0].layer,
++            ),
++        )
++      if (candidate && (candidate.controlOrdersComplete || needsJointSites)) {
+         if (matchedTiming && candidate.controlOrdersComplete) {
+           const timing = yield* prepareSurfaceTimingBanks(
+             native,
