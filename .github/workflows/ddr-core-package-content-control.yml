@@ -1,0 +1,33 @@
+name: Explain immutable Core preview bundle differences
+on:
+  push:
+    branches: [analysis/ddr-next-sample-20261214]
+    paths: [.github/workflows/ddr-core-package-content-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the two public immutable Core package previews
+        run: |
+          curl --fail --location --silent --show-error 'https://pkg.pr.new/tscircuit/core/@tscircuit/core@aad6a85' --output before.tgz
+          curl --fail --location --silent --show-error 'https://pkg.pr.new/tscircuit/core/@tscircuit/core@e8accb2' --output after.tgz
+      - name: Compare actual entry bytes and explain every source difference
+        run: |
+          python3 - <<'PY'
+          import tarfile,hashlib,difflib
+          from pathlib import Path
+          texts=[]
+          for side in ['before','after']:
+              with tarfile.open(side+'.tgz')as archive:
+                  text=archive.extractfile('package/dist/index.js').read().decode();texts.append(text)
+                  print('CORE_CONTENT_HASH',side,hashlib.sha256(text.encode()).hexdigest())
+          old='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@fb7652f'
+          new='https://npm-releases.tscircuit.com/npm-tarballs/49208540689-1/tscircuit-bus-lanes-solver-0.0.83.tgz'
+          print('ONLY_EMBEDDED_PACKAGE_PIN_CHANGED',texts[0].replace(old,new)==texts[1])
+          diff=''.join(difflib.unified_diff(texts[0].splitlines(True),texts[1].splitlines(True),fromfile='before',tofile='after',n=2))
+          Path('core-bundle-diff.txt').write_text(diff)
+          print('CORE_DIFF_CHARACTERS',len(diff));print(diff[:14000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: core-package-content-diff, path: core-bundle-diff.txt, retention-days: 14}
