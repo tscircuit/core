@@ -1,3 +1,4 @@
+import { capacitance } from "circuit-json"
 import type { PinAttributeMap, PinCapability } from "@tscircuit/props"
 import { type SourcePinAttributes, voltage } from "circuit-json"
 
@@ -108,6 +109,32 @@ export const applyPinAttributesToSourcePort = (
   }
   if (attributes.isUsingOpenEmitter !== undefined) {
     sourcePortProps.is_using_open_emitter = attributes.isUsingOpenEmitter
+  }
+  if (attributes.isSoftwareControl !== undefined) {
+    sourcePortProps.is_software_control = attributes.isSoftwareControl
+  }
+  if (attributes.firmwareControlMode !== undefined) {
+    sourcePortProps.firmware_control_mode = attributes.firmwareControlMode
+  }
+  if (attributes.controlledPowerPins !== undefined) {
+    sourcePortProps.controlled_power_pins = attributes.controlledPowerPins
+  }
+  if (attributes.requiresDecouplingCapacitor !== undefined) {
+    sourcePortProps.requires_decoupling_capacitor =
+      attributes.requiresDecouplingCapacitor
+  }
+  if (attributes.decouplingGroundPin !== undefined) {
+    sourcePortProps.decoupling_ground_pin = attributes.decouplingGroundPin
+  }
+  if (attributes.minDecouplingCapacitance !== undefined) {
+    sourcePortProps.min_decoupling_capacitance = capacitance.parse(
+      attributes.minDecouplingCapacitance,
+    )
+  }
+  if (attributes.maxDecouplingCapacitance !== undefined) {
+    sourcePortProps.max_decoupling_capacitance = capacitance.parse(
+      attributes.maxDecouplingCapacitance,
+    )
   }
   if (attributes.isGpio !== undefined) {
     sourcePortProps.is_gpio = attributes.isGpio

@@ -835,6 +835,14 @@ export class NormalComponent<
    */
   doInitialSourceParentAttachment(): void {
     const { db } = this.root!
+    if (
+      this.source_component_id &&
+      this._parsedProps.doNotPlace !== undefined
+    ) {
+      db.source_component.update(this.source_component_id, {
+        do_not_place: this._parsedProps.doNotPlace,
+      })
+    }
 
     const internallyConnectedSourcePortIds = this._getInternallyConnectedPins()
       .map((ports) =>
