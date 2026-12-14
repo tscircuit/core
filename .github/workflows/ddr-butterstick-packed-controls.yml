@@ -49,7 +49,16 @@ jobs:
           ar=Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js').read_text()
           assert 'getConnectionCopperOwners' in core and 'hasSharedPairNets' in core,'Bus implementation missing'
           assert 'prepareEscapes()' in ar,'Joint BGA qualification missing'
-          assert 'hasSharedTerminal' in ar,'Shared-terminal qualification missing'
+          import json
+          source_map=json.loads(Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js.map').read_text())
+          for name in ['getBgaEscapeRoutingInput.ts','BgaEscapeRoutingSolver.ts','hasLocalThroughViaEscapes.ts']:
+              sources=[text for path,text in zip(source_map['sources'],source_map['sourcesContent'])if path.endswith('/'+name)]
+              assert len(sources)==1,name
+              text=sources[0]
+              if name=='getBgaEscapeRoutingInput.ts':assert 'narrowChannel || hasSharedTerminal' in text
+              if name=='BgaEscapeRoutingSolver.ts':assert 'prepareEscapes(): boolean' in text
+              if name=='hasLocalThroughViaEscapes.ts':assert '.prepareEscapes()' in text
+              print('PACKED_SOURCE_HASH',name,hashlib.sha256(text.encode()).hexdigest())
           PY
       - name: Balanced base head head base render and declared constraint checks
         working-directory: analysis
