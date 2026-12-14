@@ -835,10 +835,7 @@ export class NormalComponent<
    */
   doInitialSourceParentAttachment(): void {
     const { db } = this.root!
-    if (
-      this.source_component_id &&
-      this._parsedProps.doNotPlace !== undefined
-    ) {
+    if (this.source_component_id && this._parsedProps.doNotPlace === true) {
       db.source_component.update(this.source_component_id, {
         do_not_place: this._parsedProps.doNotPlace,
       })
