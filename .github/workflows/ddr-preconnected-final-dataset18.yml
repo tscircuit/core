@@ -1,0 +1,87 @@
+name: Verify Dataset18 on the exact guarded native BGA source
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-preconnected-final-dataset18.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: a6cbb0e1b48153f20fbc96a35d996424193b3464, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: c8ce0a4f663f79c0acd37734c390f62227d46304, path: head, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bga-escape-routing-solver, ref: 8db10e11961dda4aff6de4d6b3561b1006b783be, path: bga, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Prepare isolated exact source implementations
+        run: |
+          git -C bga apply ../analysis/scripts/analysis/h616-preconnected/bga-control.patch
+          (cd bga && bun install --backend copyfile --ignore-scripts)
+          mkdir bga-baseline
+          cp -r bga/lib bga/package.json bga/tsconfig.json bga-baseline/
+          ln -s ../bga/node_modules bga-baseline/node_modules
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,subprocess
+          name='lib/bga-escape-routing/getEscapedTerminalPairs.ts'
+          (Path('bga-baseline')/name).write_bytes(subprocess.check_output(['git','-C','bga','show','HEAD:'+name]))
+          path=Path('bga-baseline/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts')
+          source=path.read_text();assert source.count('          fixedTraces: this.input.board.fixedTraces,')==1
+          path.write_text(source.replace('          fixedTraces: this.input.board.fixedTraces,\n',''))
+          for side in ['base','head']:
+              p=Path(side)/'package.json';v=json.loads(p.read_text());v['devDependencies']['@tscircuit/checks']='0.0.285';p.write_text(json.dumps(v))
+          PY
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          rm -rf base/node_modules/@tscircuit/bga-escape-routing-solver head/node_modules/@tscircuit/bga-escape-routing-solver
+          ln -s "$GITHUB_WORKSPACE/bga-baseline" base/node_modules/@tscircuit/bga-escape-routing-solver
+          ln -s "$GITHUB_WORKSPACE/bga" head/node_modules/@tscircuit/bga-escape-routing-solver
+          sha256sum base/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getBgaEscapeRoutingInput.ts head/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getBgaEscapeRoutingInput.ts
+      - name: Same-machine fresh base then head with one worker and one routing thread
+        run: |
+          for side in base head; do
+            (cd "$side" && bun scripts/benchmark/index.ts --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --dataset srj18 --concurrency 1 --threads 1 > ../dataset18-$side.log 2>&1)
+            cp "$side/benchmark-result.json" "$side/full-benchmark-result.json"
+          done
+      - name: Balanced repeats of the apparent Dataset18 timing outliers
+        run: |
+          mkdir -p numeric
+          for turn in base head head base; do
+            attempt=$(find numeric -maxdepth 1 -name 'control-*.json' | wc -l)
+            (cd "$turn" && bun scripts/benchmark/index.ts --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --dataset srj18 --sample-numbers 6,14 --concurrency 1 --threads 1 > ../dataset18-control-$attempt.log 2>&1)
+            SIDE="$turn" ATTEMPT="$attempt" python3 - <<'PYTHON'
+          import json,os
+          from pathlib import Path
+          side=os.environ['SIDE'];value=json.loads((Path(side)/'benchmark-result.json').read_text())
+          keys=['scenarioName','elapsedTimeMs','didSolve','didTimeout','relaxedDrcPassed','viaCount','traceLintIssueCounts']
+          result={'side':side,'attempt':int(os.environ['ATTEMPT']),'tests':[{k:t[k]for k in keys if k in t}for t in value['tests']]}
+          (Path('numeric')/('control-'+os.environ['ATTEMPT']+'.json')).write_text(json.dumps(result));print('NATIVE_BGA_BALANCED:'+json.dumps(result))
+          assert len(result['tests'])==2 and all(t['didSolve']and not t['didTimeout']and t['relaxedDrcPassed']for t in result['tests'])
+          PYTHON
+          done
+      - name: Preserve numeric metrics and enforce connectivity and physical acceptance
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          Path('numeric').mkdir(exist_ok=True)
+          for side in ['base','head']:
+              path=Path(side)/'full-benchmark-result.json'
+              if not path.exists():raise Exception('Missing completed Dataset18 report: '+side)
+              value=json.loads(path.read_text())
+              keys=['scenarioName','sampleNumber','elapsedTimeMs','didSolve','didTimeout','relaxedDrcPassed','viaCount','traceLintIssueCounts','peakRssBytes']
+              result={'side':side,'runtime':value['runtime'],'summary':value['summary'],'tests':[{k:t[k]for k in keys if k in t}for t in value['tests']]}
+              (Path('numeric')/(side+'.json')).write_text(json.dumps(result))
+              print('NATIVE_BGA_DATASET18:'+json.dumps(result))
+              assert len(result['tests'])==16
+              assert all(t['didSolve']and not t['didTimeout']and t['relaxedDrcPassed']for t in result['tests'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: native-bga-dataset18-numeric, path: 'numeric/*.json', if-no-files-found: warn}
