@@ -1,0 +1,96 @@
+name: Check restoring the existing control insertion policy
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-existing-policy-control.yml]
+permissions: {contents: read}
+jobs:
+  am3352:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix: {variant: [main_control_policy]}
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 2c914dda02bc3ddd5174325920023c8fed2f8bdc, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0f9f8cf479968618dc88833c2ed49f681287564a, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.0'}
+      - name: Apply only the declared source control
+        run: python3 analysis/scripts/analysis/apply-a13-control-ablation.py
+      - name: Install separate writable dependency files
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Fresh outer-layer solve with original harness and 3600-second budget
+        run: |
+          mkdir reports
+          set +e
+          ./base/benchmark.sh --worker outer-layers --timeout-seconds 3600 --solver "$GITHUB_WORKSPACE/head/lib/index.ts" > worker.log 2>&1
+          worker_exit=$?
+          set -e
+          WORKER_EXIT="$worker_exit" python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          rows=[json.loads(line[7:])for line in Path('worker.log').read_text().splitlines()if line.startswith('REPORT ')]
+          assert len(rows)==1
+          row=rows[0];validation=row.get('validation')or{}
+          result={'variant':os.environ['VARIANT'],'status':row['status'],'solved':row['solved'],'connected':row['routedSignals'],'requested':row['requestedSignals'],'seconds':row['solveMilliseconds']/1000,'iterations':row['iterations'],'valid':validation.get('valid'),'complete':validation.get('complete'),'matched':validation.get('matched'),'fixedDrcValid':(validation.get('fixedDrc')or{}).get('valid'),'combinedDrcValid':(validation.get('combinedDrc')or{}).get('valid'),'fixedPowerPreserved':row['fixedPowerPreserved'],'inputUnchanged':row['inputUnchanged'],'inputHash':row['inputSha256'],'sameMainIterations':row['iterations']==3730971}
+          Path('reports/aggregate.json').write_text(json.dumps(result,indent=2))
+          print('CONTROL_ABLATION_AM3352:'+json.dumps(result))
+          assert os.environ['WORKER_EXIT']=='0'and row['solved']and validation.get('valid')and validation.get('complete')and validation.get('matched')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'existing-policy-control-am3352-${{ matrix.variant }}', path: reports/, retention-days: 14}
+  a13:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {variant: [main_control_policy]}
+    env: {VARIANT: '${{ matrix.variant }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0f9f8cf479968618dc88833c2ed49f681287564a, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Apply only the declared source control
+        run: python3 analysis/scripts/analysis/apply-a13-control-ablation.py
+      - name: Install copied dependencies
+        working-directory: head
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Fresh native A13 with all six pair bounds and unchanged 120-second budget
+        run: |
+          mkdir reports
+          set +e
+          (cd head && bun repros/a13-coupled-pairs/run.ts) > worker.log 2>&1
+          worker_exit=$?
+          set -e
+          WORKER_EXIT="$worker_exit" python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          rows=[]
+          for line in Path('worker.log').read_text().splitlines():
+              try: rows.append(json.loads(line))
+              except json.JSONDecodeError: pass
+          progress=next((row for row in rows if 'solved'in row),{})
+          validation=next((row for row in rows if 'physicalFindings'in row),{})
+          lengths=validation.get('pairLengths',[]);coupling=validation.get('pairCoupling',[])
+          result={'variant':os.environ['VARIANT'],'solved':progress.get('solved'),'connected':progress.get('connected'),'requested':progress.get('requested'),'seconds':progress.get('seconds'),'physicalFindings':validation.get('physicalFindings'),'lengthPassed':sum(row['matched']for row in lengths),'couplingPassed':sum(row['matched']for row in coupling)}
+          Path('reports/aggregate.json').write_text(json.dumps(result,indent=2))
+          print('CONTROL_ABLATION_A13:'+json.dumps(result))
+          assert os.environ['WORKER_EXIT']=='0'and progress.get('solved')and progress.get('connected')==94and len(lengths)==len(coupling)==6and all(row['matched']for row in lengths+coupling)and validation.get('physicalFindings')==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'existing-policy-control-a13-${{ matrix.variant }}', path: reports/, retention-days: 14}
