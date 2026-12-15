@@ -36,12 +36,14 @@ export const insertNetLabelsForPortsMissingTrace = ({
   group,
   schPortIdToSourcePortId,
   connKeyToSourceNet,
+  portsRequiringFallbackNetLabel,
 }: {
   group: Group<any>
   schematicPortIdsInScope: Set<SchematicPortId>
   schematicPortIdsWithExternallyRoutedRepresentations: Set<SchematicPortId>
   schPortIdToSourcePortId: Map<SchematicPortId, SourcePortId>
   connKeyToSourceNet: Map<string, SourceNet>
+  portsRequiringFallbackNetLabel?: Set<SchematicPortId>
 }) => {
   const { db } = group.root!
   const sourcePortIdsInSchematicScope = new Set(
@@ -61,7 +63,11 @@ export const insertNetLabelsForPortsMissingTrace = ({
       continue
     const schPort = db.schematic_port.get(schematicPortId)
     if (!schPort) continue
-    if (schPort.is_connected) continue
+    if (
+      schPort.is_connected &&
+      !portsRequiringFallbackNetLabel?.has(schematicPortId)
+    )
+      continue
     const srcPortId = schPortIdToSourcePortId.get(schematicPortId)
     if (!srcPortId) continue
 
