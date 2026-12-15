@@ -46,7 +46,7 @@ test("a netlabel adds a trace only when its pin is not yet connected to the net"
       .map((sourceTrace) => sourceTrace.display_name),
   ).toMatchInlineSnapshot(`
     [
-      "U1.pin4 to net.D",
+      ".U1 > .LABEL to net.D",
       ".U1 > .CONNECTIONS to net.A",
       ".U1 > .TRACE to net.B",
       "U1.NET to net.C",

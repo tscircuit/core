@@ -32,6 +32,7 @@ export const orderedRenderPhases = [
   "SourceComponentPropertyValidation",
   "SourceParentAttachment",
   "PortMatching",
+  "RemoveRedundantNetLabelTraces",
   "OptimizeSelectorCache",
   "SourceTraceRender",
   "SourceAddConnectivityMapKey",
@@ -284,6 +285,10 @@ const asyncPhaseDependencies: Partial<Record<RenderPhase, RenderPhase[]>> = {
     "FetchPartFootprint",
   ],
   ValidatePcbCoordinates: ["PcbFootprintStringRender", "FetchPartFootprint"],
+  RemoveRedundantNetLabelTraces: [
+    "PcbFootprintStringRender",
+    "FetchPartFootprint",
+  ],
   SourceTraceRender: ["PcbFootprintStringRender", "FetchPartFootprint"],
   SourceDesignRuleChecks: ["PcbFootprintStringRender", "FetchPartFootprint"],
 }

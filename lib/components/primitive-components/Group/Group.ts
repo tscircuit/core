@@ -95,6 +95,7 @@ import {
   Group_doInitialSchematicBoxComponentRender,
   getGroupSchematicBoxPinLabels,
 } from "./Group_doInitialSchematicBoxComponentRender"
+import { Group_doInitialRemoveRedundantNetLabelTraces } from "./Group_doInitialRemoveRedundantNetLabelTraces"
 import { Group_doInitialSchematicLayoutFlex } from "./Group_doInitialSchematicLayoutFlex"
 import { Group_doInitialSchematicLayoutGrid } from "./Group_doInitialSchematicLayoutGrid"
 import { Group_doInitialSchematicLayoutMatchAdapt } from "./Group_doInitialSchematicLayoutMatchAdapt"
@@ -125,7 +126,6 @@ import {
   Group_hasPhasedAutorouting,
   connectionIsInRoutingPhase,
 } from "./Group_phasedAutoroutingUtils"
-import { Group_removeRedundantNetLabelTraces } from "./Group_removeRedundantNetLabelTraces"
 import { Group_syncFanoutExitsWithGlobalConnections } from "./Group_syncFanoutExitsWithGlobalConnections"
 import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
 import {
@@ -755,13 +755,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     return { padLeft, padRight, padTop, padBottom }
   }
 
-  // The netlabels are children, so they have created their traces by now
-  doInitialCreateTracesFromNetLabels(): void {
-    Group_removeRedundantNetLabelTraces(this)
-  }
-
-  updateCreateTracesFromNetLabels(): void {
-    Group_removeRedundantNetLabelTraces(this)
+  doInitialRemoveRedundantNetLabelTraces(): void {
+    Group_doInitialRemoveRedundantNetLabelTraces(this)
   }
 
   doInitialCreateTraceHintsFromProps(): void {

@@ -179,8 +179,8 @@ export class NetLabel extends PrimitiveComponent<typeof netLabelProps> {
     const connectsTo = this._resolveConnectsTo()
     if (!connectsTo) return
 
-    // The subcircuit removes the ones that repeat another trace's connection,
-    // see Group_removeRedundantNetLabelTraces
+    // RemoveRedundantNetLabelTraces removes the ones that another trace in the
+    // subcircuit already represents, once all ports are known
     for (const connection of connectsTo) {
       this.add(
         new Trace({
