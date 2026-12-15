@@ -113,7 +113,7 @@ index fca4fd9..22e6746 100644
        for (const layer of grid.signalLayers) {
          if (layer === z) continue
 diff --git a/lib/bga-escape-routing/getEscapedTerminalPairs.ts b/lib/bga-escape-routing/getEscapedTerminalPairs.ts
-index bc4320d..8dab96c 100644
+index bc4320d..57a562c 100644
 --- a/lib/bga-escape-routing/getEscapedTerminalPairs.ts
 +++ b/lib/bga-escape-routing/getEscapedTerminalPairs.ts
 @@ -1,18 +1,39 @@
@@ -135,7 +135,7 @@ index bc4320d..8dab96c 100644
 +  const groups = new Map<BgaTerminalId, Set<BgaTerminalId>>()
 +  for (const trace of traces) {
 +    const connected = new Set<BgaTerminalId>()
-+    for (const id of trace.connectsTo ?? []) {
++    for (const id of [trace.pcb_trace_id, ...(trace.connectsTo ?? [])]) {
 +      connected.add(id)
 +      for (const other of groups.get(id) ?? []) connected.add(other)
 +    }
