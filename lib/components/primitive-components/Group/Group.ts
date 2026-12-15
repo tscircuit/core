@@ -1620,11 +1620,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       const simplificationHasNoTraceInput = Boolean(
         isTraceSimplificationPhase && simpleRouteJson.traces?.length === 0,
       )
+      const phaseHasNoRoutingWork =
+        simpleRouteJson.connections.length === 0 &&
+        !preservesExistingTraceInput &&
+        !getPrecomputedRoutingResult
       if (
-        (hasPhasedAutorouting || isReroutePhase || usesPreviousStageOutput) &&
-        ((simpleRouteJson.connections.length === 0 &&
-          !preservesExistingTraceInput &&
-          !getPrecomputedRoutingResult) ||
+        phaseHasNoRoutingWork ||
+        ((hasPhasedAutorouting || isReroutePhase || usesPreviousStageOutput) &&
           simplificationHasNoTraceInput)
       ) {
         if (phaseStageIndex === 0) {

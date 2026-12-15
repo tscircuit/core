@@ -39,6 +39,8 @@ export interface FanoutAutorouterOptions {
   fanoutBounds?: SimpleRouteBounds
   fanoutRoutingLayers?: string[]
   allowBlindAndBuriedVias?: boolean
+  /** Permit native same-net branches to join existing plane escapes. */
+  allowSameNetMerges?: boolean
   /** Used to name components in fanout failure messages. */
   componentNamesById?: ReadonlyMap<string, string>
   onSolverStarted?: (details: {
@@ -449,6 +451,7 @@ export class FanoutAutorouter implements GenericLocalAutorouter {
       ),
       borderDistribution: "even",
       compactBusTracks: true,
+      allowSameNetMerges: this.options.allowSameNetMerges,
       busDirections: this.getPlaneBusDirections(),
       busExitPreferences: this.getLegacyBusExitPreferences(),
       escapeLayers: this.options.fanoutRoutingLayers,

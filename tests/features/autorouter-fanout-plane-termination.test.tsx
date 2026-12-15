@@ -79,6 +79,9 @@ test("fanout drops source-only power and ground connections to internal planes",
 
   const fanoutInput = autoroutingPhaseIoStack[0]!.startSimpleRouteJson!
   expect(fanoutInput.connections).toHaveLength(4)
+  expect(fanoutInput.connections[0]!.netConnectionName).toBe(
+    circuit.db.source_net.getWhere({ name: "GND" })!.source_net_id,
+  )
   expect(
     fanoutInput.connections
       .slice(0, 2)

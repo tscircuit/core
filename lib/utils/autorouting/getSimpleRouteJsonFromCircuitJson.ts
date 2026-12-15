@@ -684,6 +684,18 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       const isPlaneTerminatedSourceTrace = planeTerminatedSourceTraceLayers.has(
         trace.source_trace_id,
       )
+      const planeLayer = planeTerminatedSourceTraceLayers.get(
+        trace.source_trace_id,
+      )
+      // A plated terminal already crossing its declared plane is connected
+      // through its existing barrel; routing another drop would duplicate work.
+      if (
+        planeLayer &&
+        connectedPcbPorts.length === 1 &&
+        connectedPcbPorts[0]!.layers.some((layer) => layer === planeLayer)
+      )
+        return null
+
       if (
         connectedPcbPorts.length < 2 &&
         !(isPlaneTerminatedSourceTrace && connectedPcbPorts.length === 1)
@@ -739,6 +751,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           sharedConnMap.getNetConnectedToId(trace.source_trace_id) ??
           "",
         source_trace_id: trace.source_trace_id,
+        ...(isPlaneTerminatedSourceTrace &&
+        trace.connected_source_net_ids.length === 1
+          ? { netConnectionName: trace.connected_source_net_ids[0] }
+          : {}),
         ...(trace.max_length !== undefined && { maxLength: trace.max_length }),
         ...(trace.max_via_count !== undefined && {
           maxViaCount: trace.max_via_count,
