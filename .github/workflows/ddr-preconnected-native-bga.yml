@@ -1,4 +1,4 @@
-name: Route H616 branches through already connected native copper
+name: Check native fixed-component routing with pair reachability
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -8,9 +8,9 @@ jobs:
   compare:
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 1
       matrix:
-        circuit: [h616, butterstick, icepi, a13]
+        circuit: [h616]
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     env: {CIRCUIT: '${{ matrix.circuit }}'}
@@ -47,6 +47,13 @@ jobs:
           assert ar_entries[0].read_bytes()==ar_entries[1].read_bytes()
           for side,path in zip(['base','head'],core_entries):print('PUBLISHED_SELECTED_CORE',side,hashlib.sha256(path.read_bytes()).hexdigest())
           assert core_entries[0].read_bytes()==core_entries[1].read_bytes()
+          core=core_entries[1];body=core.read_text()
+          start=body.index('function* routeCoupledPairTopology({');end=body.index('function independentBusGroups(',start)
+          section=body[start:end];assert section.count('new GridVisibilitySearch(')==3
+          body=body[:start]+section.replace('new GridVisibilitySearch(','new ReachablePairGrid(')+body[end:]
+          body+="\nclass ReachablePairGrid extends GridVisibilitySearch {constructor(scene,start,end,soft,penalty,history,grid){super(scene,start,end,soft,penalty,history,{...grid,checkReachability:true})}}\n"
+          core.write_text(body)
+          print('REACHABILITY_SELECTED_CORE',hashlib.sha256(core.read_bytes()).hexdigest())
           path=ar_entries[1];source=path.read_text()
           assert source.count('new Yse(')==2
           bga=Path('../bga/lib/index.ts').resolve()
