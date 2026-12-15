@@ -20,7 +20,7 @@ for (const placement of am3352SamplePlacements) {
   const { metadata } = await loadAm3352Sample(placement.name)
   candidates.push({solver: {...saved, getOutput: () => saved.output}, metadata})
   const metrics = (report) => ({solved: report.solved, requested: report.requestedSignals, connected: report.routedSignals, seconds: report.solveMilliseconds / 1000, iterations: report.iterations})
-  comparison.push({sample: placement.name, base: metrics(base), head: metrics(head), sameCopper: JSON.stringify(before.traces) === JSON.stringify(saved.traces), source: "0f9f8cf479968618dc88833c2ed49f681287564a"})
+  comparison.push({sample: placement.name, base: metrics(base), head: metrics(head), sameCopper: JSON.stringify(before.traces) === JSON.stringify(saved.traces), source: "6608d6fe784542343e22ce5b0b1d033df5edb59a"})
 }
 writeFileSync("../gallery/paired-results.json", JSON.stringify(comparison, null, 2))
 const validation = await exportAm3352RoutedSnapshots(candidates, resolve("../gallery"))
