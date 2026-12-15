@@ -1,0 +1,65 @@
+name: Profile package-frame cost in unchanged AM3352 left placement
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-package-frame-cost.yml]
+permissions: {contents: read}
+jobs:
+  measure:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 150
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 2c914dda02bc3ddd5174325920023c8fed2f8bdc, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.0'}
+      - name: Install isolated sources and time package-frame calculations
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          for side in ['base','head']:
+              path=Path(side)/'lib/package-pad-frame.ts'
+              source=path.read_text()
+              print('PROFILED_PACKAGE_FRAME_SOURCE:'+json.dumps({'side':side,'sha256':hashlib.sha256(source.encode()).hexdigest()}))
+              start=source.index('export function getPackagePadFrame(')
+              body=source.index('  let best: PackagePadFrame = {',start)
+              end=source.index('\n}\n',body)
+              source=source[:body]+'  const packageFrameStarted = performance.now()\n  try {\n'+source[body:end]+'\n  } finally {\n    packageFrameCalls++\n    packageFrameMilliseconds += performance.now() - packageFrameStarted\n  }'+source[end:]
+              source+='\nlet packageFrameCalls = 0\nlet packageFrameMilliseconds = 0\nprocess.on("exit", () => console.log("PACKAGE_FRAME_COST:" + JSON.stringify({calls: packageFrameCalls, milliseconds: packageFrameMilliseconds})))\n'
+              path.write_text(source)
+          PY
+      - name: Fresh validated balanced solves with original 3600-second budget
+        run: |
+          index=0
+          for side in base head; do
+            set +e
+            ./base/benchmark.sh --worker left --timeout-seconds 3600 --solver "$GITHUB_WORKSPACE/$side/lib/index.ts" > "$side-$index.log" 2>&1
+            worker_exit=$?
+            set -e
+            SIDE="$side" INDEX="$index" WORKER_EXIT="$worker_exit" python3 - <<'PY'
+          from pathlib import Path
+          import json,os
+          lines=Path(os.environ['SIDE']+'-'+os.environ['INDEX']+'.log').read_text().splitlines()
+          rows=[json.loads(line[7:])for line in lines if line.startswith('REPORT ')]
+          assert len(rows)==1
+          row=rows[0]
+          costs=[]
+          for line in lines:
+              marker='PACKAGE_FRAME_COST:'
+              if marker in line:
+                  try:costs.append(json.loads(line[line.index(marker)+len(marker):]))
+                  except json.JSONDecodeError:pass
+          validation=row.get('validation')or{}
+          result={'side':os.environ['SIDE'],'index':os.environ['INDEX'],'seconds':row['solveMilliseconds']/1000,'iterations':row['iterations'],'connected':row['routedSignals'],'requested':row['requestedSignals'],'valid':validation.get('valid'),'complete':validation.get('complete'),'matched':validation.get('matched'),'packageFrames':costs}
+          print('AM3352_PACKAGE_FRAME_PROFILE:'+json.dumps(result))
+          assert os.environ['WORKER_EXIT']=='0'and row['solved']and validation.get('valid')and validation.get('complete')and validation.get('matched')
+          PY
+            index=$((index+1))
+          done
