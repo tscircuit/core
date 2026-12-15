@@ -1,0 +1,84 @@
+name: Test complete public H3 timing and coupling requests on both routing revisions
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h3-authored-timing-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install identical exact published stacks
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['published','geometry']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in published geometry; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Author the same ordinary public TSX requests on both sides
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          sources=[]
+          for side in ['published','geometry']:
+              path=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/h3.tsx';text=path.read_text()
+              for name in ['DU1_byte0','DU1_byte1']:
+                  marker='name="'+name+'"';assert text.count(marker)==1
+                  text=text.replace(marker,marker+'\n        maxLengthSkew="50mil"')
+              start=text.index('name="DU1_address_command"');end=text.index('/>',start)
+              section=text[start:end];assert section.count('"N052_SWE",')==1
+              section=section.replace('"N052_SWE",','"N052_SWE",\n          "N023_SCKP_DU1_PATH",\n          "N022_SCKN_DU1_PATH",')
+              section=section.replace('name="DU1_address_command"','name="DU1_address_command"\n        maxLengthSkew="600mil"')
+              text=text[:start]+section+text[end:]
+              assert text.count('<differentialpair\n')==3
+              text=text.replace('<differentialpair\n','<differentialpair\n        pcbTraceGap={0.0889}\n        maxUncoupledLength={7.5}\n')
+              extra='''      <bus
+                  name="DU1_strobes_to_clock"
+                  connections={["N045_SDQS0P", "N044_SDQS0N", "N047_SDQS1P", "N046_SDQS1N", "N023_SCKP_DU1_PATH", "N022_SCKN_DU1_PATH"]}
+                  maxLengthSkew="800mil"
+                  routingPhaseIndex={0}
+                  pcbAllowedLayers={["top", "bottom"]}
+                />
+              '''
+              assert text.count('    </board>')==1
+              text=text.replace('    </board>',extra+'    </board>')
+              path.write_text(text);sources.append(text)
+              print('AUTHORED_H3_TSX_HASH',side,hashlib.sha256(text.encode()).hexdigest())
+          assert sources[0]==sources[1]
+          core=Path('.runtime/geometry/node_modules/@tscircuit/core/dist/index.js');text=core.read_text();before='gridStep: useHistory ? 0.1 : void 0,';assert text.count(before)==1;core.write_text(text.replace(before,''))
+          PY
+      - name: Prepare common matching and physical-coupling measurements
+        working-directory: validator-bus
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Render the authored H3 circuit without altering geometry or budgets
+        working-directory: analysis
+        run: |
+          for side in published geometry; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/published bun scripts/analysis/run-next-published-ddr.ts .runtime/$side h3 "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          cat > measure-authored-h3.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{pairCouplingReports}from'../validator-bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../validator-bus/lib/route-lengths'
+          for(const side of ['published','geometry']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/h3/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/h3/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            console.log('AUTHORED_H3_CONTROL:'+JSON.stringify({side,...Object.fromEntries(['sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash'].map(key=>[key,row[key]])),matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+          }
+          TS
+          bun measure-authored-h3.ts
