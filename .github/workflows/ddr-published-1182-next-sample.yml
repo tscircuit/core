@@ -1,0 +1,99 @@
+name: Analyze the current published DDR stack and native timing requests
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-published-1182-next-sample.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [h3, a64, stmp157, a13, butterstick, h616, orangecrab, glider, imx6, icepi]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env: {CIRCUIT: '${{ matrix.circuit }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual SDK and the newly published Core and autorouter
+        working-directory: analysis
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3364','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              package={'private':True,'type':'module','dependencies':deps}
+              if side=='head':
+                  deps.update({'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'})
+                  package['overrides']={'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'}
+              (root/'package.json').write_text(json.dumps(package))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PYTHON
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import hashlib,json
+          for name in ['tscircuit','@tscircuit/core','@tscircuit/capacity-autorouter','@tscircuit/props','@tscircuit/checks','circuit-json']:
+              entries=[Path('.runtime')/side/'node_modules'/name/'package.json'for side in ['base','head']]
+              assert entries[0].stat().st_ino!=entries[1].stat().st_ino
+              versions=[json.loads(path.read_text())['version']for path in entries]
+              if name not in ['@tscircuit/core','@tscircuit/capacity-autorouter']:assert versions[0]==versions[1]
+              print('ACTUAL_INSTALLED_PACKAGE',name,versions)
+          PYTHON
+          cat > verify-resolution.ts <<'TS'
+          import{dirname,resolve}from'node:path'
+          import{readFileSync}from'node:fs'
+          import{createHash}from'node:crypto'
+          for(const side of ['base','head']){
+            const root=resolve('.runtime',side),sdk=Bun.resolveSync('tscircuit',root),core=Bun.resolveSync('@tscircuit/core',root),ar=Bun.resolveSync('@tscircuit/capacity-autorouter',root)
+            const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex')
+            if(hash(core)!==hash(Bun.resolveSync('@tscircuit/core',dirname(sdk))))throw Error('SDK selected a different Core')
+            if(hash(ar)!==hash(Bun.resolveSync('@tscircuit/capacity-autorouter',dirname(core))))throw Error('Core selected a different autorouter')
+            console.log('ACTUAL_ROUTING_IMPLEMENTATION:'+JSON.stringify({side,sdk:hash(sdk),core:hash(core),ar:hash(ar)}))
+          }
+          TS
+          bun verify-resolution.ts
+      - name: Prepare and verify numeric validation dependencies before renders
+        working-directory: bus
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun -e 'await import("./lib/pair-coupling.ts"); await import("./lib/route-lengths.ts")'
+      - name: Fresh Core renders at the unchanged 120-second budget
+        working-directory: analysis
+        run: |
+          for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1; done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          keys=['circuit','sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','phases','failures']
+          Path('../numeric').mkdir(exist_ok=True)
+          for side in ['base','head']:
+              row=json.loads((Path('../results')/side/'public.json').read_text())
+              numeric={'side':side,**{key:row[key]for key in keys}}
+              (Path('../numeric')/(side+'.json')).write_text(json.dumps(numeric))
+              print('PUBLISHED1182_NATIVE_RESULT:'+json.dumps(numeric))
+          PY
+      - name: Check native declared matching and coupling on actual emitted copper
+        working-directory: analysis
+        run: |
+          cat > assess-native-output.ts <<'TS'
+          import{readFileSync,writeFileSync}from'node:fs'
+          import{pairCouplingReports}from'../bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../bus/lib/route-lengths'
+          for(const side of ['base','head']){
+            const root='../results/'+side+'/'+process.env.CIRCUIT,input=JSON.parse(readFileSync(root+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            const report={side,circuit:process.env.CIRCUIT,matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)}))}
+            writeFileSync('../numeric/'+side+'-pair-validation.json',JSON.stringify(report));console.log('PUBLISHED1182_NATIVE_PAIRS:'+JSON.stringify(report))
+          }
+          TS
+          bun assess-native-output.ts
