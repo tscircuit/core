@@ -1,0 +1,1079 @@
+{
+  "schema": 1,
+  "status": "All 11 fresh paired AM3352 cases complete and accepted",
+  "source": "6608d6fe784542343e22ce5b0b1d033df5edb59a",
+  "freshRun": 49439477074,
+  "expectedSamples": 11,
+  "completedSamples": 11,
+  "suiteComplete": true,
+  "rows": [
+    {
+      "sample": "above",
+      "base": {
+        "side": "base",
+        "seconds": 29.117685261,
+        "iterations": 100559,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "20fc884f08accd368e4ce049ab3fc180a1926f425787a504dbc4040f651bfa69",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990000108505,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990000018693,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.12700000000002376,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999991718,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999998823,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 28.132946088,
+        "iterations": 100559,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "20fc884f08accd368e4ce049ab3fc180a1926f425787a504dbc4040f651bfa69",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990000108505,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990000018693,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.12700000000002376,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999991718,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999998823,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "control",
+      "base": {
+        "side": "base",
+        "seconds": 25.029375895,
+        "iterations": 49672,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "b7a4e9d09a22fe0ed131a544548b14eef20fbf4e88b6dc6ffaa11ca44e6bfe59",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990000675945,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990100064602,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.0778683245814733,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12688373178988854,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.07282965286481868,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 23.477097793000002,
+        "iterations": 49672,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "b7a4e9d09a22fe0ed131a544548b14eef20fbf4e88b6dc6ffaa11ca44e6bfe59",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990000675945,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990100064602,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.0778683245814733,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12688373178988854,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.07282965286481868,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "control-inner1",
+      "base": {
+        "side": "base",
+        "seconds": 1061.117143606,
+        "iterations": 130695,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "14b5b318540ce7bac367cf22338abd7f9fffd2f7ce6c2a12f903116f50ca9bde",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6350000000001756,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349999999999909,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.04889964467002983,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.004719837709238561,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.03021530790510596,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 1174.6195420559998,
+        "iterations": 130695,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "14b5b318540ce7bac367cf22338abd7f9fffd2f7ce6c2a12f903116f50ca9bde",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6350000000001756,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349999999999909,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.04889964467002983,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.004719837709238561,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.03021530790510596,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "inner-layers",
+      "base": {
+        "side": "base",
+        "seconds": 37.08877384,
+        "iterations": 122738,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "1b91e6c5207e4b7e132aa5ac246e94777f926c7beab8675adf0356634b8280ad",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349989999628107,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990109863626,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.0778683245814733,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12688373178988854,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999976797,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 37.338361073,
+        "iterations": 122738,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "1b91e6c5207e4b7e132aa5ac246e94777f926c7beab8675adf0356634b8280ad",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349989999628107,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990109863626,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.0778683245814733,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12688373178988854,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999976797,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "inner-layers-above",
+      "base": {
+        "side": "base",
+        "seconds": 112.42145762,
+        "iterations": 322387,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "68a86ef74f8ec9628954e909464c009d98fb2c902a6376e20b3a32d4b5cff555",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990111390014,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990111496595,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.12691534384289582,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12700000000069167,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999977507,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 110.92311269599999,
+        "iterations": 322387,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "68a86ef74f8ec9628954e909464c009d98fb2c902a6376e20b3a32d4b5cff555",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990111390014,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990111496595,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.12691534384289582,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12700000000069167,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999977507,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "inner-layers-complete-ca",
+      "base": {
+        "side": "base",
+        "seconds": 172.164903754,
+        "iterations": 71573,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "a6def279fa2d3356a66ee94b1760a76eebb6c6d8e605005ce5903bd2fbca8776",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349901830099256,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349915395707484,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349937808397854,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.0753588719993914,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 8.526512829121202e-14,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.06638387191047457,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 163.41029018700002,
+        "iterations": 71573,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "a6def279fa2d3356a66ee94b1760a76eebb6c6d8e605005ce5903bd2fbca8776",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349901830099256,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349915395707484,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349937808397854,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.0753588719993914,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 8.526512829121202e-14,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.06638387191047457,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "inner-layers-left",
+      "base": {
+        "side": "base",
+        "seconds": 147.24971311000002,
+        "iterations": 245365,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "1c3db8ee018bc90df7fbbb0c198c42efcc0ca948a6a213338650cf81a51f7ab2",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.634990127295552,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349890283663271,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.1269900000000561,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 5.1525837818644504e-8,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.10542851386563257,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 157.013582132,
+        "iterations": 245365,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "1c3db8ee018bc90df7fbbb0c198c42efcc0ca948a6a213338650cf81a51f7ab2",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.634990127295552,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349890283663271,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.1269900000000561,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 5.1525837818644504e-8,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.10542851386563257,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "inner-layers-right",
+      "base": {
+        "side": "base",
+        "seconds": 76.780502241,
+        "iterations": 159727,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "2eaf3dedcd84fbfed10262f4d4c99370a0ca00a7a060f87b7a1cdcba9de37a8e",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990100852807,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990000000005,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.12700000996863992,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999996692,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.1270000000000593,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 80.016826001,
+        "iterations": 159727,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "2eaf3dedcd84fbfed10262f4d4c99370a0ca00a7a060f87b7a1cdcba9de37a8e",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990100852807,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990000000005,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.12700000996863992,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999996692,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.1270000000000593,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "left",
+      "base": {
+        "side": "base",
+        "seconds": 23.264413128,
+        "iterations": 81858,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "6042ca0f0889a983a6ccf8f929a6a46b18cc57134e1b9f3b49c19063b936caa5",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990099982108,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.5111457858851267,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.010514368851048062,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999991718,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.10542851386562901,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 23.284611757,
+        "iterations": 81858,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "6042ca0f0889a983a6ccf8f929a6a46b18cc57134e1b9f3b49c19063b936caa5",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990099982108,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.5111457858851267,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.010514368851048062,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999991718,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.10542851386562901,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "outer-layers",
+      "base": {
+        "side": "base",
+        "seconds": 569.311874312,
+        "iterations": 3730971,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "de3fd915f3c7d8c9bf4fd3c9b197596ba5e08c1be328f9c5223d7ab78736588f",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.634999010149123,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349989999999828,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.00752311022106511,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999997047,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.1269999999999598,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 654.261595679,
+        "iterations": 3933310,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "de3fd915f3c7d8c9bf4fd3c9b197596ba5e08c1be328f9c5223d7ab78736588f",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990100500165,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349990109443482,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.12699999999991007,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12699999999998113,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.1269999999999456,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "sample": "right",
+      "base": {
+        "side": "base",
+        "seconds": 21.884266266,
+        "iterations": 48955,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "78c22c8d818ee2c2abe2eec9c6b6e408161a9d0eaf09afbafc3242e71e8f5778",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990000000005,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349989999999721,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.09604665360950548,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12180230740349174,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.10264381675825973,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "seconds": 21.942363416999996,
+        "iterations": 48955,
+        "connected": 47,
+        "requested": 47,
+        "inputHash": "78c22c8d818ee2c2abe2eec9c6b6e408161a9d0eaf09afbafc3242e71e8f5778",
+        "fixedPowerPreserved": true,
+        "inputUnchanged": true,
+        "valid": true,
+        "complete": true,
+        "matched": true,
+        "fixedDrcValid": true,
+        "combinedDrcValid": true,
+        "busSkews": [
+          {
+            "skewMm": 0.6349990000000005,
+            "toleranceMm": 0.635,
+            "matched": true
+          },
+          {
+            "skewMm": 0.6349989999999721,
+            "toleranceMm": 0.635,
+            "matched": true
+          }
+        ],
+        "pairSkews": [
+          {
+            "skewMm": 0.09604665360950548,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.12180230740349174,
+            "toleranceMm": 0.127,
+            "matched": true
+          },
+          {
+            "skewMm": 0.10264381675825973,
+            "toleranceMm": 0.127,
+            "matched": true
+          }
+        ]
+      }
+    }
+  ],
+  "officialAcceptanceRun": "https://github.com/tscircuit/bus-lanes-solver/actions/runs/49439408395",
+  "galleryRun": "https://github.com/tscircuit/core/actions/runs/49439477074",
+  "numericReaderRun": "https://github.com/tscircuit/core/actions/runs/49443020672",
+  "completedImagesInspected": true,
+  "sameCopperByCase": [
+    {
+      "sample": "control",
+      "sameCopper": true
+    },
+    {
+      "sample": "control-inner1",
+      "sameCopper": true
+    },
+    {
+      "sample": "right",
+      "sameCopper": true
+    },
+    {
+      "sample": "left",
+      "sameCopper": true
+    },
+    {
+      "sample": "above",
+      "sameCopper": true
+    },
+    {
+      "sample": "inner-layers",
+      "sameCopper": true
+    },
+    {
+      "sample": "inner-layers-right",
+      "sameCopper": true
+    },
+    {
+      "sample": "inner-layers-left",
+      "sameCopper": true
+    },
+    {
+      "sample": "inner-layers-above",
+      "sameCopper": true
+    },
+    {
+      "sample": "inner-layers-complete-ca",
+      "sameCopper": true
+    },
+    {
+      "sample": "outer-layers",
+      "sameCopper": false
+    }
+  ],
+  "limits": [
+    "All configured matching limits pass, including all three differential pair skew limits per case. No explicit coupling limit is configured in these AM3352 cases.",
+    "Outer-layer copper changes; search iterations rise 3730971 to 3933310 (+5.4%). In this fresh pair, elapsed time rises 569.312 to 654.262 seconds (+14.9%).",
+    "Outer-layer pair 0 skew rises 0.00752311022106511 to 0.12699999999991007 mm, within its 0.127 mm limit.",
+    "The other 10 cases have identical exported copper and iteration counts; elapsed times vary. No broad timing or memory invariance claim.",
+    "This is the final source comparison, not evidence that these fixes have published downstream."
+  ]
+}
