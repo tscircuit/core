@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess,sys
 mode=sys.argv[1];root=Path(sys.argv[2]);lib=root/'lib'
-if mode=='without_optional_perf':
+if mode in ['without_optional_perf','minimal','minimal_priced']:
     for name in ['copper-index.ts','vector-scene.ts','min-heap.ts','shared-pair-spacing.ts']:
         (lib/name).write_bytes(subprocess.check_output(['git','show','6608d6fe784542343e22ce5b0b1d033df5edb59a:lib/'+name],cwd=root))
     p=lib/'route-surface-bridge.ts';s=p.read_text();start=s.index('    points = new Array<Point>(size),');end=s.index('    directions = [',start)
@@ -33,9 +33,9 @@ if mode=='without_optional_perf':
     assert old in s;s=s.replace(old,'distance(point(firstVia), point(cell)) >= hole + holeClearance - 1e-8')
     s=s.replace('''        !withinEscape(cell, current.count) ||
         current.g + span >= costs[id] - 1e-9''','''        !withinEscape(cell, current.count)''');p.write_text(s)
-elif mode=='original_penalties':
+if mode in ['original_penalties','minimal']:
     p=lib/'negotiate-surface-routes.ts';s=p.read_text();assert s.count('softPenalty: 20,')==1;s=s.replace('softPenalty: 20,','softPenalty: 2,').replace('softPenalty: Math.min(300, 20 + round * 2)','softPenalty: Math.min(300, 5 + round * 2)');p.write_text(s)
-elif mode=='original_early_pocket':
+if mode in ['original_early_pocket','minimal','minimal_priced']:
     p=lib/'negotiate-surface-routes.ts';s=p.read_text();assert s.count('      false &&\n')==1;p.write_text(s.replace('      false &&\n',''))
-else:raise ValueError('Unknown minimization control')
+elif mode not in ['original_penalties','without_optional_perf']:raise ValueError('Unknown minimization control')
 print('STM32_MINIMIZATION_CONTROL',mode)

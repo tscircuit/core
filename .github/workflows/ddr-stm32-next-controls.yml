@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        control: [without_optional_perf, original_penalties, original_early_pocket]
+        control: [minimal, minimal_priced]
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:

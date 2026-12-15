@@ -119,7 +119,7 @@ index 32fb2fe..8bbfb2d 100644
    }
  }
 diff --git a/lib/escape-site-reservations.ts b/lib/escape-site-reservations.ts
-index 57d6773..dd13372 100644
+index 57d6773..c8f824b 100644
 --- a/lib/escape-site-reservations.ts
 +++ b/lib/escape-site-reservations.ts
 @@ -1,7 +1,13 @@
@@ -175,7 +175,7 @@ index 57d6773..dd13372 100644
    const { viaDiameter } = getViaInPadRules(simpleRouteJson)
    const reservations: Obstacle[] = []
    for (const demand of demands) {
-@@ -478,9 +492,20 @@ function getViaSiteReservations(
+@@ -478,9 +492,27 @@ function getViaSiteReservations(
            escapeReservationContext,
          ),
        )
@@ -183,13 +183,20 @@ index 57d6773..dd13372 100644
 +        (point) => point.route_type === "via",
 +      )
 +      const route = site.route.slice(0, viaIndex)
-+      if (route.length > 1)
-+        approaches.push({
-+          type: "pcb_trace",
-+          pcb_trace_id: `future_escape_${reservations.length}`,
-+          connection_name: pad.connectedTo[0],
-+          route,
-+        })
++      if (route.length < 2) continue
++      const padNetId = getObstacleNetId(pad, escapeReservationContext.connMap)
++      const connection = simpleRouteJson.connections.find(
++        (connection) =>
++          escapeReservationContext.connMap.getNetConnectedToId(
++            connection.name,
++          ) === padNetId,
++      )
++      approaches.push({
++        type: "pcb_trace",
++        pcb_trace_id: `future_escape_${pad.connectedTo[0]}`,
++        connection_name: connection?.name ?? pad.connectedTo[0],
++        route,
++      })
      }
    }
 -  return reservations
@@ -197,7 +204,7 @@ index 57d6773..dd13372 100644
  }
  
  /**
-@@ -497,7 +522,7 @@ function getViaSiteReservations(
+@@ -497,7 +529,7 @@ function getViaSiteReservations(
   */
  export function getEscapeSiteReservations(
    simpleRouteJson: SimpleRouteJson,
@@ -206,7 +213,7 @@ index 57d6773..dd13372 100644
    const copperLayers = getCopperLayerNames(simpleRouteJson.layerCount)
    const connMap = getIdConnectivityMap(simpleRouteJson)
    const componentPadsByNetId: Record<SrjNetId, Obstacle[]> = {}
-@@ -521,19 +546,19 @@ export function getEscapeSiteReservations(
+@@ -521,19 +553,19 @@ export function getEscapeSiteReservations(
      componentPadsByNetId,
    }
    const demands = getPackageEscapeDemands(escapeReservationContext)
