@@ -1,0 +1,170 @@
+name: Measure exact nearest-copper upper bounds on unchanged native DDR
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-nearest-upper-bound.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [h616, a13]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env: {CIRCUIT: '${{ matrix.circuit }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: bus, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bga-escape-routing-solver, ref: 8db10e11961dda4aff6de4d6b3561b1006b783be, path: bga, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: a6cbb0e1b48153f20fbc96a35d996424193b3464, path: autorouter, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 49bc95d406a86478a88d45ba76bf9c5b80a3f9fd, path: candidate-core, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independent exact SDK runtimes and select source-built Core
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side,sdk,core in [('base','0.0.3362','0.0.2535'),('dependencies','0.0.3362','0.0.2535'),('head','0.0.3362','0.0.2535')]:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':sdk,'@tscircuit/core':core,'@tscircuit/capacity-autorouter':'0.0.1179','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base dependencies head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          core_entries=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['base','head']]
+          ar_entries=[Path('.runtime')/side/'node_modules/@tscircuit/capacity-autorouter/dist/index.js'for side in ['base','head']]
+          assert core_entries[0].stat().st_ino!=core_entries[1].stat().st_ino
+          assert ar_entries[0].stat().st_ino!=ar_entries[1].stat().st_ino
+          assert ar_entries[0].read_bytes()==ar_entries[1].read_bytes()
+          for side,path in zip(['base','head'],core_entries):print('PUBLISHED_SELECTED_CORE',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          assert core_entries[0].read_bytes()==core_entries[1].read_bytes()
+          PY
+      - name: Prepare the composed existing BGA implementation and verify its types
+        working-directory: bga
+        run: |
+          git apply ../analysis/scripts/analysis/h616-preconnected/bga-control.patch
+          bun install --backend copyfile --ignore-scripts
+          bun run typecheck
+      - name: Build both actual autorouter sources with isolated BGA implementations
+        working-directory: autorouter
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          mkdir ../bga-baseline
+          cp -r ../bga/lib ../bga/package.json ../bga/tsconfig.json ../bga-baseline/
+          ln -s ../bga/node_modules ../bga-baseline/node_modules
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import subprocess
+          for file in ['getEscapedTerminalPairs.ts']:
+              path='lib/bga-escape-routing/'+file
+              data=subprocess.check_output(['git','-C','../bga','show','HEAD:'+path])
+              (Path('../bga-baseline')/path).write_bytes(data)
+          path=Path('../bga-baseline/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts')
+          text=path.read_text();assert text.count('          fixedTraces: this.input.board.fixedTraces,')==1
+          path.write_text(text.replace('          fixedTraces: this.input.board.fixedTraces,\n',''))
+          PYTHON
+          rm -rf node_modules/@tscircuit/bga-escape-routing-solver
+          ln -s "$GITHUB_WORKSPACE/bga-baseline" node_modules/@tscircuit/bga-escape-routing-solver
+          bun build lib/index.ts --target=node --minify --external @tscircuit/core --external circuit-to-svg --outfile ../analysis/.runtime/dependencies/node_modules/@tscircuit/capacity-autorouter/dist/index.js
+          git apply ../analysis/scripts/analysis/h616-preconnected/autorouter-control.patch
+          rm node_modules/@tscircuit/bga-escape-routing-solver
+          ln -s "$GITHUB_WORKSPACE/bga" node_modules/@tscircuit/bga-escape-routing-solver
+          bun build lib/index.ts --target=node --minify --external @tscircuit/core --external circuit-to-svg --outfile ../analysis/.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js
+          cp ../analysis/.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js ../analysis/.runtime/dependencies/node_modules/@tscircuit/capacity-autorouter/dist/index.js
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import hashlib
+          for side in ['base','dependencies','head']:
+              path=Path('../analysis/.runtime')/side/'node_modules/@tscircuit/capacity-autorouter/dist/index.js'
+              print('ACTUAL_SOURCE_AR',side,hashlib.sha256(path.read_bytes()).hexdigest(),path.stat().st_ino)
+          PYTHON
+      - name: Prepare and verify numeric validation dependencies before renders
+        working-directory: bus
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun -e 'await import("./lib/pair-coupling.ts"); await import("./lib/route-lengths.ts")'
+      - name: Build original and optimized Bus Lanes into the same Core source
+        run: |
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          for side in dependencies head; do
+            if [ "$side" = head ]; then git -C bus apply ../analysis/scripts/analysis/h616-preconnected/bus-nearest-upper-bound-control.patch; fi
+            (cd bus && bun run build > ../bus-geometry-build-$side.log 2>&1)
+            cp bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            (cd candidate-core && bun run build > ../core-geometry-build-$side.log 2>&1)
+            cp candidate-core/dist/index.js analysis/.runtime/$side/node_modules/@tscircuit/core/dist/index.js
+            sha256sum bus/dist/index.js candidate-core/dist/index.js
+          done
+      - name: Fresh Core renders at the unchanged 120-second budget
+        working-directory: analysis
+        run: |
+          trial=0
+          for side in dependencies head head dependencies; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+            SIDE="$side" TRIAL="$trial" python3 - <<'PYTHON'
+          import json,os
+          from pathlib import Path
+          side=os.environ['SIDE'];row=json.loads((Path('../results')/side/'public.json').read_text())
+          keys=['status','connected','requested','physicalFindings','seconds','copperHash','phases','fixtureHash','userTsxHash']
+          print('NEAREST_REPEAT:'+json.dumps({'trial':os.environ['TRIAL'],'side':side,'circuit':row['circuit'],**{k:row[k]for k in keys}}))
+          PYTHON
+            trial=$((trial+1))
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          keys=['circuit','sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','phases']
+          Path('../numeric').mkdir(exist_ok=True)
+          for side in ['dependencies','head']:
+              row=json.loads((Path('../results')/side/'public.json').read_text())
+              numeric={'side':side,**{key:row[key]for key in keys}}
+              (Path('../numeric')/(side+'.json')).write_text(json.dumps(numeric))
+              print('PUBLISHED3359_RESULT:'+json.dumps(numeric))
+              for line in (Path('../results')/side/row['circuit']/'render.log').read_text().splitlines():
+                  if line.startswith('NATIVE_BGA_') and len(line)<500:print(side+':'+line)
+              if row['circuit']=='h616':print('H616_ROUTING_FAILURES:'+json.dumps({'side':side,'failures':row['failures']}))
+          PY
+      - name: Check native declared matching and coupling on actual emitted copper
+        working-directory: analysis
+        run: |
+          cat > assess-native-output.ts <<'TS'
+          import{readFileSync,writeFileSync}from'node:fs'
+          import{pairCouplingReports}from'../bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../bus/lib/route-lengths'
+          for(const side of ['base','dependencies','head']){
+            const root='../results/'+side+'/'+process.env.CIRCUIT,input=JSON.parse(readFileSync(root+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            const report={side,circuit:process.env.CIRCUIT,matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)}))}
+            writeFileSync('../numeric/'+side+'-pair-validation.json',JSON.stringify(report));console.log('PUBLISHED3359_PAIRS:'+JSON.stringify(report))
+          }
+          TS
+          bun assess-native-output.ts
+      - name: Retrieve only the previously approved H616 routing input
+        if: always() && matrix.circuit == 'h616'
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import base64,gzip
+          from pathlib import Path
+          for side in ['base','dependencies','head']:
+              path=Path('../results')/side/'h616/phase-2-start.srj.json'
+              if path.exists():print('H616_APPROVED_NATIVE_INPUT_'+side+':'+base64.b64encode(gzip.compress(path.read_bytes())).decode())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-nearest-numeric-${{ matrix.circuit }}
+          path: numeric/*.json
+          if-no-files-found: warn

@@ -1,0 +1,39 @@
+diff --git a/lib/copper-index.ts b/lib/copper-index.ts
+index 32fb2fe..cf51435 100644
+--- a/lib/copper-index.ts
++++ b/lib/copper-index.ts
+@@ -9,6 +9,7 @@ type Node = Box & { entries?: Entry[]; left?: Node; right?: Node }
+  * candidates; the caller still applies its exact clearance predicate. */
+ export class CopperIndex {
+   private root: Node | undefined
++  private nearestCopper: Copper | undefined
+   constructor(copper: Copper[]) {
+     const entries: Entry[] = copper.map((c) => ({
+       copper: c,
+@@ -86,7 +87,9 @@ export class CopperIndex {
+     distanceOf: (copper: Copper) => number,
+     queryRadius = 0,
+   ): number {
+-    let nearest = Infinity
++    // Nearby queries can start with the previous winner, evaluated at this point.
++    // It is an upper bound, never a cached distance or a routing approximation.
++    let nearest = this.nearestCopper ? distanceOf(this.nearestCopper) : Infinity
+     const lowerBound = (box: Box) => {
+       const dx = Math.max(box.minX - point.x, 0, point.x - box.maxX)
+       const dy = Math.max(box.minY - point.y, 0, point.y - box.maxY)
+@@ -98,8 +101,13 @@ export class CopperIndex {
+       if (bound >= nearest) return
+       if (node.entries) {
+         for (const entry of node.entries)
+-          if (lowerBound(entry) < nearest)
+-            nearest = Math.min(nearest, distanceOf(entry.copper))
++          if (lowerBound(entry) < nearest) {
++            const distance = distanceOf(entry.copper)
++            if (distance < nearest) {
++              nearest = distance
++              this.nearestCopper = entry.copper
++            }
++          }
+         return
+       }
+       const left = lowerBound(node.left!),

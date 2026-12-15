@@ -8,8 +8,9 @@ jobs:
   snapshot:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
-        ref: [58a4809b, c7e8debff815f3447b7f1a932909fa946d5f2b21]
+        ref: [58a4809b65870b256c40151263fd176d3385370e, c7e8debff815f3447b7f1a932909fa946d5f2b21]
     steps:
       - uses: actions/checkout@v4
         with: {repository: tscircuit/tscircuit-autorouter, ref: '${{ matrix.ref }}', persist-credentials: false}
