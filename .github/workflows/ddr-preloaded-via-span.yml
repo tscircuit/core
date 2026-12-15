@@ -1,0 +1,110 @@
+name: Verify full manufactured-layer domains at preloaded via attachments
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-preloaded-via-span.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [h616, butterstick, icepi]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env: {CIRCUIT: '${{ matrix.circuit }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: c5405e9d7597463daee1d4399d7cbb4dd52ae626, path: candidate-core, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a, path: bus, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bga-escape-routing-solver, ref: 8db10e11961dda4aff6de4d6b3561b1006b783be, path: bga, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build both revisions with the same installed dependencies
+        run: |
+          trap 'for log in bus-build-*.log core-build-*.log; do if [ -f "$log" ]; then tail -80 "$log"; fi; done' ERR
+          (cd bus && bun install --backend copyfile --ignore-scripts)
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          (cd bga && bun install --backend copyfile --ignore-scripts)
+          (cd bga && bun run typecheck)
+          for side in base head; do
+            (cd bus && bun run build > ../bus-build-$side.log 2>&1)
+            cp bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            (cd candidate-core && bun run build > ../core-build-$side.log 2>&1)
+            cp candidate-core/dist/index.js core-$side.js
+            sha256sum core-$side.js bus/dist/index.js
+          done
+      - name: Install independent exact SDK runtimes and select source-built Core
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3353','@tscircuit/core':'0.0.2532','@tscircuit/capacity-autorouter':'0.0.1179','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          core_entries=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['base','head']]
+          ar_entries=[Path('.runtime')/side/'node_modules/@tscircuit/capacity-autorouter/dist/index.js'for side in ['base','head']]
+          assert core_entries[0].stat().st_ino!=core_entries[1].stat().st_ino
+          assert ar_entries[0].stat().st_ino!=ar_entries[1].stat().st_ino
+          assert ar_entries[0].read_bytes()==ar_entries[1].read_bytes()
+          for side,entry in zip(['base','head'],core_entries):
+              entry.write_bytes(Path('../core-'+side+'.js').read_bytes())
+              print('RESEARCH_SELECTED_CORE',side,hashlib.sha256(entry.read_bytes()).hexdigest())
+          head=ar_entries[1];text=head.read_text()
+          old='l={x:o.x,y:o.y,layer:r,pointId:`${e.pcb_trace_id}:via:${n}:${r}`}';assert text.count(old)==1
+          head.write_text(text.replace(old,'l={x:o.x,y:o.y,layer:r,layers:i,pointId:`${e.pcb_trace_id}:via:${n}:${r}`}'))
+          print('RESEARCH_SELECTED_AR',hashlib.sha256(head.read_bytes()).hexdigest())
+          PY
+      - name: Fresh Core renders at the unchanged 120-second budget
+        working-directory: analysis
+        run: |
+          for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1; done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows=[]
+          for side in ['base','head']:
+              row=json.loads((Path('../results')/side/'public.json').read_text());rows.append(row)
+              print('STM32_NATIVE_RESEARCH_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','failures','constraints']}}))
+              print('STM32_NATIVE_RESEARCH_PHASES:'+json.dumps({'side':side,'phases':row['phases']}))
+          import re
+          for line in Path('../run-head.log').read_text().splitlines():
+              if 'RESEARCH_BGA_' in line: print(line)
+          assert rows[0]['userTsxHash']==rows[1]['userTsxHash']
+          for line in Path('../results/head/'+__import__('os').environ['CIRCUIT']+'/render.log').read_text().splitlines():
+              if 'RESEARCH_BGA_' in line: print(line)
+          PY
+      - name: Compare connectivity and physical findings without changing budgets
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          base=json.loads(Path('../results/base/public.json').read_text());head=json.loads(Path('../results/head/public.json').read_text())
+          if head['connected']<base['connected'] or head['physicalFindings']>base['physicalFindings'] or head['geometryErrors']>base['geometryErrors']:raise SystemExit('Regression')
+          print('VIA_SPAN_GAIN:'+json.dumps({'circuit':os.environ['CIRCUIT'],'before':base['connected'],'after':head['connected'],'requested':head['requested']}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stm32-native-all-ten-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/native-pair-validation.json
+            bus-build-*.log
+            core-build-*.log
+          if-no-files-found: warn
