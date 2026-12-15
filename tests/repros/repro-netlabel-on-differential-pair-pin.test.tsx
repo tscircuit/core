@@ -1,11 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-/**
- * U1.pin5 is already on net.DP through its `connections`. The netlabel names
- * the same pin and the same net, so it does not change the routing.
- */
-test("repro: a differential pair is routed when a netlabel names one of its pins", async () => {
+test("repro: a netlabel on a differential pair pin keeps the copper traces", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
@@ -22,6 +18,7 @@ test("repro: a differential pair is routed when a netlabel names one of its pins
         pcbX={4}
         connections={{ pin4: "net.DP", pin3: "net.DM" }}
       />
+      {/* Repeats a connection that U1 already has, so it changes nothing */}
       <netlabel net="DP" connectsTo="U1.pin5" />
       <differentialpair
         name="USB"
