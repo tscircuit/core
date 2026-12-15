@@ -45,7 +45,7 @@ test("a populated MSPM0 reference capacitor satisfies its hardware requirement",
   expect(
     circuit
       .getCircuitJson()
-      .filter((elm) => elm.type === "source_firmware_compatibility_error"),
+      .filter((elm) => elm.type === "source_firmware_compatibility_warning"),
   ).toEqual([])
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })

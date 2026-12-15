@@ -37,7 +37,7 @@ test("MSPM0 reference capacitor requirements reach the standard netlist DRC", as
   expect(
     circuit
       .getCircuitJson()
-      .filter((elm) => elm.type === "source_firmware_compatibility_error"),
+      .filter((elm) => elm.type === "source_firmware_compatibility_warning"),
   ).toMatchObject([{ rule: "required_capacitor_missing" }])
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })

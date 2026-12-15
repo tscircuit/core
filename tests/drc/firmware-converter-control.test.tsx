@@ -31,7 +31,7 @@ test("TPS63031 firmware control cannot be replaced by a permanent supply tie", a
   expect(
     circuit
       .getCircuitJson()
-      .filter((elm) => elm.type === "source_firmware_compatibility_error"),
+      .filter((elm) => elm.type === "source_firmware_compatibility_warning"),
   ).toMatchObject([{ rule: "control_connection_invalid" }])
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })

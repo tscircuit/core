@@ -42,8 +42,8 @@
     "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.84.tgz",
     "@tscircuit/cableprinter": "^0.0.6",
     "@tscircuit/capacity-autorouter": "0.0.1179",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@3ceafe104470400b14d7ce310a1836c6ccb97129",
-    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@fb4adda2754c4c8f650b6572f74ecd11678be42b",
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@1b77264dbb0b11d199ba88499985f806f303979a",
+    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@20d69064eaa88a05f1d2f6c4f31651223dc62910",
     "@tscircuit/common": "^0.0.20",
     "@tscircuit/copper-pour-solver": "^0.0.74",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@d76350225869b24bd5ec7bb8e1e0013b14ab220e",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@3786cd5a50d3cb13cd931df415eb5e925e8ff828",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.254.tgz",
     "@tscircuit/solver-utils": "^0.0.16",
@@ -79,7 +79,7 @@
     "bun-match-svg": "0.0.16",
     "calculate-elbow": "^0.0.12",
     "chokidar-cli": "^3.0.0",
-    "circuit-json": "https://pkg.pr.new/circuit-json@5c6d4f967d929d8278bbc11f2261c34bbb0ee9f6",
+    "circuit-json": "https://pkg.pr.new/circuit-json@b4353a1251bec3e6b235470c6c166ebac2c0d683",
     "circuit-json-to-bom-csv": "^0.0.28",
     "circuit-json-to-bpc": "^0.0.13",
     "circuit-json-to-connectivity-map": "0.0.38",
@@ -172,11 +172,11 @@
   "overrides": {
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@d76350225869b24bd5ec7bb8e1e0013b14ab220e",
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@3786cd5a50d3cb13cd931df415eb5e925e8ff828",
     "@tscircuit/cableprinter": "^0.0.6",
-    "circuit-json": "https://pkg.pr.new/circuit-json@5c6d4f967d929d8278bbc11f2261c34bbb0ee9f6",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@3ceafe104470400b14d7ce310a1836c6ccb97129",
-    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@fb4adda2754c4c8f650b6572f74ecd11678be42b"
+    "circuit-json": "https://pkg.pr.new/circuit-json@b4353a1251bec3e6b235470c6c166ebac2c0d683",
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@1b77264dbb0b11d199ba88499985f806f303979a",
+    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@20d69064eaa88a05f1d2f6c4f31651223dc62910"
   },
   "browser": {
     "@resvg/resvg-js": false

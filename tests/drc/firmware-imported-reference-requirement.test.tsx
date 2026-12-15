@@ -29,7 +29,7 @@ test("imported reference requirements reach DRC without repeating pinAttributes 
   expect(
     circuit
       .getCircuitJson()
-      .filter((elm) => elm.type === "source_firmware_compatibility_error"),
+      .filter((elm) => elm.type === "source_firmware_compatibility_warning"),
   ).toMatchObject([{ rule: "required_capacitor_missing" }])
   expect(importedCircuitJson).toEqual(original)
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)

@@ -1,4 +1,3 @@
-import { mergeSourcePinAttributes } from "@tscircuit/circuit-json-util"
 import {
   source_pin_attributes,
   type SourcePinAttributes,
@@ -46,15 +45,14 @@ export const getImportedSourcePinAttributes = (
   return attributes
 }
 
-/** Preserve project selections without erasing mandatory imported chip requirements. */
+/** Imported attributes supply defaults; explicit user pin attributes take precedence. */
 export const resolvePortSourcePinAttributes = (
   port: Port,
 ): SourcePinAttributes => {
-  const inherited = getImportedSourcePinAttributes(
+  const attributes = getImportedSourcePinAttributes(
     port,
     port.getParentNormalComponent()?._importedSourcePorts ?? [],
   )
-  const attributes = { ...inherited }
   for (const pinAttributes of port._getMatchingPinAttributes()) {
     for (const attributeName of Object.keys(
       attributes,
@@ -65,14 +63,10 @@ export const resolvePortSourcePinAttributes = (
         ((pinAttributes.activeCapability !== undefined ||
           pinAttributes.activeCapabilities !== undefined) &&
           attributeName.startsWith("is_configured_for_"))
-      ) {
-        // Explicit capability lists replace these defaults. Do not restore
-        // them when retaining mandatory hardware requirements below.
+      )
         delete attributes[attributeName]
-        delete inherited[attributeName]
-      }
     }
     applyPinAttributesToSourcePort(attributes, pinAttributes)
   }
-  return mergeSourcePinAttributes({ declared: attributes, inherited })
+  return attributes
 }

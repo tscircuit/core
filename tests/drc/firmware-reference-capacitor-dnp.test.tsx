@@ -48,7 +48,7 @@ test("an unpopulated reference capacitor cannot satisfy firmware requirements in
   expect(
     circuit
       .getCircuitJson()
-      .filter((elm) => elm.type === "source_firmware_compatibility_error"),
+      .filter((elm) => elm.type === "source_firmware_compatibility_warning"),
   ).toMatchObject([{ rule: "required_capacitor_missing" }])
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
   const capacitor = circuit.selectOne("capacitor") as Capacitor
