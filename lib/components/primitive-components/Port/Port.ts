@@ -38,6 +38,8 @@ export class Port extends PrimitiveComponent<typeof portProps> {
   readonly shouldCreateSourcePort: boolean
 
   schematicSymbolPortDef: SchSymbol["ports"][number] | null = null
+  // A separate physical contact can share an explicit terminal's geometry.
+  inheritedSymbolPort?: Port
   matchedComponents: PrimitiveComponent[]
   _isPrimaryPort = true
   _primaryPinNumber: number | null = null
@@ -199,7 +201,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       return false
     }
 
-    const { schX, schY } = this._parsedProps
+    const { schX, schY } = (this.inheritedSymbolPort ?? this)._parsedProps
     if (schX !== undefined && schY !== undefined) {
       return true
     }
@@ -231,6 +233,9 @@ export class Port extends PrimitiveComponent<typeof portProps> {
   }
 
   _getGlobalSchematicPositionBeforeLayout(): { x: number; y: number } {
+    if (this.inheritedSymbolPort) {
+      return this.inheritedSymbolPort._getGlobalSchematicPositionBeforeLayout()
+    }
     const { schX, schY } = this._parsedProps
     if (schX !== undefined && schY !== undefined) {
       if (this._getSymbolAncestor()) {
