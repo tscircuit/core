@@ -1,0 +1,35 @@
+name: Paired Dataset31 regression check for the A13 Fanout matcher
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-fanout-dataset31.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: {chip: [am62l, rk3308, k230, imx6ull, t113s3, am3352]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/fanout-solver, ref: 12414dfa7272d6ac24fdde4b664f9cf4340848bc, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/fanout-solver, ref: 851b2ad8d3906a4f203cacc266a6cdff7b706c26, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install both revisions with separate writable files
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Capture common trusted inputs and compare all twelve directions
+        env: {CHIP: '${{ matrix.chip }}'}
+        working-directory: analysis
+        run: bun scripts/analysis/compare-a13-fanout-dataset31.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a13-fanout-dataset31-${{ matrix.chip }}
+          path: reports/
+          retention-days: 14
