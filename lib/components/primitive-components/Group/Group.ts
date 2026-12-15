@@ -117,6 +117,7 @@ import { Group_doInitialSourceAddConnectivityMapKey } from "./Group_doInitialSou
 import { Group_doInitialStandaloneSubcircuitPcbDesignRuleChecks } from "./Group_doInitialStandaloneSubcircuitPcbDesignRuleChecks"
 import { Group_getFanoutPourNetMap } from "./Group_getFanoutPourNetMap"
 import { Group_getRoutingPhasePlans } from "./Group_getRoutingPhasePlans"
+import { getPendingRoutingAccessForPhases } from "lib/utils/autorouting/get-pending-routing-access-for-phases"
 import { RoutingPhasePreparationError } from "lib/utils/autorouting/routing-phase-preparation-error"
 import {
   cacheLocalAutoroutingPhaseResult,
@@ -1578,6 +1579,19 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       )
       simpleRouteJson.allowViaInPad =
         phaseAutorouterConfig.allowViaInPad ?? simpleRouteJson.allowViaInPad
+
+      if (localAutorouterStrategy.name === "bus_lanes") {
+        const laterPhases = routingPhasePlans.slice(
+          routingPhasePlans.indexOf(routingPhasePlan) + 1,
+        )
+        simpleRouteJson = {
+          ...simpleRouteJson,
+          pendingRoutingAccess: getPendingRoutingAccessForPhases(
+            baseSimpleRouteJson,
+            laterPhases,
+          ),
+        }
+      }
 
       const getPrecomputedRoutingResult = usesPreviousStageOutput
         ? undefined
