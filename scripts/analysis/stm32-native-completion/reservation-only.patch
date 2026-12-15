@@ -1,0 +1,99 @@
+--- a/lib/types.ts
++++ b/lib/types.ts
+@@ -78,6 +78,8 @@
+   route: (Wire | Via)[]
+ }
+ export interface Obstacle {
++  /** Solver-owned temporary access reservation for this native pad port. */
++  reservedForPcbPortId?: PcbPortId
+   type?: string
+   componentId?: string
+   shape?: "circle"
+--- a/lib/escape-site-reservations.ts
++++ b/lib/escape-site-reservations.ts
+@@ -1,7 +1,7 @@
+ import { DogboneFanoutSolver } from "@tscircuit/dogbone-solver"
+ import { getCopperLayerNames } from "@tscircuit/fanout-solver"
+ import { ConnectivityMap } from "circuit-json-to-connectivity-map"
+-import type { Obstacle, Point, SimpleRouteJson, Terminal } from "./types"
++import type { Obstacle, PcbPortId, Point, SimpleRouteJson, Terminal } from "./types"
+ 
+ /** Positions and sizes closer than this, in mm, are the same. */
+ const VIA_IN_PAD_TOLERANCE_MM = 1e-6
+@@ -83,6 +83,12 @@
+     ),
+   )
+   return connMap
++}
++
++/** A parent request already owns the selected escape site for this pad. */
++function isPadAlreadyReserved(pad: PortPad, {reservedPortIds}: EscapeReservationContext): boolean {
++  const pcbPortId=pad.circuitJsonMetadata?.pcb_port_id
++  return pcbPortId!==undefined && reservedPortIds.has(pcbPortId)
+ }
+ 
+ /** The net of an obstacle, or undefined for copper that belongs to none. */
+@@ -138,6 +144,7 @@
+ /** The request's routing problem with the copper facts every package shares. */
+ interface EscapeReservationContext extends SrjConnectivityContext {
+   /** Points of copper that earlier requests already routed. */
++  reservedPortIds: ReadonlySet<PcbPortId>
+   routedPoints: BoardPoint[]
+   /** Terminals this request routes. */
+   terminals: Terminal[]
+@@ -209,7 +216,7 @@
+     layers,
+     viaDiameter,
+   }: {
+-    pad: Obstacle
++    pad: PortPad
+     center: BoardPoint
+     layers: string[]
+     viaDiameter: number
+@@ -217,6 +224,7 @@
+   escapeReservationContext: EscapeReservationContext,
+ ): Obstacle {
+   return {
++    reservedForPcbPortId: pad.circuitJsonMetadata?.pcb_port_id,
+     type: "rect",
+     // A via land is round; a square would also block diagonal neighbours.
+     shape: "circle",
+@@ -390,6 +398,7 @@
+       (pad) =>
+         pad.componentId &&
+         !packageIds.has(pad.componentId) &&
++        !isPadAlreadyReserved(pad,escapeReservationContext) &&
+         pad.layers.length === 1 &&
+         Math.min(pad.width, pad.height) >=
+           viaDiameter - VIA_IN_PAD_TOLERANCE_MM &&
+@@ -448,6 +457,7 @@
+   for (const demand of demands) {
+     const drilledPads = getDrilledPads(demand, escapeReservationContext)
+     for (const pad of drilledPads) {
++      if(isPadAlreadyReserved(pad,escapeReservationContext))continue
+       reservations.push(
+         getViaSiteReservation(
+           {
+@@ -461,7 +471,7 @@
+       )
+     }
+     const sitePads = demand.pendingPads.filter(
+-      (pad) => !drilledPads.includes(pad),
++      (pad) => !drilledPads.includes(pad) && !isPadAlreadyReserved(pad,escapeReservationContext),
+     )
+     if (sitePads.length === 0) continue
+     const siteByPad = matchEscapeSites({
+@@ -507,9 +517,13 @@
+     componentPadsByNetId[netId] ??= []
+     componentPadsByNetId[netId]!.push(obstacle)
+   }
++  const reservedPortIds = new Set<PcbPortId>()
++  for(const obstacle of simpleRouteJson.obstacles)
++    if(obstacle.reservedForPcbPortId)reservedPortIds.add(obstacle.reservedForPcbPortId)
+   const escapeReservationContext: EscapeReservationContext = {
+     simpleRouteJson,
+     connMap,
++    reservedPortIds,
+     routedPoints: (simpleRouteJson.traces ?? []).flatMap((trace) =>
+       trace.route.filter(
+         (point) => point.route_type === "wire" || point.route_type === "via",
