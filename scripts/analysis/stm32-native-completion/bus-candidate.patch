@@ -119,7 +119,7 @@ index 32fb2fe..8bbfb2d 100644
    }
  }
 diff --git a/lib/escape-site-reservations.ts b/lib/escape-site-reservations.ts
-index 57d6773..2277636 100644
+index 57d6773..dd13372 100644
 --- a/lib/escape-site-reservations.ts
 +++ b/lib/escape-site-reservations.ts
 @@ -1,7 +1,13 @@
@@ -148,19 +148,23 @@ index 57d6773..2277636 100644
    if (pads.length === 0) return siteByPad
    const padByReservationPortId: Record<EscapeReservationPortId, Obstacle> =
      Object.fromEntries(
-@@ -360,7 +366,10 @@ function matchEscapeSites({
+@@ -360,7 +366,14 @@ function matchEscapeSites({
        ?.map((portId) => padByReservationPortId[portId])
        .find((reservedPad) => reservedPad !== undefined)
      const via = trace.route.find((point) => point.route_type === "via")
 -    if (pad && via) siteByPad.set(pad, { x: via.x, y: via.y })
 +    if (pad && via)
-+      siteByPad.set(pad, { x: via.x, y: via.y, route: trace.route.filter(
++      siteByPad.set(pad, {
++        x: via.x,
++        y: via.y,
++        route: trace.route.filter(
 +          (point) => point.route_type === "wire" || point.route_type === "via",
-+        ) })
++        ),
++      })
    }
    return siteByPad
  }
-@@ -441,8 +450,9 @@ function getViaSiteReservations(
+@@ -441,8 +454,9 @@ function getViaSiteReservations(
      copperLayers,
    }: { demands: PackageEscapeDemand[]; copperLayers: string[] },
    escapeReservationContext: EscapeReservationContext,
@@ -171,7 +175,7 @@ index 57d6773..2277636 100644
    const { viaDiameter } = getViaInPadRules(simpleRouteJson)
    const reservations: Obstacle[] = []
    for (const demand of demands) {
-@@ -478,9 +488,20 @@ function getViaSiteReservations(
+@@ -478,9 +492,20 @@ function getViaSiteReservations(
            escapeReservationContext,
          ),
        )
@@ -193,7 +197,7 @@ index 57d6773..2277636 100644
  }
  
  /**
-@@ -497,7 +518,7 @@ function getViaSiteReservations(
+@@ -497,7 +522,7 @@ function getViaSiteReservations(
   */
  export function getEscapeSiteReservations(
    simpleRouteJson: SimpleRouteJson,
@@ -202,7 +206,7 @@ index 57d6773..2277636 100644
    const copperLayers = getCopperLayerNames(simpleRouteJson.layerCount)
    const connMap = getIdConnectivityMap(simpleRouteJson)
    const componentPadsByNetId: Record<SrjNetId, Obstacle[]> = {}
-@@ -521,19 +542,19 @@ export function getEscapeSiteReservations(
+@@ -521,19 +546,19 @@ export function getEscapeSiteReservations(
      componentPadsByNetId,
    }
    const demands = getPackageEscapeDemands(escapeReservationContext)
@@ -237,6 +241,64 @@ index 57d6773..2277636 100644
 +    ],
 +  }
  }
+diff --git a/lib/get-surface-attachment-cost.ts b/lib/get-surface-attachment-cost.ts
+new file mode 100644
+index 0000000..0b927f8
+--- /dev/null
++++ b/lib/get-surface-attachment-cost.ts
+@@ -0,0 +1,52 @@
++import type { Point } from "./types"
++import type { VectorScene } from "./vector-scene"
++import type { SurfaceBridgeOptions } from "./route-surface-bridge"
++import { distance } from "./geometry"
++
++export interface SurfaceAttachmentCostContext {
++  softScenes: VectorScene[]
++  softPenalty: number
++  history: SurfaceBridgeOptions["history"]
++  historyColumns: number
++  historyRows: number
++}
++
++/** Cost of a board-world pad-to-grid wire (mm, +X right, +Y up), including
++ * provisional copper and the same congestion history as the raster search. */
++export function getSurfaceAttachmentCost(
++  { path, plane }: { path: Point[]; plane: number },
++  {
++    softScenes,
++    softPenalty,
++    history,
++    historyColumns,
++    historyRows,
++  }: SurfaceAttachmentCostContext,
++): number {
++  let cost = 0
++  for (let i = 1; i < path.length; i++) {
++    const a = path[i - 1],
++      b = path[i]
++    const span = distance(a, b)
++    cost +=
++      span *
++      (softPenalty && !softScenes[plane].visible(a, b) ? 1 + softPenalty : 1)
++    if (history) {
++      const samples = Math.max(1, Math.ceil(span / history.step))
++      for (let j = 0; j < samples; j++) {
++        const t = (j + 0.5) / samples,
++          x = Math.round(
++            (a.x + (b.x - a.x) * t - history.bounds.minX) / history.step,
++          ),
++          y = Math.round(
++            (a.y + (b.y - a.y) * t - history.bounds.minY) / history.step,
++          )
++        if (x >= 0 && x < historyColumns && y >= 0 && y < historyRows)
++          cost +=
++            (span / samples) *
++            (history.values[plane]?.[x + y * historyColumns] ?? 0)
++      }
++    }
++  }
++  return cost
++}
 diff --git a/lib/get-surface-terminal-attachments.ts b/lib/get-surface-terminal-attachments.ts
 index 4ab0feb..d82a102 100644
 --- a/lib/get-surface-terminal-attachments.ts
@@ -531,10 +593,10 @@ index 22668cd..c77e0aa 100644
          completed.push({
            ...trace,
 diff --git a/lib/route-surface-bridge-on-carriers.ts b/lib/route-surface-bridge-on-carriers.ts
-index 45ed160..ceaba0e 100644
+index 45ed160..60fd47e 100644
 --- a/lib/route-surface-bridge-on-carriers.ts
 +++ b/lib/route-surface-bridge-on-carriers.ts
-@@ -27,8 +27,14 @@ export function* routeSurfaceBridgeOnCarriers({
+@@ -27,16 +27,21 @@ export function* routeSurfaceBridgeOnCarriers({
    // Preserve the existing configured search, including native-only bus paths.
    if (surfaceBridgeEligible(input, connection))
      carriers = input.allowedLayers!.filter((layer) => layer !== native)
@@ -550,7 +612,16 @@ index 45ed160..ceaba0e 100644
    const softCopper = soft.map((trace) =>
      fixedCopper({ ...input, obstacles: [], traces: [trace] }),
    )
-@@ -54,7 +60,7 @@ export function* routeSurfaceBridgeOnCarriers({
+   const clearance =
+     input.minTraceToPadEdgeClearance ?? input.defaultObstacleMargin ?? 0.075
+   let best: SurfaceBridgeRoute | null = null
+-  let bestConflicts = Infinity
+-  let bestLength = Infinity
++  let bestSearchCost = Infinity
+   for (const carrier of carriers) {
+     let allowedLayers = [native, carrier]
+     if (/^inner\d+$/.test(carrier)) allowedLayers = [carrier]
+@@ -54,7 +59,7 @@ export function* routeSurfaceBridgeOnCarriers({
      const candidate = yield* routeSurfaceBridge(
        { ...input, allowedLayers },
        connection,
@@ -559,7 +630,7 @@ index 45ed160..ceaba0e 100644
      )
      if (!candidate) continue
      if (carriers.length === 1) return candidate
-@@ -68,11 +74,8 @@ export function* routeSurfaceBridgeOnCarriers({
+@@ -68,14 +73,10 @@ export function* routeSurfaceBridgeOnCarriers({
        )
          count++
      }
@@ -568,16 +639,25 @@ index 45ed160..ceaba0e 100644
 -      count < bestConflicts ||
 -      (count === bestConflicts && routeLength < bestLength)
 -    ) {
-+    const routeLength = candidate.searchCost ?? length(joined.route)
-+    if (routeLength < bestLength) {
++    const searchCost = candidate.searchCost ?? length(joined.route)
++    if (searchCost < bestSearchCost) {
        best = candidate
-       bestConflicts = count
-       bestLength = routeLength
+-      bestConflicts = count
+-      bestLength = routeLength
++      bestSearchCost = searchCost
+     }
+     if (!count) return candidate
+   }
 diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
-index cec2c23..ef99154 100644
+index cec2c23..1afe91c 100644
 --- a/lib/route-surface-bridge.ts
 +++ b/lib/route-surface-bridge.ts
-@@ -48,6 +48,7 @@ export interface SurfaceBridgeOptions {
+@@ -1,3 +1,4 @@
++import { getSurfaceAttachmentCost } from "./get-surface-attachment-cost"
+ import { getConnectedCopperTerminals } from "./get-connected-copper-terminals"
+ import { getSurfaceTerminalAttachments } from "./get-surface-terminal-attachments"
+ import { effectiveCarrierLayers } from "./effective-carrier-layers"
+@@ -48,6 +49,7 @@ export interface SurfaceBridgeOptions {
    maxGridCells?: number
  }
  export interface SurfaceBridgeRoute {
@@ -585,7 +665,7 @@ index cec2c23..ef99154 100644
    carrier: Trace
    escapes: Trace[]
  }
-@@ -266,10 +267,17 @@ export function* routeSurfaceBridge(
+@@ -266,10 +268,17 @@ export function* routeSurfaceBridge(
    const columns = Math.floor(rangeX / step) + 1,
      rows = Math.floor(rangeY / step) + 1,
      size = columns * rows,
@@ -607,7 +687,7 @@ index cec2c23..ef99154 100644
      directions = [
        [1, 0],
        [1, 1],
-@@ -431,36 +439,35 @@ export function* routeSurfaceBridge(
+@@ -431,36 +440,35 @@ export function* routeSurfaceBridge(
        ? [new Uint8Array(size * 8), new Uint8Array(size * 8)]
        : [],
      softLands = hasSoft ? new Uint8Array(size) : undefined
@@ -667,52 +747,30 @@ index cec2c23..ef99154 100644
      if (!hasSoft || !softPenalty) return 1 + historic
      const index = cell * 8 + direction,
        cache = softEdges[layer]
-@@ -488,6 +495,36 @@ export function* routeSurfaceBridge(
+@@ -488,6 +496,13 @@ export function* routeSurfaceBridge(
      }
      return softLands[cell] === 1 ? 0 : softPenalty
    }
-+  const attachmentCost = (path: Point[], plane: number): number => {
-+    let cost = 0
-+    for (let i = 1; i < path.length; i++) {
-+      const a = path[i - 1],
-+        b = path[i]
-+      const span = distance(a, b)
-+      cost +=
-+        span *
-+        (hasSoft && softPenalty && !softScenes[plane].visible(a, b)
-+          ? 1 + softPenalty
-+          : 1)
-+      if (history && true) {
-+        const samples = Math.max(1, Math.ceil(span / history.step))
-+        for (let j = 0; j < samples; j++) {
-+          const t = (j + 0.5) / samples,
-+            x = Math.round(
-+              (a.x + (b.x - a.x) * t - history.bounds.minX) / history.step,
-+            ),
-+            y = Math.round(
-+              (a.y + (b.y - a.y) * t - history.bounds.minY) / history.step,
-+            )
-+          if (x >= 0 && x < historyColumns && y >= 0 && y < historyRows)
-+            cost +=
-+              (span / samples) *
-+              (history.values[plane]?.[x + y * historyColumns] ?? 0)
-+        }
-+      }
-+    }
-+    return cost
++  const attachmentCostContext = {
++    softScenes,
++    softPenalty: hasSoft ? softPenalty : 0,
++    history,
++    historyColumns,
++    historyRows,
 +  }
    const anchors = pads.map((terminal) =>
      getConnectedCopperTerminals({ input, connection, terminal }),
    )
-@@ -502,6 +539,7 @@ export function* routeSurfaceBridge(
+@@ -502,6 +517,8 @@ export function* routeSurfaceBridge(
          scene: scenes[plane],
          grid,
          reverse: end === 1,
-+        pathCost: (path) => attachmentCost(path, plane),
++        pathCost: (path) =>
++          getSurfaceAttachmentCost({ path, plane }, attachmentCostContext),
        }),
      ),
    )
-@@ -513,12 +551,16 @@ export function* routeSurfaceBridge(
+@@ -513,12 +530,16 @@ export function* routeSurfaceBridge(
    // A freshly placed first barrel must not suppress a longer middle-plane
    // path that has travelled far enough to place a second barrel. Keep those
    // drill-clear states separate while retaining a bounded raster state count.
@@ -730,19 +788,22 @@ index cec2c23..ef99154 100644
      )
        phase++
      return phase * size + cell
-@@ -529,8 +571,9 @@ export function* routeSurfaceBridge(
+@@ -529,8 +550,12 @@ export function* routeSurfaceBridge(
    // An owned barrel can enter the carrier without manufacturing a new via.
    for (const plane of [0, 1])
      for (const [cell, attachment] of attachments[0][plane]) {
 -      const g = length(attachment)
 -      if (g > maxLength + 1e-8) continue
 +      const travelled = length(attachment),
-+        g = attachmentCost(attachment, plane)
++        g = getSurfaceAttachmentCost(
++          { path: attachment, plane },
++          attachmentCostContext,
++        )
 +      if (travelled > maxLength + 1e-8) continue
        const id = labelId(plane, cell)
        costs[id] = g
        queue.push({
-@@ -538,19 +581,28 @@ export function* routeSurfaceBridge(
+@@ -538,19 +563,31 @@ export function* routeSurfaceBridge(
          cell,
          count: plane,
          g,
@@ -765,15 +826,18 @@ index cec2c23..ef99154 100644
 -      attachments[1][current.count % 2].has(current.cell)
 +      attachments[1][current.count % 2].has(current.cell) &&
 +      current.g +
-+        attachmentCost(
-+          attachments[1][current.count % 2].get(current.cell)!,
-+          current.count % 2,
++        getSurfaceAttachmentCost(
++          {
++            path: attachments[1][current.count % 2].get(current.cell)!,
++            plane: current.count % 2,
++          },
++          attachmentCostContext,
 +        ) <
 +        completedCost
      ) {
        const result = materialize(
          current,
-@@ -570,8 +622,18 @@ export function* routeSurfaceBridge(
+@@ -570,8 +607,21 @@ export function* routeSurfaceBridge(
          result &&
          length(joinSignalEscapes(result.carrier, result.escapes).route) <=
            maxLength + 1e-8
@@ -782,9 +846,12 @@ index cec2c23..ef99154 100644
 +      ) {
 +        const cost =
 +          current.g +
-+          attachmentCost(
-+            attachments[1][current.count % 2].get(current.cell)!,
-+            current.count % 2,
++          getSurfaceAttachmentCost(
++            {
++              path: attachments[1][current.count % 2].get(current.cell)!,
++              plane: current.count % 2,
++            },
++            attachmentCostContext,
 +          )
 +        if (cost < completedCost) {
 +          completed = { ...result, searchCost: cost }
@@ -794,7 +861,7 @@ index cec2c23..ef99154 100644
      }
      const x = current.cell % columns,
        y = Math.floor(current.cell / columns),
-@@ -584,13 +646,16 @@ export function* routeSurfaceBridge(
+@@ -584,13 +634,16 @@ export function* routeSurfaceBridge(
        const cell = nx + ny * columns,
          id = labelId(current.count, cell, current.firstVia),
          span = step * (dx && dy ? Math.SQRT2 : 1),
@@ -815,7 +882,7 @@ index cec2c23..ef99154 100644
          g >= costs[id] - 1e-9 ||
          !edgeVisible(layer, current.cell, direction, cell)
        )
-@@ -646,7 +711,7 @@ export function* routeSurfaceBridge(
+@@ -646,7 +699,7 @@ export function* routeSurfaceBridge(
        }
      }
    }

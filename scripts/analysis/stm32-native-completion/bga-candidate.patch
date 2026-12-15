@@ -1,3 +1,62 @@
+diff --git a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
+index 9424e39..381bb0b 100644
+--- a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
++++ b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
+@@ -37,7 +37,9 @@ type RoutingFailure =
+   | "no_path"
+   | "frontier_limit"
+ type RoutingStage =
+-  "count_escape_sites" | "reserve_escapes" | "route_connections"
++  | "count_escape_sites"
++  | "reserve_escapes"
++  | "route_connections"
+ 
+ /** Plan narrow BGA surface escapes before the interconnect competes for through-via sites. */
+ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -211,12 +213,10 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+       ),
+     }
+     this.routes.push(trace)
++    this.copper.markRoute(trace.route, pair.start.owner)
+     this.updateRoutingStats()
+     this.pairIndex++
+     if (this.pairIndex < this.pairs.length) return
+-    for (const trace of this.routes.slice(-this.pairs.length)) {
+-      this.copper.markRoute(trace.route, pair.start.owner)
+-    }
+     this.pairIndex = 0
+     this.pairs = []
+     this.netIndex++
+@@ -231,9 +231,27 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+     this.pairIndex = 0
+     this.pairs = []
+     this.netIndex++
++    this.restoreRoutedCopper()
+     this.updateRoutingStats()
+   }
+ 
++  /** Restore only accepted branches after withdrawing the blocked net. */
++  private restoreRoutedCopper(): void {
++    this.copper.markBoard()
++    for (const escape of this.escapes.values()) {
++      this.copper.markRoute(
++        getReservedEscapeRoute(escape, this.copper),
++        escape.owner,
++      )
++    }
++    for (const trace of this.routes) {
++      const net = this.nets.find((net) =>
++        net.pointPairs.some((pair) => pair.name === trace.connection_name),
++      )!
++      this.copper.markRoute(trace.route, net.terminals[0]!.owner)
++    }
++  }
++
+   /** Routes again with the nets blocked in this pass first, on copper holding
+    * only the fixed board and the reserved escapes. Each net is promoted once,
+    * so the restarts end; a promoted net that finds no path fails. */
+diff --git a/lib/bga-escape-routing/BgaRoutingCopper.ts b/lib/bga-escape-routing/BgaRoutingCopper.ts
+index edf8c32..7429441 100644
 --- a/lib/bga-escape-routing/BgaRoutingCopper.ts
 +++ b/lib/bga-escape-routing/BgaRoutingCopper.ts
 @@ -1,4 +1,5 @@
@@ -6,7 +65,7 @@
    BgaConnectivityKey,
    BgaRoutingPad,
    BgaRoutingBoard,
-@@ -19,6 +20,7 @@
+@@ -19,6 +20,7 @@ type CopperPrimitive = {
  const foreignCopper = -1
  const geometryTolerance = 1e-8
  type ViaSiteId = number
@@ -14,7 +73,7 @@
  
  /** Occupancy is shared by nets until two distinct owners cover the same cell. */
  export class BgaRoutingCopper {
-@@ -29,7 +31,8 @@
+@@ -29,7 +31,8 @@ export class BgaRoutingCopper {
    readonly via: BgaRoutingBoard["via"]
    readonly clearance: number
    private readonly layers: number[]
@@ -24,7 +83,7 @@
    private readonly ownerByConnectivityKey = new Map<
      BgaConnectivityKey,
      number
-@@ -71,7 +74,8 @@
+@@ -71,7 +74,8 @@ export class BgaRoutingCopper {
      for (const mask of this.wires.values()) mask.fill(0)
      this.viaKeepout.fill(0)
      this.viaPadOwners.fill(0)
@@ -34,7 +93,7 @@
      for (const obstacle of this.board.obstacles) {
        const owner = obstacle.connectedTo
          .map((connectivityKey) =>
-@@ -107,15 +111,23 @@
+@@ -107,15 +111,23 @@ export class BgaRoutingCopper {
          const site = this.grid.getCell(point, 0)
          if (site === undefined) continue
          const center = this.grid.getPoint(site)
@@ -43,11 +102,10 @@
 +        // The short grid attachment stays inside the existing via's copper.
          if (
 -          Math.hypot(center.x - point.x, center.y - point.y) < geometryTolerance
--        )
--          this.existingViaOwners.set(site, owner)
 +          Math.hypot(center.x - point.x, center.y - point.y) + width / 2 <=
 +          this.via.padDiameter / 2 + geometryTolerance
-+        )
+         )
+-          this.existingViaOwners.set(site, owner)
 +          this.existingVias.set(site, {
 +            owner,
 +            center: { x: point.x, y: point.y },
@@ -61,7 +119,7 @@
      const { bounds, owner } = primitive
      const { columns, rows, origin, step, layerSize } = this.grid
      // Leave a small numerical margin on the routing grid, including inside pad channels.
-@@ -281,20 +293,31 @@
+@@ -281,20 +293,31 @@ export class BgaRoutingCopper {
  
    getReusableViaSites(owner: number): Set<ViaSiteId> {
      const sites = new Set<ViaSiteId>()
@@ -102,9 +160,11 @@
 +    return via.center
    }
  }
+diff --git a/lib/bga-escape-routing/getEscapedTraceRoute.ts b/lib/bga-escape-routing/getEscapedTraceRoute.ts
+index b0ffb06..7396c25 100644
 --- a/lib/bga-escape-routing/getEscapedTraceRoute.ts
 +++ b/lib/bga-escape-routing/getEscapedTraceRoute.ts
-@@ -11,11 +11,11 @@
+@@ -11,11 +11,11 @@ export type TerminalPair = {
  }
  
  type Route = BgaTrace["route"]
@@ -118,7 +178,7 @@
  ): Route {
    const { grid } = copper
    const vertices = cells.filter(
-@@ -39,14 +39,34 @@
+@@ -39,14 +39,34 @@ function getWireAndViaRoute(
          grid.layerCount,
        )
        if (previousLayer !== layer) {
@@ -154,7 +214,7 @@
        }
      }
      route.push({ route_type: "wire", ...point, layer, width })
-@@ -63,7 +83,11 @@
+@@ -63,7 +83,11 @@ export function getReservedEscapeRoute(
    const targetLayer =
      point.layer === "top" ? innerSignalLayers[0]! : innerSignalLayers.at(-1)!
    const viaCell = targetLayer * copper.grid.layerSize + viaSite
@@ -167,7 +227,7 @@
    route.unshift({
      route_type: "wire",
      x: point.x,
-@@ -89,7 +113,11 @@
+@@ -89,7 +113,11 @@ export function getEscapedTraceRoute(
      path.length > 1 && lastSite === path[path.length - 2]! % layerSize
    const trunk = path.slice(skipStart ? 1 : 0, skipEnd ? -1 : undefined)
    const cells = [...start.path, ...trunk, ...end.path.toReversed()]
