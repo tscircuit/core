@@ -42,7 +42,7 @@
     "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.84.tgz",
     "@tscircuit/cableprinter": "^0.0.6",
     "@tscircuit/capacity-autorouter": "0.0.1179",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@fcc4faf0f1cfe6a570c56efc133bb69457ccdc42",
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@02fc16b8369c3e51f432f8a457f64c0e0d2f4f2e",
     "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@f7cb889db5d177da1ff8e84003bb11125c9af4c5",
     "@tscircuit/common": "^0.0.20",
     "@tscircuit/copper-pour-solver": "^0.0.74",
@@ -175,7 +175,7 @@
     "@tscircuit/props": "^0.0.754",
     "@tscircuit/cableprinter": "^0.0.6",
     "circuit-json": "https://pkg.pr.new/circuit-json@c1a8806f32255d89b655fd1ce7ea254d08c3882a",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@fcc4faf0f1cfe6a570c56efc133bb69457ccdc42",
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@02fc16b8369c3e51f432f8a457f64c0e0d2f4f2e",
     "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@f7cb889db5d177da1ff8e84003bb11125c9af4c5"
   },
   "browser": {
