@@ -1,0 +1,76 @@
+name: Capture the approved H616 native remaining-stage input
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h616-native-input.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [h616]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env: {CIRCUIT: '${{ matrix.circuit }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: c5405e9d7597463daee1d4399d7cbb4dd52ae626, path: candidate-core, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a, path: bus, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bga-escape-routing-solver, ref: 8db10e11961dda4aff6de4d6b3561b1006b783be, path: bga, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build both revisions with the same installed dependencies
+        run: |
+          trap 'for log in bus-build-*.log core-build-*.log; do if [ -f "$log" ]; then tail -80 "$log"; fi; done' ERR
+          (cd bus && bun install --backend copyfile --ignore-scripts)
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          (cd bga && bun install --backend copyfile --ignore-scripts)
+          (cd bga && bun run typecheck)
+          for side in base; do
+            (cd bus && bun run build > ../bus-build-$side.log 2>&1)
+            cp bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            (cd candidate-core && bun run build > ../core-build-$side.log 2>&1)
+            cp candidate-core/dist/index.js core-$side.js
+            sha256sum core-$side.js bus/dist/index.js
+          done
+      - name: Install independent exact SDK runtimes and select source-built Core
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side in ['base']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3353','@tscircuit/core':'0.0.2532','@tscircuit/capacity-autorouter':'0.0.1179','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          entry=Path('.runtime/base/node_modules/@tscircuit/core/dist/index.js')
+          entry.write_bytes(Path('../core-base.js').read_bytes())
+          print('RESEARCH_SELECTED_CORE',hashlib.sha256(entry.read_bytes()).hexdigest())
+          PY
+      - name: Fresh Core renders at the unchanged 120-second budget
+        working-directory: analysis
+        run: |
+          for side in base; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1; done
+          python3 - <<'PY'
+          import base64,gzip,json
+          from pathlib import Path
+          path=Path('../results/base/h616/phase-2-start.srj.json')
+          if not path.exists():raise SystemExit('No fresh H616 remaining-stage input')
+          data=path.read_bytes()
+          print('H616_APPROVED_NATIVE_INPUT:'+base64.b64encode(gzip.compress(data)).decode())
+          row=json.loads(Path('../results/base/public.json').read_text())
+          print('H616_CAPTURE_NUMERIC:'+json.dumps({k:row[k]for k in ['status','connected','requested','seconds','physicalFindings','copperHash','phases']}))
+          PY
