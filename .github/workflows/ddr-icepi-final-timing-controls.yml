@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/core, ref: ea498afe9331e86a8a6f5f242fa04b010f170213, path: candidate-core, persist-credentials: false}
+        with: {repository: tscircuit/core, ref: 022f2a2cdf74fae9ca891399e311527feb9ff0fa, path: candidate-core, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: 87573674bf8147388b9e08fec7548c96d1741d0f, path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0f9f8cf479968618dc88833c2ed49f681287564a, path: bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Build the exact final Bus revision
@@ -40,7 +40,7 @@ jobs:
           for marker in ['getReversedPcbTraceRouteIndices','needsJointSites','needsNativeAccess','getBoundaryPadViaSites','sourcePadCopper']:
               assert marker.encode() in core,marker
           bus=Path('node_modules/@tscircuit/bus-lanes-solver/dist/index.js').read_bytes()
-          print('ACTUAL_SOURCE_BUILD:'+json.dumps({'coreRevision':'ea498afe9331e86a8a6f5f242fa04b010f170213','busRevision':'87573674bf8147388b9e08fec7548c96d1741d0f','coreSha256':hashlib.sha256(core).hexdigest(),'selectedBusSha256':hashlib.sha256(bus).hexdigest(),'selectedBusPin':json.loads(Path('package.json').read_text())['devDependencies']['@tscircuit/bus-lanes-solver']}))
+          print('ACTUAL_SOURCE_BUILD:'+json.dumps({'coreRevision':'022f2a2cdf74fae9ca891399e311527feb9ff0fa','busRevision':'0f9f8cf479968618dc88833c2ed49f681287564a','coreSha256':hashlib.sha256(core).hexdigest(),'selectedBusSha256':hashlib.sha256(bus).hexdigest(),'selectedBusPin':json.loads(Path('package.json').read_text())['devDependencies']['@tscircuit/bus-lanes-solver']}))
           PYCORE
       - name: Install SDK3353 on both sides with separate writable package files
         working-directory: analysis
