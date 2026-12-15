@@ -15,13 +15,16 @@ jobs:
         run: |
           git fetch --depth=1 origin 841fcd23a5718d7ba085df896973bb71deb9a080
           python3 - <<'PY'
-          import subprocess,json,urllib.request
+          import subprocess,json,urllib.request,tarfile,io
           main='841fcd23a5718d7ba085df896973bb71deb9a080'
           paths=['lib/route-local-signal-dogbones.ts','tests/__snapshots__/butterstick-shared-pad-escapes.snap.svg','tests/butterstick-shared-pad-escapes.test.ts','tests/fixtures/butterstick-shared-pad-escapes/input.json.gz','tests/fixtures/butterstick-shared-pad-escapes/provenance.json','tests/shared-pad-dogbones-preserve-port-identity.test.ts']
           def rev(value):return subprocess.check_output(['git','rev-parse',value],text=True).strip()
           for path in paths:assert rev('HEAD:'+path)==rev(main+':'+path),path
           print('PRESERVED_FANOUT_MAIN:'+json.dumps({'head':rev('HEAD'),'main':main,'tree':rev('HEAD^{tree}'),'identicalIncomingFiles':paths}))
           def package(name,version='latest'):
+              if version.startswith('https://'):
+                  with urllib.request.urlopen(version)as response:archive=response.read()
+                  with tarfile.open(fileobj=io.BytesIO(archive))as package:return json.load(package.extractfile('package/package.json'))
               with urllib.request.urlopen('https://registry.npmjs.org/'+name+'/'+version)as response:return json.load(response)
           sdk=package('tscircuit')
           coreVersion=sdk.get('dependencies',{}).get('@tscircuit/core')or sdk.get('devDependencies',{}).get('@tscircuit/core')
