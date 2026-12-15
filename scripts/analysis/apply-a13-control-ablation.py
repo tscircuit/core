@@ -1,7 +1,7 @@
 from pathlib import Path
 import hashlib, os
 variant = os.environ["VARIANT"]
-allowed = ["progress_only", "normal_bridges", "frozen_bridges", "shortcut_off", "native_target"]
+allowed = ["progress_only", "normal_bridges", "frozen_bridges", "shortcut_off", "native_target", "order_flag_off"]
 assert variant in allowed
 path = Path("head/lib/route-fresh-surface-buses.ts")
 source = path.read_text()
@@ -31,5 +31,12 @@ if variant == "native_target":
     target = "  const directNative = getDirectNativeSignal({"
     assert source.count(target) == 1
     source = source.replace(target, "  const directNative = base.connections.length === 1 && targets.get(base.connections[0].name) === base.connections[0].pointsToConnect[0].layer && getDirectNativeSignal({")
+    path.write_text(source)
+if variant == "order_flag_off":
+    path = Path("head/lib/route-fresh-surface-buses.ts")
+    source = path.read_text()
+    target = "                  controlOrdersComplete: control.value.completedOrder,\n"
+    assert source.count(target) == 1
+    source = source.replace(target, "")
     path.write_text(source)
 print("CONTROL_ABLATION_SOURCE:" + variant + ":" + hashlib.sha256(source.encode()).hexdigest())
