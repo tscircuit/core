@@ -32,7 +32,7 @@ jobs:
           for side,sdk,core in [('base','0.0.3362','0.0.2535'),('dependencies','0.0.3362','0.0.2535'),('head','0.0.3362','0.0.2535')]:
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
               deps={'tscircuit':sdk,'@tscircuit/core':core,'@tscircuit/capacity-autorouter':'0.0.1179','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
-              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':core,'@tscircuit/capacity-autorouter':'0.0.1179'}}))
               (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
               (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
           PY
