@@ -74,9 +74,10 @@ jobs:
             writeFileSync('../numeric/'+side+'-pair-validation.json',JSON.stringify(report));console.log('PUBLISHED3359_PAIRS:'+JSON.stringify(report))
           }
           TS
+          ln -s "$GITHUB_WORKSPACE/analysis/.runtime/head/node_modules" ../bus/node_modules
           bun assess-native-output.ts
       - name: Retrieve only the previously approved H616 routing input
-        if: matrix.circuit == 'h616'
+        if: always() && matrix.circuit == 'h616'
         working-directory: analysis
         run: |
           python3 - <<'PY'
