@@ -21,6 +21,7 @@ jobs:
         with: {bun-version: '1.4.3'}
       - name: Build both revisions with the same installed dependencies
         run: |
+          trap 'for log in bus-build-*.log core-build-*.log; do if [ -f "$log" ]; then tail -80 "$log"; fi; done' ERR
           (cd bus && bun install --backend copyfile --ignore-scripts)
           (cd candidate-core && bun install --backend copyfile --ignore-scripts)
           (cd bga && bun install --backend copyfile --ignore-scripts)
