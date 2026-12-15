@@ -1,0 +1,267 @@
+diff --git a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
+index 9424e39..7496d11 100644
+--- a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
++++ b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
+@@ -14,12 +14,12 @@ import {
+   findTerminalEscape,
+   type RoutingTerminal,
+   type EscapeSites,
++  type TerminalEscape,
+ } from "./findTerminalEscape"
+ import { getEscapedTerminalPairs } from "./getEscapedTerminalPairs"
+ import {
+   getEscapedTraceRoute,
+   getReservedEscapeRoute,
+-  type EscapedTerminal,
+   type TerminalPair,
+ } from "./getEscapedTraceRoute"
+ 
+@@ -45,7 +45,10 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+   private nets: Net[] = []
+   private terminals: RoutingTerminal[] = []
+   private readonly sites = new Map<RoutingTerminal, EscapeSites>()
+-  private readonly escapes = new Map<RoutingTerminal, EscapedTerminal>()
++  private readonly escapes = new Map<
++    RoutingTerminal,
++    RoutingTerminal & TerminalEscape
++  >()
+   private stage: RoutingStage = "count_escape_sites"
+   private terminalIndex = 0
+   private netIndex = 0
+@@ -135,6 +138,17 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+     this.nets.sort((a, b) => a.span - b.span)
+     this.copper = new BgaRoutingCopper(grid, board)
+     this.search = new BgaTrackSearch(this.copper)
++    if (this.input.terminalRouting === "start_on_pad") {
++      this.terminals = this.terminals.filter((terminal) => {
++        const padLayer = getLayerIndex(terminal.point.layer, grid.layerCount)
++        const cellOwner = this.copper.wires.get(terminal.width)![terminal.cell]
++        return (
++          !grid.signalLayers.includes(padLayer) ||
++          (cellOwner !== 0 && cellOwner !== terminal.owner)
++        )
++      })
++      if (!this.terminals.length) this.stage = "route_connections"
++    }
+   }
+ 
+   override _step(): void {
+@@ -152,10 +166,13 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+     if (this.pairs.length === 0) {
+       const pairs = getEscapedTerminalPairs(
+         {
+-          terminals: net.terminals.map(
+-            (terminal) => this.escapes.get(terminal)!,
++          terminals: net.terminals.map((terminal) =>
++            this.sites.has(terminal)
++              ? this.escapes.get(terminal)!
++              : { ...terminal, path: [terminal.cell] },
+           ),
+           pointPairs: net.pointPairs,
++          fixedTraces: this.input.board.fixedTraces,
+         },
+         this.copper.grid,
+       )
+@@ -170,13 +187,22 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+     const pair = this.pairs[this.pairIndex]!
+     const { grid } = this.copper
+     if (!this.search.active) {
+-      // Spread the starts of successive nets over the proven inner signal layers.
+-      // Both reserved through-vias can reach every one of these layers.
++      // Spread reserved through-via escapes across the inner signal layers.
++      // A track that starts on a pad uses its actual surface cell.
+       const layer =
+         grid.innerSignalLayers[this.netIndex % grid.innerSignalLayers.length]!
++      const layerOffset = layer * grid.layerSize
+       this.search.start({
+-        start: layer * grid.layerSize + pair.start.viaSite,
+-        end: layer * grid.layerSize + pair.end.viaSite,
++        start:
++          pair.start.viaSite === undefined
++            ? pair.start.cell
++            : layerOffset + pair.start.viaSite,
++        end:
++          pair.end.viaSite === undefined
++            ? pair.end.cell
++            : layerOffset + pair.end.viaSite,
++        startViaSite: pair.start.viaSite,
++        endViaSite: pair.end.viaSite,
+         owner: pair.start.owner,
+         width: pair.start.width,
+       })
+diff --git a/lib/bga-escape-routing/BgaTrackSearch.ts b/lib/bga-escape-routing/BgaTrackSearch.ts
+index fca4fd9..22e6746 100644
+--- a/lib/bga-escape-routing/BgaTrackSearch.ts
++++ b/lib/bga-escape-routing/BgaTrackSearch.ts
+@@ -5,6 +5,8 @@ import type { BgaRoutingCopper } from "./BgaRoutingCopper"
+ type TrackEndpoints = {
+   start: number
+   end: number
++  startViaSite?: number
++  endViaSite?: number
+   owner: number
+   width: number
+ }
+@@ -113,7 +115,8 @@ export class BgaTrackSearch {
+       // may use its own barrel even when additional drilling here is forbidden.
+       const site = cell % grid.layerSize
+       const terminalVia =
+-        site === start % grid.layerSize || site === end % grid.layerSize
++        site === this.endpoints.startViaSite ||
++        site === this.endpoints.endViaSite
+       if (!terminalVia && !this.copper.canPlaceVia(site, owner)) continue
+       for (const layer of grid.signalLayers) {
+         if (layer === z) continue
+diff --git a/lib/bga-escape-routing/getEscapedTerminalPairs.ts b/lib/bga-escape-routing/getEscapedTerminalPairs.ts
+index bc4320d..8dab96c 100644
+--- a/lib/bga-escape-routing/getEscapedTerminalPairs.ts
++++ b/lib/bga-escape-routing/getEscapedTerminalPairs.ts
+@@ -1,18 +1,39 @@
+-import type { BgaConnection, BgaConnectionName, BgaTerminalId } from "./types"
++import type { BgaConnection, BgaConnectionName, BgaTerminalId, BgaTrace } from "./types"
+ import type { BgaRoutingGrid } from "./BgaRoutingGrid"
+ import type { EscapedTerminal, TerminalPair } from "./getEscapedTraceRoute"
+ 
+ type PairingInput = {
+   terminals: EscapedTerminal[]
+   pointPairs: BgaConnection[]
++  fixedTraces?: readonly BgaTrace[]
++}
++
++/** Supplied copper joins physical terminals before any new branch is routed. */
++function getFixedTerminalGroups(
++  traces: readonly BgaTrace[],
++): Map<BgaTerminalId, Set<BgaTerminalId>> {
++  const groups = new Map<BgaTerminalId, Set<BgaTerminalId>>()
++  for (const trace of traces) {
++    const connected = new Set<BgaTerminalId>()
++    for (const id of trace.connectsTo ?? []) {
++      connected.add(id)
++      for (const other of groups.get(id) ?? []) connected.add(other)
++    }
++    for (const id of connected) groups.set(id, connected)
++  }
++  return groups
+ }
+ 
+ /** Orient the given point pairs away from their first terminal, shortest available branch first. */
+ export function getEscapedTerminalPairs(
+-  { terminals, pointPairs }: PairingInput,
++  { terminals, pointPairs, fixedTraces = [] }: PairingInput,
+   grid: BgaRoutingGrid,
+ ): TerminalPair[] | undefined {
+-  if (!terminals.length || pointPairs.length !== terminals.length - 1) return
++  const fixedGroups = getFixedTerminalGroups(fixedTraces)
++  const components = new Set(
++    terminals.map((terminal) => fixedGroups.get(terminal.terminalId) ?? terminal.terminalId),
++  )
++  if (!terminals.length || pointPairs.length !== components.size - 1) return
+   const connectionNameByTerminalPair = new Map<
+     BgaTerminalId,
+     Map<BgaTerminalId, BgaConnectionName>
+@@ -29,20 +50,24 @@ export function getEscapedTerminalPairs(
+     connectionNameByTerminalPair.get(start)!.set(end, pair.name)
+     connectionNameByTerminalPair.get(end)!.set(start, pair.name)
+   }
+-  const routed = new Set([terminals[0]!])
++  const firstTerminal = terminals[0]!
++  const initialGroup = fixedGroups.get(firstTerminal.terminalId)
++  const routed = new Set(terminals.filter((terminal) =>
++    terminal === firstTerminal || initialGroup?.has(terminal.terminalId),
++  ))
+   const branches: TerminalPair[] = []
+   while (routed.size < terminals.length) {
+     let shortest = Infinity
+     let next: TerminalPair | undefined
+     for (const start of routed) {
+-      const first = grid.getPoint(start.viaSite)
++      const first = grid.getPoint(start.viaSite ?? start.cell)
+       for (const end of terminals) {
+         if (routed.has(end)) continue
+         const connectionName = connectionNameByTerminalPair
+           .get(start.terminalId)
+           ?.get(end.terminalId)
+         if (!connectionName) continue
+-        const last = grid.getPoint(end.viaSite)
++        const last = grid.getPoint(end.viaSite ?? end.cell)
+         const distance = Math.hypot(first.x - last.x, first.y - last.y)
+         if (distance >= shortest) continue
+         next = { start, end, connectionName }
+@@ -51,7 +76,10 @@ export function getEscapedTerminalPairs(
+     }
+     if (!next) return
+     branches.push(next)
+-    routed.add(next.end)
++    const joinedGroup = fixedGroups.get(next.end.terminalId)
++    for (const terminal of terminals)
++      if (terminal === next.end || joinedGroup?.has(terminal.terminalId))
++        routed.add(terminal)
+   }
+   return branches
+ }
+diff --git a/lib/bga-escape-routing/getEscapedTraceRoute.ts b/lib/bga-escape-routing/getEscapedTraceRoute.ts
+index b0ffb06..df95619 100644
+--- a/lib/bga-escape-routing/getEscapedTraceRoute.ts
++++ b/lib/bga-escape-routing/getEscapedTraceRoute.ts
+@@ -3,7 +3,10 @@ import { getLayerName } from "./routingLayers"
+ import type { BgaRoutingCopper } from "./BgaRoutingCopper"
+ import type { RoutingTerminal, TerminalEscape } from "./findTerminalEscape"
+ 
+-export type EscapedTerminal = RoutingTerminal & TerminalEscape
++export type EscapedTerminal = RoutingTerminal & {
++  path: number[]
++  viaSite?: number
++}
+ export type TerminalPair = {
+   start: EscapedTerminal
+   end: EscapedTerminal
+@@ -55,7 +58,7 @@ function getWireAndViaRoute(
+ }
+ 
+ export function getReservedEscapeRoute(
+-  terminal: EscapedTerminal,
++  terminal: RoutingTerminal & TerminalEscape,
+   copper: BgaRoutingCopper,
+ ): Route {
+   const { point, path, width, viaSite } = terminal
+@@ -112,10 +115,19 @@ export function getEscapedTraceRoute(
+     layer: end.point.layer,
+     end_pcb_port_id: end.point.pcb_port_id,
+   }
+-  if (Math.hypot(first.x - startWire.x, first.y - startWire.y) > 1e-9)
++  if (first === last) return [startWire, endWire]
++  // A surface route starts at the pad center. Keep a separate grid vertex
++  // when it locates a drill or begins a reserved escape.
++  if (
++    (start.viaSite !== undefined || route[1]?.route_type === "via") &&
++    Math.hypot(first.x - startWire.x, first.y - startWire.y) > 1e-9
++  )
+     route.unshift(startWire)
+   else Object.assign(first, startWire)
+-  if (Math.hypot(last.x - endWire.x, last.y - endWire.y) > 1e-9)
++  if (
++    (end.viaSite !== undefined || route.at(-2)?.route_type === "via") &&
++    Math.hypot(last.x - endWire.x, last.y - endWire.y) > 1e-9
++  )
+     route.push(endWire)
+   else Object.assign(last, endWire)
+   return route
+diff --git a/lib/bga-escape-routing/types.ts b/lib/bga-escape-routing/types.ts
+index 745b574..a0d901a 100644
+--- a/lib/bga-escape-routing/types.ts
++++ b/lib/bga-escape-routing/types.ts
+@@ -44,6 +44,7 @@ export interface BgaTrace {
+   pcb_trace_id: string
+   connection_name: BgaConnectionName
+   source_trace_id?: string
++  connectsTo?: BgaTerminalId[]
+   route: (BgaWire | BgaVia)[]
+ }
+ 
+@@ -79,4 +80,6 @@ export interface BgaEscapeRoutingSolverInput {
+   /** Layer indices increase from top (0) to bottom (layerCount - 1). */
+   signalLayers: number[]
+   pointPairs: BgaConnection[]
++  /** Start the track search on permitted pad layers, or reserve a through-via at every pad (default). */
++  terminalRouting?: "reserve_vias" | "start_on_pad"
+ }
