@@ -1,0 +1,62 @@
+name: Verify Core types and dist with the H616 autorouter
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-core6231-autorouter-build.yml]
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 49bc95d406a86478a88d45ba76bf9c5b80a3f9fd
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          ref: c8ce0a4f663f79c0acd37734c390f62227d46304
+          path: autorouter
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build the exact autorouter without publishing a package
+        working-directory: autorouter
+        run: |
+          bun install --backend copyfile
+          bun run build
+          mkdir -p local-package
+          npm pack --ignore-scripts --pack-destination local-package
+      - name: Install only the autorouter override into Core
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path=Path('core/package.json');value=json.loads(path.read_text())
+          assert value['devDependencies']['@tscircuit/bus-lanes-solver']=='https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.86.tgz'
+          archive=next(Path('autorouter/local-package').resolve().glob('*.tgz'))
+          value['devDependencies']['@tscircuit/capacity-autorouter']='file:'+str(archive)
+          path.write_text(json.dumps(value,indent=2)+'\n')
+          PY
+          (cd core && bun install --backend copyfile)
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          built=Path('autorouter/dist/index.js')
+          installed=Path('core/node_modules/@tscircuit/capacity-autorouter/dist/index.js')
+          assert built.stat().st_ino!=installed.stat().st_ino
+          assert built.read_bytes()==installed.read_bytes()
+          print('CORE_EXECUTED_AUTOROUTER_HASH',hashlib.sha256(installed.read_bytes()).hexdigest())
+          bus=Path('core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js')
+          print('CORE_BUS_HASH',hashlib.sha256(bus.read_bytes()).hexdigest())
+          PY
+      - name: Typecheck Core with the candidate package declarations
+        working-directory: core
+        run: bunx tsc --noEmit
+      - name: Build and smoke-test Core with the candidate package
+        working-directory: core
+        run: |
+          bun run build
+          bun run smoke-test:dist
