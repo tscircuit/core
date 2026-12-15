@@ -14,7 +14,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: tscircuit/bus-lanes-solver
-          run-id: 49414228287
+          run-id: 49425299018
           pattern: am3352-*
           path: reports
       - name: Print aggregate acceptance fields only
