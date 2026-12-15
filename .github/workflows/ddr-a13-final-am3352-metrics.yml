@@ -1,0 +1,38 @@
+name: Read numeric metrics from completed final AM3352 solves
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-final-am3352-metrics.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49439477074
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: a13-final-gallery-route-*
+          path: downloaded
+      - name: Export strict numeric fields only; incomplete suite is explicitly pending
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          rows=[]
+          for root in sorted(Path('downloaded').glob('a13-final-gallery-route-*')):
+              sample=root.name.removeprefix('a13-final-gallery-route-')
+              reports=[]
+              for side in ['base','head']:
+                  records=[json.loads(line[7:])for line in (root/(side+'.log')).read_text().splitlines()if line.startswith('REPORT ')]
+                  assert len(records)==1
+                  report=records[0];validation=report.get('validation')or{}
+                  assert report['solved']and validation.get('valid')and validation.get('complete')and validation.get('matched')and report['fixedPowerPreserved']and report['inputUnchanged']
+                  metrics={'side':side,'seconds':report['solveMilliseconds']/1000,'iterations':report['iterations'],'connected':report['routedSignals'],'requested':report['requestedSignals'],'inputHash':report['inputSha256'],'fixedPowerPreserved':report['fixedPowerPreserved'],'inputUnchanged':report['inputUnchanged'],'valid':validation['valid'],'complete':validation['complete'],'matched':validation['matched'],'fixedDrcValid':validation['fixedDrc']['valid'],'combinedDrcValid':validation['combinedDrc']['valid'],'busSkews':[{'skewMm':item['skewMm'],'toleranceMm':item['toleranceMm'],'matched':item['matched']}for item in validation['busLengths']],'pairSkews':[{'skewMm':item['skewMm'],'toleranceMm':item['toleranceMm'],'matched':item['matched']}for item in validation['pairLengths']]}
+                  reports.append(metrics)
+              assert reports[0]['inputHash']==reports[1]['inputHash']
+              rows.append({'sample':sample,'base':reports[0],'head':reports[1]})
+          assert len(rows)<=11
+          print('FINAL_AM3352_NUMERIC_METRICS:'+json.dumps({'source':'6608d6fe784542343e22ce5b0b1d033df5edb59a','freshRun':49439477074,'expectedSamples':11,'completedSamples':len(rows),'suiteComplete':len(rows)==11,'rows':rows}))
+          PY
