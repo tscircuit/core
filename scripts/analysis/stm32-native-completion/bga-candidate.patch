@@ -1,0 +1,182 @@
+--- a/lib/bga-escape-routing/BgaRoutingCopper.ts
++++ b/lib/bga-escape-routing/BgaRoutingCopper.ts
+@@ -1,4 +1,5 @@
+ import type {
++  BoardPoint,
+   BgaConnectivityKey,
+   BgaRoutingPad,
+   BgaRoutingBoard,
+@@ -19,6 +20,7 @@
+ const foreignCopper = -1
+ const geometryTolerance = 1e-8
+ type ViaSiteId = number
++type ExistingVia = { owner: number; center: BoardPoint }
+ 
+ /** Occupancy is shared by nets until two distinct owners cover the same cell. */
+ export class BgaRoutingCopper {
+@@ -29,7 +31,8 @@
+   readonly via: BgaRoutingBoard["via"]
+   readonly clearance: number
+   private readonly layers: number[]
+-  private readonly existingViaOwners = new Map<ViaSiteId, number>()
++  private readonly existingVias = new Map<ViaSiteId, ExistingVia>()
++  private readonly copperPrimitives: CopperPrimitive[] = []
+   private readonly ownerByConnectivityKey = new Map<
+     BgaConnectivityKey,
+     number
+@@ -71,7 +74,8 @@
+     for (const mask of this.wires.values()) mask.fill(0)
+     this.viaKeepout.fill(0)
+     this.viaPadOwners.fill(0)
+-    this.existingViaOwners.clear()
++    this.existingVias.clear()
++    this.copperPrimitives.length = 0
+     for (const obstacle of this.board.obstacles) {
+       const owner = obstacle.connectedTo
+         .map((connectivityKey) =>
+@@ -107,15 +111,23 @@
+         const site = this.grid.getCell(point, 0)
+         if (site === undefined) continue
+         const center = this.grid.getPoint(site)
++        const connection = this.board.connections[owner - 1]!
++        const width = this.grid.widthByConnectionName.get(connection.name)!
++        // The short grid attachment stays inside the existing via's copper.
+         if (
+-          Math.hypot(center.x - point.x, center.y - point.y) < geometryTolerance
+-        )
+-          this.existingViaOwners.set(site, owner)
++          Math.hypot(center.x - point.x, center.y - point.y) + width / 2 <=
++          this.via.padDiameter / 2 + geometryTolerance
++        )
++          this.existingVias.set(site, {
++            owner,
++            center: { x: point.x, y: point.y },
++          })
+       }
+     }
+   }
+ 
+   private mark(primitive: CopperPrimitive): void {
++    this.copperPrimitives.push(primitive)
+     const { bounds, owner } = primitive
+     const { columns, rows, origin, step, layerSize } = this.grid
+     // Leave a small numerical margin on the routing grid, including inside pad channels.
+@@ -281,20 +293,31 @@
+ 
+   getReusableViaSites(owner: number): Set<ViaSiteId> {
+     const sites = new Set<ViaSiteId>()
+-    for (const [site, viaOwner] of this.existingViaOwners) {
+-      if (viaOwner === owner && this.canPlaceVia(site, owner)) sites.add(site)
++    for (const [site, via] of this.existingVias) {
++      if (via.owner === owner && this.canPlaceVia(site, owner)) sites.add(site)
+     }
+     return sites
+   }
+ 
+   canPlaceVia(site: number, owner: number): boolean {
++    const existing = this.existingVias.get(site)
++    if (existing?.owner === owner) {
++      // Reuse the manufactured barrel, checking its actual center rather than
++      // the nearby grid point against pads and copper routed since then.
++      return this.copperPrimitives.every(
++        (primitive) =>
++          primitive.owner === owner ||
++          primitive.distance(existing.center.x, existing.center.y) >=
++            primitive.viaClearance - geometryTolerance,
++      )
++    }
+     const padOwner = this.viaPadOwners[site]
+-    const reuse =
+-      this.existingViaOwners.get(site) === owner &&
+-      this.viaKeepout[site] === owner
+-    return (
+-      (this.viaKeepout[site] === 0 || reuse) &&
+-      (padOwner === 0 || padOwner === owner)
+-    )
++    return this.viaKeepout[site] === 0 && (padOwner === 0 || padOwner === owner)
++  }
++
++  getExistingViaCenter(site: ViaSiteId, owner: number): BoardPoint | undefined {
++    const via = this.existingVias.get(site)
++    if (via?.owner !== owner) return
++    return via.center
+   }
+ }
+--- a/lib/bga-escape-routing/getEscapedTraceRoute.ts
++++ b/lib/bga-escape-routing/getEscapedTraceRoute.ts
+@@ -11,11 +11,11 @@
+ }
+ 
+ type Route = BgaTrace["route"]
+-type RouteContext = { width: number; copper: BgaRoutingCopper }
++type RouteContext = { width: number; owner: number; copper: BgaRoutingCopper }
+ 
+ function getWireAndViaRoute(
+   cells: number[],
+-  { width, copper }: RouteContext,
++  { width, owner, copper }: RouteContext,
+ ): Route {
+   const { grid } = copper
+   const vertices = cells.filter(
+@@ -39,14 +39,34 @@
+         grid.layerCount,
+       )
+       if (previousLayer !== layer) {
++        const existingCenter = copper.getExistingViaCenter(
++          cell % grid.layerSize,
++          owner,
++        )
++        const viaCenter = existingCenter ?? point
++        const needsAttachment =
++          existingCenter !== undefined &&
++          Math.hypot(existingCenter.x - point.x, existingCenter.y - point.y) >
++            1e-8
++        if (needsAttachment) {
++          route.push({
++            route_type: "wire",
++            ...viaCenter,
++            layer: previousLayer,
++            width,
++          })
++        }
+         route.push({
+           route_type: "via",
+-          ...point,
++          ...viaCenter,
+           from_layer: previousLayer,
+           to_layer: layer,
+           via_diameter: copper.via.padDiameter,
+           via_hole_diameter: copper.via.holeDiameter,
+         })
++        if (needsAttachment) {
++          route.push({ route_type: "wire", ...viaCenter, layer, width })
++        }
+       }
+     }
+     route.push({ route_type: "wire", ...point, layer, width })
+@@ -63,7 +83,11 @@
+   const targetLayer =
+     point.layer === "top" ? innerSignalLayers[0]! : innerSignalLayers.at(-1)!
+   const viaCell = targetLayer * copper.grid.layerSize + viaSite
+-  const route = getWireAndViaRoute([...path, viaCell], { width, copper })
++  const route = getWireAndViaRoute([...path, viaCell], {
++    width,
++    owner: terminal.owner,
++    copper,
++  })
+   route.unshift({
+     route_type: "wire",
+     x: point.x,
+@@ -89,7 +113,11 @@
+     path.length > 1 && lastSite === path[path.length - 2]! % layerSize
+   const trunk = path.slice(skipStart ? 1 : 0, skipEnd ? -1 : undefined)
+   const cells = [...start.path, ...trunk, ...end.path.toReversed()]
+-  const route = getWireAndViaRoute(cells, { width: start.width, copper })
++  const route = getWireAndViaRoute(cells, {
++    width: start.width,
++    owner: start.owner,
++    copper,
++  })
+   const first = route[0]
+   const last = route[route.length - 1]
+   if (first?.route_type !== "wire" || last?.route_type !== "wire") {
