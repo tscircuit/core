@@ -1,4 +1,4 @@
-name: Compare Dataset18 for native fixed-component routing
+name: Verify final native BGA Dataset18 with balanced timing controls
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -47,6 +47,23 @@ jobs:
         run: |
           for side in base head; do
             (cd "$side" && bun scripts/benchmark/index.ts --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --dataset srj18 --concurrency 1 --threads 1 > ../dataset18-$side.log 2>&1)
+            cp "$side/benchmark-result.json" "$side/full-benchmark-result.json"
+          done
+      - name: Balanced repeats of the apparent Dataset18 timing outliers
+        run: |
+          mkdir -p numeric
+          for turn in base head head base; do
+            attempt=$(find numeric -maxdepth 1 -name 'control-*.json' | wc -l)
+            (cd "$turn" && bun scripts/benchmark/index.ts --solver AutoroutingPipelineSolver9_PreloadedTraceGraph --dataset srj18 --sample-numbers 6,14 --concurrency 1 --threads 1 > ../dataset18-control-$attempt.log 2>&1)
+            SIDE="$turn" ATTEMPT="$attempt" python3 - <<'PYTHON'
+          import json,os
+          from pathlib import Path
+          side=os.environ['SIDE'];value=json.loads((Path(side)/'benchmark-result.json').read_text())
+          keys=['scenarioName','elapsedTimeMs','didSolve','didTimeout','relaxedDrcPassed','viaCount','traceLintIssueCounts']
+          result={'side':side,'attempt':int(os.environ['ATTEMPT']),'tests':[{k:t[k]for k in keys if k in t}for t in value['tests']]}
+          (Path('numeric')/('control-'+os.environ['ATTEMPT']+'.json')).write_text(json.dumps(result));print('NATIVE_BGA_BALANCED:'+json.dumps(result))
+          assert len(result['tests'])==2 and all(t['didSolve']and not t['didTimeout']and t['relaxedDrcPassed']for t in result['tests'])
+          PYTHON
           done
       - name: Preserve numeric metrics and enforce connectivity and physical acceptance
         if: always()
@@ -56,7 +73,7 @@ jobs:
           from pathlib import Path
           Path('numeric').mkdir(exist_ok=True)
           for side in ['base','head']:
-              path=Path(side)/'benchmark-result.json'
+              path=Path(side)/'full-benchmark-result.json'
               if not path.exists():raise Exception('Missing completed Dataset18 report: '+side)
               value=json.loads(path.read_text())
               keys=['scenarioName','sampleNumber','elapsedTimeMs','didSolve','didTimeout','relaxedDrcPassed','viaCount','traceLintIssueCounts','peakRssBytes']
