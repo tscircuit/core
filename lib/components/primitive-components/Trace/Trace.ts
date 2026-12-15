@@ -89,6 +89,26 @@ export class Trace
     this._portsRoutedOnPcb = []
   }
 
+  private _getStableTraceLabel(): string {
+    const props = this._parsedProps
+    const endpointPart =
+      "from" in props && "to" in props && props.from && props.to
+        ? `(from:${props.from} to:${props.to})`
+        : "path" in props && Array.isArray(props.path) && props.path.length > 0
+          ? `(path:${props.path.join(" -> ")})`
+          : ""
+    if (props.name && endpointPart) {
+      return `<trace${endpointPart} /> (name="${props.name}")`
+    }
+    if (props.name) {
+      return `<trace name="${props.name}" />`
+    }
+    if (endpointPart) {
+      return `<trace${endpointPart} />`
+    }
+    return "<trace />"
+  }
+
   private _reportInvalidTraceThickness(
     propertyName: "thickness" | "width",
     rawValue: number,
@@ -106,11 +126,7 @@ export class Trace
       subcircuitMinTraceWidth > 0
         ? subcircuitMinTraceWidth
         : jlcMinTolerances.min_trace_width!
-    const baseString = this.getString()
-    const traceLabel =
-      this._parsedProps.name && !baseString.includes("name=")
-        ? `${baseString} (name="${this._parsedProps.name}")`
-        : baseString
+    const traceLabel = this._getStableTraceLabel()
 
     this.root.db.source_invalid_component_property_error.insert({
       error_type: "source_invalid_component_property_error",
