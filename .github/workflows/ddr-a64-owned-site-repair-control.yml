@@ -8,7 +8,7 @@ jobs:
   compare:
     strategy:
       fail-fast: false
-      matrix: {mode: [native, coupled_request]}
+      matrix: {mode: [native]}
     env: {CIRCUIT: a64, MODE: "${{ matrix.mode }}"}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 20
@@ -58,7 +58,7 @@ jobs:
                   part=text[a:b];assert part.count('carriers: routed.traces,')==1
                   part=part.replace('carriers: routed.traces,','carriers: [...routed.retained,...routed.traces],');text=text[:a]+part+text[b:]
                   before='function* negotiateGeneratedSignalSites(input, expandAllGridSites) {'
-                  after='function* negotiateGeneratedSignalSites({input,generatedCarriers=[],generatedEscapes=[]}, expandAllGridSites) { const pairedNames=new Set(input.differentialPairs?.flatMap(pair=>pair.connectionNames)); const retained=generatedCarriers.filter(trace=>pairedNames.has(trace.connection_name)); for(const name of pairedNames)if(!retained.some(trace=>trace.connection_name===name))return null; const pairedEscapes=generatedEscapes.filter(trace=>pairedNames.has(trace.connection_name));'
+                  after='function* negotiateGeneratedSignalSites({input,generatedCarriers=[],generatedEscapes=[]}, expandAllGridSites) { const pairedNames=new Set(input.differentialPairs?.filter(pair=>pair.traceGap!==undefined||pair.maxUncoupledLength!==undefined).flatMap(pair=>pair.connectionNames)); const retained=generatedCarriers.filter(trace=>pairedNames.has(trace.connection_name)); for(const name of pairedNames)if(!retained.some(trace=>trace.connection_name===name))return null; const pairedEscapes=generatedEscapes.filter(trace=>pairedNames.has(trace.connection_name));'
                   assert text.count(before)==1;text=text.replace(before,after)
                   a=text.index('function* negotiateGeneratedSignalSites(');b=text.index('var MAX_TOPOLOGY_STEPS',a)
                   part=text[a:b]
