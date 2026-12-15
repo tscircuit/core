@@ -1,0 +1,83 @@
+name: Reuse trapped-exit repair before accepting first generated handoffs
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-native-initial-exit-access-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix: {circuit: [a64], mode: [access_only, access_grid]}
+    env: {CIRCUIT: "${{ matrix.circuit }}", MODE: "${{ matrix.mode }}"}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install identical exact published stacks
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Keep physical obstacles while fitting the requested pad lattice
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,os
+          for side in ['base','head']:
+              path=Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js';text=path.read_text()
+              for axis in ['x','y']:
+                  before='fitLocalViaGrid2(bus.'+axis+'Coordinates, tolerance)'
+                  after='fitLocalViaGrid2(bus.'+axis+'Coordinates, tolerance, bus.connections.map(connection=>connection.sourcePoint.'+axis+'))'
+                  assert text.count(before)==1;text=text.replace(before,after)
+              correction='true'if side=='head'and os.environ['MODE']=='access_grid'else'false'
+              text+='const applyRequestedLatticeCorrection='+correction+';\n'
+              text+='\n              const publishedFitLocalGrid=fitLocalViaGrid2;\n              const observedLatticeCases=new Set();\n              fitLocalViaGrid2=function(coordinates,tolerance,requiredCoordinates){\n                const original=publishedFitLocalGrid(coordinates,tolerance);\n                if(original||!requiredCoordinates?.length||coordinates.length<3)return original;\n                const gaps=coordinates.slice(1).map((coordinate,index)=>coordinate-coordinates[index]).sort((a,b)=>a-b);\n                const pitch=Number(gaps[Math.floor(gaps.length/2)].toPrecision(3));\n                if(!(pitch>0))return null;\n                const anchor=requiredCoordinates[0];\n                const aligned=coordinates.map(coordinate=>({coordinate,index:Math.round((coordinate-anchor)/pitch)})).filter(row=>Math.abs(row.coordinate-anchor-row.index*pitch)<=tolerance);\n                if(aligned.length<2||requiredCoordinates.some(coordinate=>Math.abs(coordinate-anchor-Math.round((coordinate-anchor)/pitch)*pitch)>tolerance))return null;\n                const low=Math.min(...aligned.map(row=>row.index)),high=Math.max(...aligned.map(row=>row.index));\n                const origin=aligned.reduce((sum,row)=>sum+row.coordinate-row.index*pitch,0)/aligned.length;\n                const fitted=publishedFitLocalGrid(Array.from({length:high-low+1},(_,index)=>origin+(low+index)*pitch),tolerance);\n                if(!fitted)return null;\n                const first=fitted.coordinates[0];\n                if([...aligned.map(row=>row.coordinate),...requiredCoordinates].some(coordinate=>Math.abs(coordinate-first-Math.round((coordinate-first)/fitted.pitch)*fitted.pitch)>tolerance))return null;\n                const row={rawRows:coordinates.length,inliers:aligned.length,gridRows:fitted.coordinates.length,previousPitch:Math.min(...gaps),pitch:fitted.pitch,required:requiredCoordinates.length};\n                const key=JSON.stringify(row);if(!observedLatticeCases.has(key)){observedLatticeCases.add(key);console.log("REQUESTED_NATIVE_LATTICE:"+key)}\n                return applyRequestedLatticeCorrection?fitted:original;\n              };\n'
+              if side=='head':
+                  before='if (this.initialPairResite) return;'
+                  assert text.count(before)==1;text=text.replace(before,'if (this.initialPairResite || this.siteRematch) return;')
+                  text+='\nconst publishedNativePrepare=BusLanesPipelineSolver.prototype.prepare;\nBusLanesPipelineSolver.prototype.prepare=function(){\n publishedNativePrepare.call(this);\n if(!this.child||this.remainingInput||this.siteRematch||!this.escapes.length||this.routingInput.differentialPairs?.some(pair=>pair.traceGap!==undefined||pair.maxUncoupledLength!==undefined))return;\n const pending=this.child.input;\n this.siteRematch=rematchTrappedSignalDogbones(this.routingInput,pending,[],this.escapes,this.terminalLayers);\n this.remainingInput=pending;\n this.child=undefined;\n console.log("INITIAL_EXIT_ACCESS_START:"+JSON.stringify({connections:pending.connections.length,escapes:this.escapes.length,attempt:this.attempt}));\n};\n'
+              path.write_text(text);print('NATIVE_LATTICE_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Prepare common matching and physical-coupling measurements
+        working-directory: validator-bus
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Render the authored BUTTERSTICK circuit without altering geometry or budgets
+        working-directory: analysis
+        run: |
+          for side in base head; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          cat > measure-authored-butterstick.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          const circuit=process.env.CIRCUIT!
+          import{pairCouplingReports}from'../validator-bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../validator-bus/lib/route-lengths'
+          for(const side of ['base','head']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/'+circuit+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+circuit+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces),auditedCoupling=pairCouplingReports({...input,differentialPairs:input.differentialPairs?.map(pair=>({...pair,traceGap:pair.traceGap??input.minTraceToPadEdgeClearance??0.1,maxUncoupledLength:pair.maxUncoupledLength??7.5}))},traces)
+            console.log('NATIVE_INITIAL_ACCESS_CONTROL:'+JSON.stringify({side,circuit,...Object.fromEntries(['sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash'].map(key=>[key,row[key]])),auditedCoupling:auditedCoupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)})),matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+          }
+          TS
+          bun measure-authored-butterstick.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          for side in ['base','head']:
+              for line in (Path('../results')/side/os.environ['CIRCUIT']/'render.log').read_text().splitlines():
+                  if any(marker in line for marker in ['REQUESTED_NATIVE_LATTICE:','INITIAL_EXIT_ACCESS_START:']):print('INSERTION_'+side+':'+line)
+          PY
