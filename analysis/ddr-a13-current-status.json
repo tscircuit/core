@@ -10,8 +10,8 @@
   },
   "heads": {
     "fanout": "8a0e3271cee4fdbe48b4b093d952711085789fad",
-    "bus": "0f9f8cf479968618dc88833c2ed49f681287564a",
-    "core": "022f2a2cdf74fae9ca891399e311527feb9ff0fa",
+    "bus": "6608d6fe784542343e22ce5b0b1d033df5edb59a",
+    "core": "c5405e9d7597463daee1d4399d7cbb4dd52ae626",
     "benchmark": "963e0deb3f8c915d09b42ec3e80eda45cfe86d82"
   },
   "prs": {
@@ -58,7 +58,11 @@
     "existingPolicyControlCommit": "5c377395bd6335b67ea69c70aa264b3f58c02a26",
     "latestRuntimeMetadata": 49437636051,
     "numericCoreProgress": 49438197278,
-    "remainingInsertionControls": 49437321514
+    "remainingInsertionControls": 49437321514,
+    "finalOfficialAM": 49439408395,
+    "finalGallery": 49439477074,
+    "finalAllTenCommit": "8b943983feea75816014b2b95cdbbc641fc8f8b9",
+    "finalAllTen": 49439685846
   },
   "controls": {
     "icepi": "ABBAall50/50samecopper;means52.947->52.190seconds;singlepairslowdowndidnotrepeat.",
@@ -73,19 +77,28 @@
       "native_target": "A13 passes, actualCore96clean71.14sec, but historical byte assessment worsens20.17/18.65mm and AMouter5,625,309iterations unchanged; rejected",
       "order_flag_off": "A13 actualCore96clean98.23sec, same9e43180 copper/all6pairbounds;Butter55clean91.49sec samepublishedcopper(base102.83sec). AMouter47clean641.99sec,3,933,310iterations vsmain3,730,971(+5.4%work); removesmostextra search. Do not ship until next minimal control finishes.",
       "main_control_policy": "A13timeout120sec;AMouter47clean523.42sec/3,730,975iterations (~main+4). RejectedbecauseA13fails.",
-      "order_progress": "A13CLI94clean106.55sec/6+6constraints;AMouterpending49437321514. NumericCorepreflight49438197278 pending,no rawrouting/image uploads.",
-      "order_bridge": "A13timeout120sec;AMouterpending49437321514. RejectedbecauseA13fails."
-    }
+      "order_progress": "Rejected: Bus94/94 within106.55sec but actualCorepreflight49438197278 stops94/96 at120.08sec. AMouter3,934,954iterations/719.65sec. SameA13pair/bytegeometry for94 completed but fullCoredeadlinefails.",
+      "order_bridge": "Rejected: A13Busdeadlinefails. AMouter3,636,301iterations/572.20sec; performancealone insufficient."
+    },
+    "matcherProfile": "BalancedAMleft49438902815:base24.718/31.224sec,head25.149/28.467sec; all47/47same81,858iterations. Matcheronecall~36-56ms (<0.3%wall). Rejectedhypothesisglobalmatcherexplainsmulti-secondslowdown; no speculativeAABB/matchingoptimizationpushed."
   },
-  "pending": "Finish existing-policy source control and K230ABBA; choose minimal source preserving A13. Productheadsunchanged0f9/022. Then finalalltenCore/all11AM/gallery on exactnewhead if sourcechanges. Fanout Dataset31 AMjobstillrunning. Corepreviewdependencyguardcorrectlyholds release. Two A13 historical byte targets not met.",
+  "pending": "Keepworking andPRsdraft. Finalactual-pinned-package allten Core andall11AM+gallery nowrunning onBus660/Corec540/Fanout8a. Do not mutate source/cancelAMjobs. Inspectall11completedgalleryPNGs beforelinking. New Corecheckasserts installedpkg.pr.newBusentry exactlyequalsfreshsourcebuild,thenactualCorepinusedwithoutmanualBusoverride. Strictaggregate-only Corelogs/noartifacts avoidunapprovedA13Coregeometryexports. Core10Bun+Fanout8+Bus6 andtypes/formatmustpass; Corepreviewdependencyguardexpectedholduntilpublishedversionafterupstreammerge. TwoA13historicalbytesstillfail,nofullbyteclosureclaim.",
   "environment": "Localworkspaceoffline/execserver502;GitHubtoolswork. Allproductchangesarecommitted/pushed. ResumeusingGitHubconnector,notduplicatePRs.",
   "permissions": "AM3352galleryexportapproved. OptionalnewA13fullCoreSVG/PNGexportawaitsexplicitapproval;do notexportit. PriorrawAMrecordexportrejected;onlyaggregatefieldsorapprovedcompletedgallery. Automatic review rejected raw Core preflight artifact export; replaced with strict numeric-only logs and no artifact uploads (2e5b4a2). Original A13 full-Core SVG/PNG permission still pending.",
   "release": "Do not merge/publish/force-push/replyreviewers. CorestaysdraftuntilpublishedBuspin. Publishedbaselinehasnotadvancedfromsourcechecks.",
-  "updatedAt": "2026-12-15T01:30:00Z",
+  "updatedAt": "2026-12-15T01:37:00Z",
   "fanoutPreservedMain": {
     "main": "841fcd23a5718d7ba085df896973bb71deb9a080",
     "tree": "1fec9817e8751a980e3c58b259b2906c672ad5b5",
     "runtimeBlob": "fa74a418c0307f5cb45d94d941191f56d7b9d57f",
     "note": "Append-only merge; all incoming main blobs already identical. PR now onlyonechanged runtimefile plusA13repro."
+  },
+  "selectedCorrection": {
+    "source": "Remove only premature controlOrdersComplete from intermediate ordering passes; preserve final generator-complete flag. No new policy/solver.",
+    "bus": "6608d6fe784542343e22ce5b0b1d033df5edb59a",
+    "core": "c5405e9d7597463daee1d4399d7cbb4dd52ae626",
+    "fanoutPin": "8a0e3271cee4fdbe48b4b093d952711085789fad",
+    "appendOnly": true,
+    "preview": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@6608d6f"
   }
 }
