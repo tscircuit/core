@@ -1,0 +1,49 @@
+name: Diagnose Core 6231 AM3352 dependency regression
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-core6231-ci-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 49bc95d406a86478a88d45ba76bf9c5b80a3f9fd
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 391b6d5117445f0ab9640089e93c283fbc62efec
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.2'}
+      - name: Install independent packages without shared writable hardlinks
+        run: |
+          (cd base && bun install --backend copyfile)
+          (cd head && bun install --backend copyfile)
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          paths=[Path(side)/'node_modules/@tscircuit/bus-lanes-solver/dist/index.js' for side in ['base','head']]
+          assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          for side,path in zip(['base','head'],paths):
+              print('BUS_PACKAGE_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Repeat the unchanged CI test in balanced order
+        run: |
+          python3 - <<'PY'
+          import json,re,subprocess
+          rows=[]
+          for ordinal,side in enumerate(['base','head','head','base']):
+              result=subprocess.run(['bun','test','tests/features/autorouter-bus-lanes-am3352.test.tsx','--timeout','30000'],cwd=side,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+              lines=[line for line in result.stdout.splitlines() if any(marker in line for marker in ['(pass)','(fail)','Expected:','Received:','error:','pass','fail','Ran '])]
+              row={'ordinal':ordinal,'side':side,'exitCode':result.returncode,'testSummary':lines}
+              rows.append(row)
+              print('AM3352_CI_CONTROL:'+json.dumps(row),flush=True)
+          assert all(row['exitCode']==0 for row in rows if row['side']=='base'), 'Main failed the fresh control; investigate baseline before attribution'
+          print('HEAD_FAILURES',sum(row['exitCode']!=0 for row in rows if row['side']=='head'))
+          PY
