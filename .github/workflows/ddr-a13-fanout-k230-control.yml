@@ -1,0 +1,31 @@
+name: Balanced K230 Fanout deadline control
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-fanout-k230-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/fanout-solver, ref: 12414dfa7272d6ac24fdde4b664f9cf4340848bc, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/fanout-solver, ref: 851b2ad8d3906a4f203cacc266a6cdff7b706c26, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install both revisions with separate writable files
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Compare the unchanged K230 case in balanced base-head-head-base order
+        working-directory: analysis
+        run: bun scripts/analysis/compare-fanout-k230-balanced.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k230-fanout-balanced
+          path: reports/
+          retention-days: 14
