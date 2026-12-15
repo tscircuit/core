@@ -1,5 +1,5 @@
 {
-  "phase": "Active A13 completion work; do not start overlapping analyses or mark ready",
+  "phase": "A13 declared-pair fix completed and ready for review; Core awaits corresponding published Bus dependency",
   "published": {
     "sdk": "0.0.3353",
     "core": "0.0.2532",
@@ -21,22 +21,22 @@
     "benchmark": 46
   },
   "verified": {
-    "coreAllTen": 49425613621,
+    "coreAllTen": 49439685846,
     "a13": {
       "connected": 96,
       "requested": 96,
-      "seconds": 72.781977209,
-      "physicalFindings": 0,
-      "declaredPairSkewPass": 6,
-      "declaredPairCouplingPass": 6,
-      "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020",
+      "seconds": 92.022748071,
+      "peakMiB": 1994.6171875,
+      "declaredSkewPassed": 6,
+      "declaredCouplingPassed": 6,
       "worstUncoupledMm": 7.253702837821576,
-      "minClockCoupledFraction": 0.11551805211128419
+      "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020",
+      "baseSeconds": 120.17763487600001,
+      "basePeakMiB": 4201.2734375
     },
     "otherNineOutputHashesUnchanged": true,
-    "incompleteBaselineCaveat": "H61650/53both;ButterStick0/55both inpairedsuite. H3/STM32timeouts,A64nativeplansfailure.",
     "historicalByteTargets": "Two full-series byte assessment targets remain exceeded; no full byte-wide/SI closure claim",
-    "regularChecks": "Fanout8/Bus6/Core10Bunshards,types,format/build/smoke pass;Corepublished-dependencyguard correctly holds preview pin.",
+    "regularChecks": "Final Fanout8/Bus6/Core10 Bun shards pass; Fanout/Bus types+format, Bus package and Core types/dist smoke/class exports pass. Benchmark41 tests pass. Core dependency policy intentionally rejects preview pin.",
     "finalSourceAllTen": {
       "run": 49439685846,
       "allPairedGatesPassed": true,
@@ -67,11 +67,24 @@
     "actualCoreBundleHash": "0f8f6df284a5e589c641d547337e103a6422ebd4483ec1bdde2a70e44b1e1bed",
     "coreBun": "All10freshshardspassonc540",
     "fanoutBun": "All8freshshards/types/formatpasson8a;identicalsource treeaftermainmerge",
-    "svg": "Bus660fresh94/94clean87.609sec,all6+6bounds; identicalSVGgeometryelementmultiset. Onlynon-geometric polyline attributesdiffer;keepcommittedsnapshot,avoidunrelatedrendererchurn. No newCoreimageexport."
+    "svg": "Bus660fresh94/94clean87.609sec,all6+6bounds; identicalSVGgeometryelementmultiset. Onlynon-geometric polyline attributesdiffer;keepcommittedsnapshot,avoidunrelatedrendererchurn. No newCoreimageexport.",
+    "currentBoardStatus": "Seven complete: OrangeCrab50/50,A13 96/96,H61653/53,ButterStick55/55,Glider49/49,i.MX653/53,iCEPi50/50. H3 and STM32 timeout; A64 routing fails. Same expanded six-pair A13 request on both sides.",
+    "am3352": {
+      "run": 49439408395,
+      "pairedGalleryRun": 49439477074,
+      "numericReaderRun": 49443020672,
+      "completedSamples": 11,
+      "allConnected47of47": true,
+      "allDrcAndConfiguredMatchingPass": true,
+      "fixedCopperAndInputsPreserved": true,
+      "identicalCopperCases": 10,
+      "allElevenCompletedImagesInspected": true,
+      "report": "analysis/ddr-a13-final-am3352-6608d6f.json"
+    }
   },
   "regressions": {
     "innerLayersAbove": "875headlost47/47at800000iterations.0f9correctsassigned-domainordering;fresh47/47and322387iterationsexactmain.",
-    "outerLayers": "Still real performance regression on0f9:3730971->5625309iterations,717.27->1307.16seconds;both47/47DRC/matchingclean. Keepdraft.",
+    "outerLayers": "Final660: 3730971->3933310 iterations (+5.4%), 569.312->654.262 sec in fresh pair (+14.9%); all47/47,DRC/configured matching pass. Pair0 skew0.007523->0.127mm within0.127limit. Different valid copper. Disclosed in Bus/Core PRs.",
     "fanoutK230": "Initial72cases40base/39head; all39commoncompletedSVGidentical. ABBAcontrol49436476404:base timeout120.051/solved100.615sec,headsolved112.589/113.716sec. Geometryidentical. Lostcompletiondidnotrepeat,buttiminginvariancenotestablished."
   },
   "runs": {
@@ -94,7 +107,8 @@
     "finalGallery": 49439477074,
     "finalAllTenCommit": "8b943983feea75816014b2b95cdbbc641fc8f8b9",
     "finalAllTen": 49439685846,
-    "finalBusSvgIdentity": 49440145368
+    "finalBusSvgIdentity": 49440145368,
+    "finalNumericAM": 49443020672
   },
   "controls": {
     "icepi": "ABBAall50/50samecopper;means52.947->52.190seconds;singlepairslowdowndidnotrepeat.",
@@ -107,18 +121,18 @@
       "frozen_bridges": "A13 timed out and AMouter8Miteration failure; rejected",
       "shortcut_off": "A13 passes113.25sec but AMouter5,625,309iterations unchanged; rejected",
       "native_target": "A13 passes, actualCore96clean71.14sec, but historical byte assessment worsens20.17/18.65mm and AMouter5,625,309iterations unchanged; rejected",
-      "order_flag_off": "A13 actualCore96clean98.23sec, same9e43180 copper/all6pairbounds;Butter55clean91.49sec samepublishedcopper(base102.83sec). AMouter47clean641.99sec,3,933,310iterations vsmain3,730,971(+5.4%work); removesmostextra search. Do not ship until next minimal control finishes.",
+      "order_flag_off": "Selected final correction after all controls: preserves all96 A13 signals and six declared pair bounds, same9e43180 copper; final Core92.023sec. Final all11 AM47/47 pass, outer3,933,310iterationsvs3,730,971 main; residualtradeoffdisclosed.",
       "main_control_policy": "A13timeout120sec;AMouter47clean523.42sec/3,730,975iterations (~main+4). RejectedbecauseA13fails.",
       "order_progress": "Rejected: Bus94/94 within106.55sec but actualCorepreflight49438197278 stops94/96 at120.08sec. AMouter3,934,954iterations/719.65sec. SameA13pair/bytegeometry for94 completed but fullCoredeadlinefails.",
       "order_bridge": "Rejected: A13Busdeadlinefails. AMouter3,636,301iterations/572.20sec; performancealone insufficient."
     },
     "matcherProfile": "BalancedAMleft49438902815:base24.718/31.224sec,head25.149/28.467sec; all47/47same81,858iterations. Matcheronecall~36-56ms (<0.3%wall). Rejectedhypothesisglobalmatcherexplainsmulti-secondslowdown; no speculativeAABB/matchingoptimizationpushed."
   },
-  "pending": "WaitforfinalBus2longBunshards and2remainingAM3352cases(outer-layers/control-inner1)inbothofficial49439408395andfreshpairedgallery49439477074.Nevercancel/shortencases. Inspectall11completedgalleryPNGs,thenlinkandupdateallfourPRbodieswithfinalAMmetrics. Core10andFanout8green,Corepreviewdependencyguardstillintentionalreleasehold. Keepdraftuntilfinalvalidation andpublishedpin. No new source edits planned.",
+  "pending": "Only release dependency hold in Core: corresponding Bus package must publish before replacing preview. No source checks, solver jobs or gallery inspection remain pending. Optional byte-wide acceptance clarification unanswered; do not claim full byte closure.",
   "environment": "Localworkspaceoffline/execserver502;GitHubtoolswork. Allproductchangesarecommitted/pushed. ResumeusingGitHubconnector,notduplicatePRs.",
   "permissions": "AM3352galleryexportapproved. OptionalnewA13fullCoreSVG/PNGexportawaitsexplicitapproval;do notexportit. PriorrawAMrecordexportrejected;onlyaggregatefieldsorapprovedcompletedgallery. Automatic review rejected raw Core preflight artifact export; replaced with strict numeric-only logs and no artifact uploads (2e5b4a2). Original A13 full-Core SVG/PNG permission still pending.",
-  "release": "Do not merge/publish/force-push/replyreviewers. CorestaysdraftuntilpublishedBuspin. Publishedbaselinehasnotadvancedfromsourcechecks.",
-  "updatedAt": "2026-12-15T01:55:00Z",
+  "release": "Do not merge,publish,force-push or reply to reviewers. Fanout426/Bus358/Benchmark46 ready for review;Core6220 remains draft until corresponding published Bus pin. Published baseline does not advance from source checks.",
+  "updatedAt": "2026-12-15T02:20:00Z",
   "fanoutPreservedMain": {
     "main": "841fcd23a5718d7ba085df896973bb71deb9a080",
     "tree": "1fec9817e8751a980e3c58b259b2906c672ad5b5",
@@ -133,5 +147,21 @@
     "appendOnly": true,
     "preview": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@6608d6f"
   },
-  "optionalUserClarification": "Asked whetherpassingA13mustalsoinclude2historicalfull-seriesbyte targets,oronlydeclaredTSXlimits. Declared6pairsnowpass;bytesareundeclaredbycurrent4buses,alllackmaxLengthSkew. TruefullseriespathmatchingacrossresistorscannotbeexpressedbycurrentBusLengthMatchingPath(singleelectricalconnection)orflatconnectionsAPIwithoutnewmodel. Do notinventper-leghalfbudgets/equalize22legsorclaimfullbyteclosure. ContinueindependentCIwhilewaiting."
+  "optionalUserClarification": "Asked whetherpassingA13mustalsoinclude2historicalfull-seriesbyte targets,oronlydeclaredTSXlimits. Declared6pairsnowpass;bytesareundeclaredbycurrent4buses,alllackmaxLengthSkew. TruefullseriespathmatchingacrossresistorscannotbeexpressedbycurrentBusLengthMatchingPath(singleelectricalconnection)orflatconnectionsAPIwithoutnewmodel. Do notinventper-leghalfbudgets/equalize22legsorclaimfullbyteclosure. ContinueindependentCIwhilewaiting.",
+  "activeWork": {
+    "status": "Validation and review documentation complete; do not start overlapping PRs",
+    "readyForReview": [
+      "https://github.com/tscircuit/fanout-solver/pull/426",
+      "https://github.com/tscircuit/bus-lanes-solver/pull/358",
+      "https://github.com/ShiboSoftwareDev/core-ddr-benchmark/pull/46"
+    ],
+    "draftIntegration": "https://github.com/tscircuit/core/pull/6220",
+    "next": "Observe upstream review/publication. Another agent owns merging and release work. Do not replace the preview until the corresponding implementation publishes.",
+    "acceptanceLimit": "A13 fully connected and six declared pair skew/coupling bounds pass. Two historical full-series byte targets remain exceeded; no full byte-wide timing/SI closure claim."
+  },
+  "reports": {
+    "core": "analysis/ddr-a13-final-6608d6f-comparison.json",
+    "am3352": "analysis/ddr-a13-final-am3352-6608d6f.json",
+    "timingScope": "analysis/a13-timing-scope.md"
+  }
 }
