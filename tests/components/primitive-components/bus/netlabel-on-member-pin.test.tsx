@@ -6,7 +6,7 @@ import { getTestFixture } from "tests/fixtures/get-test-fixture"
  * names the same pin and the same net adds no second source trace for that
  * connection, so the bus finds the one trace that "U1.pin1" means.
  */
-test("repro: a bus finds its pin when a netlabel names a pin that is already on the net", async () => {
+test("a bus finds its pin when a netlabel names a pin that is already on the net", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
