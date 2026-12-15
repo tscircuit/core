@@ -6,6 +6,10 @@ on:
 permissions: {contents: read}
 jobs:
   compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        control: [without_optional_perf, original_penalties, original_early_pocket]
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
@@ -26,8 +30,10 @@ jobs:
           (cd candidate-core && bun install --backend copyfile --ignore-scripts)
           (cd bga && bun install --backend copyfile --ignore-scripts)
           (cd bga && git apply ../analysis/scripts/analysis/stm32-native-completion/bga-candidate.patch)
+          (cd bga && bun run typecheck)
           for side in head; do
             if [ "$side" = head ]; then (cd bus && git apply ../analysis/scripts/analysis/stm32-native-completion/bus-candidate.patch); fi
+            if [ "$side" = head ]; then python3 analysis/scripts/analysis/stm32-native-completion/minimize-candidate.py "${{ matrix.control }}" bus; fi
             (cd bus && bun run build > ../bus-build-$side.log 2>&1)
             cp bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
             (cd candidate-core && bun run build > ../core-build-$side.log 2>&1)
@@ -108,7 +114,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stm32-native-production-build-research
+          name: stm32-native-production-build-research-${{ matrix.control }}
           path: |
             results/*/public.json
             results/native-pair-validation.json

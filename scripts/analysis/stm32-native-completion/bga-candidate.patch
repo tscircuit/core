@@ -1,5 +1,5 @@
 diff --git a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
-index 9424e39..381bb0b 100644
+index 9424e39..a1eb6fe 100644
 --- a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
 +++ b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
 @@ -37,7 +37,9 @@ type RoutingFailure =
@@ -13,7 +13,7 @@ index 9424e39..381bb0b 100644
  
  /** Plan narrow BGA surface escapes before the interconnect competes for through-via sites. */
  export class BgaEscapeRoutingSolver extends BaseSolver {
-@@ -211,12 +213,10 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -211,29 +213,45 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
        ),
      }
      this.routes.push(trace)
@@ -27,7 +27,16 @@ index 9424e39..381bb0b 100644
      this.pairIndex = 0
      this.pairs = []
      this.netIndex++
-@@ -231,9 +231,27 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+   }
+ 
+   /** Shorter nets route first and may close every path of a longer net. That
+-   * net waits while the pass routes the remaining nets. The branches it routed
+-   * in this pass were not yet marked on the copper. */
++   * net waits while the pass routes the remaining nets. Withdraw its partial
++   * branches and restore only the accepted earlier routes. */
+   private setBlockedNetAside(net: Net): void {
+     this.blockedNets.push(net)
+     this.routes.length -= this.pairIndex
      this.pairIndex = 0
      this.pairs = []
      this.netIndex++
@@ -55,8 +64,24 @@ index 9424e39..381bb0b 100644
    /** Routes again with the nets blocked in this pass first, on copper holding
     * only the fixed board and the reserved escapes. Each net is promoted once,
     * so the restarts end; a promoted net that finds no path fails. */
+@@ -245,14 +263,8 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+       ...this.nets.filter((net) => !blockedNets.includes(net)),
+     ]
+     this.blockedNets = []
+-    this.copper.markBoard()
+-    for (const escape of this.escapes.values()) {
+-      this.copper.markRoute(
+-        getReservedEscapeRoute(escape, this.copper),
+-        escape.owner,
+-      )
+-    }
+     this.routes.length = 0
++    this.restoreRoutedCopper()
+     this.netIndex = 0
+     this.updateRoutingStats()
+   }
 diff --git a/lib/bga-escape-routing/BgaRoutingCopper.ts b/lib/bga-escape-routing/BgaRoutingCopper.ts
-index edf8c32..7429441 100644
+index edf8c32..1e88881 100644
 --- a/lib/bga-escape-routing/BgaRoutingCopper.ts
 +++ b/lib/bga-escape-routing/BgaRoutingCopper.ts
 @@ -1,4 +1,5 @@
@@ -119,7 +144,7 @@ index edf8c32..7429441 100644
      const { bounds, owner } = primitive
      const { columns, rows, origin, step, layerSize } = this.grid
      // Leave a small numerical margin on the routing grid, including inside pad channels.
-@@ -281,20 +293,31 @@ export class BgaRoutingCopper {
+@@ -281,20 +293,32 @@ export class BgaRoutingCopper {
  
    getReusableViaSites(owner: number): Set<ViaSiteId> {
      const sites = new Set<ViaSiteId>()
@@ -154,6 +179,7 @@ index edf8c32..7429441 100644
 +    return this.viaKeepout[site] === 0 && (padOwner === 0 || padOwner === owner)
 +  }
 +
++  /** Actual immutable barrel center in board-world mm, +X right and +Y up. */
 +  getExistingViaCenter(site: ViaSiteId, owner: number): BoardPoint | undefined {
 +    const via = this.existingVias.get(site)
 +    if (via?.owner !== owner) return
