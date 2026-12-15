@@ -50,12 +50,14 @@
       "a13": {
         "connected": 96,
         "requested": 96,
-        "seconds": 92.023170524,
-        "peakMiB": 1994.6,
+        "seconds": 92.022748071,
+        "peakMiB": 1994.6171875,
         "declaredSkewPassed": 6,
         "declaredCouplingPassed": 6,
         "worstUncoupledMm": 7.253702837821576,
-        "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020"
+        "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020",
+        "baseSeconds": 120.17763487600001,
+        "basePeakMiB": 4201.2734375
       },
       "h616": "53/53 both,samecopper",
       "butterstick": "55/55 both,samecopper",
@@ -116,7 +118,7 @@
   "environment": "Localworkspaceoffline/execserver502;GitHubtoolswork. Allproductchangesarecommitted/pushed. ResumeusingGitHubconnector,notduplicatePRs.",
   "permissions": "AM3352galleryexportapproved. OptionalnewA13fullCoreSVG/PNGexportawaitsexplicitapproval;do notexportit. PriorrawAMrecordexportrejected;onlyaggregatefieldsorapprovedcompletedgallery. Automatic review rejected raw Core preflight artifact export; replaced with strict numeric-only logs and no artifact uploads (2e5b4a2). Original A13 full-Core SVG/PNG permission still pending.",
   "release": "Do not merge/publish/force-push/replyreviewers. CorestaysdraftuntilpublishedBuspin. Publishedbaselinehasnotadvancedfromsourcechecks.",
-  "updatedAt": "2026-12-15T01:53:00Z",
+  "updatedAt": "2026-12-15T01:55:00Z",
   "fanoutPreservedMain": {
     "main": "841fcd23a5718d7ba085df896973bb71deb9a080",
     "tree": "1fec9817e8751a980e3c58b259b2906c672ad5b5",
