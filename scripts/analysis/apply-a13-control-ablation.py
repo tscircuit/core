@@ -1,0 +1,28 @@
+from pathlib import Path
+import hashlib, os
+variant = os.environ["VARIANT"]
+allowed = ["progress_only", "normal_bridges", "frozen_bridges", "shortcut_off"]
+assert variant in allowed
+path = Path("head/lib/route-fresh-surface-buses.ts")
+source = path.read_text()
+if variant in ["progress_only", "normal_bridges", "frozen_bridges"]:
+    target = "      if (!allowPocketRepair) break\n"
+    assert source.count(target) == 1
+    source = source.replace(target, "")
+if variant == "normal_bridges":
+    target = "  if (!allowPocketRepair) return null\n"
+    assert source.count(target) == 1
+    source = source.replace(target, "")
+if variant == "frozen_bridges":
+    target = "  if (!allowPocketRepair) return null\n  const bridge = yield* insertSurfaceSignal(state, name)"
+    assert source.count(target) == 1
+    source = source.replace(target, "  const bridge = yield* insertSurfaceSignal(state, name, {\n    maxReleasedCandidates: allowPocketRepair ? undefined : 0,\n  })")
+path.write_text(source)
+if variant == "shortcut_off":
+    path = Path("head/lib/negotiate-signal-sites.ts")
+    source = path.read_text()
+    start = source.index("  const directNative = getDirectNativeSignal({")
+    end = source.index("  const hard = fixedCopper(base)", start)
+    source = source[:start] + source[end:]
+    path.write_text(source)
+print("CONTROL_ABLATION_SOURCE:" + variant + ":" + hashlib.sha256(source.encode()).hexdigest())
