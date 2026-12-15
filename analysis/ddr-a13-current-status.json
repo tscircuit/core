@@ -40,7 +40,8 @@
   },
   "regressions": {
     "innerLayersAbove": "875headlost47/47at800000iterations.0f9correctsassigned-domainordering;fresh47/47and322387iterationsexactmain.",
-    "outerLayers": "Still real performance regression on0f9:3730971->5625309iterations,717.27->1307.16seconds;both47/47DRC/matchingclean. Keepdraft."
+    "outerLayers": "Still real performance regression on0f9:3730971->5625309iterations,717.27->1307.16seconds;both47/47DRC/matchingclean. Keepdraft.",
+    "fanoutK230": "Dataset31 onecase26-k230-top-center solvedbase106.912sec vsheadtimeout120.048. BalancedABBA49436476404 inprogress. Other commoncompletedSVGsunchanged; do notclaimregressionexcluded."
   },
   "runs": {
     "AM3352": 49425299018,
@@ -49,16 +50,31 @@
     "butterStickBalanced": 49426812291,
     "icepiBalanced": 49427776800,
     "controlAblations": 49431303391,
-    "aggregateReports": 49426320188
+    "aggregateReports": 49426320188,
+    "AM3352FunctionalAllEleven": "49425299018: all11 pass; outer performance hold remains",
+    "k230Balanced": 49436476404,
+    "orderCompletionControl": 49434716577,
+    "orderCompletionCore": 49435371620,
+    "existingPolicyControlCommit": "5c377395bd6335b67ea69c70aa264b3f58c02a26"
   },
   "controls": {
     "icepi": "ABBAall50/50samecopper;means52.947->52.190seconds;singlepairslowdowndidnotrepeat.",
     "butterStick": "Base120.05timeout/119.436complete55;head120.04/120.12timeouts. Deadline-sensitive,do notclaimregressionexcluded.",
     "newCouplingGuardCost": "Localcaptured58connectionBus:5newacceptedcalls246msin120sec. Total221couplingcalls2358ms. No speculative caching change.",
-    "outerFirstPairPlan": "base/current/privatebounded-nativecontrol haveidentical4pairtracehash43758d62c62773517e03c9e95875178a74048e07a16fb413df859932a41e288a andsameinputhash. Firsttimingcheckpointcaptureswerelocalonlyandworkspacewentoffline;do notclaimlaterstatesmatch."
+    "outerFirstPairPlan": "base/current/privatebounded-nativecontrol haveidentical4pairtracehash43758d62c62773517e03c9e95875178a74048e07a16fb413df859932a41e288a andsameinputhash. Firsttimingcheckpointcaptureswerelocalonlyandworkspacewentoffline;do notclaimlaterstatesmatch.",
+    "sourceVariants": {
+      "progress_only": "A13 94 clean81.85sec, AMouter5,626,772iterations; not a performance fix",
+      "normal_bridges": "AMouter3,903,878iterations but A13 timed out; rejected",
+      "frozen_bridges": "A13 timed out and AMouter8Miteration failure; rejected",
+      "shortcut_off": "A13 passes113.25sec but AMouter5,625,309iterations unchanged; rejected",
+      "native_target": "A13 passes, actualCore96clean71.14sec, but historical byte assessment worsens20.17/18.65mm and AMouter5,625,309iterations unchanged; rejected",
+      "order_flag_off": "A13 actualCore96clean98.23sec, same9e43180 copper/all6pairbounds;Butter55clean91.49sec samepublishedcopper(base102.83sec). AMouter47clean641.99sec,3,933,310iterations vsmain3,730,971(+5.4%work); removesmostextra search. Do not ship until next minimal control finishes.",
+      "main_control_policy": "Testing deletion of allthree newly-added early control insertion policies while retaining real geometric/matching fixes; same budgets/inputs. Reuses main's insertion semantics. PendingA13+AMouter."
+    }
   },
-  "pending": "Finishall11AMmandatorycaseswithoutcancelling,inspectall11completedgalleryimages,finish72directionFanoutcomparison. Investigateouterregressionwithfour sourcecontrols(progress_only,normal_bridges,frozen_bridges,shortcut_off);eachrequiresA1394freshwithall6pairbounds120sunchangedandAMouter3600s. ChooseminimalprovenrootfixthenfinalalltenCore+all11AM;neverchangefixturesorbudgets.",
+  "pending": "Finish existing-policy source control and K230ABBA; choose minimal source preserving A13. Productheadsunchanged0f9/022. Then finalalltenCore/all11AM/gallery on exactnewhead if sourcechanges. Fanout Dataset31 AMjobstillrunning. Corepreviewdependencyguardcorrectlyholds release. Two A13 historical byte targets not met.",
   "environment": "Localworkspaceoffline/execserver502;GitHubtoolswork. Allproductchangesarecommitted/pushed. ResumeusingGitHubconnector,notduplicatePRs.",
   "permissions": "AM3352galleryexportapproved. OptionalnewA13fullCoreSVG/PNGexportawaitsexplicitapproval;do notexportit. PriorrawAMrecordexportrejected;onlyaggregatefieldsorapprovedcompletedgallery.",
-  "release": "Do not merge/publish/force-push/replyreviewers. CorestaysdraftuntilpublishedBuspin. Publishedbaselinehasnotadvancedfromsourcechecks."
+  "release": "Do not merge/publish/force-push/replyreviewers. CorestaysdraftuntilpublishedBuspin. Publishedbaselinehasnotadvancedfromsourcechecks.",
+  "updatedAt": "2026-12-15T01:19:00Z"
 }
