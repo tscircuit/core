@@ -19,7 +19,8 @@ for (const placement of am3352SamplePlacements) {
   const saved = JSON.parse(readFileSync(`${root}/results/head/routes/${placement.name}.json`, "utf8"))
   const { metadata } = await loadAm3352Sample(placement.name)
   candidates.push({solver: {...saved, getOutput: () => saved.output}, metadata})
-  comparison.push({sample: placement.name, base, head, sameCopper: JSON.stringify(before.traces) === JSON.stringify(saved.traces)})
+  const metrics = (report) => ({solved: report.solved, requested: report.requestedSignals, connected: report.routedSignals, seconds: report.solveMilliseconds / 1000, iterations: report.iterations})
+  comparison.push({sample: placement.name, base: metrics(base), head: metrics(head), sameCopper: JSON.stringify(before.traces) === JSON.stringify(saved.traces), source: "0f9f8cf479968618dc88833c2ed49f681287564a"})
 }
 writeFileSync("../gallery/paired-results.json", JSON.stringify(comparison, null, 2))
 const validation = await exportAm3352RoutedSnapshots(candidates, resolve("../gallery"))
