@@ -49,6 +49,8 @@ export class GridEscapeAutorouter implements GenericLocalAutorouter {
       buses: input.buses,
     }
     this.solver = new GridEscapeSolver(
+      // Core's route type allows a trace without a connection name and
+      // points on several layers; the solver's type does not.
       input as unknown as GridEscapeSolverInput,
       solverOptions,
     )
@@ -88,8 +90,7 @@ export class GridEscapeAutorouter implements GenericLocalAutorouter {
   }
 
   private getTraces(): SimplifiedPcbTrace[] {
-    return this.solver.getOutput()
-      .fanoutTraces as unknown as SimplifiedPcbTrace[]
+    return this.solver.getOutput().fanoutTraces
   }
 
   private getError(): Error {
@@ -163,6 +164,8 @@ export class GridEscapeAutorouter implements GenericLocalAutorouter {
 
   getOutputSimpleRouteJson(): SimpleRouteJson | undefined {
     if (!this.solver.solved) return undefined
+    // The solver's route type is from another package and is not
+    // assignable to Core's, though its fields are a narrower form of them.
     return this.solver.getOutput().simpleRouteJson as unknown as SimpleRouteJson
   }
 }
