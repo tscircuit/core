@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "run": "https://github.com/tscircuit/core/actions/runs/49439685846",
-  "status": "All ten paired gates passed; AM3352 acceptance and gallery still pending",
+  "status": "All ten paired Core gates and all eleven fresh paired AM3352 comparisons passed",
   "published": {
     "sdk": "0.0.3353",
     "core": "0.0.2532",
@@ -1492,5 +1492,23 @@
     "beforeHash": "9da1ed0ff78ad1d5b64603dac3d33feab2d5b82247c05e3436ad2c9bebff6275",
     "freshHash": "0e5c2e23d340a7f119c5118d1df40df7dbf8c8812e9be843dba73128e7b9cb93",
     "note": "Only non-geometric polyline attributes differ; retain the existing public snapshot to avoid unrelated serialization churn."
+  },
+  "am3352": {
+    "source": "6608d6fe784542343e22ce5b0b1d033df5edb59a",
+    "officialRun": 49439408395,
+    "completedGalleryRun": 49439477074,
+    "strictNumericRun": 49443020672,
+    "allElevenCompletedAndAccepted": true,
+    "completedImagesInspected": true,
+    "unchangedCopperCases": 10,
+    "report": "analysis/ddr-a13-final-am3352-6608d6f.json",
+    "tradeoff": "Outer-layer search iterations +5.4%; fresh time 569.312 to 654.262 sec; pair 0 skew 0.007523 to 0.127 mm, within 0.127 mm."
+  },
+  "checks": {
+    "fanout": "8 Bun shards, types and format green on final head",
+    "bus": "6 Bun shards, types, format, package and all11 AM3352 cases green on final head",
+    "core": "10 Bun shards, types, dist smoke, class exports and preview green on final head",
+    "benchmark": "41 Bun tests pass",
+    "releaseHold": "Core remains draft: dependency policy correctly rejects its temporary Bus preview; replace only after corresponding upstream implementation publishes."
   }
 }
