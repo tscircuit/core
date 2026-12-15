@@ -1425,7 +1425,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         .map((trace) => trace.pcb_trace_id),
     )
     const fixedTraceIds = new Set(manualPcbTraceIds)
-    const traceIdsFixedAfterPhase = new Set<string>()
+    const pcbTraceIdsFixedAfterPhase = new Set<
+      SimplifiedPcbTrace["pcb_trace_id"]
+    >()
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
 
@@ -1445,8 +1447,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         previousStageOutputSimpleRouteJson = undefined
         // A new phase starts: the copper of a finished phase that asked for
         // it is fixed from here on.
-        for (const id of traceIdsFixedAfterPhase) fixedTraceIds.add(id)
-        traceIdsFixedAfterPhase.clear()
+        for (const pcbTraceId of pcbTraceIdsFixedAfterPhase)
+          fixedTraceIds.add(pcbTraceId)
+        pcbTraceIdsFixedAfterPhase.clear()
       }
       if (
         usesPreviousStageOutput &&
@@ -2029,7 +2032,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         }
         if (localAutorouterStrategy.preserveOutputTracesInLaterPhases) {
           for (const trace of traces)
-            traceIdsFixedAfterPhase.add(trace.pcb_trace_id)
+            pcbTraceIdsFixedAfterPhase.add(trace.pcb_trace_id)
         }
         let stageOutputTraces = traces
         if (transformedSimpleRouteJson?.traces) {
