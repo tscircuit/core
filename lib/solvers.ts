@@ -18,7 +18,7 @@ import {
 } from "@tscircuit/capacity-autorouter"
 import { CopperPourPipelineSolver } from "@tscircuit/copper-pour-solver"
 import { CreateFdmEnclosureSolver } from "@tscircuit/create-fdm-enclosure"
-import { FanoutSolver } from "@tscircuit/fanout-solver"
+import { FanoutSolver, GridEscapeSolver } from "@tscircuit/fanout-solver"
 import { ImplicitCopperPourPipelineSolver } from "@tscircuit/implicit-copper-pour-solver/lib/index"
 import { LayoutPipelineSolver } from "@tscircuit/matchpack"
 import { SchematicTracePipelineSolver } from "@tscircuit/schematic-trace-solver"
@@ -48,6 +48,7 @@ export const SOLVERS = {
   CopperPourPipelineSolver,
   CreateFdmEnclosureSolver,
   FanoutSolver,
+  GridEscapeSolver,
   ImplicitCopperPourPipelineSolver,
   SchematicTracePipelineSolver,
   ViaStitchSolver,

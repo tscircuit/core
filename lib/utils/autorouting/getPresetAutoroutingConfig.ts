@@ -141,6 +141,13 @@ export function getPresetAutoroutingConfig(
         groupMode: "subcircuit",
         preset: "fanout",
       }
+    case "grid-escape":
+      return {
+        ...providedConfig,
+        local: true,
+        groupMode: "subcircuit",
+        preset: "grid_escape" as NormalizedAutorouterConfig["preset"],
+      }
     case "simplify":
       return {
         local: true,

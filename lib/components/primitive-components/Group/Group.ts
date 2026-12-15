@@ -1172,7 +1172,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       routingPhaseDebugLabels.set(plan, `${label} ${ordinal}`)
     }
     const hasFanoutStage = routingStages.some(({ autorouterConfig }) =>
-      ["fanout", "single_layer_fanout", "dogbone"].includes(
+      ["fanout", "single_layer_fanout", "grid_escape", "dogbone"].includes(
         autorouterConfig.preset ?? "",
       ),
     )
