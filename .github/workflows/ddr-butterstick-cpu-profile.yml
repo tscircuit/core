@@ -1,0 +1,59 @@
+name: Measure the published ButterStick carrier search CPU cost
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-butterstick-cpu-profile.yml]
+permissions: {contents: read}
+jobs:
+  profile:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual published runtime
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root=Path('.runtime/profile');root.mkdir(parents=True)
+          (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+          (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+          (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          (cd .runtime/profile && bun install --backend copyfile --ignore-scripts)
+      - name: Collect a diagnostic CPU profile without changing routing source or inputs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root=Path('.runtime/profile').resolve();out=Path('cpu-profile').resolve();out.mkdir()
+          stop=out/'stop-profile.ts';stop.write_text('setTimeout(()=>{console.log("DIAGNOSTIC_PROFILE_STOP_110_SECONDS");process.exit(0)},110_000).unref()\n')
+          path=root/'node_modules/@tscircuit/core-ddr-benchmark/scripts/run-attempt.ts';text=path.read_text()
+          before='      process.execPath,\n';assert text.count(before)==2
+          flags=['--cpu-prof','--cpu-prof-dir='+str(out),'--preload',str(stop)]
+          text=text.replace(before,before+''.join('      '+json.dumps(flag)+',\n'for flag in flags),1);path.write_text(text)
+          PY
+          COMMON_VALIDATOR_RUNTIME=.runtime/profile bun scripts/analysis/run-next-published-ddr.ts .runtime/profile butterstick "$GITHUB_WORKSPACE/diagnostic-results" > diagnostic-run.log 2>&1
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+          import json
+          files=list(Path('cpu-profile').glob('*.cpuprofile'));assert len(files)==1
+          profile=json.loads(files[0].read_text());nodes={node['id']:node for node in profile['nodes']};parents={child:node['id']for node in nodes.values()for child in node.get('children',[])}
+          own=defaultdict(int);inclusive=defaultdict(int)
+          for sample,delta in zip(profile['samples'],profile['timeDeltas']):
+              own[sample]+=delta;node=sample
+              while node in nodes:
+                  inclusive[node]+=delta
+                  if node not in parents:break
+                  node=parents[node]
+          total=sum(profile['timeDeltas'])
+          for kind,counts in [('self',own),('inclusive',inclusive)]:
+              rows=[]
+              for node,value in sorted(counts.items(),key=lambda item:-item[1])[:35]:
+                  frame=nodes[node]['callFrame'];rows.append({'function':frame['functionName'],'line':frame['lineNumber']+1,'percent':round(100*value/total,3),'milliseconds':round(value/1000,3)})
+              print('DDR_CPU_PROFILE:'+json.dumps({'kind':kind,'purpose':'110-second diagnostic only; not a completed-route benchmark','totalMilliseconds':total/1000,'rows':rows}))
+          PY
