@@ -1,0 +1,125 @@
+diff --git a/lib/copper-index.ts b/lib/copper-index.ts
+index 32fb2fe..d51114d 100644
+--- a/lib/copper-index.ts
++++ b/lib/copper-index.ts
+@@ -3,12 +3,13 @@ import type { Copper } from "./vector-scene"
+ 
+ type Box = { minX: number; maxX: number; minY: number; maxY: number }
+ type Entry = Box & { copper: Copper }
+-type Node = Box & { entries?: Entry[]; left?: Node; right?: Node }
++type Node = Box & { entries?: Entry[]; left?: Node; right?: Node; skip: number }
+ 
+ /** Conservative BVH over immutable scene copper. Queries only remove distant
+  * candidates; the caller still applies its exact clearance predicate. */
+ export class CopperIndex {
+   private root: Node | undefined
++  private readonly nodes: Node[] = []
+   constructor(copper: Copper[]) {
+     const entries: Entry[] = copper.map((c) => ({
+       copper: c,
+@@ -69,12 +70,19 @@ export class CopperIndex {
+         box.minY = Math.min(box.minY, e.minY)
+         box.maxY = Math.max(box.maxY, e.maxY)
+       }
+-      if (end - start <= 8)
+-        return { ...box, entries: entries.slice(start, end) }
+-      const x = box.maxX - box.minX >= box.maxY - box.minY
+-      const middle = (start + end) >> 1
+-      partition(start, end, middle, x)
+-      return { ...box, left: build(start, middle), right: build(middle, end) }
++      const node: Node = { ...box, skip: 0 }
++      this.nodes.push(node)
++      if (end - start <= 8) {
++        node.entries = entries.slice(start, end)
++      } else {
++        const x = box.maxX - box.minX >= box.maxY - box.minY
++        const middle = (start + end) >> 1
++        partition(start, end, middle, x)
++        node.left = build(start, middle)
++        node.right = build(middle, end)
++      }
++      node.skip = this.nodes.length
++      return node
+     }
+     if (entries.length) this.root = build(0, entries.length)
+   }
+@@ -116,29 +124,31 @@ export class CopperIndex {
+     return nearest
+   }
+   some(box: Box, predicate: (c: Copper) => boolean): boolean {
+-    const visit = (node: Node): boolean => {
++    // Preorder preserves the recursive query order; skip an entire missed subtree.
++    for (let index = 0; index < this.nodes.length; ) {
++      const node = this.nodes[index]
+       if (
+         node.minX > box.maxX ||
+         node.maxX < box.minX ||
+         node.minY > box.maxY ||
+         node.maxY < box.minY
+-      )
+-        return false
+-      if (node.entries) {
+-        for (const e of node.entries) {
+-          if (
+-            e.minX > box.maxX ||
+-            e.maxX < box.minX ||
+-            e.minY > box.maxY ||
+-            e.maxY < box.minY
+-          )
+-            continue
+-          if (predicate(e.copper)) return true
+-        }
+-        return false
++      ) {
++        index = node.skip
++        continue
++      }
++      index++
++      if (!node.entries) continue
++      for (const entry of node.entries) {
++        if (
++          entry.minX > box.maxX ||
++          entry.maxX < box.minX ||
++          entry.minY > box.maxY ||
++          entry.maxY < box.minY
++        )
++          continue
++        if (predicate(entry.copper)) return true
+       }
+-      return visit(node.left!) || visit(node.right!)
+     }
+-    return this.root ? visit(this.root) : false
++    return false
+   }
+ }
+diff --git a/lib/vector-scene.ts b/lib/vector-scene.ts
+index a6fa0f7..06e279f 100644
+--- a/lib/vector-scene.ts
++++ b/lib/vector-scene.ts
+@@ -400,14 +400,19 @@ export class VectorScene {
+   visible(a: Point, b: Point) {
+     const m = this.width / 2 + (this.input.minBoardEdgeClearance ?? 0),
+       r = this.input.bounds
++    const lowerX = r.minX + m - 1e-9
++    const upperX = r.maxX - m + 1e-9
++    const lowerY = r.minY + m - 1e-9
++    const upperY = r.maxY - m + 1e-9
+     if (
+-      [a, b].some(
+-        (p) =>
+-          p.x < r.minX + m - 1e-9 ||
+-          p.x > r.maxX - m + 1e-9 ||
+-          p.y < r.minY + m - 1e-9 ||
+-          p.y > r.maxY - m + 1e-9,
+-      )
++      a.x < lowerX ||
++      a.x > upperX ||
++      a.y < lowerY ||
++      a.y > upperY ||
++      b.x < lowerX ||
++      b.x > upperX ||
++      b.y < lowerY ||
++      b.y > upperY
+     )
+       return false
+     if (this.input.outline?.length && !this.boardEdgeIsClear(a, b)) return false
