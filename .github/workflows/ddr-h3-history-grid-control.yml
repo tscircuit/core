@@ -1,0 +1,68 @@
+name: Separate congestion-history resolution from H3 routing geometry
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h3-history-grid-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install two independent copies of the exact current SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['default_geometry','fine_geometry']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in default_geometry fine_geometry; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Observe the existing searches with different geometry resolutions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          paths=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['default_geometry','fine_geometry']]
+          assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          assert paths[0].read_bytes()==paths[1].read_bytes()
+          for side,path in zip(['default_geometry','fine_geometry'],paths):
+              source=path.read_text();before='gridStep: useHistory ? 0.1 : void 0,'
+              assert source.count(before)==1
+              replacement=''if side=='default_geometry'else'gridStep: 0.025,'
+              source=source.replace(before,replacement)
+              source+='''
+              const profileSurfaceBridge=routeSurfaceBridge;
+              let observedBridgeSerial=0;
+              routeSurfaceBridge=function*(input,connection,options={}){
+                const serial=observedBridgeSerial++,index=input.connections.findIndex(candidate=>candidate.name===connection.name),began=performance.now();
+                console.log("DDR_GEOMETRY_SEARCH_START:"+JSON.stringify({serial,index,from:connection.pointsToConnect[0].layer,to:connection.pointsToConnect[1].layer,layers:input.allowedLayers,step:options.gridStep,maxVias:options.maxVias,limit:options.maxExpansions}));
+                const work=profileSurfaceBridge(input,connection,options);let state=work.next(),steps=0;
+                while(!state.done){steps++;yield;state=work.next()}
+                console.log("DDR_GEOMETRY_SEARCH_END:"+JSON.stringify({serial,index,milliseconds:performance.now()-began,steps,found:!!state.value}));
+                return state.value;
+              };
+              '''
+              path.write_text(source);print('GEOMETRY_CONTROL_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Fresh H3 renders with unchanged native TSX and 120-second budget
+        run: |
+          for side in default_geometry fine_geometry; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/default_geometry bun scripts/analysis/run-next-published-ddr.ts .runtime/$side h3 "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['default_geometry','fine_geometry']:
+              root=Path('results')/side;row=json.loads((root/'public.json').read_text())
+              print('H3_GEOMETRY_CONTROL:'+json.dumps({'side':side,**{key:row[key]for key in ['sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash']}}))
+              for line in (root/'h3/render.log').read_text().splitlines():
+                  if 'DDR_GEOMETRY_SEARCH_'in line:print('H3_SEARCH_'+side+':'+line)
+          PY
