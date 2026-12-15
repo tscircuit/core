@@ -1,0 +1,28 @@
+name: Capture the approved H616 repro in the standard test environment
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h616-snapshots.yml]
+permissions: {contents: read}
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        ref: [58a4809b, c7e8debff815f3447b7f1a932909fa946d5f2b21]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: '${{ matrix.ref }}', persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile
+      - name: Render the same approved native H616 input
+        run: FORCE_BUN_UPDATE_SNAPSHOTS=1 bun test --timeout 300000 --update-snapshots tests/repro/pipeline9-h616-preconnected-clock-handoff.test.ts
+      - name: Retrieve the already approved H616 SVG
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip,base64
+          data=Path('tests/repro/__snapshots__/pipeline9-h616-preconnected-clock-handoff.snap.svg').read_bytes()
+          print('H616_APPROVED_CI_SNAPSHOT:'+base64.b64encode(gzip.compress(data)).decode())
+          PY

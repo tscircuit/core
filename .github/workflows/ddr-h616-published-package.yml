@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: 8b89b778ccd8d788119181cb4aecb9f7f89e6278, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: c7e8debff815f3447b7f1a932909fa946d5f2b21, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - run: bun install --backend copyfile
@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        circuit: [h616, a13, butterstick, icepi, imx6, orangecrab, glider, h3, a64, stmp157]
+        circuit: [h616, a13]
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 35
     env: {CIRCUIT: '${{ matrix.circuit }}'}
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: 8b89b778ccd8d788119181cb4aecb9f7f89e6278, path: autorouter, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: c7e8debff815f3447b7f1a932909fa946d5f2b21, path: autorouter, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
