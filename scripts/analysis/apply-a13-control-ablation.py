@@ -1,7 +1,7 @@
 from pathlib import Path
 import hashlib, os
 variant = os.environ["VARIANT"]
-allowed = ["progress_only", "normal_bridges", "frozen_bridges", "shortcut_off"]
+allowed = ["progress_only", "normal_bridges", "frozen_bridges", "shortcut_off", "native_target"]
 assert variant in allowed
 path = Path("head/lib/route-fresh-surface-buses.ts")
 source = path.read_text()
@@ -24,5 +24,12 @@ if variant == "shortcut_off":
     start = source.index("  const directNative = getDirectNativeSignal({")
     end = source.index("  const hard = fixedCopper(base)", start)
     source = source[:start] + source[end:]
+    path.write_text(source)
+if variant == "native_target":
+    path = Path("head/lib/negotiate-signal-sites.ts")
+    source = path.read_text()
+    target = "  const directNative = getDirectNativeSignal({"
+    assert source.count(target) == 1
+    source = source.replace(target, "  const directNative = base.connections.length === 1 && targets.get(base.connections[0].name) === base.connections[0].pointsToConnect[0].layer && getDirectNativeSignal({")
     path.write_text(source)
 print("CONTROL_ABLATION_SOURCE:" + variant + ":" + hashlib.sha256(source.encode()).hexdigest())
