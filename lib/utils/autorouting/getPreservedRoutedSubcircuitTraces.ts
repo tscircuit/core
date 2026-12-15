@@ -2,6 +2,7 @@ import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import type {
   LayerRef,
   PcbTrace,
+  PcbVia,
   PcbTraceRoutePointThroughPad,
 } from "circuit-json"
 import type { SimplifiedPcbTrace } from "./SimpleRouteJson"
@@ -54,6 +55,7 @@ const getPhysicalConnectionIdsForPreservedTrace = (trace: PreservedTrace) => {
 
 const getSimpleRouteForPreservedTrace = (
   trace: PreservedTrace,
+  physicalVias: readonly PcbVia[],
 ): SimplifiedPcbTrace["route"] =>
   trace.route.map((routePoint) => {
     if (routePoint.route_type === "wire") {
@@ -67,6 +69,17 @@ const getSimpleRouteForPreservedTrace = (
     }
 
     if (routePoint.route_type === "via") {
+      const physicalVia = physicalVias.find(
+        (via) =>
+          via.x === routePoint.x &&
+          via.y === routePoint.y &&
+          via.layers.some(
+            (layer) => layer === getLayerName(routePoint.from_layer),
+          ) &&
+          via.layers.some(
+            (layer) => layer === getLayerName(routePoint.to_layer),
+          ),
+      )
       const preservedViaRoutePoint = routePoint as PreservedViaRoutePoint
       const viaDiameter =
         preservedViaRoutePoint.outer_diameter ??
@@ -80,6 +93,7 @@ const getSimpleRouteForPreservedTrace = (
         y: routePoint.y,
         from_layer: getLayerName(routePoint.from_layer),
         to_layer: getLayerName(routePoint.to_layer),
+        ...(physicalVia ? { layers: [...physicalVia.layers] } : {}),
         ...(viaDiameter !== undefined ? { via_diameter: viaDiameter } : {}),
         ...(viaHoleDiameter !== undefined
           ? { via_hole_diameter: viaHoleDiameter }
@@ -129,7 +143,12 @@ export const getPreservedRoutedSubcircuitTraces = ({
         source_trace_id: trace.source_trace_id,
         connection_name: connectionName,
         connectsTo: getPhysicalConnectionIdsForPreservedTrace(preservedTrace),
-        route: getSimpleRouteForPreservedTrace(preservedTrace),
+        route: getSimpleRouteForPreservedTrace(
+          preservedTrace,
+          scopedDb.pcb_via
+            .list()
+            .filter((via) => via.pcb_trace_id === trace.pcb_trace_id),
+        ),
       }
     })
     .filter((trace) => trace.route.length >= 2)

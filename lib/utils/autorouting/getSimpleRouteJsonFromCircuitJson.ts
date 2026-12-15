@@ -296,7 +296,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     if (!via.pcb_trace_id) return false
     const preservedTrace = preservedSrjTraceByPcbTraceId.get(via.pcb_trace_id)
     if (!preservedTrace) return false
-    const pcbViaLayerNames = new Set(via.layers)
+    const pcbViaLayerNames = new Set<string>(via.layers)
 
     return preservedTrace.route.some((routePoint) => {
       // Both positions are circuit-world points in mm copied from the same
@@ -308,12 +308,13 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       ) {
         return false
       }
-      const routeViaLayerNames = new Set(
-        getViaSpanLayers({
-          fromLayer: routePoint.from_layer as LayerRef,
-          toLayer: routePoint.to_layer as LayerRef,
-          layerCount: board?.num_layers ?? 2,
-        }),
+      const routeViaLayerNames = new Set<string>(
+        routePoint.layers ??
+          getViaSpanLayers({
+            fromLayer: routePoint.from_layer as LayerRef,
+            toLayer: routePoint.to_layer as LayerRef,
+            layerCount: board?.num_layers ?? 2,
+          }),
       )
       return (
         routeViaLayerNames.size === pcbViaLayerNames.size &&
