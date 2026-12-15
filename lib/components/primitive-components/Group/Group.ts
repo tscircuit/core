@@ -1989,7 +1989,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         if (
           transformedSimpleRouteJson &&
           !usesPreviousStageOutput &&
-          ["fanout", "single_layer_fanout", "grid_escape", "dogbone"].includes(
+          ["fanout", "single_layer_fanout", "dogbone"].includes(
             phaseAutorouterConfig.preset ?? "",
           ) &&
           routingPhasePlan.routingPcbGroupId
@@ -2092,12 +2092,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           subcircuit: this,
           input: simpleRouteJson,
           traces,
-          isFanout: [
-            "fanout",
-            "single_layer_fanout",
-            "grid_escape",
-            "dogbone",
-          ].includes(phaseAutorouterConfig.preset ?? ""),
+          isFanout: ["fanout", "single_layer_fanout", "dogbone"].includes(
+            phaseAutorouterConfig.preset ?? "",
+          ),
         })
 
         // Create source_traces for interconnect ports that were connected via

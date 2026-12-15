@@ -23,12 +23,13 @@ export interface GridEscapeAutorouterOptions {
   }) => void
 }
 
-const STEPS_PER_TICK = 20
-
 /**
  * Adapter for the grid escape solver. Preserves board coordinates (mm, +X
- * right, +Y up). Its traces are the escapes; the connections it leaves are
- * handed to the next stage through `getOutputSimpleRouteJson`.
+ * right, +Y up). Its traces are the escapes. What it did not finish (a
+ * signal it planned only in part, a supply pad joined to a via of its net,
+ * a connection between other parts) stays in the connections handed to the
+ * next stage through `getOutputSimpleRouteJson`. A supply pad nothing can
+ * serve fails the solve.
  */
 export class GridEscapeAutorouter implements GenericLocalAutorouter {
   isRouting = false
@@ -101,12 +102,8 @@ export class GridEscapeAutorouter implements GenericLocalAutorouter {
     const tick = () => {
       if (!this.isRouting) return
       try {
-        for (
-          let i = 0;
-          i < STEPS_PER_TICK && !this.solver.solved && !this.solver.failed;
-          i++
-        )
-          this.solver.step()
+        // A step is a whole negotiation round, so each tick takes one.
+        this.solver.step()
         if (this.solver.failed) {
           this.isRouting = false
           this.emit({ type: "error", error: this.getError() })
