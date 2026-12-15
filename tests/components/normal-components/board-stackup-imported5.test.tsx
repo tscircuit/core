@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import type { PcbStackup } from "circuit-json"
+import { pcb_stackup, type PcbStackup } from "circuit-json"
 import {
   getBoardStackupFixture,
   getImportedBoardCircuitJson,
@@ -12,8 +12,20 @@ test("an imported stackup is preserved and reassociated without duplication", as
     pcb_board_id: "pcb_board_imported",
     plated_hole_copper_thickness: 0.025,
     layers: [
+      {
+        layer_type: "soldermask",
+        thickness: 0.015,
+        dielectric_characteristics: [{ frequency_hz: 1e9, loss_tangent: 0 }],
+      },
       { layer_type: "copper", layer: "top", thickness: 0.035 },
-      { layer_type: "dielectric", thickness: 1.2, relative_permittivity: 4.5 },
+      {
+        layer_type: "dielectric",
+        thickness: 1.2,
+        dielectric_characteristics: [
+          { frequency_hz: 1e8, relative_permittivity: 4.5 },
+          { frequency_hz: 1e9, relative_permittivity: 4.3, loss_tangent: 0.02 },
+        ],
+      },
       { layer_type: "copper", layer: "inner1", thickness: 0.0152 },
       { layer_type: "dielectric", thickness: 0.1, relative_permittivity: 4.1 },
       { layer_type: "copper", layer: "inner2", thickness: 0.0152 },
@@ -41,6 +53,7 @@ test("an imported stackup is preserved and reassociated without duplication", as
     })
     const stackups = circuit.db.pcb_stackup.list()
     expect(stackups).toHaveLength(1)
+    expect(pcb_stackup.parse(stackups[0]).layers).toEqual(stackup.layers)
     expect(stackups[0]).toMatchObject({
       pcb_board_id: circuit.db.pcb_board.list()[0]!.pcb_board_id,
       subcircuit_id: circuit.db.pcb_board.list()[0]!.subcircuit_id,
