@@ -1,0 +1,18 @@
+name: Check snapshot failures independently on unmodified autorouter main
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-unchanged-snapshot-controls.yml]
+permissions: {contents: read}
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: a6cbb0e1b48153f20fbc96a35d996424193b3464, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile
+      - name: Run the four unchanged snapshot cases
+        run: |
+          bun test --timeout 300000 tests/repro/pipeline9-sot23-missing-via.test.ts tests/repro/pipeline9-stmp157-native-ddr-preloads.test.ts tests/unassigned-obstacles/AssignableViaAutoroutingPipeline/AssignableViaAutoroutingPipelineSolver03.test.ts tests/features/topology/merged-topology/soic-vertical-inner-targets.test.ts
