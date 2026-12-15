@@ -3,10 +3,10 @@ import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 /**
  * U1.pin1 is already on net.DP through its `connections`. A netlabel that
- * names the same pin and the same net adds a second source trace for that
- * connection, so the bus cannot tell which trace "U1.pin1" means.
+ * names the same pin and the same net adds no second source trace for that
+ * connection, so the bus finds the one trace that "U1.pin1" means.
  */
-test("repro: a netlabel on a bus pin that is already on the net stops the build", async () => {
+test("repro: a bus finds its pin when a netlabel names a pin that is already on the net", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
@@ -42,12 +42,8 @@ test("repro: a netlabel on a bus pin that is already on the net stops the build"
     </board>,
   )
 
-  // BUG: the build stops. Without the netlabel the same board builds.
-  await expect(circuit.renderUntilSettled()).rejects.toThrow(
-    'Trace name or port selector "U1.pin1" matches multiple source traces in bus "PAIR"',
-  )
+  await circuit.renderUntilSettled()
 
-  // BUG: U1.pin1 is connected to net.DP twice. Expected one trace per pin.
   expect(
     circuit.db.source_trace
       .list()
@@ -58,7 +54,7 @@ test("repro: a netlabel on a bus pin that is already on the net stops the build"
       ".U1 > .pin2 to net.DM",
       ".U2 > .pin1 to net.DP",
       ".U2 > .pin2 to net.DM",
-      "U1.pin1 to net.DP",
     ]
   `)
+  expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })

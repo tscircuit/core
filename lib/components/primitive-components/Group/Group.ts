@@ -125,6 +125,7 @@ import {
   Group_hasPhasedAutorouting,
   connectionIsInRoutingPhase,
 } from "./Group_phasedAutoroutingUtils"
+import { Group_removeRedundantNetLabelTraces } from "./Group_removeRedundantNetLabelTraces"
 import { Group_syncFanoutExitsWithGlobalConnections } from "./Group_syncFanoutExitsWithGlobalConnections"
 import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
 import {
@@ -752,6 +753,15 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       getPaddingValue("paddingBottom") ?? paddingY ?? generalPadding
 
     return { padLeft, padRight, padTop, padBottom }
+  }
+
+  // The netlabels are children, so they have created their traces by now
+  doInitialCreateTracesFromNetLabels(): void {
+    Group_removeRedundantNetLabelTraces(this)
+  }
+
+  updateCreateTracesFromNetLabels(): void {
+    Group_removeRedundantNetLabelTraces(this)
   }
 
   doInitialCreateTraceHintsFromProps(): void {
