@@ -9,11 +9,7 @@ export const getPinAttributeMismatches = (
 ): string[] => {
   const mismatches: string[] = []
   for (const propName of Object.keys(declared) as (keyof PinAttributeMap)[]) {
-    if (
-      propName === "highlightColor" ||
-      propName === "includeInBoardPinout" ||
-      propName === "firmwareControlMode"
-    )
+    if (propName === "highlightColor" || propName === "includeInBoardPinout")
       continue
     const normalized: SourcePinAttributes = {}
     applyPinAttributesToSourcePort(normalized, {
