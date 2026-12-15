@@ -1,5 +1,5 @@
 diff --git a/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getBgaEscapeRoutingInput.ts b/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getBgaEscapeRoutingInput.ts
-index 35518ff7..8480bd2a 100644
+index 35518ff7..ccee3651 100644
 --- a/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getBgaEscapeRoutingInput.ts
 +++ b/lib/autorouter-pipelines/AutoroutingPipeline9_PreloadedTraceGraph/getBgaEscapeRoutingInput.ts
 @@ -9,6 +9,7 @@ import type { DetectedComponent } from "lib/solvers/ComponentDetectionSolver/Com
@@ -43,11 +43,14 @@ index 35518ff7..8480bd2a 100644
      0,
    )
    if (pointPairs.length !== expectedPairs) return
-@@ -163,6 +177,7 @@ export function getBgaEscapeRoutingInput({
-         pointPairs,
+@@ -164,6 +178,10 @@ export function getBgaEscapeRoutingInput({
          signalLayers,
          bga: { center: balls[0]!.center, pitch },
-+        terminalRouting: "start_on_pad",
        }
++      // Preserve reserved escapes when every pad has via access. A pad with
++      // no drill access can instead start on its permitted signal surface.
++      if (hasLocalThroughViaEscapes(routingInput)) return routingInput
++      routingInput.terminalRouting = "start_on_pad"
        if (!hasLocalThroughViaEscapes(routingInput)) return
        return routingInput
+     }

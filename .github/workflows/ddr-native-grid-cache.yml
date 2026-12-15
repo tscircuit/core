@@ -1,4 +1,4 @@
-name: Check shared immutable grid caching for native DDR completion
+name: Check shared grid caching and physical terminal-mode eligibility
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
