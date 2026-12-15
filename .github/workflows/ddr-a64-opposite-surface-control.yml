@@ -1,0 +1,84 @@
+name: Test opposite-surface routing entry checks on native A64
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-a64-opposite-surface-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install independent exact published SDK packages
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Test only the existing bridge entry checks in the candidate
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          paths=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['base','head']]
+          assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          assert paths[0].read_bytes()==paths[1].read_bytes()
+          source=paths[1].read_text()
+          begin=source.index('function surfaceCarrierLayers(');end=source.index('function surfaceBridgeEligible(',begin)
+          section=source[begin:end]
+          before='pads.length !== 2 || pads[0].layer !== pads[1].layer || ![physical[0], physical.at(-1)].includes(pads[0].layer)'
+          after='pads.length !== 2 || !pads.every(pad => [physical[0], physical.at(-1)].includes(pad.layer))'
+          assert section.count(before)==1;section=section.replace(before,after)
+          before='  return permitted.filter('
+          after='  if (pads[1].layer !== native) return permitted.includes(native) && permitted.includes(pads[1].layer) ? [pads[1].layer] : [];\n  return permitted.filter('
+          assert section.count(before)==1;section=section.replace(before,after)
+          source=source[:begin]+section+source[end:]
+          begin=source.index('function surfaceBridgeEligible(');end=source.index('function* routeSurfaceBridge(',begin)
+          section=source[begin:end]
+          section=section.replace('pads[0].layer === pads[1].layer && [physical[0], physical.at(-1)].includes(pads[0].layer)','pads.every(pad => [physical[0], physical.at(-1)].includes(pad.layer))')
+          section=section.replace('!!innerCarrier(input) ||','pads[0].layer === pads[1].layer && !!innerCarrier(input) ||')
+          source=source[:begin]+section+source[end:]
+          begin=source.index('function* routeSurfaceBridge(');end=source.index('  const diameter =',begin)
+          section=source[begin:end]
+          before='pads[1].layer !== surface || ![physical[0], physical.at(-1)].includes(surface)'
+          after='inner && pads[1].layer !== surface || !pads.every(pad => [physical[0], physical.at(-1)].includes(pad.layer))'
+          assert section.count(before)==1;section=section.replace(before,after)
+          source=source[:begin]+section+source[end:]
+          paths[1].write_text(source)
+          for side,path in zip(['base','head'],paths):
+              path.write_text(path.read_text()+'\nexport {surfaceCarrierLayers as ddrProbeLayers,routeSurfaceBridge as ddrProbeBridge};\n')
+              print('EXECUTED_CORE_BRIDGE_CONTROL_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Check an ordinary two-pad opposite-side connection
+        run: |
+          for side in base head; do
+            SIDE="$side" bun -e '
+              const core=await import(Bun.resolveSync("@tscircuit/core",`${process.cwd()}/.runtime/${process.env.SIDE}`));
+              const connection={name:"signal",pointsToConnect:[{x:-2,y:0,layer:"top"},{x:2,y:0,layer:"bottom"}]};
+              const input={layerCount:2,minTraceWidth:0.1,minTraceToPadEdgeClearance:0.1,minViaPadDiameter:0.3,minViaHoleDiameter:0.15,bounds:{minX:-5,minY:-5,maxX:5,maxY:5},obstacles:[],connections:[connection],allowedLayers:["top","bottom"]};
+              const solver=core.ddrProbeBridge(input,connection);let step=solver.next();while(!step.done)step=solver.next();
+              console.log("OPPOSITE_SURFACE_PROBE:"+JSON.stringify({side:process.env.SIDE,layers:core.ddrProbeLayers({input,connection}),routed:!!step.value,vias:step.value?[step.value.carrier,...step.value.escapes].flatMap(trace=>trace.route).filter(point=>point.route_type==="via").length:null}));
+            '
+          done
+      - name: Run the unchanged native A64 board through Core
+        run: |
+          for side in base head; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side a64 "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              row=json.loads((Path('results')/side/'public.json').read_text())
+              print('A64_OPPOSITE_SURFACE_CONTROL:'+json.dumps({'side':side,**{key:row[key]for key in ['sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash','matching','constraints']}}))
+          PY
