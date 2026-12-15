@@ -1,0 +1,158 @@
+name: Check repeated second-end escape searches on the current H616 stack
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h616-second-end-cache.yml]
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: c8ce0a4f663f79c0acd37734c390f62227d46304, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile
+      - name: Exact source types, format, build and package consumers
+        run: |
+          bunx tsc --noEmit
+          bun run format:check
+          bun run build
+          bun scripts/check-solver-runtime-packaging.ts
+          mkdir -p local-package
+          npm pack --ignore-scripts --pack-destination local-package
+          sha256sum local-package/*.tgz dist/index.js
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        circuit: [h616]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 35
+    env: {CIRCUIT: '${{ matrix.circuit }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: c8ce0a4f663f79c0acd37734c390f62227d46304, path: autorouter, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: e3f50247e47bf5ac49149812408edb8c25c8fdf0, path: candidate-bus, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 49bc95d406a86478a88d45ba76bf9c5b80a3f9fd, path: candidate-core, persist-credentials: false}
+      - name: Build the actual head package locally for this benchmark
+        working-directory: autorouter
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun run build > ../head-package-build.log 2>&1
+          mkdir -p local-package
+          npm pack --ignore-scripts --pack-destination local-package
+          sha256sum local-package/*.tgz dist/index.js
+      - name: Install independent exact SDK stacks with the packed head override
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          archive=next(Path('../autorouter/local-package').resolve().glob('*.tgz'))
+          for side in ['base','bus_only','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              ar='0.0.1179'if side=='base'else'file:'+str(archive)
+              deps={'tscircuit':'0.0.3364','@tscircuit/core':'0.0.2535','@tscircuit/capacity-autorouter':ar,'@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2535','@tscircuit/capacity-autorouter':ar}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base bus_only head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for name in ['@tscircuit/core','@tscircuit/capacity-autorouter']:
+              entries=[Path('.runtime')/side/'node_modules'/name/'dist/index.js'for side in ['base','head']]
+              assert entries[0].stat().st_ino!=entries[1].stat().st_ino
+              if name=='@tscircuit/core':assert entries[0].read_bytes()==entries[1].read_bytes()
+              for side,path in zip(['base','head'],entries):print('EXECUTED_PACKAGE_HASH',side,name,hashlib.sha256(path.read_bytes()).hexdigest())
+          actual=Path('.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js').read_bytes()
+          assert actual==Path('../autorouter/dist/index.js').read_bytes()
+          PY
+          cat > check-resolution.ts <<'TS'
+          import{dirname,resolve}from'node:path'
+          import{readFileSync}from'node:fs'
+          import{createHash}from'node:crypto'
+          for(const side of ['base','bus_only','head']){
+            const root=resolve('.runtime',side),core=Bun.resolveSync('@tscircuit/core',root),ar=Bun.resolveSync('@tscircuit/capacity-autorouter',root),fromCore=Bun.resolveSync('@tscircuit/capacity-autorouter',dirname(core))
+            const hash=(file:string)=>createHash('sha256').update(readFileSync(file)).digest('hex')
+            if(hash(ar)!==hash(fromCore))throw Error('Core selected a different autorouter')
+            console.log('CORE_AR_RESOLUTION:'+JSON.stringify({side,hash:hash(ar)}))
+          }
+          TS
+          bun check-resolution.ts
+      - name: Build both bus implementations into the same Core source
+        run: |
+          (cd candidate-bus && bun install --backend copyfile --ignore-scripts)
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          for side in bus_only head; do
+            if [ "$side" = head ]; then git -C candidate-bus apply ../analysis/scripts/analysis/h616-preconnected/bus-second-end-cache-control.patch; fi
+            (cd candidate-bus && bun run build > ../candidate-bus-$side.log 2>&1)
+            cp candidate-bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            (cd candidate-core && bun run build > ../candidate-core-$side.log 2>&1)
+            cp candidate-core/dist/index.js analysis/.runtime/$side/node_modules/@tscircuit/core/dist/index.js
+          done
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import hashlib
+          paths=[Path('analysis/.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['bus_only','head']]
+          assert paths[0].stat().st_ino!=paths[1].stat().st_ino
+          assert b'firstEndEscapes' in paths[0].read_bytes()
+          assert b'endEscapes' in paths[1].read_bytes()
+          for side in ['base','bus_only','head']:
+              path=Path('analysis/.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'
+              print('SECOND_END_EXECUTED_CORE',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PYTHON
+      - name: Preflight the common numeric validators
+        working-directory: validator-bus
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun -e 'await import("./lib/pair-coupling.ts");await import("./lib/route-lengths.ts")'
+      - name: Fresh unchanged native Core renders with the same 120-second budget
+        working-directory: analysis
+        run: |
+          for side in base bus_only head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/packed-$side.log" 2>&1; done
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          keys=['circuit','sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','phases','packages']
+          for side in ['base','bus_only','head']:
+              row=json.loads((Path('../results')/side/'public.json').read_text())
+              print('SECOND_END_CONTROL_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in keys}}))
+          PY
+      - name: Assess all declared native matching and coupling on the emitted copper
+        working-directory: analysis
+        run: |
+          cat > assess-packed.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{pairCouplingReports}from'../validator-bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../validator-bus/lib/route-lengths'
+          for(const side of ['base','bus_only','head']){
+            const root='../results/'+side+'/'+process.env.CIRCUIT,input=JSON.parse(readFileSync(root+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            console.log('SECOND_END_CONTROL_PAIRS:'+JSON.stringify({side,circuit:process.env.CIRCUIT,matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)}))}))
+          }
+          TS
+          bun assess-packed.ts
+      - name: Retrieve only the previously approved fresh H616 input
+        if: always() && matrix.circuit == 'h616'
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import gzip,base64
+          from pathlib import Path
+          for side in ['base','bus_only','head']:
+              path=Path('../results')/side/'h616/phase-2-start.srj.json'
+              if path.exists():print('H616_LATEST_APPROVED_INPUT_'+side+':'+base64.b64encode(gzip.compress(path.read_bytes())).decode())
+          PY

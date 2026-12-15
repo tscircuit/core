@@ -1,0 +1,74 @@
+diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
+index a69138f..b9d5ee4 100644
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -108,6 +108,8 @@ export function offsetPath(path: Point[], offset: number): Point[] {
+   })
+ }
+ 
++type PairEscapeOrderKey = string
++
+ interface PairTopologyOptions {
+   input: SimpleRouteJson
+   pair: NonNullable<SimpleRouteJson["differentialPairs"]>[number]
+@@ -650,10 +652,9 @@ export function* routeCoupledPairTopology({
+         for (const flip of flips) {
+           const ordered = flip ? rails.toReversed() : rails
+           const main = members.map((c, i) => makeTrace(c, ordered[i]))
+-          // The first end's escapes depend only on which rail escapes first
+-          // there, so escape orders that share it reuse those escapes. null
+-          // records a first end that could not escape.
+-          const firstEndEscapes: (Trace[] | null)[] = []
++          // A repeated end order with the same earlier copper is the same
++          // escape search. Keep successes and failures for both ends.
++          const endEscapes = new Map<PairEscapeOrderKey, Trace[] | null>()
+           for (const escapeOrders of [
+             [
+               [0, 1],
+@@ -673,13 +674,23 @@ export function* routeCoupledPairTopology({
+             ],
+           ]) {
+             const escapes: Trace[][] = [[], []]
+-            const firstRail = escapeOrders[0][0]
+-            const knownFirstEnd = firstEndEscapes[firstRail]
+-            if (knownFirstEnd === null) continue
+-            for (const [i, escape] of (knownFirstEnd ?? []).entries())
+-              escapes[i][0] = structuredClone(escape)
+             let failed = false
+-            for (let end = knownFirstEnd ? 1 : 0; end < 2 && !failed; end++) {
++            for (let end = 0; end < 2 && !failed; end++) {
++              const escapeKey: PairEscapeOrderKey = JSON.stringify([
++                end,
++                escapeOrders[end],
++                pairRouteKey(escapes.flat()),
++              ])
++              const knownEscapes = endEscapes.get(escapeKey)
++              if (knownEscapes === null) {
++                failed = true
++                break
++              }
++              if (knownEscapes) {
++                for (const [i, escape] of knownEscapes.entries())
++                  escapes[i][end] = structuredClone(escape)
++                continue
++              }
+               for (const i of escapeOrders[end]) {
+                 const c = members[i],
+                   target = ordered[i][end === 0 ? 0 : ordered[i].length - 1],
+@@ -790,10 +801,12 @@ export function* routeCoupledPairTopology({
+                   ),
+                 )
+               }
+-              if (end === 0)
+-                firstEndEscapes[firstRail] = failed
+-                  ? null
+-                  : escapes.map((escape) => structuredClone(escape[0]))
++              let routedEnd: Trace[] | null = null
++              if (!failed)
++                routedEnd = escapes.map((escape) =>
++                  structuredClone(escape[end]),
++                )
++              endEscapes.set(escapeKey, routedEnd)
+             }
+             if (failed) continue
+             let traces = extendCoupledSectionEnds(
