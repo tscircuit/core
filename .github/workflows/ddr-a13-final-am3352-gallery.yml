@@ -1,4 +1,4 @@
-name: Fresh completed AM3352 gallery for the final A13 coupling revision
+name: Fresh completed AM3352 gallery after the control-order correction
 on:
   push:
     branches: [analysis/ddr-next-completion-20261214]
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 0f9f8cf479968618dc88833c2ed49f681287564a
+          ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 0f9f8cf479968618dc88833c2ed49f681287564a
+          ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
