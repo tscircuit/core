@@ -32,94 +32,8 @@ index fc1b514..9d1537c 100644
      if (
        this.attempt === surfaceRoutingAttempt &&
        this.options.smoothTuning &&
-diff --git a/lib/copper-index.ts b/lib/copper-index.ts
-index 32fb2fe..8bbfb2d 100644
---- a/lib/copper-index.ts
-+++ b/lib/copper-index.ts
-@@ -3,12 +3,18 @@ import type { Copper } from "./vector-scene"
- 
- type Box = { minX: number; maxX: number; minY: number; maxY: number }
- type Entry = Box & { copper: Copper }
--type Node = Box & { entries?: Entry[]; left?: Node; right?: Node }
-+type Node = Box & {
-+  entries?: Entry[]
-+  left?: Node
-+  right?: Node
-+  skip?: number
-+}
- 
- /** Conservative BVH over immutable scene copper. Queries only remove distant
-  * candidates; the caller still applies its exact clearance predicate. */
- export class CopperIndex {
-   private root: Node | undefined
-+  private nodes: Node[] = []
-   constructor(copper: Copper[]) {
-     const entries: Entry[] = copper.map((c) => ({
-       copper: c,
-@@ -77,6 +83,13 @@ export class CopperIndex {
-       return { ...box, left: build(start, middle), right: build(middle, end) }
-     }
-     if (entries.length) this.root = build(0, entries.length)
-+    const flatten = (node: Node): void => {
-+      this.nodes.push(node)
-+      if (node.left) flatten(node.left)
-+      if (node.right) flatten(node.right)
-+      node.skip = this.nodes.length
-+    }
-+    if (this.root) flatten(this.root)
-   }
-   /** Exact nearest-copper distance using bounding boxes only to prune. A
-    * point inside a box has no useful signed-distance lower bound. queryRadius
-@@ -116,29 +129,30 @@ export class CopperIndex {
-     return nearest
-   }
-   some(box: Box, predicate: (c: Copper) => boolean): boolean {
--    const visit = (node: Node): boolean => {
-+    for (let index = 0; index < this.nodes.length; ) {
-+      const node = this.nodes[index]
-       if (
-         node.minX > box.maxX ||
-         node.maxX < box.minX ||
-         node.minY > box.maxY ||
-         node.maxY < box.minY
--      )
--        return false
--      if (node.entries) {
--        for (const e of node.entries) {
--          if (
--            e.minX > box.maxX ||
--            e.maxX < box.minX ||
--            e.minY > box.maxY ||
--            e.maxY < box.minY
--          )
--            continue
--          if (predicate(e.copper)) return true
--        }
--        return false
-+      ) {
-+        index = node.skip!
-+        continue
-+      }
-+      index++
-+      if (!node.entries) continue
-+      for (const e of node.entries) {
-+        if (
-+          e.minX > box.maxX ||
-+          e.maxX < box.minX ||
-+          e.minY > box.maxY ||
-+          e.maxY < box.minY
-+        )
-+          continue
-+        if (predicate(e.copper)) return true
-       }
--      return visit(node.left!) || visit(node.right!)
-     }
--    return this.root ? visit(this.root) : false
-+    return false
-   }
- }
 diff --git a/lib/escape-site-reservations.ts b/lib/escape-site-reservations.ts
-index 57d6773..c8f824b 100644
+index 57d6773..c1c2e30 100644
 --- a/lib/escape-site-reservations.ts
 +++ b/lib/escape-site-reservations.ts
 @@ -1,7 +1,13 @@
@@ -148,19 +62,21 @@ index 57d6773..c8f824b 100644
    if (pads.length === 0) return siteByPad
    const padByReservationPortId: Record<EscapeReservationPortId, Obstacle> =
      Object.fromEntries(
-@@ -360,7 +366,14 @@ function matchEscapeSites({
+@@ -359,8 +365,15 @@ function matchEscapeSites({
+     const pad = trace.connectsTo
        ?.map((portId) => padByReservationPortId[portId])
        .find((reservedPad) => reservedPad !== undefined)
-     const via = trace.route.find((point) => point.route_type === "via")
+-    const via = trace.route.find((point) => point.route_type === "via")
 -    if (pad && via) siteByPad.set(pad, { x: via.x, y: via.y })
-+    if (pad && via)
-+      siteByPad.set(pad, {
-+        x: via.x,
-+        y: via.y,
-+        route: trace.route.filter(
-+          (point) => point.route_type === "wire" || point.route_type === "via",
-+        ),
-+      })
++    const route = trace.route
++    if (
++      !route.every(
++        (point) => point.route_type === "wire" || point.route_type === "via",
++      )
++    )
++      continue
++    const via = route.find((point) => point.route_type === "via")
++    if (pad && via) siteByPad.set(pad, { x: via.x, y: via.y, route })
    }
    return siteByPad
  }
@@ -341,133 +257,21 @@ index 4ab0feb..d82a102 100644
          )
            attachments.set(cell, path)
        }
-diff --git a/lib/min-heap.ts b/lib/min-heap.ts
-index a214e53..3db8380 100644
---- a/lib/min-heap.ts
-+++ b/lib/min-heap.ts
-@@ -1,52 +1,81 @@
--/** Stable minimum queue for A*; preserves insertion order for equal scores. */
-+/** Stable queue; numeric priorities and insertion order stay beside the values. */
- export class MinHeap<T extends { f: number }> {
--  private entries: Array<{ value: T; sequence: number }> = []
-+  private entries: T[] = []
-+  private priorities = new Float64Array(32)
-+  private sequences = new Float64Array(32)
-   private sequence = 0
--  get length() {
-+  get length(): number {
-     return this.entries.length
-   }
--  values() {
--    return this.entries.map((e) => e.value)
-+  values(): T[] {
-+    return this.entries.slice()
-   }
--  private before(
--    a: { value: T; sequence: number },
--    b: { value: T; sequence: number },
--  ) {
--    return (
--      a.value.f < b.value.f ||
--      (a.value.f === b.value.f && a.sequence < b.sequence)
--    )
--  }
--  push(value: T) {
--    const entry = { value, sequence: this.sequence++ }
--    let i = this.entries.length
--    this.entries.push(entry)
--    while (i > 0) {
--      const parent = (i - 1) >> 1
--      if (!this.before(entry, this.entries[parent])) break
--      this.entries[i] = this.entries[parent]
--      i = parent
-+  push(value: T): void {
-+    let index = this.entries.length
-+    if (index === this.priorities.length) {
-+      const priorities = new Float64Array(index * 2)
-+      priorities.set(this.priorities)
-+      this.priorities = priorities
-+      const sequences = new Float64Array(index * 2)
-+      sequences.set(this.sequences)
-+      this.sequences = sequences
-+    }
-+    const priority = value.f,
-+      sequence = this.sequence++
-+    this.entries.push(value)
-+    while (index > 0) {
-+      const parent = (index - 1) >> 1
-+      const otherPriority = this.priorities[parent]
-+      if (
-+        !(
-+          priority < otherPriority ||
-+          (priority === otherPriority && sequence < this.sequences[parent])
-+        )
-+      )
-+        break
-+      this.entries[index] = this.entries[parent]
-+      this.priorities[index] = otherPriority
-+      this.sequences[index] = this.sequences[parent]
-+      index = parent
-     }
--    this.entries[i] = entry
-+    this.entries[index] = value
-+    this.priorities[index] = priority
-+    this.sequences[index] = sequence
-   }
-   pop(): T {
-     const first = this.entries[0],
--      last = this.entries.pop()!
--    if (this.entries.length) {
--      let i = 0
--      while (i * 2 + 1 < this.entries.length) {
--        let child = i * 2 + 1
-+      last = this.entries.pop()!,
-+      lastIndex = this.entries.length
-+    if (lastIndex) {
-+      const priority = this.priorities[lastIndex],
-+        sequence = this.sequences[lastIndex]
-+      let index = 0
-+      while (index * 2 + 1 < lastIndex) {
-+        let child = index * 2 + 1
-         if (
--          child + 1 < this.entries.length &&
--          this.before(this.entries[child + 1], this.entries[child])
-+          child + 1 < lastIndex &&
-+          (this.priorities[child + 1] < this.priorities[child] ||
-+            (this.priorities[child + 1] === this.priorities[child] &&
-+              this.sequences[child + 1] < this.sequences[child]))
-         )
-           child++
--        if (!this.before(this.entries[child], last)) break
--        this.entries[i] = this.entries[child]
--        i = child
-+        const childPriority = this.priorities[child]
-+        if (
-+          !(
-+            childPriority < priority ||
-+            (childPriority === priority && this.sequences[child] < sequence)
-+          )
-+        )
-+          break
-+        this.entries[index] = this.entries[child]
-+        this.priorities[index] = childPriority
-+        this.sequences[index] = this.sequences[child]
-+        index = child
-       }
--      this.entries[i] = last
-+      this.entries[index] = last
-+      this.priorities[index] = priority
-+      this.sequences[index] = sequence
-     }
--    return first.value
-+    return first
-   }
- }
 diff --git a/lib/negotiate-surface-routes.ts b/lib/negotiate-surface-routes.ts
-index e826192..0b59fbf 100644
+index e826192..7afe46d 100644
 --- a/lib/negotiate-surface-routes.ts
 +++ b/lib/negotiate-surface-routes.ts
-@@ -289,13 +289,15 @@ export function* negotiateSurfaceRoutes(
+@@ -41,6 +41,9 @@ interface Candidate extends SurfaceBridgeRoute {
+   copper: Copper[]
+ }
+ 
++/** Initial cost multiplier for crossing provisional traces. */
++const INITIAL_SOFT_TRACE_PENALTY = 20
++
+ /** Negotiate complete owned surface approaches and carriers together. Supplied
+  * copper and every paired rail stay hard; only ordinary signals enter the
+  * candidate pool. A result connects every native signal with mutually clear
+@@ -289,13 +292,15 @@ export function* negotiateSurfaceRoutes(
              pointsToConnect: [...connection.pointsToConnect].reverse(),
            }
          : connection
@@ -484,68 +288,70 @@ index e826192..0b59fbf 100644
          softTraces: soft,
        },
      })
-@@ -342,7 +344,7 @@ export function* negotiateSurfaceRoutes(
+@@ -342,7 +347,7 @@ export function* negotiateSurfaceRoutes(
      current[index] =
        (yield* search(index, hard, soft, {
          maxVias: preferredVias(index),
 -        softPenalty: 2,
-+        softPenalty: 20,
++        softPenalty: INITIAL_SOFT_TRACE_PENALTY,
          viaPenalty: 2,
          maxExpansions: options.maxExpansions ?? 900000,
        })) ??
-@@ -391,6 +393,7 @@ export function* negotiateSurfaceRoutes(
-       counts = new Uint16Array(targets.length)
-     if (!active.length) return compose(current as Candidate[])
-     if (
-+      false &&
-       !triedViaPocket &&
-       new Set(active.flat()).size <= (options.maxClosureSize ?? 3)
-     ) {
-@@ -483,7 +486,7 @@ export function* negotiateSurfaceRoutes(
+@@ -483,7 +488,7 @@ export function* negotiateSurfaceRoutes(
        ),
        {
          maxVias: preferredVias(index),
 -        softPenalty: Math.min(300, 5 + round * 2),
-+        softPenalty: Math.min(300, 20 + round * 2),
++        softPenalty: Math.min(300, INITIAL_SOFT_TRACE_PENALTY + round * 2),
          viaPenalty: 2,
          maxExpansions: options.maxExpansions ?? 900000,
        },
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
-index 4d58b42..070f149 100644
+index 4d58b42..8c646ac 100644
 --- a/lib/plan-shared-pair-corridors.ts
 +++ b/lib/plan-shared-pair-corridors.ts
-@@ -243,7 +243,7 @@ export function* planSharedPairCorridors(options: {
+@@ -243,7 +243,9 @@ export function* planSharedPairCorridors(options: {
              : { handoffOffsets: variant }),
          },
        ),
 -      6000,
-+      domains[index].length ? 6000 : 60000,
++      // Establish a first candidate before limiting alternative proposals.
++      // Every yield still consumes the parent solver's work and time budget.
++      domains[index].length ? 6000 : Infinity,
      )
      let state = search.next()
      try {
-@@ -301,16 +301,28 @@ export function* planSharedPairCorridors(options: {
+@@ -299,18 +301,31 @@ export function* planSharedPairCorridors(options: {
+     hasSharedPairNets(input)
+   )
      preferredSearches.push(
-       ...searches
-         .slice(0, 2)
+-      ...searches
+-        .slice(0, 2)
 -        .map((search) => ({ ...search, firstLayerOnly: true })),
-+        .map((search) => ({
-+          ...search,
-+          firstLayerOnly: true,
-+          firstCandidateOnly: false,
-+        })),
++      ...searches.slice(0, 2).map((search) => ({
++        ...search,
++        firstLayerOnly: true,
++        firstCandidateOnly: false,
++      })),
      )
-   const orderedSearches = [
-     ...preferredSearches,
+-  const orderedSearches = [
+-    ...preferredSearches,
 -    ...searches.map((search) => ({ ...search, firstLayerOnly: false })),
-+    ...searches.flatMap((search) =>
-+      nativeInput
-+        ? [
-+            { ...search, firstLayerOnly: false, firstCandidateOnly: true },
-+            { ...search, firstLayerOnly: false, firstCandidateOnly: false },
-+          ]
-+        : [{ ...search, firstLayerOnly: false, firstCandidateOnly: false }],
-+    ),
-   ]
+-  ]
++  const orderedSearches = [...preferredSearches]
++  for (const search of searches) {
++    if (nativeInput)
++      orderedSearches.push({
++        ...search,
++        firstLayerOnly: false,
++        firstCandidateOnly: true,
++      })
++    orderedSearches.push({
++      ...search,
++      firstLayerOnly: false,
++      firstCandidateOnly: false,
++    })
++  }
    for (const {
      variant,
      allowProvisionalPairTuning,
@@ -554,7 +360,7 @@ index 4d58b42..070f149 100644
    } of orderedSearches) {
      const hasUnplannedPairs = domains.some((choices) => choices.length === 0)
      for (const index of pairs.keys()) {
-@@ -325,13 +337,15 @@ export function* planSharedPairCorridors(options: {
+@@ -325,13 +340,15 @@ export function* planSharedPairCorridors(options: {
          continue
        let layers = pairLayers(index)
        if (firstLayerOnly) layers = layers.slice(0, 1)
@@ -656,7 +462,7 @@ index 45ed160..60fd47e 100644
      if (!count) return candidate
    }
 diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
-index cec2c23..1afe91c 100644
+index cec2c23..26d14e0 100644
 --- a/lib/route-surface-bridge.ts
 +++ b/lib/route-surface-bridge.ts
 @@ -1,3 +1,4 @@
@@ -672,47 +478,18 @@ index cec2c23..1afe91c 100644
    carrier: Trace
    escapes: Trace[]
  }
-@@ -266,10 +268,17 @@ export function* routeSurfaceBridge(
-   const columns = Math.floor(rangeX / step) + 1,
-     rows = Math.floor(rangeY / step) + 1,
-     size = columns * rows,
--    point = (cell: number): Point => ({
--      x: minX + (cell % columns) * step,
--      y: minY + Math.floor(cell / columns) * step,
--    }),
-+    points = new Array<Point>(size),
-+    point = (cell: number): Point => {
-+      const existing = points[cell]
-+      if (existing) return existing
-+      const at = {
-+        x: minX + (cell % columns) * step,
-+        y: minY + Math.floor(cell / columns) * step,
-+      }
-+      points[cell] = at
-+      return at
-+    },
-     directions = [
-       [1, 0],
-       [1, 1],
-@@ -431,36 +440,35 @@ export function* routeSurfaceBridge(
+@@ -431,36 +433,29 @@ export function* routeSurfaceBridge(
        ? [new Uint8Array(size * 8), new Uint8Array(size * 8)]
        : [],
      softLands = hasSoft ? new Uint8Array(size) : undefined
 +  const history = options.history
 +  let historyColumns = 0,
 +    historyRows = 0
-+  let projectedX: Float64Array | undefined, projectedY: Float64Array | undefined
 +  if (history) {
 +    historyColumns =
 +      Math.ceil((history.bounds.maxX - history.bounds.minX) / history.step) + 1
 +    historyRows =
 +      Math.ceil((history.bounds.maxY - history.bounds.minY) / history.step) + 1
-+    projectedX = Float64Array.from({ length: columns }, (_, x) =>
-+      Math.round((minX + x * step - history.bounds.minX) / history.step),
-+    )
-+    projectedY = Float64Array.from({ length: rows }, (_, y) =>
-+      Math.round((minY + y * step - history.bounds.minY) / history.step),
-+    )
 +  }
    const edgeCostFactor = (
      layer: number,
@@ -745,16 +522,17 @@ index cec2c23..1afe91c 100644
 -        ? (history.values[layer]?.[historyX + historyY * historyColumns] ?? 0)
 -        : 0
 +    let historic = 0
-+    if (history && projectedX && projectedY) {
-+      const x = projectedX[next % columns],
-+        y = projectedY[Math.floor(next / columns)]
++    if (history) {
++      const at = point(next),
++        x = Math.round((at.x - history.bounds.minX) / history.step),
++        y = Math.round((at.y - history.bounds.minY) / history.step)
 +      if (x >= 0 && x < historyColumns && y >= 0 && y < historyRows)
 +        historic = history.values[layer]?.[x + y * historyColumns] ?? 0
 +    }
      if (!hasSoft || !softPenalty) return 1 + historic
      const index = cell * 8 + direction,
        cache = softEdges[layer]
-@@ -488,6 +496,13 @@ export function* routeSurfaceBridge(
+@@ -488,6 +483,13 @@ export function* routeSurfaceBridge(
      }
      return softLands[cell] === 1 ? 0 : softPenalty
    }
@@ -768,7 +546,7 @@ index cec2c23..1afe91c 100644
    const anchors = pads.map((terminal) =>
      getConnectedCopperTerminals({ input, connection, terminal }),
    )
-@@ -502,6 +517,8 @@ export function* routeSurfaceBridge(
+@@ -502,6 +504,8 @@ export function* routeSurfaceBridge(
          scene: scenes[plane],
          grid,
          reverse: end === 1,
@@ -777,25 +555,7 @@ index cec2c23..1afe91c 100644
        }),
      ),
    )
-@@ -513,12 +530,16 @@ export function* routeSurfaceBridge(
-   // A freshly placed first barrel must not suppress a longer middle-plane
-   // path that has travelled far enough to place a second barrel. Keep those
-   // drill-clear states separate while retaining a bounded raster state count.
-+  const drillReachCells = Math.ceil((hole + holeClearance) / step) + 1
-   const labelId = (count: number, cell: number, firstVia?: number) => {
-     let phase = count === 0 ? 0 : count * 2 - 1
-     if (
-       count % 2 &&
-       firstVia !== undefined &&
--      distance(point(firstVia), point(cell)) >= hole + holeClearance - 1e-8
-+      (Math.abs((firstVia % columns) - (cell % columns)) >= drillReachCells ||
-+        Math.abs(Math.floor(firstVia / columns) - Math.floor(cell / columns)) >=
-+          drillReachCells ||
-+        distance(point(firstVia), point(cell)) >= hole + holeClearance - 1e-8)
-     )
-       phase++
-     return phase * size + cell
-@@ -529,8 +550,12 @@ export function* routeSurfaceBridge(
+@@ -529,8 +533,12 @@ export function* routeSurfaceBridge(
    // An owned barrel can enter the carrier without manufacturing a new via.
    for (const plane of [0, 1])
      for (const [cell, attachment] of attachments[0][plane]) {
@@ -810,7 +570,7 @@ index cec2c23..1afe91c 100644
        const id = labelId(plane, cell)
        costs[id] = g
        queue.push({
-@@ -538,19 +563,31 @@ export function* routeSurfaceBridge(
+@@ -538,19 +546,31 @@ export function* routeSurfaceBridge(
          cell,
          count: plane,
          g,
@@ -844,7 +604,7 @@ index cec2c23..1afe91c 100644
      ) {
        const result = materialize(
          current,
-@@ -570,8 +607,21 @@ export function* routeSurfaceBridge(
+@@ -570,8 +590,21 @@ export function* routeSurfaceBridge(
          result &&
          length(joinSignalEscapes(result.carrier, result.escapes).route) <=
            maxLength + 1e-8
@@ -868,7 +628,7 @@ index cec2c23..1afe91c 100644
      }
      const x = current.cell % columns,
        y = Math.floor(current.cell / columns),
-@@ -584,13 +634,16 @@ export function* routeSurfaceBridge(
+@@ -584,13 +617,12 @@ export function* routeSurfaceBridge(
        const cell = nx + ny * columns,
          id = labelId(current.count, cell, current.firstVia),
          span = step * (dx && dy ? Math.SQRT2 : 1),
@@ -877,19 +637,17 @@ index cec2c23..1afe91c 100644
 -          current.g +
 -          span * edgeCostFactor(layer, current.cell, direction, cell)
 +        routeLength = current.routeLength + span
-       if (
-         routeLength > maxLength + 1e-8 ||
-         !withinEscape(cell, current.count) ||
-+        current.g + span >= costs[id] - 1e-9
-+      )
++      if (routeLength > maxLength + 1e-8 || !withinEscape(cell, current.count))
 +        continue
 +      const g =
 +        current.g + span * edgeCostFactor(layer, current.cell, direction, cell)
-+      if (
+       if (
+-        routeLength > maxLength + 1e-8 ||
+-        !withinEscape(cell, current.count) ||
          g >= costs[id] - 1e-9 ||
          !edgeVisible(layer, current.cell, direction, cell)
        )
-@@ -646,7 +699,7 @@ export function* routeSurfaceBridge(
+@@ -646,7 +678,7 @@ export function* routeSurfaceBridge(
        }
      }
    }
@@ -898,68 +656,6 @@ index cec2c23..1afe91c 100644
  }
  
  /** Retain the requested resolution while the whole raster fits the memory
-diff --git a/lib/shared-pair-spacing.ts b/lib/shared-pair-spacing.ts
-index 8d681ee..79f4bff 100644
---- a/lib/shared-pair-spacing.ts
-+++ b/lib/shared-pair-spacing.ts
-@@ -2,6 +2,21 @@ import { CopperIndex } from "./copper-index"
- import { distance, pointSegmentDistanceToPoints } from "./geometry"
- import type { SimpleRouteJson, Trace, Wire } from "./types"
- 
-+type PairGeometryKey = string
-+interface SharedPairSpacingReport {
-+  connectionNames: NonNullable<
-+    SimpleRouteJson["differentialPairs"]
-+  >[number]["connectionNames"]
-+  requestedGapMm: number | null
-+  sharedSectionPresent: boolean
-+  minEdgeGapMm: number | null
-+  maxEdgeGapMm: number | null
-+  maxSamplingErrorMm: number | null
-+  sharedCopperMm: number[] | null
-+  maxAllowedEdgeGapMm: number | null
-+  matched: boolean
-+}
-+const reports = new Map<PairGeometryKey, SharedPairSpacingReport>()
- /** Check both rails across the entire declared shared corridor, including
-  * meanders. Package approaches remain outside this corridor. A 45-degree
-  * miter increases nearest-rail distance by sec(22.5 degrees); allow that
-@@ -16,6 +31,17 @@ export function sharedPairSpacingReports(
-         (t) => t.connection_name === name || t.source_trace_id === name,
-       ),
-     )
-+    const key = JSON.stringify([
-+      pair,
-+      input.minTraceToPadEdgeClearance,
-+      input.defaultObstacleMargin,
-+      rails,
-+    ])
-+    if (reports.has(key))
-+      return {
-+        ...structuredClone(reports.get(key)!),
-+        connectionNames: pair.connectionNames,
-+      }
-     const paths = rails.map((t) =>
-       t?.coupledSection
-         ? t.route.slice(t.coupledSection[0], t.coupledSection[1] + 1)
-@@ -131,7 +157,7 @@ export function sharedPairSpacingReports(
-         }
-       }
-     }
--    return {
-+    const report = {
-       ...base,
-       sharedSectionPresent: true,
-       minEdgeGapMm: min,
-@@ -144,5 +170,8 @@ export function sharedPairSpacingReports(
-         (sharedCopperMm.every((n) => n > 0) &&
-           max + maxSamplingErrorMm <= maxAllowedEdgeGapMm),
-     }
-+    if (reports.size >= 256) reports.delete(reports.keys().next().value!)
-+    reports.set(key, structuredClone(report))
-+    return report
-   })
- }
 diff --git a/lib/types.ts b/lib/types.ts
 index 10da604..3cb3882 100644
 --- a/lib/types.ts
@@ -974,34 +670,3 @@ index 10da604..3cb3882 100644
    /** The route the previous request on this board planned for this one. The
     * caller hands it over unchanged; it is used only when its key is this
     * request's key. */
-diff --git a/lib/vector-scene.ts b/lib/vector-scene.ts
-index a6fa0f7..3c5bcef 100644
---- a/lib/vector-scene.ts
-+++ b/lib/vector-scene.ts
-@@ -400,14 +400,19 @@ export class VectorScene {
-   visible(a: Point, b: Point) {
-     const m = this.width / 2 + (this.input.minBoardEdgeClearance ?? 0),
-       r = this.input.bounds
-+    const lowerX = r.minX + m - 1e-9,
-+      upperX = r.maxX - m + 1e-9,
-+      lowerY = r.minY + m - 1e-9,
-+      upperY = r.maxY - m + 1e-9
-     if (
--      [a, b].some(
--        (p) =>
--          p.x < r.minX + m - 1e-9 ||
--          p.x > r.maxX - m + 1e-9 ||
--          p.y < r.minY + m - 1e-9 ||
--          p.y > r.maxY - m + 1e-9,
--      )
-+      a.x < lowerX ||
-+      a.x > upperX ||
-+      a.y < lowerY ||
-+      a.y > upperY ||
-+      b.x < lowerX ||
-+      b.x > upperX ||
-+      b.y < lowerY ||
-+      b.y > upperY
-     )
-       return false
-     if (this.input.outline?.length && !this.boardEdgeIsClear(a, b)) return false
