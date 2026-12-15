@@ -1,0 +1,45 @@
+name: Check the existing public A13 Bus snapshot numerically
+on:
+  push:
+    branches: [analysis/ddr-next-completion-20261214]
+    paths: [.github/workflows/ddr-a13-bus-svg-identity.yml]
+permissions: {contents: read}
+jobs:
+  verify:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Regenerate only after complete connectivity, skew, coupling and DRC pass
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          cp repros/a13-coupled-pairs/board.snap.svg before.snap.svg
+          bun repros/a13-coupled-pairs/run.ts > repro.log 2>&1
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import Counter
+          import json,hashlib,xml.etree.ElementTree as ET
+          rows=[]
+          for line in Path('repro.log').read_text().splitlines():
+              try:rows.append(json.loads(line))
+              except json.JSONDecodeError:pass
+          progress=next(row for row in rows if 'solved'in row)
+          validation=next(row for row in rows if 'physicalFindings'in row)
+          assert progress['solved']and progress['connected']==progress['requested']==94
+          assert validation['physicalFindings']==0
+          assert all(pair['matched']for pair in validation['pairLengths']+validation['pairCoupling'])
+          old=Path('before.snap.svg').read_bytes()
+          new=Path('repros/a13-coupled-pairs/board.snap.svg').read_bytes()
+          def elements(svg):
+              return Counter((element.tag,tuple(sorted(element.attrib.items())),element.text or '')for element in ET.fromstring(svg).iter())
+          before=elements(old);after=elements(new)
+          removed=before-after;added=after-before
+          changedTags=sorted(set(item[0].rsplit('}',1)[-1]for item in list(removed)+list(added)))
+          def geometry(svg):
+              attributes={'d','points','x','y','x1','x2','y1','y2','cx','cy','r','rx','ry','width','height','transform'}
+              return Counter((element.tag,tuple(sorted((key,val)for key,val in element.attrib.items()if key in attributes)))for element in ET.fromstring(svg).iter()if element.tag.rsplit('}',1)[-1]in ['path','polyline','line','rect','circle','ellipse','polygon'])
+          print('A13_ACCEPTED_BUS_SVG_IDENTITY:'+json.dumps({'source':'6608d6fe784542343e22ce5b0b1d033df5edb59a','connected':progress['connected'],'seconds':progress['seconds'],'physicalFindings':validation['physicalFindings'],'skewPassed':len(validation['pairLengths']),'couplingPassed':len(validation['pairCoupling']),'beforeHash':hashlib.sha256(old).hexdigest(),'afterHash':hashlib.sha256(new).hexdigest(),'identicalElements':before==after,'identicalGeometryElements':geometry(old)==geometry(new),'removedElementCount':sum(removed.values()),'addedElementCount':sum(added.values()),'changedTags':changedTags}))
+          PY
