@@ -1,15 +1,15 @@
 from pathlib import Path
 import hashlib, os
 variant = os.environ["VARIANT"]
-allowed = ["progress_only", "normal_bridges", "frozen_bridges", "shortcut_off", "native_target", "order_flag_off"]
+allowed = ["progress_only", "normal_bridges", "frozen_bridges", "shortcut_off", "native_target", "order_flag_off", "main_control_policy"]
 assert variant in allowed
 path = Path("head/lib/route-fresh-surface-buses.ts")
 source = path.read_text()
-if variant in ["progress_only", "normal_bridges", "frozen_bridges"]:
+if variant in ["progress_only", "normal_bridges", "frozen_bridges", "main_control_policy"]:
     target = "      if (!allowPocketRepair) break\n"
     assert source.count(target) == 1
     source = source.replace(target, "")
-if variant == "normal_bridges":
+if variant in ["normal_bridges", "main_control_policy"]:
     target = "  if (!allowPocketRepair) return null\n"
     assert source.count(target) == 1
     source = source.replace(target, "")
@@ -32,7 +32,7 @@ if variant == "native_target":
     assert source.count(target) == 1
     source = source.replace(target, "  const directNative = base.connections.length === 1 && targets.get(base.connections[0].name) === base.connections[0].pointsToConnect[0].layer && getDirectNativeSignal({")
     path.write_text(source)
-if variant == "order_flag_off":
+if variant in ["order_flag_off", "main_control_policy"]:
     path = Path("head/lib/route-fresh-surface-buses.ts")
     source = path.read_text()
     target = "                  controlOrdersComplete: control.value.completedOrder,\n"
