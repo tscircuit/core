@@ -1,4 +1,4 @@
-name: Verify final A13 coupling fix on all ten native Core DDR boards
+name: Verify final control-order fix on all ten native Core DDR boards
 on:
   push:
     branches: [analysis/ddr-next-completion-20261214]
@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/core, ref: ea498afe9331e86a8a6f5f242fa04b010f170213, path: candidate-core, persist-credentials: false}
+        with: {repository: tscircuit/core, ref: c5405e9d7597463daee1d4399d7cbb4dd52ae626, path: candidate-core, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: 0f9f8cf479968618dc88833c2ed49f681287564a, path: bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a, path: bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Build the exact final Bus revision
@@ -30,7 +30,16 @@ jobs:
         working-directory: candidate-core
         run: |
           bun install --backend copyfile --ignore-scripts
-          cp ../bus/dist/index.js node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          python3 - <<'PYPIN'
+          from pathlib import Path
+          import json,hashlib
+          installed=Path('node_modules/@tscircuit/bus-lanes-solver/dist/index.js').read_bytes()
+          source=Path('../bus/dist/index.js').read_bytes()
+          pin=json.loads(Path('package.json').read_text())['devDependencies']['@tscircuit/bus-lanes-solver']
+          assert pin=='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@6608d6f'
+          print('ACTUAL_PINNED_BUS_PACKAGE:'+json.dumps({'pin':pin,'installedHash':hashlib.sha256(installed).hexdigest(),'builtHash':hashlib.sha256(source).hexdigest(),'equal':installed==source}))
+          assert installed==source,'Published preview differs from the checked source build'
+          PYPIN
           bun run build
           npm pack --ignore-scripts --pack-destination "$GITHUB_WORKSPACE" > ../core-pack.log
           python3 - <<'PYCORE'
@@ -40,7 +49,7 @@ jobs:
           for marker in ['getReversedPcbTraceRouteIndices','needsJointSites','needsNativeAccess','getBoundaryPadViaSites','sourcePadCopper']:
               assert marker.encode() in core,marker
           bus=Path('node_modules/@tscircuit/bus-lanes-solver/dist/index.js').read_bytes()
-          print('ACTUAL_SOURCE_BUILD:'+json.dumps({'coreRevision':'ea498afe9331e86a8a6f5f242fa04b010f170213','busRevision':'0f9f8cf479968618dc88833c2ed49f681287564a','coreSha256':hashlib.sha256(core).hexdigest(),'selectedBusSha256':hashlib.sha256(bus).hexdigest(),'selectedBusPin':json.loads(Path('package.json').read_text())['devDependencies']['@tscircuit/bus-lanes-solver']}))
+          print('ACTUAL_SOURCE_BUILD:'+json.dumps({'coreRevision':'c5405e9d7597463daee1d4399d7cbb4dd52ae626','busRevision':'6608d6fe784542343e22ce5b0b1d033df5edb59a','coreSha256':hashlib.sha256(core).hexdigest(),'selectedBusSha256':hashlib.sha256(bus).hexdigest(),'selectedBusPin':json.loads(Path('package.json').read_text())['devDependencies']['@tscircuit/bus-lanes-solver']}))
           PYCORE
       - name: Install SDK3353 on both sides with separate writable package files
         working-directory: analysis
@@ -105,7 +114,11 @@ jobs:
           from pathlib import Path
           import json,os
           base=json.loads(Path('../results/base/public.json').read_text());head=json.loads(Path('../results/head/public.json').read_text())
-          for side,row in [('base',base),('head',head)]:print('A13_INTEGRATION_DDR_RESULT:'+json.dumps({'side':side,**row}))
+          for side,row in [('base',base),('head',head)]:
+              fields=['circuit','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash']
+              summary={'side':side,**{key:row[key]for key in fields}}
+              summary['historicalConstraints']=[{'status':constraint['status'],'actualSkewMm':constraint.get('actualSkewMm'),'limitMm':constraint.get('maxLengthSkew')}for constraint in row['constraints']]
+              print('A13_INTEGRATION_NUMERIC_RESULT:'+json.dumps(summary))
           assert base['fixtureHash']==head['fixtureHash']and base['userTsxHash']==head['userTsxHash']
           expectedPublishedComplete={'orangecrab':50,'h616':53,'butterstick':55,'glider':49,'imx6':53,'icepi':50}
           if os.environ['CIRCUIT']in expectedPublishedComplete:
@@ -115,6 +128,7 @@ jobs:
           if os.environ['CIRCUIT']=='a13':assert head['connected']==head['requested']==96
           PYGATE
       - name: Check declared constraints against actual exported copper
+        if: always()
         working-directory: analysis
         env: {CIRCUIT: '${{ matrix.circuit }}'}
         run: |
@@ -130,11 +144,8 @@ jobs:
             const traces=JSON.parse(readFileSync(root+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
             const coupling=pairCouplingReports(input,traces)
             const lengths=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null)
-            console.log('A13_INTEGRATION_DECLARED_CONSTRAINTS:'+JSON.stringify({side,board:process.env.CIRCUIT,coupling,lengths}))
+            console.log('A13_INTEGRATION_NUMERIC_CONSTRAINTS:'+JSON.stringify({side,board:process.env.CIRCUIT,pairCoupling:{passed:coupling.filter(report=>report.matched).length,total:coupling.length,worstUncoupledMm:Math.max(...coupling.flatMap(report=>report.conductors.map(conductor=>conductor.uncoupledLengthMm)))},lengths:{passed:lengths.filter(report=>report.matched).length,total:lengths.length}}))
             if(coupling.some(report=>!report.matched)||lengths.some(report=>!report.matched))throw Error('Exported declared matching or coupling failed')
           }
           TS
           bun audit-coupled-integration.ts
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'a13-final-source-${{ matrix.circuit }}', path: results, retention-days: 14}
