@@ -45,10 +45,7 @@ jobs:
           for side in ['base','head']:
               path=Path('bus-'+side+'/lib/index.ts');path.write_text(path.read_text()+'\n'+observation)
           path=Path('bus-head/lib/native-length-windows.ts');text=path.read_text()
-          before='''    if (
-      !anchors.length &&
-      bus.maxLengthSkew === undefined &&''';after='''    if (
-      bus.maxLengthSkew === undefined &&'''
+          before='    if (\n      !anchors.length &&\n      bus.maxLengthSkew === undefined &&';after='    if (\n      bus.maxLengthSkew === undefined &&'
           assert text.count(before)==1
           path.write_text(text.replace(before,after))
           PY
