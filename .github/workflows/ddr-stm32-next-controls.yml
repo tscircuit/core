@@ -26,7 +26,7 @@ jobs:
           (cd candidate-core && bun install --backend copyfile --ignore-scripts)
           (cd bga && bun install --backend copyfile --ignore-scripts)
           (cd bga && git apply ../analysis/scripts/analysis/stm32-native-completion/bga-candidate.patch)
-          for side in base head; do
+          for side in head; do
             if [ "$side" = head ]; then (cd bus && git apply ../analysis/scripts/analysis/stm32-native-completion/bus-candidate.patch); fi
             (cd bus && bun run build > ../bus-build-$side.log 2>&1)
             cp bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
@@ -57,14 +57,15 @@ jobs:
           assert ar_entries[0].stat().st_ino!=ar_entries[1].stat().st_ino
           assert ar_entries[0].read_bytes()==ar_entries[1].read_bytes()
           for side,entry in zip(['base','head'],core_entries):
-              entry.write_bytes(Path('../core-'+side+'.js').read_bytes())
+              if side=='head': entry.write_bytes(Path('../core-'+side+'.js').read_bytes())
               source=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx'
               text=source.read_text();assert text.count('<differentialpair\n')==5
               source.write_text(text.replace('<differentialpair\n','<differentialpair\n        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n'))
               print('RESEARCH_SELECTED_CORE',side,hashlib.sha256(entry.read_bytes()).hexdigest(),'TSX',hashlib.sha256(source.read_bytes()).hexdigest())
           head=ar_entries[1];text=head.read_text();assert text.count('new Yse(')==2
           bga=(Path('../bga/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts')).resolve()
-          head.write_text('import {BgaEscapeRoutingSolver as DdrResearchBga} from '+repr(str(bga))+';\n'+text.replace('new Yse(','new DdrResearchBga('))
+          diagnostics="\n          class DdrResearchBga extends ActualBga {\n            constructor(input){super(input); console.log('RESEARCH_BGA_REQUEST:'+JSON.stringify({connections:input.board.connections.length,pairs:input.pointPairs.length,fixed:input.board.fixedTraces.length,terminals:input.board.connections.map(c=>c.pointsToConnect.length)}))}\n            prepareEscapes(){const ok=super.prepareEscapes();console.log('RESEARCH_BGA_PREPARE:'+JSON.stringify({ok,failure:this.failure,stats:this.stats}));return ok}\n            _step(){super._step();if(this.failed)console.log('RESEARCH_BGA_FAILED:'+JSON.stringify({failure:this.failure,stats:this.stats,terminalIndex:this.terminalIndex,netIndex:this.netIndex,pairIndex:this.pairIndex}))}\n          }\n          const researchGetBgaInput=$se;\n          $se=(request)=>{const result=researchGetBgaInput(request),s=request.inputSrj;console.log('RESEARCH_BGA_INPUT:'+JSON.stringify({accepted:!!result,fixed:s.traces?.every(t=>t.isFixed),traces:s.traces?.length,buses:s.buses?.length,pairs:s.differentialPairs?.length,outline:!!s.outline?.length,blind:s.allowBlindAndBuriedVias,layers:s.layerCount,padClearance:s.minPadEdgeToPadEdgeClearance,traceClearance:s.minTraceToPadEdgeClearance}));return result};\n          "
+          head.write_text('import {BgaEscapeRoutingSolver as ActualBga} from '+repr(str(bga))+';\n'+text.replace('new Yse(','new DdrResearchBga(')+diagnostics)
           assert head.read_text().count('new DdrResearchBga(')==2
           print('RESEARCH_SELECTED_AR',hashlib.sha256(head.read_bytes()).hexdigest())
           for name in ['BgaRoutingCopper.ts','getEscapedTraceRoute.ts']:
@@ -73,16 +74,20 @@ jobs:
       - name: Fresh Core renders at the unchanged 120-second budget
         working-directory: analysis
         run: |
-          for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side stmp157 "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1; done
+          for side in head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side stmp157 "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1; done
           python3 - <<'PY'
           import json
           from pathlib import Path
           rows=[]
-          for side in ['base','head']:
+          for side in ['head']:
               row=json.loads((Path('../results')/side/'public.json').read_text());rows.append(row)
-              print('STM32_NATIVE_RESEARCH_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash']}}))
+              print('STM32_NATIVE_RESEARCH_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','failures']}}))
               print('STM32_NATIVE_RESEARCH_PHASES:'+json.dumps({'side':side,'phases':row['phases']}))
-          assert rows[0]['userTsxHash']==rows[1]['userTsxHash']
+          import re
+          for line in Path('../run-head.log').read_text().splitlines():
+              if 'RESEARCH_BGA_' in line: print(line)
+          for line in Path('../results/head/stmp157/render.log').read_text().splitlines():
+              if 'RESEARCH_BGA_' in line: print(line)
           PY
       - name: Gate complete connectivity, physical DRC and all five declared pair limits
         working-directory: analysis
