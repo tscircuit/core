@@ -15,6 +15,16 @@ import {
 } from "circuit-json"
 import { fetchPartCircuitJsonWithoutDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
 import { isFootprintFlipped } from "lib/utils/pcb/transform-footprint-insertion-direction"
+import {
+  applyToPoint,
+  applyToPoints,
+  compose,
+  flipY,
+  identity,
+  inverse,
+  rotateDEG,
+  translate,
+} from "transformation-matrix"
 import type { NormalComponent } from "./NormalComponent"
 
 type SupplierPartCandidate = {
@@ -132,6 +142,12 @@ const getExplicitPcbPin1Location = (
   return result.success ? result.data : null
 }
 
+/**
+ * Undoes a component's placement: takes pads in the board frame (mm, +X right,
+ * +Y top, seen from above the board) and returns them in the footprint's own
+ * frame (same units and axes), unrotated and seen from the footprint's top.
+ * Pad centers and outline points are points, so they pick up the translation.
+ */
 const getUnrotatedLocalPcbElements = ({
   component,
   pcbComponent,
@@ -141,22 +157,21 @@ const getUnrotatedLocalPcbElements = ({
   pcbComponent: PcbComponent
   pcbElements: AnyCircuitElement[]
 }): AnyCircuitElement[] => {
-  const rotationRadians = (-pcbComponent.rotation * Math.PI) / 180
-  const cos = Math.cos(rotationRadians)
-  const sin = Math.sin(rotationRadians)
   const isFlipped = isFootprintFlipped({
     componentLayer: pcbComponent.layer,
     originalLayer: component._getFootprintOriginalLayer(),
   })
-  const toLocalPoint = (point: { x: number; y: number }) => {
-    const x = point.x - pcbComponent.center.x
-    const placedY = point.y - pcbComponent.center.y
-    const y = isFlipped ? -placedY : placedY
-    return {
-      x: x * cos - y * sin,
-      y: x * sin + y * cos,
-    }
-  }
+  // The inverse of the transform that placed the pads. A footprint is flipped
+  // in its own frame, then rotated with its component: see
+  // PrimitiveComponent._computePcbGlobalTransformBeforeLayout and the same
+  // expression in transformFootprintInsertionDirectionVector.
+  const boardToFootprintTransform = inverse(
+    compose(
+      translate(pcbComponent.center.x, pcbComponent.center.y),
+      rotateDEG(pcbComponent.rotation),
+      isFlipped ? flipY() : identity(),
+    ),
+  )
 
   return pcbElements.map((pcbElement) => {
     const localElement = structuredClone(pcbElement) as AnyCircuitElement & {
@@ -168,12 +183,18 @@ const getUnrotatedLocalPcbElements = ({
       typeof localElement.x === "number" &&
       typeof localElement.y === "number"
     ) {
-      const localCenter = toLocalPoint(localElement as { x: number; y: number })
+      const localCenter = applyToPoint(boardToFootprintTransform, {
+        x: localElement.x,
+        y: localElement.y,
+      })
       localElement.x = localCenter.x
       localElement.y = localCenter.y
     }
     if (localElement.points) {
-      localElement.points = localElement.points.map(toLocalPoint)
+      localElement.points = applyToPoints(
+        boardToFootprintTransform,
+        localElement.points,
+      )
     }
     return localElement
   })
