@@ -36,7 +36,36 @@
     "otherNineOutputHashesUnchanged": true,
     "incompleteBaselineCaveat": "H61650/53both;ButterStick0/55both inpairedsuite. H3/STM32timeouts,A64nativeplansfailure.",
     "historicalByteTargets": "Two full-series byte assessment targets remain exceeded; no full byte-wide/SI closure claim",
-    "regularChecks": "Fanout8/Bus6/Core10Bunshards,types,format/build/smoke pass;Corepublished-dependencyguard correctly holds preview pin."
+    "regularChecks": "Fanout8/Bus6/Core10Bunshards,types,format/build/smoke pass;Corepublished-dependencyguard correctly holds preview pin.",
+    "finalSourceAllTen": {
+      "run": 49439685846,
+      "allPairedGatesPassed": true,
+      "rows": 20,
+      "otherNineIdenticalCopper": true,
+      "noLostConnections": true,
+      "noPhysicalOrGeometryRegressions": true,
+      "baseConnectedWithExpandedA13": 310,
+      "headConnected": 406,
+      "requested": 610,
+      "a13": {
+        "connected": 96,
+        "requested": 96,
+        "seconds": 92.023170524,
+        "peakMiB": 1994.6,
+        "declaredSkewPassed": 6,
+        "declaredCouplingPassed": 6,
+        "worstUncoupledMm": 7.253702837821576,
+        "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020"
+      },
+      "h616": "53/53 both,samecopper",
+      "butterstick": "55/55 both,samecopper",
+      "rawNumericReport": "analysis/ddr-a13-final-6608d6f-comparison.json"
+    },
+    "installedActualBusHash": "37bb6c8315b02c12d40879ab683676d364d81935117a29d4f60d3f3a64956621",
+    "actualCoreBundleHash": "0f8f6df284a5e589c641d547337e103a6422ebd4483ec1bdde2a70e44b1e1bed",
+    "coreBun": "All10freshshardspassonc540",
+    "fanoutBun": "All8freshshards/types/formatpasson8a;identicalsource treeaftermainmerge",
+    "svg": "Bus660fresh94/94clean87.609sec,all6+6bounds; identicalSVGgeometryelementmultiset. Onlynon-geometric polyline attributesdiffer;keepcommittedsnapshot,avoidunrelatedrendererchurn. No newCoreimageexport."
   },
   "regressions": {
     "innerLayersAbove": "875headlost47/47at800000iterations.0f9correctsassigned-domainordering;fresh47/47and322387iterationsexactmain.",
@@ -62,7 +91,8 @@
     "finalOfficialAM": 49439408395,
     "finalGallery": 49439477074,
     "finalAllTenCommit": "8b943983feea75816014b2b95cdbbc641fc8f8b9",
-    "finalAllTen": 49439685846
+    "finalAllTen": 49439685846,
+    "finalBusSvgIdentity": 49440145368
   },
   "controls": {
     "icepi": "ABBAall50/50samecopper;means52.947->52.190seconds;singlepairslowdowndidnotrepeat.",
@@ -82,11 +112,11 @@
     },
     "matcherProfile": "BalancedAMleft49438902815:base24.718/31.224sec,head25.149/28.467sec; all47/47same81,858iterations. Matcheronecall~36-56ms (<0.3%wall). Rejectedhypothesisglobalmatcherexplainsmulti-secondslowdown; no speculativeAABB/matchingoptimizationpushed."
   },
-  "pending": "Keepworking andPRsdraft. Finalactual-pinned-package allten Core andall11AM+gallery nowrunning onBus660/Corec540/Fanout8a. Do not mutate source/cancelAMjobs. Inspectall11completedgalleryPNGs beforelinking. New Corecheckasserts installedpkg.pr.newBusentry exactlyequalsfreshsourcebuild,thenactualCorepinusedwithoutmanualBusoverride. Strictaggregate-only Corelogs/noartifacts avoidunapprovedA13Coregeometryexports. Core10Bun+Fanout8+Bus6 andtypes/formatmustpass; Corepreviewdependencyguardexpectedholduntilpublishedversionafterupstreammerge. TwoA13historicalbytesstillfail,nofullbyteclosureclaim.",
+  "pending": "WaitforfinalBus2longBunshards and2remainingAM3352cases(outer-layers/control-inner1)inbothofficial49439408395andfreshpairedgallery49439477074.Nevercancel/shortencases. Inspectall11completedgalleryPNGs,thenlinkandupdateallfourPRbodieswithfinalAMmetrics. Core10andFanout8green,Corepreviewdependencyguardstillintentionalreleasehold. Keepdraftuntilfinalvalidation andpublishedpin. No new source edits planned.",
   "environment": "Localworkspaceoffline/execserver502;GitHubtoolswork. Allproductchangesarecommitted/pushed. ResumeusingGitHubconnector,notduplicatePRs.",
   "permissions": "AM3352galleryexportapproved. OptionalnewA13fullCoreSVG/PNGexportawaitsexplicitapproval;do notexportit. PriorrawAMrecordexportrejected;onlyaggregatefieldsorapprovedcompletedgallery. Automatic review rejected raw Core preflight artifact export; replaced with strict numeric-only logs and no artifact uploads (2e5b4a2). Original A13 full-Core SVG/PNG permission still pending.",
   "release": "Do not merge/publish/force-push/replyreviewers. CorestaysdraftuntilpublishedBuspin. Publishedbaselinehasnotadvancedfromsourcechecks.",
-  "updatedAt": "2026-12-15T01:37:00Z",
+  "updatedAt": "2026-12-15T01:53:00Z",
   "fanoutPreservedMain": {
     "main": "841fcd23a5718d7ba085df896973bb71deb9a080",
     "tree": "1fec9817e8751a980e3c58b259b2906c672ad5b5",
@@ -100,5 +130,6 @@
     "fanoutPin": "8a0e3271cee4fdbe48b4b093d952711085789fad",
     "appendOnly": true,
     "preview": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@6608d6f"
-  }
+  },
+  "optionalUserClarification": "Asked whetherpassingA13mustalsoinclude2historicalfull-seriesbyte targets,oronlydeclaredTSXlimits. Declared6pairsnowpass;bytesareundeclaredbycurrent4buses,alllackmaxLengthSkew. TruefullseriespathmatchingacrossresistorscannotbeexpressedbycurrentBusLengthMatchingPath(singleelectricalconnection)orflatconnectionsAPIwithoutnewmodel. Do notinventper-leghalfbudgets/equalize22legsorclaimfullbyteclosure. ContinueindependentCIwhilewaiting."
 }
