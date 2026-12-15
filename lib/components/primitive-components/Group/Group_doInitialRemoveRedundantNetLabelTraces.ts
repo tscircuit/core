@@ -3,7 +3,10 @@ import type { Port } from "../Port"
 import type { Trace } from "../Trace/Trace"
 import type { Group } from "./Group"
 
-/** A trace with a missing port connects nothing, SourceTraceRender reports it */
+/**
+ * The ports of a trace, or none if one of them does not exist. The missing port
+ * is reported later, in SourceTraceRender.
+ */
 const getConnectedPorts = (trace: Trace): Port[] => {
   try {
     return trace._findConnectedPorts().ports ?? []

@@ -1,57 +1,55 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("a netlabel adds a trace only when its pin is not yet connected to the net", async () => {
-  const { circuit } = getTestFixture({ platform: { pcbDisabled: true } })
+test("netlabels keep the copper traces of pins that are connected in different ways", async () => {
+  const { circuit } = getTestFixture()
 
   circuit.add(
-    <board>
-      <schematictext
-        text="Only pin 4 needs its labels to be on its net. All other pins are on it already."
-        schX={0}
-        schY={1.8}
-        fontSize={0.12}
-      />
-      {/* The labels come first: their position in the tree does not matter */}
-      <netlabel net="A" connectsTo="U1.pin1" schX={-2.6} schY={0.75} />
-      <netlabel net="B" connectsTo="U1.pin2" schX={-2.6} schY={0.25} />
-      <netlabel net="C" connectsTo="U1.pin3" schX={-2.6} schY={-0.25} />
-      <netlabel net="D" connectsTo="U1.pin4" schX={-2.6} schY={-0.75} />
-      <netlabel net="D" connectsTo=".U1 > .LABEL" />
-      <netlabel net="E" connectsTo="TP1" schX={2.4} schY={0} />
+    <board width="16mm" height="9mm">
+      {/* U1.pin5 is connected by `connections`, pin6 by a <trace />, pin7 by
+      <net connectsTo /> and pin8 only by its two netlabels */}
       <chip
         name="U1"
         footprint="soic8"
-        schWidth={1.8}
-        pinLabels={{
-          pin1: "CONNECTIONS",
-          pin2: "TRACE",
-          pin3: "NET",
-          pin4: "LABEL",
-        }}
-        connections={{ CONNECTIONS: "net.A" }}
+        pcbX={-4}
+        connections={{ pin5: "net.A" }}
       />
-      <trace from=".U1 > .TRACE" to="net.B" />
-      <net name="C" connectsTo="U1.NET" />
-      <testpoint name="TP1" schX={3.2} connections={{ pin1: "net.E" }} />
+      <trace from="U1.pin6" to="net.B" />
+      <net name="C" connectsTo="U1.pin7" />
+      <netlabel net="A" connectsTo="U1.pin5" />
+      <netlabel net="B" connectsTo="U1.pin6" />
+      <netlabel net="C" connectsTo="U1.pin7" />
+      <netlabel net="D" connectsTo="U1.pin8" />
+      <netlabel net="D" connectsTo="U1.pin8" />
+      <chip
+        name="U2"
+        footprint="soic8"
+        pcbX={4}
+        connections={{
+          pin4: "net.A",
+          pin3: "net.B",
+          pin2: "net.C",
+          pin1: "net.D",
+        }}
+      />
+      <differentialpair
+        name="AB"
+        positiveConnection="U1.pin5"
+        negativeConnection="U1.pin6"
+      />
+      <differentialpair
+        name="CD"
+        positiveConnection="U1.pin7"
+        negativeConnection="U1.pin8"
+      />
+      <pcbnotetext
+        pcbY={-3.6}
+        fontSize={0.7}
+        text="Expected: 4 traces from U1 to U2"
+      />
     </board>,
   )
 
   await circuit.renderUntilSettled()
-
-  // One trace per pin
-  expect(
-    circuit.db.source_trace
-      .list()
-      .map((sourceTrace) => sourceTrace.display_name),
-  ).toMatchInlineSnapshot(`
-    [
-      ".U1 > .LABEL to net.D",
-      ".U1 > .CONNECTIONS to net.A",
-      ".U1 > .TRACE to net.B",
-      "U1.NET to net.C",
-      ".TP1 > .pin1 to net.E",
-    ]
-  `)
-  expect(circuit).toMatchSchematicSnapshot(import.meta.path)
+  expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })

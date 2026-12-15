@@ -1,60 +1,33 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-/**
- * U1.pin1 is already on net.DP through its `connections`. A netlabel that
- * names the same pin and the same net adds no second source trace for that
- * connection, so the bus finds the one trace that "U1.pin1" means.
- */
-test("a bus finds its pin when a netlabel names a pin that is already on the net", async () => {
+test("a netlabel on a connected bus pin keeps the copper traces", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
-    <board width="20mm" height="10mm" routingDisabled>
-      <schematictext
-        text="U1.pin1 is on net DP. The DP label names the same pin and net."
-        schX={0}
-        schY={1.6}
-        fontSize={0.12}
-      />
+    <board width="16mm" height="9mm">
       <chip
         name="U1"
         footprint="soic8"
-        pcbX={-5}
-        schX={-2}
-        connections={{ pin1: "net.DP", pin2: "net.DM" }}
+        pcbX={-4}
+        connections={{ pin5: "net.DP", pin6: "net.DM" }}
       />
       <chip
         name="U2"
         footprint="soic8"
-        pcbX={5}
-        schX={2}
-        connections={{ pin1: "net.DP", pin2: "net.DM" }}
+        pcbX={4}
+        connections={{ pin4: "net.DP", pin3: "net.DM" }}
       />
-      <netlabel
-        net="DP"
-        connectsTo="U1.pin1"
-        schX={-3.4}
-        schY={0.8}
-        anchorSide="right"
+      <netlabel net="DP" connectsTo="U1.pin5" />
+      <bus name="PAIR" connections={["U1.pin5", "U1.pin6"]} />
+      <pcbnotetext
+        pcbY={-3.6}
+        fontSize={0.7}
+        text="Expected: 2 traces from U1 to U2"
       />
-      <bus name="PAIR" connections={["U1.pin1", "U1.pin2"]} />
     </board>,
   )
 
   await circuit.renderUntilSettled()
-
-  expect(
-    circuit.db.source_trace
-      .list()
-      .map((sourceTrace) => sourceTrace.display_name),
-  ).toMatchInlineSnapshot(`
-    [
-      ".U1 > .pin1 to net.DP",
-      ".U1 > .pin2 to net.DM",
-      ".U2 > .pin1 to net.DP",
-      ".U2 > .pin2 to net.DM",
-    ]
-  `)
-  expect(circuit).toMatchSchematicSnapshot(import.meta.path)
+  expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })

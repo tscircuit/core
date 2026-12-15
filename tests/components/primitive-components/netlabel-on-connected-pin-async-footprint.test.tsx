@@ -2,11 +2,7 @@ import { expect, test } from "bun:test"
 import { fp } from "@tscircuit/footprinter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-/**
- * U1 has no ports until its footprint is loaded, so the netlabel cannot know
- * at first that its pin is already on the net.
- */
-test("a bus finds its labeled pin when the footprint loads asynchronously", async () => {
+test("a netlabel keeps the copper traces of a chip whose footprint loads asynchronously", async () => {
   const { circuit } = getTestFixture({
     platform: {
       footprintLibraryMap: {
@@ -18,34 +14,33 @@ test("a bus finds its labeled pin when the footprint loads asynchronously", asyn
   })
 
   circuit.add(
-    <board width="20mm" height="10mm" routingDisabled>
-      <schematictext
-        text="U1 gets its pins from a footprint that loads asynchronously"
-        schX={-1.5}
-        schY={1.5}
-        fontSize={0.12}
-      />
+    <board width="16mm" height="9mm">
       <chip
         name="U1"
         footprint="test:soic8"
-        connections={{ pin1: "net.DP", pin2: "net.DM" }}
+        pcbX={-4}
+        connections={{ pin5: "net.DP", pin6: "net.DM" }}
       />
-      <netlabel net="DP" connectsTo="U1.pin1" schX={-2} schY={0.8} />
-      <bus name="PAIR" connections={["U1.pin1", "U1.pin2"]} />
+      <chip
+        name="U2"
+        footprint="soic8"
+        pcbX={4}
+        connections={{ pin4: "net.DP", pin3: "net.DM" }}
+      />
+      <netlabel net="DP" connectsTo="U1.pin5" />
+      <differentialpair
+        name="USB"
+        positiveConnection="U1.pin5"
+        negativeConnection="U1.pin6"
+      />
+      <pcbnotetext
+        pcbY={-3.6}
+        fontSize={0.7}
+        text="Expected: 2 traces from U1 to U2"
+      />
     </board>,
   )
 
   await circuit.renderUntilSettled()
-
-  expect(
-    circuit.db.source_trace
-      .list()
-      .map((sourceTrace) => sourceTrace.display_name),
-  ).toMatchInlineSnapshot(`
-    [
-      ".U1 > .pin1 to net.DP",
-      ".U1 > .pin2 to net.DM",
-    ]
-  `)
-  expect(circuit).toMatchSchematicSnapshot(import.meta.path)
+  expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })

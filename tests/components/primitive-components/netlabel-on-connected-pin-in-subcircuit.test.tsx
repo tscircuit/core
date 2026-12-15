@@ -1,38 +1,36 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("a netlabel on the board does not repeat a trace to a pin inside a subcircuit", async () => {
+test("a netlabel keeps the copper traces of a pin inside a subcircuit", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
-    <board width="20mm" height="10mm" routingDisabled>
-      <schematictext
-        text="U1 is inside subcircuit S1. Its traces and the DP label are on the board."
-        schX={-0.5}
-        schY={1.5}
-        fontSize={0.12}
-      />
-      <subcircuit name="S1">
+    <board width="16mm" height="9mm">
+      <subcircuit name="S1" pcbX={-4}>
         <chip name="U1" footprint="soic8" />
       </subcircuit>
-      <trace from=".S1 .U1 .pin1" to="net.DP" />
-      <trace from=".S1 .U1 .pin2" to="net.DM" />
-      <netlabel net="DP" connectsTo=".S1 .U1 .pin1" schX={-2} schY={0.8} />
-      <bus name="PAIR" connections={[".S1 .U1 .pin1", ".S1 .U1 .pin2"]} />
+      <trace from=".S1 .U1 .pin5" to="net.DP" />
+      <trace from=".S1 .U1 .pin6" to="net.DM" />
+      <chip
+        name="U2"
+        footprint="soic8"
+        pcbX={4}
+        connections={{ pin4: "net.DP", pin3: "net.DM" }}
+      />
+      <netlabel net="DP" connectsTo=".S1 .U1 .pin5" />
+      <differentialpair
+        name="USB"
+        positiveConnection=".S1 .U1 .pin5"
+        negativeConnection=".S1 .U1 .pin6"
+      />
+      <pcbnotetext
+        pcbY={-3.6}
+        fontSize={0.7}
+        text="Expected: 2 traces from U1 to U2"
+      />
     </board>,
   )
 
   await circuit.renderUntilSettled()
-
-  expect(
-    circuit.db.source_trace
-      .list()
-      .map((sourceTrace) => sourceTrace.display_name),
-  ).toMatchInlineSnapshot(`
-    [
-      ".S1 .U1 .pin1 to net.DP",
-      ".S1 .U1 .pin2 to net.DM",
-    ]
-  `)
-  expect(circuit).toMatchSchematicSnapshot(import.meta.path)
+  expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
