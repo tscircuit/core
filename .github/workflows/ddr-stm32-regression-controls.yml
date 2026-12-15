@@ -1,0 +1,129 @@
+name: Isolate the ButterStick routing regression
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-stm32-regression-controls.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        circuit: [stmp157, butterstick]
+        control: [bounded_seed, initial2, bounded_seed_initial2]
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env: {CIRCUIT: '${{ matrix.circuit }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: c5405e9d7597463daee1d4399d7cbb4dd52ae626, path: candidate-core, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 6608d6fe784542343e22ce5b0b1d033df5edb59a, path: bus, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bga-escape-routing-solver, ref: 8db10e11961dda4aff6de4d6b3561b1006b783be, path: bga, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build both revisions with the same installed dependencies
+        run: |
+          trap 'for log in bus-build-*.log core-build-*.log; do if [ -f "$log" ]; then tail -80 "$log"; fi; done' ERR
+          (cd bus && bun install --backend copyfile --ignore-scripts)
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          (cd bga && bun install --backend copyfile --ignore-scripts)
+          (cd bga && git apply ../analysis/scripts/analysis/stm32-native-completion/bga-candidate.patch)
+          (cd bga && bun run typecheck)
+          for side in head; do
+            if [ "$side" = head ]; then (cd bus && git apply ../analysis/scripts/analysis/stm32-native-completion/bus-candidate.patch); fi
+            python3 analysis/scripts/analysis/stm32-native-completion/regression-control.py "${{ matrix.control }}" bus
+            (cd bus && bun run build > ../bus-build-$side.log 2>&1)
+            cp bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            (cd candidate-core && bun run build > ../core-build-$side.log 2>&1)
+            cp candidate-core/dist/index.js core-$side.js
+            sha256sum core-$side.js bus/dist/index.js
+          done
+      - name: Install independent exact SDK runtimes and select source-built Core
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3353','@tscircuit/core':'0.0.2532','@tscircuit/capacity-autorouter':'0.0.1179','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#963e0deb3f8c915d09b42ec3e80eda45cfe86d82'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          core_entries=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['base','head']]
+          ar_entries=[Path('.runtime')/side/'node_modules/@tscircuit/capacity-autorouter/dist/index.js'for side in ['base','head']]
+          assert core_entries[0].stat().st_ino!=core_entries[1].stat().st_ino
+          assert ar_entries[0].stat().st_ino!=ar_entries[1].stat().st_ino
+          assert ar_entries[0].read_bytes()==ar_entries[1].read_bytes()
+          for side,entry in zip(['base','head'],core_entries):
+              if side=='head': entry.write_bytes(Path('../core-'+side+'.js').read_bytes())
+              source=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx'
+              text=source.read_text();assert text.count('<differentialpair\n')==5
+              source.write_text(text.replace('<differentialpair\n','<differentialpair\n        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n'))
+              print('RESEARCH_SELECTED_CORE',side,hashlib.sha256(entry.read_bytes()).hexdigest(),'TSX',hashlib.sha256(source.read_bytes()).hexdigest())
+          head=ar_entries[1];text=head.read_text();assert text.count('new Yse(')==2
+          bga=(Path('../bga/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts')).resolve()
+          diagnostics="\n          class DdrResearchBga extends ActualBga {\n            constructor(input){super(input); console.log('RESEARCH_BGA_REQUEST:'+JSON.stringify({connections:input.board.connections.length,pairs:input.pointPairs.length,fixed:input.board.fixedTraces.length,terminals:input.board.connections.map(c=>c.pointsToConnect.length)}))}\n            prepareEscapes(){const ok=super.prepareEscapes();console.log('RESEARCH_BGA_PREPARE:'+JSON.stringify({ok,failure:this.failure,stats:this.stats}));return ok}\n            _step(){super._step();if(this.failed)console.log('RESEARCH_BGA_FAILED:'+JSON.stringify({failure:this.failure,stats:this.stats,terminalIndex:this.terminalIndex,netIndex:this.netIndex,pairIndex:this.pairIndex}))}\n          }\n          const researchGetBgaInput=$se;\n          $se=(request)=>{const result=researchGetBgaInput(request),s=request.inputSrj;console.log('RESEARCH_BGA_INPUT:'+JSON.stringify({accepted:!!result,fixed:s.traces?.every(t=>t.isFixed),traces:s.traces?.length,buses:s.buses?.length,pairs:s.differentialPairs?.length,outline:!!s.outline?.length,blind:s.allowBlindAndBuriedVias,layers:s.layerCount,padClearance:s.minPadEdgeToPadEdgeClearance,traceClearance:s.minTraceToPadEdgeClearance}));return result};\n          "
+          head.write_text('import {BgaEscapeRoutingSolver as ActualBga} from '+repr(str(bga))+';\n'+text.replace('new Yse(','new DdrResearchBga(').replace('})(n).errors.length>0)return;const r=n.map(t=>','})(n).errors.map(e=>(console.log(\"RESEARCH_BGA_DRC:\"+JSON.stringify({type:e.type,minimum:e.minimum_clearance,actual:e.actual_clearance})),e)).length>0)return;const r=n.map(t=>')+'\n'+diagnostics)
+          assert head.read_text().count('new DdrResearchBga(')==2
+          print('RESEARCH_SELECTED_AR',hashlib.sha256(head.read_bytes()).hexdigest())
+          for name in ['BgaRoutingCopper.ts','getEscapedTraceRoute.ts']:
+              source=bga.parent/name;print('RESEARCH_SELECTED_BGA',name,hashlib.sha256(source.read_bytes()).hexdigest())
+          PY
+      - name: Fresh Core renders at the unchanged 120-second budget
+        working-directory: analysis
+        run: |
+          for side in head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1; done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows=[]
+          for side in ['head']:
+              row=json.loads((Path('../results')/side/'public.json').read_text());rows.append(row)
+              print('STM32_NATIVE_RESEARCH_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','failures','constraints']}}))
+              print('STM32_NATIVE_RESEARCH_PHASES:'+json.dumps({'side':side,'phases':row['phases']}))
+          import re
+          for line in Path('../run-head.log').read_text().splitlines():
+              if 'RESEARCH_BGA_' in line: print(line)
+          for line in Path('../results/head/'+__import__('os').environ['CIRCUIT']+'/render.log').read_text().splitlines():
+              if 'RESEARCH_BGA_' in line: print(line)
+          PY
+      - name: Gate complete connectivity, physical DRC and all five declared pair limits
+        working-directory: analysis
+        run: |
+          cat > assess-native-output.ts <<'TS'
+          import{readFileSync,writeFileSync}from'node:fs'
+          import{pairCouplingReports}from'../bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../bus/lib/route-lengths'
+          const row=JSON.parse(readFileSync('../results/head/public.json','utf8'))
+          if(row.connected!==row.requested||row.status!=='passed'||row.physicalFindings!==0||row.geometryErrors!==0)throw Error('Connectivity or physical regression')
+          if(process.env.CIRCUIT==='stmp157'&&(row.connected!==74||row.status!=='passed'))throw Error('STM32 target did not pass')
+          if(process.env.CIRCUIT==='a13'&&row.connected!==96)throw Error('Lost the prior A13 completion')
+          if(row.connected!==row.requested)process.exit(0)
+          const root='../results/head/'+process.env.CIRCUIT,input=JSON.parse(readFileSync(root+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
+          const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+          const report={circuit:process.env.CIRCUIT,matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)}))}
+          writeFileSync('../results/native-pair-validation.json',JSON.stringify(report,null,2));console.log('STM32_NATIVE_RESEARCH_PAIRS:'+JSON.stringify(report))
+          if(matching.some(r=>!r.matched)||coupling.some(r=>!r.matched))throw Error('A declared matching or coupling bound failed')
+          TS
+          bun assess-native-output.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stm32-regression-${{ matrix.control }}-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/native-pair-validation.json
+            bus-build-*.log
+            core-build-*.log
+          if-no-files-found: warn

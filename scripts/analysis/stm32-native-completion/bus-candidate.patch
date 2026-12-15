@@ -33,7 +33,7 @@ index fc1b514..9d1537c 100644
        this.attempt === surfaceRoutingAttempt &&
        this.options.smoothTuning &&
 diff --git a/lib/escape-site-reservations.ts b/lib/escape-site-reservations.ts
-index 57d6773..c1c2e30 100644
+index 57d6773..52dcdca 100644
 --- a/lib/escape-site-reservations.ts
 +++ b/lib/escape-site-reservations.ts
 @@ -1,7 +1,13 @@
@@ -47,7 +47,7 @@ index 57d6773..c1c2e30 100644
 +  obstacles: Obstacle[]
 +  approaches: Trace[]
 +}
-+type PlannedEscapeSite = BoardPoint & { route: Trace["route"] }
++type PlannedEscapeSite = { center: BoardPoint; route: Trace["route"] }
  
  /** Positions and sizes closer than this, in mm, are the same. */
  const VIA_IN_PAD_TOLERANCE_MM = 1e-6
@@ -62,7 +62,7 @@ index 57d6773..c1c2e30 100644
    if (pads.length === 0) return siteByPad
    const padByReservationPortId: Record<EscapeReservationPortId, Obstacle> =
      Object.fromEntries(
-@@ -359,8 +365,15 @@ function matchEscapeSites({
+@@ -359,8 +365,16 @@ function matchEscapeSites({
      const pad = trace.connectsTo
        ?.map((portId) => padByReservationPortId[portId])
        .find((reservedPad) => reservedPad !== undefined)
@@ -76,11 +76,12 @@ index 57d6773..c1c2e30 100644
 +    )
 +      continue
 +    const via = route.find((point) => point.route_type === "via")
-+    if (pad && via) siteByPad.set(pad, { x: via.x, y: via.y, route })
++    if (pad && via)
++      siteByPad.set(pad, { center: { x: via.x, y: via.y }, route })
    }
    return siteByPad
  }
-@@ -441,8 +454,9 @@ function getViaSiteReservations(
+@@ -441,8 +455,9 @@ function getViaSiteReservations(
      copperLayers,
    }: { demands: PackageEscapeDemand[]; copperLayers: string[] },
    escapeReservationContext: EscapeReservationContext,
@@ -91,7 +92,12 @@ index 57d6773..c1c2e30 100644
    const { viaDiameter } = getViaInPadRules(simpleRouteJson)
    const reservations: Obstacle[] = []
    for (const demand of demands) {
-@@ -478,9 +492,27 @@ function getViaSiteReservations(
+@@ -474,13 +489,31 @@ function getViaSiteReservations(
+       if (!site) continue
+       reservations.push(
+         getViaSiteReservation(
+-          { pad, center: site, layers: [...copperLayers], viaDiameter },
++          { pad, center: site.center, layers: [...copperLayers], viaDiameter },
            escapeReservationContext,
          ),
        )
@@ -120,7 +126,7 @@ index 57d6773..c1c2e30 100644
  }
  
  /**
-@@ -497,7 +529,7 @@ function getViaSiteReservations(
+@@ -497,7 +530,7 @@ function getViaSiteReservations(
   */
  export function getEscapeSiteReservations(
    simpleRouteJson: SimpleRouteJson,
@@ -129,7 +135,7 @@ index 57d6773..c1c2e30 100644
    const copperLayers = getCopperLayerNames(simpleRouteJson.layerCount)
    const connMap = getIdConnectivityMap(simpleRouteJson)
    const componentPadsByNetId: Record<SrjNetId, Obstacle[]> = {}
-@@ -521,19 +553,19 @@ export function getEscapeSiteReservations(
+@@ -521,19 +554,19 @@ export function getEscapeSiteReservations(
      componentPadsByNetId,
    }
    const demands = getPackageEscapeDemands(escapeReservationContext)
@@ -166,7 +172,7 @@ index 57d6773..c1c2e30 100644
  }
 diff --git a/lib/get-surface-attachment-cost.ts b/lib/get-surface-attachment-cost.ts
 new file mode 100644
-index 0000000..0b927f8
+index 0000000..9303a92
 --- /dev/null
 +++ b/lib/get-surface-attachment-cost.ts
 @@ -0,0 +1,52 @@
@@ -200,24 +206,24 @@ index 0000000..0b927f8
 +    const a = path[i - 1],
 +      b = path[i]
 +    const span = distance(a, b)
-+    cost +=
-+      span *
-+      (softPenalty && !softScenes[plane].visible(a, b) ? 1 + softPenalty : 1)
-+    if (history) {
-+      const samples = Math.max(1, Math.ceil(span / history.step))
-+      for (let j = 0; j < samples; j++) {
-+        const t = (j + 0.5) / samples,
-+          x = Math.round(
-+            (a.x + (b.x - a.x) * t - history.bounds.minX) / history.step,
-+          ),
-+          y = Math.round(
-+            (a.y + (b.y - a.y) * t - history.bounds.minY) / history.step,
-+          )
-+        if (x >= 0 && x < historyColumns && y >= 0 && y < historyRows)
-+          cost +=
-+            (span / samples) *
-+            (history.values[plane]?.[x + y * historyColumns] ?? 0)
-+      }
++    let segmentCost = span
++    if (softPenalty && !softScenes[plane].visible(a, b))
++      segmentCost = span * (1 + softPenalty)
++    cost += segmentCost
++    if (!history) continue
++    const samples = Math.max(1, Math.ceil(span / history.step))
++    for (let j = 0; j < samples; j++) {
++      const t = (j + 0.5) / samples
++      const x = Math.round(
++        (a.x + (b.x - a.x) * t - history.bounds.minX) / history.step,
++      )
++      const y = Math.round(
++        (a.y + (b.y - a.y) * t - history.bounds.minY) / history.step,
++      )
++      if (x >= 0 && x < historyColumns && y >= 0 && y < historyRows)
++        cost +=
++          (span / samples) *
++          (history.values[plane]?.[x + y * historyColumns] ?? 0)
 +    }
 +  }
 +  return cost
@@ -307,21 +313,30 @@ index e826192..7afe46d 100644
          maxExpansions: options.maxExpansions ?? 900000,
        },
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
-index 4d58b42..8c646ac 100644
+index 4d58b42..3a6a4fb 100644
 --- a/lib/plan-shared-pair-corridors.ts
 +++ b/lib/plan-shared-pair-corridors.ts
-@@ -243,7 +243,9 @@ export function* planSharedPairCorridors(options: {
+@@ -221,6 +221,10 @@ export function* planSharedPairCorridors(options: {
+     const neighborCopper = neighbors.flatMap((choice) =>
+       choice.copper.flatMap((record) => record.copper),
+     )
++    // Establish a first candidate before limiting alternative proposals.
++    // Every yield still consumes the parent solver's work and time budget.
++    let proposalSteps = 6000
++    if (domains[index].length === 0) proposalSteps = Infinity
+     const search = runBoundedRouting(
+       routeCoupledPair(
+         local,
+@@ -243,7 +247,7 @@ export function* planSharedPairCorridors(options: {
              : { handoffOffsets: variant }),
          },
        ),
 -      6000,
-+      // Establish a first candidate before limiting alternative proposals.
-+      // Every yield still consumes the parent solver's work and time budget.
-+      domains[index].length ? 6000 : Infinity,
++      proposalSteps,
      )
      let state = search.next()
      try {
-@@ -299,18 +301,31 @@ export function* planSharedPairCorridors(options: {
+@@ -299,18 +303,31 @@ export function* planSharedPairCorridors(options: {
      hasSharedPairNets(input)
    )
      preferredSearches.push(
@@ -360,7 +375,7 @@ index 4d58b42..8c646ac 100644
    } of orderedSearches) {
      const hasUnplannedPairs = domains.some((choices) => choices.length === 0)
      for (const index of pairs.keys()) {
-@@ -325,13 +340,15 @@ export function* planSharedPairCorridors(options: {
+@@ -325,13 +342,15 @@ export function* planSharedPairCorridors(options: {
          continue
        let layers = pairLayers(index)
        if (firstLayerOnly) layers = layers.slice(0, 1)
