@@ -38,8 +38,8 @@ jobs:
               if side=='head':
                   before='(bus) => paired.size === 0 || hasBusLengthConstraints(bus)';assert source.count(before)==1
                   source=source.replace(before,'(bus) => hasBusLengthConstraints(bus)')
-                  before='frozen.size > 0 && !twoViaNames.has(targets[index].name)';assert source.count(before)==1
-                  source=source.replace(before,'!twoViaNames.has(targets[index].name)')
+                  before='frozen.size > 0 && !twoViaNames.has(targets[index2].name)';assert source.count(before)==1
+                  source=source.replace(before,'!twoViaNames.has(targets[index2].name)')
               source+='''
               const profileSurfaceBridge=routeSurfaceBridge;
               let observedBridgeSerial=0;
