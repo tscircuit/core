@@ -1,0 +1,1496 @@
+{
+  "schema": 1,
+  "run": "https://github.com/tscircuit/core/actions/runs/49439685846",
+  "status": "All ten paired gates passed; AM3352 acceptance and gallery still pending",
+  "published": {
+    "sdk": "0.0.3353",
+    "core": "0.0.2532",
+    "autorouter": "0.0.1179",
+    "bus": "0.0.84",
+    "fanout": "0.0.108",
+    "checks": "0.0.285"
+  },
+  "candidate": {
+    "core": "c5405e9d7597463daee1d4399d7cbb4dd52ae626",
+    "bus": "6608d6fe784542343e22ce5b0b1d033df5edb59a",
+    "fanout": "8a0e3271cee4fdbe48b4b093d952711085789fad",
+    "benchmark": "963e0deb3f8c915d09b42ec3e80eda45cfe86d82",
+    "busPackage": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@6608d6f",
+    "installedAndBuiltBusHash": "37bb6c8315b02c12d40879ab683676d364d81935117a29d4f60d3f3a64956621",
+    "coreBundleHash": "0f8f6df284a5e589c641d547337e103a6422ebd4483ec1bdde2a70e44b1e1bed"
+  },
+  "settings": {
+    "bun": "1.4.3",
+    "runner": "blacksmith-8vcpu-ubuntu-2404",
+    "perBoardSeconds": 120,
+    "sampleWorkers": 1,
+    "installs": "copyfile, separate inodes, equal published manifest trees before replacing only packaged Core files"
+  },
+  "scope": "Both sides use the same expanded six-pair A13 request. The old published three-pair A13 request already connected96/96; no claim of new original-board connectivity.",
+  "connected": {
+    "base": 310,
+    "head": 406,
+    "requested": 610
+  },
+  "unchangedOtherNineCopperHashes": true,
+  "pairs": [
+    {
+      "board": "orangecrab",
+      "base": {
+        "side": "base",
+        "circuit": "orangecrab",
+        "status": "passed",
+        "connected": 50,
+        "requested": 50,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 16.907986009000002,
+        "peakMiB": 1407.20703125,
+        "copperHash": "09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7",
+        "fixtureHash": "d4b802885c286637ea8d7166c49ba0c8d14056d8e86eb95c483abb5fe82c5e31",
+        "userTsxHash": "dec3430a3dd97b9e980c6fb436c59c8b7c9711a0cf1510624ea59b20cef194df",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 0.9999990100473326,
+            "limitMm": 1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.986965251762701,
+            "limitMm": 1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.9999990000000061,
+            "limitMm": 1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.2699990000000092,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.25399899999998965,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.2699989999999985,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.24096525176268813,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.21384078209640833,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.5239989999999963,
+            "limitMm": 2.54
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.8161836242964071,
+            "limitMm": 2.54
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "orangecrab",
+        "status": "passed",
+        "connected": 50,
+        "requested": 50,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 17.663368016,
+        "peakMiB": 1376.3125,
+        "copperHash": "09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7",
+        "fixtureHash": "d4b802885c286637ea8d7166c49ba0c8d14056d8e86eb95c483abb5fe82c5e31",
+        "userTsxHash": "dec3430a3dd97b9e980c6fb436c59c8b7c9711a0cf1510624ea59b20cef194df",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 0.9999990100473326,
+            "limitMm": 1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.986965251762701,
+            "limitMm": 1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.9999990000000061,
+            "limitMm": 1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.2699990000000092,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.25399899999998965,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.2699989999999985,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.24096525176268813,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.21384078209640833,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.5239989999999963,
+            "limitMm": 2.54
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.8161836242964071,
+            "limitMm": 2.54
+          }
+        ]
+      }
+    },
+    {
+      "board": "h3",
+      "base": {
+        "side": "base",
+        "circuit": "h3",
+        "status": "timeout",
+        "connected": 0,
+        "requested": 53,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 120.030376148,
+        "peakMiB": 1216.65625,
+        "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "fixtureHash": "5eb3790b04c95ea93001e979bc8d4823b43573532d899a94588a946a5176a209",
+        "userTsxHash": "9d8a863f6c978759d5e1c9a459b431acdb7f4a7b1c4aec99323f04afeb8682dc",
+        "historicalConstraints": [
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.254
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.254
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.254
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 20.32
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 15.24
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.327098
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.16774
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "h3",
+        "status": "timeout",
+        "connected": 0,
+        "requested": 53,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 120.032489078,
+        "peakMiB": 1319.80859375,
+        "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "fixtureHash": "5eb3790b04c95ea93001e979bc8d4823b43573532d899a94588a946a5176a209",
+        "userTsxHash": "9d8a863f6c978759d5e1c9a459b431acdb7f4a7b1c4aec99323f04afeb8682dc",
+        "historicalConstraints": [
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.254
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.254
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.254
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 20.32
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 15.24
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.327098
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.16774
+          }
+        ]
+      }
+    },
+    {
+      "board": "a64",
+      "base": {
+        "side": "base",
+        "circuit": "a64",
+        "status": "failed",
+        "connected": 0,
+        "requested": 77,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 9.617402917,
+        "peakMiB": 1724.94921875,
+        "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "fixtureHash": "52d080be23bb355f91f97e2d499d929063c9f608b03157215f367fb530690a62",
+        "userTsxHash": "83dceff4b39ff75d643a67f997f41152aae20e6cd2a85d5ab11ab07b10ebe354",
+        "historicalConstraints": [
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.895291
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.974587
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.553798
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.054759
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.045185
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 2.185016
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.48567
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.005948
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.980346
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.001616
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.018126
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.559146
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "a64",
+        "status": "failed",
+        "connected": 0,
+        "requested": 77,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 9.351670819,
+        "peakMiB": 1727.390625,
+        "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "fixtureHash": "52d080be23bb355f91f97e2d499d929063c9f608b03157215f367fb530690a62",
+        "userTsxHash": "83dceff4b39ff75d643a67f997f41152aae20e6cd2a85d5ab11ab07b10ebe354",
+        "historicalConstraints": [
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.27
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.895291
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.974587
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.553798
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.054759
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.045185
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 2.185016
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.48567
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.005948
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.980346
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.001616
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.018126
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 1.559146
+          }
+        ]
+      }
+    },
+    {
+      "board": "stmp157",
+      "base": {
+        "side": "base",
+        "circuit": "stmp157",
+        "status": "timeout",
+        "connected": 0,
+        "requested": 74,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 120.02861888700001,
+        "peakMiB": 1114.9765625,
+        "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+        "userTsxHash": "fcd4ab933d9251ad4379e93ec3ed3e2ae94b1dc16f636742453a0aa2657cd145",
+        "historicalConstraints": []
+      },
+      "head": {
+        "side": "head",
+        "circuit": "stmp157",
+        "status": "timeout",
+        "connected": 0,
+        "requested": 74,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 120.03125068499999,
+        "peakMiB": 1163.796875,
+        "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+        "userTsxHash": "fcd4ab933d9251ad4379e93ec3ed3e2ae94b1dc16f636742453a0aa2657cd145",
+        "historicalConstraints": []
+      }
+    },
+    {
+      "board": "a13",
+      "base": {
+        "side": "base",
+        "circuit": "a13",
+        "status": "timeout",
+        "connected": 0,
+        "requested": 96,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 120.17763487600001,
+        "peakMiB": 4201.2734375,
+        "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "fixtureHash": "1d2f7904d70200afa2827079a2f5c82463bea147b5917354c0c0cecdb1f7e011",
+        "userTsxHash": "cf9f657bcd9e77177b90001128c127280f6aff7b9e4ad768ff0f303417b5667a",
+        "historicalConstraints": [
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 2.287858
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.226855
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 2.46337
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.644203
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 0.605243
+          },
+          {
+            "status": "incomplete",
+            "actualSkewMm": null,
+            "limitMm": 18.616186
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "a13",
+        "status": "passed",
+        "connected": 96,
+        "requested": 96,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 92.022748071,
+        "peakMiB": 1994.6171875,
+        "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020",
+        "fixtureHash": "1d2f7904d70200afa2827079a2f5c82463bea147b5917354c0c0cecdb1f7e011",
+        "userTsxHash": "cf9f657bcd9e77177b90001128c127280f6aff7b9e4ad768ff0f303417b5667a",
+        "historicalConstraints": [
+          {
+            "status": "exceeded",
+            "actualSkewMm": 12.907589369827257,
+            "limitMm": 2.287858
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.11539022288033962,
+            "limitMm": 0.226855
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 14.435260466731926,
+            "limitMm": 2.46337
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.1999980000000221,
+            "limitMm": 0.644203
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.19999799999999013,
+            "limitMm": 0.605243
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 16.525942574076478,
+            "limitMm": 18.616186
+          }
+        ]
+      }
+    },
+    {
+      "board": "h616",
+      "base": {
+        "side": "base",
+        "circuit": "h616",
+        "status": "passed",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 116.263197116,
+        "peakMiB": 1827.5703125,
+        "copperHash": "31d0dc7c3a3d93282633c2cf64176d2ec1d1dc017aee14f785d3133ed9612811",
+        "fixtureHash": "64aacd287e030ccced3c4351d7db984d0df0a23c4f59a335a4289ee8dc377b82",
+        "userTsxHash": "89158a2a82f1262b2f9aea1d96369bb9178d656b386298abd96efc286edd7ec2",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 5.407544375304731,
+            "limitMm": 6.35
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.9651252168414768,
+            "limitMm": 2.54
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.9230304008743282,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 6.889029583862783,
+            "limitMm": 4.445
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 7.045651225561116,
+            "limitMm": 4.445
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 2.0619105354343894,
+            "limitMm": 3.175
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 5.079998999999997,
+            "limitMm": 7.546898
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09999899999999684,
+            "limitMm": 0.359685
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 4.000703528899063,
+            "limitMm": 5.381748
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09999899999999151,
+            "limitMm": 2.615682
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.07619900000038449,
+            "limitMm": 0.096629
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 12.861514292926142,
+            "limitMm": 15.907342
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "h616",
+        "status": "passed",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 118.004832066,
+        "peakMiB": 1835.4375,
+        "copperHash": "31d0dc7c3a3d93282633c2cf64176d2ec1d1dc017aee14f785d3133ed9612811",
+        "fixtureHash": "64aacd287e030ccced3c4351d7db984d0df0a23c4f59a335a4289ee8dc377b82",
+        "userTsxHash": "89158a2a82f1262b2f9aea1d96369bb9178d656b386298abd96efc286edd7ec2",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 5.407544375304731,
+            "limitMm": 6.35
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.9651252168414768,
+            "limitMm": 2.54
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.9230304008743282,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 6.889029583862783,
+            "limitMm": 4.445
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 7.045651225561116,
+            "limitMm": 4.445
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 2.0619105354343894,
+            "limitMm": 3.175
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 5.079998999999997,
+            "limitMm": 7.546898
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09999899999999684,
+            "limitMm": 0.359685
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 4.000703528899063,
+            "limitMm": 5.381748
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09999899999999151,
+            "limitMm": 2.615682
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.07619900000038449,
+            "limitMm": 0.096629
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 12.861514292926142,
+            "limitMm": 15.907342
+          }
+        ]
+      }
+    },
+    {
+      "board": "butterstick",
+      "base": {
+        "side": "base",
+        "circuit": "butterstick",
+        "status": "passed",
+        "connected": 55,
+        "requested": 55,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 100.45329803599999,
+        "peakMiB": 2772.5078125,
+        "copperHash": "9020de10abfd110e86e3ae7c3ceeb1547c8162043973ac3e838a7b1d35041205",
+        "fixtureHash": "3d3b3eed75a4638259c4d139f61be5ad9140fd13ec401bf6e2d17d2940aaee59",
+        "userTsxHash": "a4455e559942114567d3cf9c741018f86a4ed71a963112482a1036548574705d",
+        "historicalConstraints": [
+          {
+            "status": "exceeded",
+            "actualSkewMm": 19.552080421940808,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.25399800000007566,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 28.109726414201937,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.14512871047346287,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539980000002906,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 2.328704791221721,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 10.433590825394976,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 30.10780620312659,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.24342681113305176,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 52.65658810811764,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539980000000295,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539979999997115,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 2.5039057036000028,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 25.065765969560687,
+            "limitMm": 2.54
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "butterstick",
+        "status": "passed",
+        "connected": 55,
+        "requested": 55,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 111.35804959400001,
+        "peakMiB": 2418.3125,
+        "copperHash": "9020de10abfd110e86e3ae7c3ceeb1547c8162043973ac3e838a7b1d35041205",
+        "fixtureHash": "3d3b3eed75a4638259c4d139f61be5ad9140fd13ec401bf6e2d17d2940aaee59",
+        "userTsxHash": "a4455e559942114567d3cf9c741018f86a4ed71a963112482a1036548574705d",
+        "historicalConstraints": [
+          {
+            "status": "exceeded",
+            "actualSkewMm": 19.552080421940808,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.25399800000007566,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 28.109726414201937,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.14512871047346287,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539980000002906,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 2.328704791221721,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 10.433590825394976,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 30.10780620312659,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.24342681113305176,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 52.65658810811764,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539980000000295,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539979999997115,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 2.5039057036000028,
+            "limitMm": 2.54
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 25.065765969560687,
+            "limitMm": 2.54
+          }
+        ]
+      }
+    },
+    {
+      "board": "glider",
+      "base": {
+        "side": "base",
+        "circuit": "glider",
+        "status": "passed",
+        "connected": 49,
+        "requested": 49,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 37.955774360999996,
+        "peakMiB": 1681.7578125,
+        "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+        "fixtureHash": "fc9a6ee9257dbbc3007eb0e5c779d2396a54592a0c1cfd2c63e466c9ccb053d0",
+        "userTsxHash": "5aca96d97628b920ec938f49801fd9758d23fd8398fab980739f0582d63663db",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 0.09757359312880354,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539979999999993,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09757359312880709,
+            "limitMm": 0.254
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "glider",
+        "status": "passed",
+        "connected": 49,
+        "requested": 49,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 37.183917731,
+        "peakMiB": 1396.234375,
+        "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+        "fixtureHash": "fc9a6ee9257dbbc3007eb0e5c779d2396a54592a0c1cfd2c63e466c9ccb053d0",
+        "userTsxHash": "5aca96d97628b920ec938f49801fd9758d23fd8398fab980739f0582d63663db",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 0.09757359312880354,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2539979999999993,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09757359312880709,
+            "limitMm": 0.254
+          }
+        ]
+      }
+    },
+    {
+      "board": "imx6",
+      "base": {
+        "side": "base",
+        "circuit": "imx6",
+        "status": "passed",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 66.298598924,
+        "peakMiB": 4166.28515625,
+        "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+        "fixtureHash": "285fb424a345174cf4da3da44726d47a212bb0e59e8850d40a5ff14f254b1c3d",
+        "userTsxHash": "2c8f4a50de4e898b2774abf7d1fbfd2865212acaefc97c04b9a2dc52ebcad131",
+        "historicalConstraints": [
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000000076,
+            "limitMm": null
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000005263,
+            "limitMm": null
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 20.11911740211187,
+            "limitMm": null
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.2336297433568575,
+            "limitMm": 0.1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.11684432786704946,
+            "limitMm": 0.127
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.6349990000000076,
+            "limitMm": 0.635
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2336297433568575,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000000076,
+            "limitMm": null
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.6349990000005263,
+            "limitMm": 0.635
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.025713478624567188,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000005263,
+            "limitMm": null
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.6349990000011871,
+            "limitMm": 0.635
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000011871,
+            "limitMm": null
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.269999000000162,
+            "limitMm": 1.27
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 1.269999000000162,
+            "limitMm": null
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "imx6",
+        "status": "passed",
+        "connected": 53,
+        "requested": 53,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 63.17813807900001,
+        "peakMiB": 3053.7109375,
+        "copperHash": "2f599fc139bafc028f5a9de64f0c59f6387cdd9c5c0bd7d02d1465d05d174803",
+        "fixtureHash": "285fb424a345174cf4da3da44726d47a212bb0e59e8850d40a5ff14f254b1c3d",
+        "userTsxHash": "2c8f4a50de4e898b2774abf7d1fbfd2865212acaefc97c04b9a2dc52ebcad131",
+        "historicalConstraints": [
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000000076,
+            "limitMm": null
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000005263,
+            "limitMm": null
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 20.11911740211187,
+            "limitMm": null
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.2336297433568575,
+            "limitMm": 0.1
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.11684432786704946,
+            "limitMm": 0.127
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.6349990000000076,
+            "limitMm": 0.635
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.2336297433568575,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000000076,
+            "limitMm": null
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.6349990000005263,
+            "limitMm": 0.635
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.025713478624567188,
+            "limitMm": 0.254
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000005263,
+            "limitMm": null
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.6349990000011871,
+            "limitMm": 0.635
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 0.6349990000011871,
+            "limitMm": null
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.269999000000162,
+            "limitMm": 1.27
+          },
+          {
+            "status": "exceeded",
+            "actualSkewMm": 1.269999000000162,
+            "limitMm": null
+          }
+        ]
+      }
+    },
+    {
+      "board": "icepi",
+      "base": {
+        "side": "base",
+        "circuit": "icepi",
+        "status": "passed",
+        "connected": 50,
+        "requested": 50,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 43.148191784000005,
+        "peakMiB": 2031.0390625,
+        "copperHash": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+        "fixtureHash": "b57d74e13dce25c63176a709ec9943be3d6c56188e65f6f05acec0622b54072d",
+        "userTsxHash": "7f5b020edcc7df8b6d8561ca6256b13699ed09cdd6fa5ff1e1246d5a0f189622",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 1.2699990000000412,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.07771500000001552,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.171112537128277,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.1215534702342751,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09581779859696482,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 6.40604164786977,
+            "limitMm": 20.32
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 14.9186256866884,
+            "limitMm": 15.24
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.07771499999997644,
+            "limitMm": 0.077716
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.1215534702342822,
+            "limitMm": 0.218502
+          }
+        ]
+      },
+      "head": {
+        "side": "head",
+        "circuit": "icepi",
+        "status": "passed",
+        "connected": 50,
+        "requested": 50,
+        "physicalFindings": 0,
+        "geometryErrors": 0,
+        "seconds": 43.342939008,
+        "peakMiB": 1731.7890625,
+        "copperHash": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+        "fixtureHash": "b57d74e13dce25c63176a709ec9943be3d6c56188e65f6f05acec0622b54072d",
+        "userTsxHash": "7f5b020edcc7df8b6d8561ca6256b13699ed09cdd6fa5ff1e1246d5a0f189622",
+        "historicalConstraints": [
+          {
+            "status": "met",
+            "actualSkewMm": 1.2699990000000412,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.07771500000001552,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 1.171112537128277,
+            "limitMm": 1.27
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.1215534702342751,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.09581779859696482,
+            "limitMm": 0.254
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 6.40604164786977,
+            "limitMm": 20.32
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 14.9186256866884,
+            "limitMm": 15.24
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.07771499999997644,
+            "limitMm": 0.077716
+          },
+          {
+            "status": "met",
+            "actualSkewMm": 0.1215534702342822,
+            "limitMm": 0.218502
+          }
+        ]
+      }
+    }
+  ],
+  "declaredConstraintReports": [
+    {
+      "side": "base",
+      "board": "icepi",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 6.103312311352463
+      },
+      "lengths": {
+        "passed": 7,
+        "total": 7
+      }
+    },
+    {
+      "side": "head",
+      "board": "icepi",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 6.103312311352463
+      },
+      "lengths": {
+        "passed": 7,
+        "total": 7
+      }
+    },
+    {
+      "side": "head",
+      "board": "a13",
+      "pairCoupling": {
+        "passed": 6,
+        "total": 6,
+        "worstUncoupledMm": 7.253702837821576
+      },
+      "lengths": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    {
+      "side": "base",
+      "board": "butterstick",
+      "pairCoupling": {
+        "passed": 6,
+        "total": 6,
+        "worstUncoupledMm": 7.044431460340643
+      },
+      "lengths": {
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "side": "head",
+      "board": "butterstick",
+      "pairCoupling": {
+        "passed": 6,
+        "total": 6,
+        "worstUncoupledMm": 7.044431460340643
+      },
+      "lengths": {
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "side": "base",
+      "board": "h616",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 7.169734933887106
+      },
+      "lengths": {
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "side": "head",
+      "board": "h616",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 7.169734933887106
+      },
+      "lengths": {
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "side": "base",
+      "board": "glider",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 6.224167314611043
+      },
+      "lengths": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    {
+      "side": "head",
+      "board": "glider",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 6.224167314611043
+      },
+      "lengths": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    {
+      "side": "base",
+      "board": "orangecrab",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 5.09055532323929
+      },
+      "lengths": {
+        "passed": 10,
+        "total": 10
+      }
+    },
+    {
+      "side": "head",
+      "board": "orangecrab",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 5.09055532323929
+      },
+      "lengths": {
+        "passed": 10,
+        "total": 10
+      }
+    },
+    {
+      "side": "base",
+      "board": "imx6",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 7.487795406145993
+      },
+      "lengths": {
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "side": "head",
+      "board": "imx6",
+      "pairCoupling": {
+        "passed": 3,
+        "total": 3,
+        "worstUncoupledMm": 7.487795406145993
+      },
+      "lengths": {
+        "passed": 8,
+        "total": 8
+      }
+    }
+  ],
+  "limits": [
+    "Two A13 original-board full-series byte preservation targets remain exceeded; six declared pair limits pass.",
+    "No full signal-integrity closure claim; short CPU clock minimumcoupled fraction remains11.6%.",
+    "One paired timing/memory observation perboard; ButterStick100.45->111.36sec while prior corrected-source preflight102.83->91.49sec. Do not claim timing invariance or broad speedup.",
+    "Incomplete boards are not DRC-passing completions: H3 and STM32timeout;A64routingfailed.",
+    "Direct autorouter implementation is unchanged; nofreshDataset18runclaimed."
+  ],
+  "svg": {
+    "run": 49440145368,
+    "acceptedBusSignals": 94,
+    "skewPassed": 6,
+    "couplingPassed": 6,
+    "physicalFindings": 0,
+    "seconds": 87.608869665,
+    "identicalGeometryElements": true,
+    "beforeHash": "9da1ed0ff78ad1d5b64603dac3d33feab2d5b82247c05e3436ad2c9bebff6275",
+    "freshHash": "0e5c2e23d340a7f119c5118d1df40df7dbf8c8812e9be843dba73128e7b9cb93",
+    "note": "Only non-geometric polyline attributes differ; retain the existing public snapshot to avoid unrelated serialization churn."
+  }
+}
