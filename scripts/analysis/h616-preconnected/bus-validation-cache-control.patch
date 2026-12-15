@@ -1,0 +1,45 @@
+diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
+index d9d0474..63ca8d3 100644
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -825,27 +825,31 @@ export function* routeCoupledPairTopology({
+                 fixed,
+                 trim,
+               )
++              const shapeKey = requirePackageCoupling
++                ? pairRouteKey(shaped)
++                : undefined
++              if (shapeKey && finishedNativeShapes.has(shapeKey)) {
++                finished = finishedNativeShapes.get(shapeKey) ?? undefined
++                if (finished) break
++                continue
++              }
+               if (
+                 !routeAnglesAreConventional(shaped) ||
+                 sharedPairSpacingReports(pairInput, shaped).some(
+                   (p) => !p.matched,
+                 )
+-              )
++              ) {
++                if (shapeKey) finishedNativeShapes.set(shapeKey, null)
+                 continue
++              }
+               if (
+                 shaped.some(
+                   (trace) =>
+                     length(trace.route) >
+                     maximumCarrierLength(input, trace.connection_name!) + 1e-7,
+                 )
+-              )
+-                continue
+-              const shapeKey = requirePackageCoupling
+-                ? pairRouteKey(shaped)
+-                : undefined
+-              if (shapeKey && finishedNativeShapes.has(shapeKey)) {
+-                finished = finishedNativeShapes.get(shapeKey) ?? undefined
+-                if (finished) break
++              ) {
++                if (shapeKey) finishedNativeShapes.set(shapeKey, null)
+                 continue
+               }
+               let tuningKey: string | undefined
