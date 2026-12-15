@@ -92,11 +92,17 @@ jobs:
           }
           TS
           bun check-resolution.ts
-      - name: Build the existing Bus PR into the same pinned Core source
+      - name: Build Core with the existing Bus PR's actual published preview
         run: |
-          (cd candidate-bus && bun install --backend copyfile --ignore-scripts && bun run build > ../candidate-bus-build.log 2>&1)
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import json
+          path=Path('candidate-core/package.json');value=json.loads(path.read_text())
+          value['devDependencies']['@tscircuit/bus-lanes-solver']='https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@e3f5024'
+          path.write_text(json.dumps(value,indent=2)+'\n')
+          PYTHON
           (cd candidate-core && bun install --backend copyfile --ignore-scripts)
-          cp candidate-bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          sha256sum candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
           (cd candidate-core && bun run build > ../candidate-core-build.log 2>&1)
           for side in bus_only head; do cp candidate-core/dist/index.js analysis/.runtime/$side/node_modules/@tscircuit/core/dist/index.js; done
           python3 - <<'PYTHON'
@@ -108,7 +114,7 @@ jobs:
           assert b'firstEndEscapes' in paths[0].read_bytes()
           for side in ['base','bus_only','head']:
               path=Path('analysis/.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'
-              print('FINAL_EXECUTED_CORE',side,hashlib.sha256(path.read_bytes()).hexdigest())
+              print('ACTUAL_PREVIEW_CORE',side,hashlib.sha256(path.read_bytes()).hexdigest())
           PYTHON
       - name: Preflight the common numeric validators
         working-directory: validator-bus
