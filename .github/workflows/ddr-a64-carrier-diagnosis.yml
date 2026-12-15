@@ -1,0 +1,89 @@
+name: Diagnose native A64 carrier planning against the active Bus PR
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-a64-carrier-diagnosis.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    env: {CIRCUIT: a64}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 09434f3990f79c3ff2e1b2de6e599fe28dddcfe5, path: candidate-core, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: bus-base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: ffc9d4aeeb8a56f37cde348b67eb81b14660e0a7, path: bus-head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Add observation-only numeric pipeline diagnostics
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          observation='''
+          import {BusLanesPipelineSolver as ObservedBus} from "./bus-lanes-pipeline-solver"
+          const observedStep=ObservedBus.prototype._step
+          const priorStates=new WeakMap<object,string>()
+          ObservedBus.prototype._step=function(){
+            const result=observedStep.call(this),solver=this as any
+            if(solver.iterations%1000!==0&&!solver.failed&&!solver.solved)return result
+            const state=solver.stats.nativeGroups??solver.stats.nativeSingleCarrier??{}
+            const row={phase:solver.phase,iterations:solver.iterations,pass:state.pass,collisions:state.collisions,unfinished:state.unfinished?.length,completed:state.completedConnections,group:solver.routingInput.buses?.findIndex((bus:any)=>(bus.name??bus.busId)===state.groupName),traces:solver.traces?.length,solved:solver.solved,failed:solver.failed,connections:solver.routingInput.connections.length,pairs:solver.routingInput.differentialPairs?.length,couplingLimits:solver.routingInput.differentialPairs?.filter((pair:any)=>pair.maxUncoupledLength!==undefined).length}
+            const key=JSON.stringify(row)
+            if(priorStates.get(this)!==key){priorStates.set(this,key);console.log("A64_NATIVE_PIPELINE:"+key)}
+            return result
+          }
+          '''
+          for side in ['base','head']:
+              path=Path('bus-'+side+'/lib/index.ts');path.write_text(path.read_text()+'\n'+observation)
+          PY
+      - name: Build both Bus sources and the same Core source
+        run: |
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          for side in base head; do
+            (cd bus-$side && bun install --backend copyfile --ignore-scripts && bun run build > ../bus-$side-build.log 2>&1)
+            cp bus-$side/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            (cd candidate-core && bun run build > ../core-$side-build.log 2>&1)
+            cp candidate-core/dist/index.js core-$side.js
+            sha256sum core-$side.js bus-$side/dist/index.js
+          done
+      - name: Install independent published runtimes
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3364','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          entries=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['base','head']]
+          assert entries[0].stat().st_ino!=entries[1].stat().st_ino
+          for side,entry in zip(['base','head'],entries):entry.write_bytes(Path('../core-'+side+'.js').read_bytes())
+          PY
+      - name: Run unchanged native A64 through Core and inspect pipeline progress
+        working-directory: analysis
+        run: |
+          for side in base head; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side a64 "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('../results')/side;row=json.loads((root/'public.json').read_text())
+              print('A64_ACTIVE_PR_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash']}}))
+              path=root/'a64/render.log'
+              for line in path.read_text().splitlines():
+                  if 'A64_NATIVE_PIPELINE:'in line:print('A64_DIAG_'+side+':'+line)
+          PY
