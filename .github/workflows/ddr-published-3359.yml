@@ -45,6 +45,11 @@ jobs:
           assert ar_entries[0].read_bytes()==ar_entries[1].read_bytes()
           for side,path in zip(['base','head'],core_entries):print('PUBLISHED_SELECTED_CORE',side,hashlib.sha256(path.read_bytes()).hexdigest())
           PY
+      - name: Prepare and verify numeric validation dependencies before renders
+        working-directory: bus
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          bun -e 'await import("./lib/pair-coupling.ts"); await import("./lib/route-lengths.ts")'
       - name: Fresh Core renders at the unchanged 120-second budget
         working-directory: analysis
         run: |
@@ -74,7 +79,6 @@ jobs:
             writeFileSync('../numeric/'+side+'-pair-validation.json',JSON.stringify(report));console.log('PUBLISHED3359_PAIRS:'+JSON.stringify(report))
           }
           TS
-          ln -s "$GITHUB_WORKSPACE/analysis/.runtime/head/node_modules" ../bus/node_modules
           bun assess-native-output.ts
       - name: Retrieve only the previously approved H616 routing input
         if: always() && matrix.circuit == 'h616'
