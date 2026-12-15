@@ -40,9 +40,10 @@ test("manual diagonal <trace pcbPath thickness={0} /> crossed by autorouted trac
     property_name: "thickness",
     property_value: 0,
   })
-  expect(invalidPropErrors[0]!.message).toContain(
-    "from:.R1 > .pin2 to:.R2 > .pin1",
+  expect(invalidPropErrors[0]!.message).toBe(
+    "Invalid thickness (0mm) on <trace(from:.R1 > .pin2 to:.R2 > .pin1) />: trace thickness must be greater than 0; falling back to 0.1mm.",
   )
+  expect(invalidPropErrors[0]!.message).not.toMatch(/<trace#\d+/)
 
   const pcbTraces = circuit.db.pcb_trace.list()
   expect(pcbTraces).toHaveLength(2)
@@ -104,8 +105,10 @@ test("named manual diagonal <trace thickness={0} /> with explicit <autoroutingph
     property_name: "thickness",
     property_value: 0,
   })
-  expect(invalidPropErrors[0]!.message).toContain('name="diag_r1_r2"')
-  expect(invalidPropErrors[0]!.message).toContain("0.2mm")
+  expect(invalidPropErrors[0]!.message).toBe(
+    'Invalid thickness (0mm) on <trace(from:.R1 > .pin2 to:.R2 > .pin1) /> (name="diag_r1_r2"): trace thickness must be greater than 0; falling back to 0.2mm.',
+  )
+  expect(invalidPropErrors[0]!.message).not.toMatch(/<trace#\d+/)
 
   const pcbTraces = circuit.db.pcb_trace.list()
   expect(pcbTraces).toHaveLength(2)
@@ -165,12 +168,18 @@ test("negative thickness and zero width alias report source_invalid_component_pr
     property_name: "thickness",
     property_value: -0.1,
   })
-  expect(invalidPropErrors[0]!.message).toContain('name="manual_neg"')
+  expect(invalidPropErrors[0]!.message).toContain(
+    '<trace(from:.R1 > .pin2 to:.R2 > .pin1) /> (name="manual_neg")',
+  )
+  expect(invalidPropErrors[0]!.message).not.toMatch(/<trace#\d+/)
   expect(invalidPropErrors[1]).toMatchObject({
     property_name: "width",
     property_value: 0,
   })
-  expect(invalidPropErrors[1]!.message).toContain('name="auto_zero_width"')
+  expect(invalidPropErrors[1]!.message).toContain(
+    '<trace(from:.R3 > .pin2 to:.R4 > .pin1) /> (name="auto_zero_width")',
+  )
+  expect(invalidPropErrors[1]!.message).not.toMatch(/<trace#\d+/)
 
   const pcbTraces = circuit.db.pcb_trace.list()
   expect(pcbTraces).toHaveLength(2)
