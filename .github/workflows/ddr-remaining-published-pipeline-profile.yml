@@ -1,0 +1,82 @@
+name: Observe remaining timed-out DDR carrier stages on the actual SDK
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-remaining-published-pipeline-profile.yml]
+permissions: {contents: read}
+jobs:
+  profile:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the actual latest SDK without routing overrides
+        run: |
+          mkdir -p .runtime/published
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root=Path('.runtime/published')
+          (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+          (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+          (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          (cd .runtime/published && bun install --backend copyfile --ignore-scripts)
+      - name: Observe child failures without changing requests or solver decisions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path('.runtime/published/node_modules')
+          for name,version in [('tscircuit','0.0.3365'),('@tscircuit/core','0.0.2536'),('@tscircuit/capacity-autorouter','0.0.1182')]:
+              assert json.loads((root/name/'package.json').read_text())['version']==version
+          path=root/'@tscircuit/core/dist/index.js';source=path.read_text()
+          assert 'var BusLanesSolver = class 'in source and 'var BusLanesPipelineSolver = class 'in source
+          assert 'function nativeLengthWindows(input, paired, targets = {})'in source
+          print('UNMODIFIED_PUBLISHED_CORE_HASH',hashlib.sha256(path.read_bytes()).hexdigest())
+          source+='''
+          const observedLaneFailure=BusLanesSolver.prototype.fail;
+          BusLanesSolver.prototype.fail=function(code,message){
+            console.log("DDR_CHILD_FAILURE:"+JSON.stringify({code,phase:this.phase,iterations:this.iterations,lane:this.lane,attempt:this.attempt,routed:this.traces.length,connections:this.input.connections.length,pairs:this.input.differentialPairs?.length,searchExpanded:this.search?.expanded,buses:this.input.buses?.map(bus=>({connections:bus.connectionNames.length,min:bus.minLength,max:bus.maxLength,skew:bus.maxLengthSkew}))}));
+            return observedLaneFailure.call(this,code,message);
+          };
+          const observedPipelineStep=BusLanesPipelineSolver.prototype._step;
+          BusLanesPipelineSolver.prototype._step=function(){
+            const result=observedPipelineStep.call(this);
+            if(this.failed||this.iterations%5000===0){
+              const state=this.stats.nativeGroups??this.stats.nativeSingleCarrier??{};
+              console.log("DDR_PIPELINE_STATE:"+JSON.stringify({phase:this.phase,iterations:this.iterations,failed:this.failed,code:this.failureCode,connections:this.routingInput.connections.length,routed:this.traces.length,nativeStage:state.stage,pass:state.pass,collisions:state.collisions,unfinished:state.unfinished?.length,childPhase:this.child?.phase,childCode:this.child?.failureCode,childRouted:this.child?.traces?.length}));
+            }
+            return result;
+          };
+          const observedWindows=nativeLengthWindows;
+          nativeLengthWindows=function(input,paired,targets){
+            const result=observedWindows(input,paired,targets);
+            console.log("DDR_NATIVE_WINDOWS:"+JSON.stringify({connections:input.connections.length,paired:paired.length,buses:input.buses?.map(bus=>({connections:bus.connectionNames.length,min:bus.minLength,max:bus.maxLength,skew:bus.maxLengthSkew})),minimums:result.minimums.size,maximums:result.maximums.size}));
+            return result;
+          };
+          '''
+          functions=['routeFreshSurfaceBuses','routeFreshSurfaceSeeds','negotiateSurfaceRoutes','finishSurfaceTiming','planNativePairSeed','planSharedPairCorridors','routeMatchedNativeSingleCarrier','routeNativeGroups','routeMultiTerminalBuses']
+          for name in functions:
+              if ('function* '+name+'(')not in source:continue
+              source+='\nconst profileOriginal_'+name+'='+name+';'+name+'=function*(...args){const start=performance.now();let count=0;const iterator=profileOriginal_'+name+'(...args);console.log("DDR_GENERATOR_START:"+JSON.stringify({name:"'+name+'",connections:args[0]?.connections?.length}));let next=iterator.next();while(!next.done){count++;if(count%10000===0)console.log("DDR_GENERATOR_PROGRESS:"+JSON.stringify({name:"'+name+'",count,milliseconds:performance.now()-start}));yield next.value;next=iterator.next();}console.log("DDR_GENERATOR_END:"+JSON.stringify({name:"'+name+'",count,milliseconds:performance.now()-start,found:!!next.value}));return next.value;};\n'
+          path.write_text(source)
+          print('OBSERVED_CORE_HASH',hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Profile unchanged TSX samples at the existing 120-second budget
+        run: |
+          for circuit in a13 h616 butterstick; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/published bun scripts/analysis/run-next-published-ddr.ts .runtime/published "$circuit" "$GITHUB_WORKSPACE/results/$circuit" > "$GITHUB_WORKSPACE/run-$circuit.log" 2>&1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for circuit in ['a13','h616','butterstick']:
+              root=Path('results')/circuit;row=json.loads((root/'public.json').read_text())
+              print('DDR_PROFILE_RESULT:'+json.dumps({key:row[key]for key in ['circuit','sdk','status','connected','requested','seconds','phases','failures','userTsxHash']}))
+              for line in (root/circuit/'render.log').read_text().splitlines():
+                  if any(marker in line for marker in ['DDR_CHILD_FAILURE:','DDR_PIPELINE_STATE:','DDR_NATIVE_WINDOWS:','DDR_GENERATOR_']):print('DDR_PROFILE_'+circuit+':'+line)
+          PY
