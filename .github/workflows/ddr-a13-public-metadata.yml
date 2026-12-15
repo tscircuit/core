@@ -27,7 +27,26 @@ jobs:
                   with tarfile.open(fileobj=io.BytesIO(archive))as package:return json.load(package.extractfile('package/package.json'))
               with urllib.request.urlopen('https://registry.npmjs.org/'+name+'/'+version)as response:return json.load(response)
           sdk=package('tscircuit')
-          coreVersion=sdk.get('dependencies',{}).get('@tscircuit/core')or sdk.get('devDependencies',{}).get('@tscircuit/core')
-          core=package('@tscircuit/core',coreVersion)
-          print('LATEST_RELEASE_METADATA:'+json.dumps({'sdk':sdk['version'],'coreSelected':coreVersion,'core':core['version'],'coreDependencies':{key:value for section in ['dependencies','devDependencies','optionalDependencies']for key,value in core.get(section,{}).items()if key in ['@tscircuit/capacity-autorouter','@tscircuit/bus-lanes-solver','@tscircuit/fanout-solver']}}))
+          print('LATEST_SDK_MANIFEST:'+json.dumps({'version':sdk['version'],'core':sdk.get('dependencies',{}).get('@tscircuit/core')}))
+          from pathlib import Path
+          Path('.release-resolution').mkdir()
+          Path('.release-resolution/package.json').write_text(json.dumps({'private':True,'dependencies':{'tscircuit':sdk['version']}}))
           PY
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Resolve the current SDK runtime without dependency overrides
+        working-directory: .release-resolution
+        run: |
+          bun install --backend copyfile --ignore-scripts
+          cat > inspect.ts <<'TS'
+          import{readFileSync,existsSync}from"node:fs"
+          import{dirname,join}from"node:path"
+          import{createHash}from"node:crypto"
+          function manifest(entry:string){let dir=dirname(entry);while(!existsSync(join(dir,"package.json")))dir=dirname(dir);return JSON.parse(readFileSync(join(dir,"package.json"),"utf8"))}
+          const sdk=Bun.resolveSync("tscircuit",process.cwd())
+          const core=Bun.resolveSync("@tscircuit/core",dirname(sdk))
+          const entries={sdk,core,autorouter:Bun.resolveSync("@tscircuit/capacity-autorouter",dirname(core))}
+          const rows=Object.entries(entries).map(([name,entry])=>({name,version:manifest(entry).version,hash:createHash("sha256").update(readFileSync(entry)).digest("hex")}))
+          console.log("LATEST_RESOLVED_RELEASE:"+JSON.stringify({bun:Bun.version,rows,coreBusPin:manifest(core).devDependencies?.["@tscircuit/bus-lanes-solver"]}))
+          TS
+          bun inspect.ts
