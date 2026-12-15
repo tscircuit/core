@@ -1,0 +1,83 @@
+name: Compare complete frozen insertion before site-combination enumeration
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-butterstick-frozen-first-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install identical exact published stacks
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['existing_insertion','frozen_first']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in existing_insertion frozen_first; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Reuse existing carrier eligibility and frozen insertion helpers
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for side in ['existing_insertion','frozen_first']:
+              path=Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js';text=path.read_text()
+              if side!='base':
+                  before='const needsJointSites = candidate?.phase === "timing" && native.connections.every(\n        (connection) => candidate.state.native.connections.some(\n          (timed) => timed.name === connection.name\n        ) || !surfaceBridgeEligible(native, connection)\n      );'
+                  after=before.replace('!surfaceBridgeEligible(native, connection)','(!surfaceBridgeEligible(native, connection) && !surfaceCarrierLayers({input:native,connection}).length)')
+                  assert text.count(before)==1;text=text.replace(before,after)
+              if side!='base':
+                  changes=[
+                    ('if (!connection || constrained.has(name) || !surfaceBridgeEligible(native, connection))','if (!connection || constrained.has(name) || (!surfaceBridgeEligible(native, connection) && !surfaceCarrierLayers({input:native,connection}).length))'),
+                    ('result = yield* routeSurfaceBridge(input, connection, options);','result = yield* routeSurfaceBridgeOnCarriers({input,connection,options});'),
+                    ('if (!allowPocketRepair) return null;','if (!allowPocketRepair) return yield* insertSurfaceSignal(state,name,{maxReleasedCandidates:0});'),
+                  ]
+                  for before,after in changes:
+                      assert text.count(before)==1,(side,before,text.count(before));text=text.replace(before,after)
+              if side=='frozen_first':
+                  before='const direct = yield* negotiateSignalSites(state, /* @__PURE__ */ new Set([name]));'
+                  after='const frozenFirst = yield* insertSurfaceSignal(state,name,{maxReleasedCandidates:0}); if(frozenFirst)return frozenFirst; '+before
+                  assert text.count(before)==1;text=text.replace(before,after)
+              text+='\n              const insertionControlSeeds=routeFreshSurfaceSeeds;\n              routeFreshSurfaceSeeds=function*(...args){const work=insertionControlSeeds(...args);let next=work.next();while(!next.done){if(next.value?.state){const state=next.value.state;console.log("INSERTION_CHECKPOINT:"+JSON.stringify({phase:next.value.phase,orderComplete:next.value.controlOrdersComplete,connections:state.native.connections.length,routes:state.retained.length+state.traces.length}));}yield next.value;next=work.next();}return next.value;};\n'
+              path.write_text(text);print('INSERTION_CONTROL_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Prepare common matching and physical-coupling measurements
+        working-directory: validator-bus
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Render the authored BUTTERSTICK circuit without altering geometry or budgets
+        working-directory: analysis
+        run: |
+          for side in existing_insertion frozen_first; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/existing_insertion bun scripts/analysis/run-next-published-ddr.ts .runtime/$side butterstick "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          cat > measure-authored-butterstick.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{pairCouplingReports}from'../validator-bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../validator-bus/lib/route-lengths'
+          for(const side of ['existing_insertion','frozen_first']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/butterstick/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/butterstick/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            console.log('BUTTERSTICK_FROZEN_FIRST_CONTROL:'+JSON.stringify({side,...Object.fromEntries(['sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash'].map(key=>[key,row[key]])),matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+          }
+          TS
+          bun measure-authored-butterstick.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['existing_insertion','frozen_first']:
+              for line in (Path('../results')/side/'butterstick/render.log').read_text().splitlines():
+                  if 'INSERTION_CHECKPOINT:'in line:print('INSERTION_'+side+':'+line)
+          PY
