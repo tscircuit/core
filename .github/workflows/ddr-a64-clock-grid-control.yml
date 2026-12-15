@@ -1,0 +1,103 @@
+name: Check native escape grid inference with all A64 clock legs paired
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-a64-clock-grid-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix: {mode: [coupled_request]}
+    env: {CIRCUIT: a64, MODE: "${{ matrix.mode }}"}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install identical exact published stacks
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Allow owned site repair and retain already routed pairs
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,os
+          for side in ['base','head']:
+              root=Path('.runtime')/side
+              tsx=root/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/a64.tsx';source=tsx.read_text()
+              if os.environ['MODE']=='coupled_request':
+                  before='<differentialpair\n';assert source.count(before)==5
+                  source=source.replace(before,before+'        pcbTraceGap={0.10668}\n        maxUncoupledLength={7.5}\n');tsx.write_text(source)
+                  extra='      <trace name="N023_S0SCK_P_U3_PATH" from=".R3 > .pin2" to=".U3 > .pin46" thickness={0.127} />\n      <trace name="N022_S0SCK_N_U3_PATH" from=".R4 > .pin2" to=".U3 > .pin40" thickness={0.127} />\n      <differentialpair name="controller_clock" positiveConnection="DDR_clock_controller_R3" negativeConnection="DDR_clock_controller_R4" pcbTraceGap={0.10668} maxUncoupledLength={7.5} />\n      <differentialpair name="U3_clock" positiveConnection="N023_S0SCK_P_U3_PATH" negativeConnection="N022_S0SCK_N_U3_PATH" pcbTraceGap={0.10668} maxUncoupledLength={7.5} />\n'
+                  assert source.count('    </board>')==1;source=source.replace('    </board>',extra+'    </board>')
+                  start=source.index('name="U2_clock"');end=source.index('/>',start);part=source[start:end]
+                  before='"DDR_clock_controller_R4",';assert part.count(before)==1
+                  part=part.replace(before,before+'\n          "N023_S0SCK_P_U3_PATH",\n          "N022_S0SCK_N_U3_PATH",');source=source[:start]+part+source[end:]
+                  start=source.index('<autoroutingphase');end=source.index('/>',start);part=source[start:end]
+                  before='"DDR_clock_controller_R4",';assert part.count(before)==1
+                  part=part.replace(before,before+'\n          "N023_S0SCK_P_U3_PATH",\n          "N022_S0SCK_N_U3_PATH",');source=source[:start]+part+source[end:]
+                  tsx.write_text(source)
+
+              print('A64_OWNED_SITE_INPUT',os.environ['MODE'],side,hashlib.sha256(source.encode()).hexdigest())
+              path=root/'node_modules/@tscircuit/core/dist/index.js';text=path.read_text()
+              if side=='head':
+                  before='(connection) => (surfaceBridgeEligible(input, connection) || !needsGroupedRouting && surfaceCarrierLayers({ input, connection }).length > 0)'
+                  after='(connection) => (coupledNames.has(connection.name) || surfaceBridgeEligible(input, connection) || !needsGroupedRouting && surfaceCarrierLayers({ input, connection }).length > 0)'
+                  assert text.count(before)==1;text=text.replace(before,after)
+                  before=' && (!independentGroups || this.canNegotiateGeneratedSites)';assert text.count(before)==1
+                  text=text.replace(before,'')
+              for axis in ['x','y']:
+                  before='fitLocalViaGrid2(bus.'+axis+'Coordinates, tolerance)'
+                  after='fitLocalViaGrid2(bus.'+axis+'Coordinates, tolerance, bus.connections.map(connection=>connection.sourcePoint.'+axis+'))'
+                  assert text.count(before)==1;text=text.replace(before,after)
+              correction='true'if side=='head'else'false'
+              text+='const applyRequestedLatticeCorrection='+correction+';\n'
+              text+='\n              const publishedFitLocalGrid=fitLocalViaGrid2;\n              const observedLatticeCases=new Set();\n              fitLocalViaGrid2=function(coordinates,tolerance,requiredCoordinates){\n                const original=publishedFitLocalGrid(coordinates,tolerance);\n                if(original||!requiredCoordinates?.length||coordinates.length<3)return original;\n                const gaps=coordinates.slice(1).map((coordinate,index)=>coordinate-coordinates[index]).sort((a,b)=>a-b);\n                const pitch=Number(gaps[Math.floor(gaps.length/2)].toPrecision(3));\n                if(!(pitch>0))return null;\n                const anchor=requiredCoordinates[0];\n                const aligned=coordinates.map(coordinate=>({coordinate,index:Math.round((coordinate-anchor)/pitch)})).filter(row=>Math.abs(row.coordinate-anchor-row.index*pitch)<=tolerance);\n                if(aligned.length<2||requiredCoordinates.some(coordinate=>Math.abs(coordinate-anchor-Math.round((coordinate-anchor)/pitch)*pitch)>tolerance))return null;\n                const low=Math.min(...aligned.map(row=>row.index)),high=Math.max(...aligned.map(row=>row.index));\n                const origin=aligned.reduce((sum,row)=>sum+row.coordinate-row.index*pitch,0)/aligned.length;\n                const fitted=publishedFitLocalGrid(Array.from({length:high-low+1},(_,index)=>origin+(low+index)*pitch),tolerance);\n                if(!fitted)return null;\n                const first=fitted.coordinates[0];\n                if([...aligned.map(row=>row.coordinate),...requiredCoordinates].some(coordinate=>Math.abs(coordinate-first-Math.round((coordinate-first)/fitted.pitch)*fitted.pitch)>tolerance))return null;\n                const row={rawRows:coordinates.length,inliers:aligned.length,gridRows:fitted.coordinates.length,previousPitch:Math.min(...gaps),pitch:fitted.pitch,required:requiredCoordinates.length};\n                const key=JSON.stringify(row);if(!observedLatticeCases.has(key)){observedLatticeCases.add(key);console.log("REQUESTED_NATIVE_LATTICE:"+key)}\n                return applyRequestedLatticeCorrection?fitted:original;\n              };\n'
+              text+='\n              const ownedRepair=routeGeneratedSignalSites;\n              routeGeneratedSignalSites=function*(request){console.log("OWNED_SITE_REPAIR:"+JSON.stringify({connections:request.input.connections.length,paired:request.input.differentialPairs?.length,generatedCarriers:request.generatedCarriers?.length,generatedEscapes:request.generatedEscapes?.length}));return yield* ownedRepair(request);};\n              const ownedStep=BusLanesPipelineSolver.prototype._step;\n              BusLanesPipelineSolver.prototype._step=function(){const value=ownedStep.call(this);if(this.failed||this.iterations%10000===0)console.log("OWNED_SITE_STATE:"+JSON.stringify({phase:this.phase,connections:this.routingInput.connections.length,iterations:this.iterations,failed:this.failed,error:this.failureCode,childRouted:this.child?.traces?.length,canNegotiate:this.canNegotiateGeneratedSites}));return value;};\n'
+              text+='\n              const sharedStrategyPlans=planSharedPairCorridors;\n              planSharedPairCorridors=function*(options){console.log("SHARED_PAIR_DOMAINS:"+JSON.stringify({connections:options.input.connections.length,nativeConnections:options.nativeInput?.connections.length,pairs:options.input.differentialPairs?.map(pair=>pair.connectionNames.map(name=>options.terminalLayers.get(name)))}));return yield* sharedStrategyPlans(options);};\n              const sharedStrategySeeds=routeFreshSurfaceSeeds;\n              routeFreshSurfaceSeeds=function*(...args){const work=sharedStrategySeeds(...args);let next=work.next();while(!next.done){if(next.value?.state){const state=next.value.state;console.log("SHARED_STRATEGY_CHECKPOINT:"+JSON.stringify({phase:next.value.phase,orderComplete:next.value.controlOrdersComplete,connections:state.native.connections.length,routes:state.retained.length+state.traces.length}));}yield next.value;next=work.next();}return next.value;};\n'
+              path.write_text(text);print('A64_OWNED_REPAIR_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Prepare common matching and physical-coupling measurements
+        working-directory: validator-bus
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Render the authored BUTTERSTICK circuit without altering geometry or budgets
+        working-directory: analysis
+        run: |
+          for side in base head; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          cat > measure-authored-butterstick.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          const circuit=process.env.CIRCUIT!
+          import{pairCouplingReports}from'../validator-bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../validator-bus/lib/route-lengths'
+          for(const side of ['base','head']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/'+circuit+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+circuit+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces),auditedCoupling=pairCouplingReports({...input,differentialPairs:input.differentialPairs?.map(pair=>({...pair,traceGap:pair.traceGap??0.10668,maxUncoupledLength:pair.maxUncoupledLength??7.5}))},traces)
+            console.log('A64_CLOCK_GRID_CONTROL:'+JSON.stringify({side,circuit,mode:process.env.MODE,...Object.fromEntries(['sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash'].map(key=>[key,row[key]])),auditedCoupling:auditedCoupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)})),matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+          }
+          TS
+          bun measure-authored-butterstick.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          for side in ['base','head']:
+              for line in (Path('../results')/side/os.environ['CIRCUIT']/'render.log').read_text().splitlines():
+                  if any(marker in line for marker in ['OWNED_SITE_REPAIR:','OWNED_SITE_STATE:','SHARED_PAIR_DOMAINS:','SHARED_STRATEGY_CHECKPOINT:','REQUESTED_NATIVE_LATTICE:']):print('INSERTION_'+side+':'+line)
+          PY
