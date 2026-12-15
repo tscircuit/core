@@ -1,0 +1,64 @@
+{
+  "phase": "Active A13 completion work; do not start overlapping analyses or mark ready",
+  "published": {
+    "sdk": "0.0.3353",
+    "core": "0.0.2532",
+    "autorouter": "0.0.1179",
+    "bus": "0.0.84",
+    "fanout": "0.0.108",
+    "checks": "0.0.285"
+  },
+  "heads": {
+    "fanout": "851b2ad8d3906a4f203cacc266a6cdff7b706c26",
+    "bus": "0f9f8cf479968618dc88833c2ed49f681287564a",
+    "core": "022f2a2cdf74fae9ca891399e311527feb9ff0fa",
+    "benchmark": "963e0deb3f8c915d09b42ec3e80eda45cfe86d82"
+  },
+  "prs": {
+    "fanout": 426,
+    "bus": 358,
+    "core": 6220,
+    "benchmark": 46
+  },
+  "verified": {
+    "coreAllTen": 49425613621,
+    "a13": {
+      "connected": 96,
+      "requested": 96,
+      "seconds": 72.781977209,
+      "physicalFindings": 0,
+      "declaredPairSkewPass": 6,
+      "declaredPairCouplingPass": 6,
+      "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020",
+      "worstUncoupledMm": 7.253702837821576,
+      "minClockCoupledFraction": 0.11551805211128419
+    },
+    "otherNineOutputHashesUnchanged": true,
+    "incompleteBaselineCaveat": "H61650/53both;ButterStick0/55both inpairedsuite. H3/STM32timeouts,A64nativeplansfailure.",
+    "historicalByteTargets": "Two full-series byte assessment targets remain exceeded; no full byte-wide/SI closure claim",
+    "regularChecks": "Fanout8/Bus6/Core10Bunshards,types,format/build/smoke pass;Corepublished-dependencyguard correctly holds preview pin."
+  },
+  "regressions": {
+    "innerLayersAbove": "875headlost47/47at800000iterations.0f9correctsassigned-domainordering;fresh47/47and322387iterationsexactmain.",
+    "outerLayers": "Still real performance regression on0f9:3730971->5625309iterations,717.27->1307.16seconds;both47/47DRC/matchingclean. Keepdraft."
+  },
+  "runs": {
+    "AM3352": 49425299018,
+    "acceptedGallery": 49425570623,
+    "fanoutDataset31": 49428727760,
+    "butterStickBalanced": 49426812291,
+    "icepiBalanced": 49427776800,
+    "controlAblations": 49431303391,
+    "aggregateReports": 49426320188
+  },
+  "controls": {
+    "icepi": "ABBAall50/50samecopper;means52.947->52.190seconds;singlepairslowdowndidnotrepeat.",
+    "butterStick": "Base120.05timeout/119.436complete55;head120.04/120.12timeouts. Deadline-sensitive,do notclaimregressionexcluded.",
+    "newCouplingGuardCost": "Localcaptured58connectionBus:5newacceptedcalls246msin120sec. Total221couplingcalls2358ms. No speculative caching change.",
+    "outerFirstPairPlan": "base/current/privatebounded-nativecontrol haveidentical4pairtracehash43758d62c62773517e03c9e95875178a74048e07a16fb413df859932a41e288a andsameinputhash. Firsttimingcheckpointcaptureswerelocalonlyandworkspacewentoffline;do notclaimlaterstatesmatch."
+  },
+  "pending": "Finishall11AMmandatorycaseswithoutcancelling,inspectall11completedgalleryimages,finish72directionFanoutcomparison. Investigateouterregressionwithfour sourcecontrols(progress_only,normal_bridges,frozen_bridges,shortcut_off);eachrequiresA1394freshwithall6pairbounds120sunchangedandAMouter3600s. ChooseminimalprovenrootfixthenfinalalltenCore+all11AM;neverchangefixturesorbudgets.",
+  "environment": "Localworkspaceoffline/execserver502;GitHubtoolswork. Allproductchangesarecommitted/pushed. ResumeusingGitHubconnector,notduplicatePRs.",
+  "permissions": "AM3352galleryexportapproved. OptionalnewA13fullCoreSVG/PNGexportawaitsexplicitapproval;do notexportit. PriorrawAMrecordexportrejected;onlyaggregatefieldsorapprovedcompletedgallery.",
+  "release": "Do not merge/publish/force-push/replyreviewers. CorestaysdraftuntilpublishedBuspin. Publishedbaselinehasnotadvancedfromsourcechecks."
+}
