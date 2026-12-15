@@ -1,4 +1,7 @@
-import { analyzePcbPin1Location } from "@tscircuit/circuit-json-util"
+import {
+  analyzePcbPin1Location,
+  transformPCBElements,
+} from "@tscircuit/circuit-json-util"
 import type {
   PartsEngine,
   SupplierName,
@@ -16,8 +19,6 @@ import {
 import { fetchPartCircuitJsonWithoutDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
 import { isFootprintFlipped } from "lib/utils/pcb/transform-footprint-insertion-direction"
 import {
-  applyToPoint,
-  applyToPoints,
   compose,
   flipY,
   identity,
@@ -152,9 +153,8 @@ const getRequestedPcbPin1Location = (
 
 /**
  * Undoes a component's placement: takes pads in the board frame (mm, +X right,
- * +Y top, seen from above the board) and returns them in the footprint's own
+ * +Y top, seen from above the board) and returns copies in the footprint's own
  * frame (same units and axes), unrotated and seen from the footprint's top.
- * Pad centers and outline points are points, so they pick up the translation.
  */
 const getUnrotatedLocalPcbElements = ({
   component,
@@ -169,10 +169,8 @@ const getUnrotatedLocalPcbElements = ({
     componentLayer: pcbComponent.layer,
     originalLayer: component._getFootprintOriginalLayer(),
   })
-  // The inverse of the transform that placed the pads. A footprint is flipped
-  // in its own frame, then rotated with its component: see
-  // PrimitiveComponent._computePcbGlobalTransformBeforeLayout and the same
-  // expression in transformFootprintInsertionDirectionVector.
+  // Invert the parent placement then primitive flip from
+  // PrimitiveComponent._computePcbGlobalTransformBeforeLayout (parent * flipY).
   const boardToFootprintTransform = inverse(
     compose(
       translate(pcbComponent.center.x, pcbComponent.center.y),
@@ -180,32 +178,10 @@ const getUnrotatedLocalPcbElements = ({
       isFlipped ? flipY() : identity(),
     ),
   )
-
-  return pcbElements.map((pcbElement) => {
-    const localElement = structuredClone(pcbElement) as AnyCircuitElement & {
-      x?: number
-      y?: number
-      points?: Array<{ x: number; y: number }>
-    }
-    if (
-      typeof localElement.x === "number" &&
-      typeof localElement.y === "number"
-    ) {
-      const localCenter = applyToPoint(boardToFootprintTransform, {
-        x: localElement.x,
-        y: localElement.y,
-      })
-      localElement.x = localCenter.x
-      localElement.y = localCenter.y
-    }
-    if (localElement.points) {
-      localElement.points = applyToPoints(
-        boardToFootprintTransform,
-        localElement.points,
-      )
-    }
-    return localElement
-  })
+  return transformPCBElements(
+    structuredClone(pcbElements),
+    boardToFootprintTransform,
+  )
 }
 
 const getSupplierPartOrientationCacheKey = ({
