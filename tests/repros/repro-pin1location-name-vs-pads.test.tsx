@@ -26,7 +26,7 @@ test("repro: pin1_location is where pin 1 is, not the pin1location(...) words", 
   const { circuit } = getTestFixture({ platform: { partsEngine } })
 
   circuit.add(
-    <board width="40mm" height="10mm" routingDisabled>
+    <board width="44mm" height="16mm" routingDisabled>
       <chip
         name="U1"
         pcbX={-16}
@@ -66,6 +66,11 @@ test("repro: pin1_location is where pin 1 is, not the pin1location(...) words", 
         supplierPartNumbers={{
           jlcpcb: ["sod123_pin1location(rightside,top)"],
         }}
+      />
+      <pcbnotetext
+        text="Supplier pads = board pads, so every pick-and-place rotation must be 0"
+        pcbY={6.4}
+        fontSize={0.9}
       />
       <pcbnotetext
         text="(leftside,bottom)"
@@ -138,5 +143,39 @@ test("repro: pin1_location is where pin 1 is, not the pin1location(...) words", 
   expect(rotationWarnings).toEqual([])
   expect(pickAndPlaceRows.map((row) => row.rotation)).toEqual([0, 0, 0, 0, 0])
 
+  // Draw what was stored and exported below each part, next to the pads.
+  for (const component of circuit.db.pcb_component.list()) {
+    circuit.db.pcb_note_text.insert({
+      text: `stored: ${component.pin1_location}`,
+      anchor_position: { x: component.center.x, y: -4.6 },
+      anchor_alignment: "center",
+      layer: "top",
+      font: "tscircuit2024",
+      font_size: 0.6,
+    })
+  }
+  for (const pickAndPlaceRow of pickAndPlaceRows) {
+    circuit.db.pcb_note_text.insert({
+      text: `rotation: ${pickAndPlaceRow.rotation}`,
+      anchor_position: { x: pickAndPlaceRow.mid_x, y: -5.6 },
+      anchor_alignment: "center",
+      layer: "top",
+      font: "tscircuit2024",
+      font_size: 0.6,
+    })
+  }
+  for (const { pcb_component_id } of rotationWarnings) {
+    circuit.db.pcb_note_text.insert({
+      text: "warning: cannot verify",
+      anchor_position: {
+        x: circuit.db.pcb_component.get(pcb_component_id)!.center.x,
+        y: -6.6,
+      },
+      anchor_alignment: "center",
+      layer: "top",
+      font: "tscircuit2024",
+      font_size: 0.6,
+    })
+  }
   expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
