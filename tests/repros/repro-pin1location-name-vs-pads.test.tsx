@@ -8,16 +8,16 @@ import {
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 /**
- * `pcb_component.pin1_location` is copied from the words inside
- * `pin1location(side,alignment)`. Footprinter accepts two names for a pad in a
- * corner, so the words can name the mirrored location, or for a two-pad part a
- * location that is a quarter turn away, while the pads are placed correctly.
+ * `pcb_component.pin1_location` is measured from the pads. Footprinter accepts
+ * two names for a pad in a corner, so the words inside
+ * `pin1location(side,alignment)` can name the mirrored location, or for a
+ * two-pad part a location that is a quarter turn away.
  *
  * The supplier part numbers below are footprint strings: the supplier draws
  * every part with exactly the pads it has on the board, so every pick-and-place
  * rotation must be 0.
  */
-test("repro: pin1_location copies the pin1location(...) words instead of where pin 1 is", async () => {
+test("repro: pin1_location is where pin 1 is, not the pin1location(...) words", async () => {
   const partsEngine: PartsEngine = {
     findPart: () => ({}),
     fetchPartCircuitJson: ({ supplierPartNumber }) =>
@@ -116,17 +116,14 @@ test("repro: pin1_location copies the pin1location(...) words instead of where p
   )
   await circuit.renderUntilSettled()
 
-  // BUG: these are the words from the footprint strings. Expected, from the
-  // pads: bottomside_left, topside_right, leftside_top, rightside_bottom,
-  // bottomside_right.
   expect(
     circuit.db.pcb_component.list().map((component) => component.pin1_location),
   ).toEqual([
-    "leftside_bottom",
-    "rightside_top",
-    "topside_left",
+    "bottomside_left",
+    "topside_right",
+    "leftside_top",
+    "rightside_bottom",
     "bottomside_right",
-    "rightside_top",
   ])
 
   const rotationWarnings: PickAndPlaceRotationWarning[] = []
@@ -138,19 +135,8 @@ test("repro: pin1_location copies the pin1location(...) words instead of where p
     },
   )
 
-  // BUG: the four chips are reported as impossible to verify. Expected [].
-  expect(
-    rotationWarnings.map(({ designator, reason }) => `${designator} ${reason}`),
-  ).toEqual([
-    "U1 incompatible_pin1_locations",
-    "U2 incompatible_pin1_locations",
-    "U3 incompatible_pin1_locations",
-    "U4 incompatible_pin1_locations",
-  ])
-
-  // BUG: the diode is turned by 90 degrees without any warning.
-  // Expected [0, 0, 0, 0, 0].
-  expect(pickAndPlaceRows.map((row) => row.rotation)).toEqual([0, 0, 0, 0, 90])
+  expect(rotationWarnings).toEqual([])
+  expect(pickAndPlaceRows.map((row) => row.rotation)).toEqual([0, 0, 0, 0, 0])
 
   expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })

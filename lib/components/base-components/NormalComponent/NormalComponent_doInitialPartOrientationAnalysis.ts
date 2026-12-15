@@ -127,7 +127,15 @@ const getSupplierPartCandidates = (
   return candidates
 }
 
-const getExplicitPcbPin1Location = (
+/**
+ * Reads the location requested with `pin1location(side,alignment)` in a
+ * footprint string. This is a request, not a measurement: Footprinter takes
+ * the first turn that brings pin 1 to the named corner, and a corner pad has
+ * two names. `leftside_bottom` and `bottomside_left` give the same pads, but
+ * only one of them is where pin 1 is in the pin order. Use it only when the
+ * pads cannot tell the two apart.
+ */
+const getRequestedPcbPin1Location = (
   footprint: unknown,
 ): PcbPin1Location | null => {
   if (typeof footprint !== "string") return null
@@ -322,14 +330,13 @@ export const NormalComponent_doInitialPartOrientationAnalysis = (
   ] as AnyCircuitElement[]
   if (pcbElements.length === 0) return
   const localPin1Location =
-    getExplicitPcbPin1Location(component.resolveFootprint()) ??
     analyzePcbPin1Location(
       getUnrotatedLocalPcbElements({
         component,
         pcbComponent,
         pcbElements,
       }),
-    )
+    ) ?? getRequestedPcbPin1Location(component.resolveFootprint())
   if (localPin1Location) {
     db.pcb_component.update(component.pcb_component_id, {
       pin1_location: localPin1Location,
