@@ -42,8 +42,8 @@
     "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.84.tgz",
     "@tscircuit/cableprinter": "^0.0.6",
     "@tscircuit/capacity-autorouter": "0.0.1179",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@02fc16b8369c3e51f432f8a457f64c0e0d2f4f2e",
-    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@f7cb889db5d177da1ff8e84003bb11125c9af4c5",
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@e13ff17eea6a0504a023d89b1387c9a872a8c0cd",
+    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@cac5281c41d090420be1316b5d4c5f9cb98ab813",
     "@tscircuit/common": "^0.0.20",
     "@tscircuit/copper-pour-solver": "^0.0.74",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
@@ -79,7 +79,7 @@
     "bun-match-svg": "0.0.16",
     "calculate-elbow": "^0.0.12",
     "chokidar-cli": "^3.0.0",
-    "circuit-json": "https://pkg.pr.new/circuit-json@c1a8806f32255d89b655fd1ce7ea254d08c3882a",
+    "circuit-json": "https://pkg.pr.new/circuit-json@418d6a99b92b3628094b45df57ca7fe290c1f513",
     "circuit-json-to-bom-csv": "^0.0.28",
     "circuit-json-to-bpc": "^0.0.13",
     "circuit-json-to-connectivity-map": "0.0.38",
@@ -174,9 +174,9 @@
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
     "@tscircuit/props": "^0.0.754",
     "@tscircuit/cableprinter": "^0.0.6",
-    "circuit-json": "https://pkg.pr.new/circuit-json@c1a8806f32255d89b655fd1ce7ea254d08c3882a",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@02fc16b8369c3e51f432f8a457f64c0e0d2f4f2e",
-    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@f7cb889db5d177da1ff8e84003bb11125c9af4c5"
+    "circuit-json": "https://pkg.pr.new/circuit-json@418d6a99b92b3628094b45df57ca7fe290c1f513",
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@e13ff17eea6a0504a023d89b1387c9a872a8c0cd",
+    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@cac5281c41d090420be1316b5d4c5f9cb98ab813"
   },
   "browser": {
     "@resvg/resvg-js": false
