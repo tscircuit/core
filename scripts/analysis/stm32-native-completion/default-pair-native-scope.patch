@@ -1,0 +1,55 @@
+diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
+index 4d58b42..93fb11e 100644
+--- a/lib/plan-shared-pair-corridors.ts
++++ b/lib/plan-shared-pair-corridors.ts
+@@ -152,20 +152,16 @@ export function* planSharedPairCorridors(options: {
+     const pair = pairs[index]
+     const reserved = typeof variant === "number" && variant >= 100
+     const sceneKey = JSON.stringify([index, layer, reserved])
+-    const needsNativeAccess = pair.maxUncoupledLength !== undefined
+     const nativeMembers = nativeInput?.connections.filter((connection) =>
+       pair.connectionNames.includes(connection.name),
+     )
+     const useNative =
+-      needsNativeAccess &&
+       nativeInput &&
+       pairHasUnroutedNativePads(nativeInput, pair) &&
+       nativeMembers?.every((connection) =>
+         connection.pointsToConnect.every((point) => point.layer === layer),
+       )
+-    const sceneConnections = needsNativeAccess
+-      ? (nativeInput?.connections ?? input.connections)
+-      : input.connections
++    const sceneConnections = nativeInput?.connections ?? input.connections
+     let local = scenes.get(sceneKey) ?? {
+       ...input,
+       connections: sceneConnections.map((connection) => {
+diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
+index 27f738d..b4b4d29 100644
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -59,10 +59,7 @@ export function* routeFreshSurfaceBuses(
+   terminalLayers: ReadonlyMap<ConnectionName, string[]>,
+   options: SolverOptions,
+ ): Generator<void, RepairedBusDogbones | null> {
+-  const needsCoupledRouting = native.differentialPairs?.some(
+-    (pair) =>
+-      pair.traceGap !== undefined || pair.maxUncoupledLength !== undefined,
+-  )
++  const needsCoupledRouting = Boolean(native.differentialPairs?.length)
+   const needsBusMatching = native.buses?.some(
+     (bus) => bus.connectionNames.length > 1 && bus.maxLengthSkew !== undefined,
+   )
+@@ -227,11 +224,7 @@ export function* routeFreshSurfaceSeeds(
+       .flatMap((bus) => bus.connectionNames),
+   )
+   for (const pair of native.differentialPairs ?? [])
+-    if (
+-      pair.maxUncoupledLength !== undefined ||
+-      pair.connectionNames.some((name) => timingNames.has(name))
+-    )
+-      for (const name of pair.connectionNames) timingNames.add(name)
++    for (const name of pair.connectionNames) timingNames.add(name)
+   const timing = scopeInput(native, timingNames)
+   const timingPairs = new Set(
+     timing.differentialPairs?.flatMap((pair) => pair.connectionNames),
