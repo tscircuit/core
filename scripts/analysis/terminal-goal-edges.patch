@@ -1,0 +1,253 @@
+diff --git a/lib/get-surface-attachment-cost.ts b/lib/get-surface-attachment-cost.ts
+new file mode 100644
+index 0000000..9303a92
+--- /dev/null
++++ b/lib/get-surface-attachment-cost.ts
+@@ -0,0 +1,52 @@
++import type { Point } from "./types"
++import type { VectorScene } from "./vector-scene"
++import type { SurfaceBridgeOptions } from "./route-surface-bridge"
++import { distance } from "./geometry"
++
++export interface SurfaceAttachmentCostContext {
++  softScenes: VectorScene[]
++  softPenalty: number
++  history: SurfaceBridgeOptions["history"]
++  historyColumns: number
++  historyRows: number
++}
++
++/** Cost of a board-world pad-to-grid wire (mm, +X right, +Y up), including
++ * provisional copper and the same congestion history as the raster search. */
++export function getSurfaceAttachmentCost(
++  { path, plane }: { path: Point[]; plane: number },
++  {
++    softScenes,
++    softPenalty,
++    history,
++    historyColumns,
++    historyRows,
++  }: SurfaceAttachmentCostContext,
++): number {
++  let cost = 0
++  for (let i = 1; i < path.length; i++) {
++    const a = path[i - 1],
++      b = path[i]
++    const span = distance(a, b)
++    let segmentCost = span
++    if (softPenalty && !softScenes[plane].visible(a, b))
++      segmentCost = span * (1 + softPenalty)
++    cost += segmentCost
++    if (!history) continue
++    const samples = Math.max(1, Math.ceil(span / history.step))
++    for (let j = 0; j < samples; j++) {
++      const t = (j + 0.5) / samples
++      const x = Math.round(
++        (a.x + (b.x - a.x) * t - history.bounds.minX) / history.step,
++      )
++      const y = Math.round(
++        (a.y + (b.y - a.y) * t - history.bounds.minY) / history.step,
++      )
++      if (x >= 0 && x < historyColumns && y >= 0 && y < historyRows)
++        cost +=
++          (span / samples) *
++          (history.values[plane]?.[x + y * historyColumns] ?? 0)
++    }
++  }
++  return cost
++}
+diff --git a/lib/get-surface-terminal-attachments.ts b/lib/get-surface-terminal-attachments.ts
+index 4ab0feb..d82a102 100644
+--- a/lib/get-surface-terminal-attachments.ts
++++ b/lib/get-surface-terminal-attachments.ts
+@@ -15,6 +15,7 @@ export function getSurfaceTerminalAttachments({
+   scene,
+   grid,
+   reverse,
++  pathCost = length,
+ }: {
+   input: SimpleRouteJson
+   connection: Connection
+@@ -29,6 +30,7 @@ export function getSurfaceTerminalAttachments({
+     step: number
+   }
+   reverse: boolean
++  pathCost?: (path: Point[]) => number
+ }): Map<SurfaceGridCellId, Point[]> {
+   const attachments = new Map<SurfaceGridCellId, Point[]>()
+   const { minX, minY, columns, rows, step } = grid
+@@ -52,12 +54,12 @@ export function getSurfaceTerminalAttachments({
+           y: minY + Math.floor(cell / columns) * step,
+         }
+         const path = connectors(reverse ? at : anchor, reverse ? anchor : at)
+-          .sort((a, b) => length(a) - length(b))
++          .sort((a, b) => pathCost(a) - pathCost(b))
+           .find((candidate) => scene.pathVisible(candidate))
+         if (
+           path &&
+           (!attachments.has(cell) ||
+-            length(path) < length(attachments.get(cell)!))
++            pathCost(path) < pathCost(attachments.get(cell)!))
+         )
+           attachments.set(cell, path)
+       }
+diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
+index cec2c23..2c8133d 100644
+--- a/lib/route-surface-bridge.ts
++++ b/lib/route-surface-bridge.ts
+@@ -1,3 +1,4 @@
++import { getSurfaceAttachmentCost } from "./get-surface-attachment-cost"
+ import { getConnectedCopperTerminals } from "./get-connected-copper-terminals"
+ import { getSurfaceTerminalAttachments } from "./get-surface-terminal-attachments"
+ import { effectiveCarrierLayers } from "./effective-carrier-layers"
+@@ -63,6 +64,7 @@ interface Label {
+   parent?: Label
+   attachment?: Point[]
+   via?: boolean
++  goal?: Point[]
+ }
+ 
+ /** A single inner carrier uses the native pad layer only for local escapes. */
+@@ -488,6 +490,24 @@ export function* routeSurfaceBridge(
+     }
+     return softLands[cell] === 1 ? 0 : softPenalty
+   }
++  const useAttachmentCosts = hasSoft || !!options.history
++  const attachmentCostContext = {
++    softScenes,
++    softPenalty: hasSoft ? softPenalty : 0,
++    history: options.history,
++    historyColumns: options.history
++      ? Math.ceil(
++          (options.history.bounds.maxX - options.history.bounds.minX) /
++            options.history.step,
++        ) + 1
++      : 0,
++    historyRows: options.history
++      ? Math.ceil(
++          (options.history.bounds.maxY - options.history.bounds.minY) /
++            options.history.step,
++        ) + 1
++      : 0,
++  }
+   const anchors = pads.map((terminal) =>
+     getConnectedCopperTerminals({ input, connection, terminal }),
+   )
+@@ -502,6 +522,10 @@ export function* routeSurfaceBridge(
+         scene: scenes[plane],
+         grid,
+         reverse: end === 1,
++        pathCost: useAttachmentCosts
++          ? (path) =>
++              getSurfaceAttachmentCost({ path, plane }, attachmentCostContext)
++          : undefined,
+       }),
+     ),
+   )
+@@ -510,6 +534,20 @@ export function* routeSurfaceBridge(
+     !attachments[1].some((a) => a.size)
+   )
+     return null
++  const goalBounds = {
++    minX: Math.min(...anchors[1].map((point) => point.x)),
++    maxX: Math.max(...anchors[1].map((point) => point.x)),
++    minY: Math.min(...anchors[1].map((point) => point.y)),
++    maxY: Math.max(...anchors[1].map((point) => point.y)),
++  }
++  const estimate = (cell: number): number => {
++    const at = point(cell)
++    if (!useAttachmentCosts) return distance(at, pads[1])
++    return Math.hypot(
++      Math.max(goalBounds.minX - at.x, 0, at.x - goalBounds.maxX),
++      Math.max(goalBounds.minY - at.y, 0, at.y - goalBounds.maxY),
++    )
++  }
+   // A freshly placed first barrel must not suppress a longer middle-plane
+   // path that has travelled far enough to place a second barrel. Keep those
+   // drill-clear states separate while retaining a bounded raster state count.
+@@ -529,8 +567,14 @@ export function* routeSurfaceBridge(
+   // An owned barrel can enter the carrier without manufacturing a new via.
+   for (const plane of [0, 1])
+     for (const [cell, attachment] of attachments[0][plane]) {
+-      const g = length(attachment)
+-      if (g > maxLength + 1e-8) continue
++      const routeLength = length(attachment)
++      const g = useAttachmentCosts
++        ? getSurfaceAttachmentCost(
++            { path: attachment, plane },
++            attachmentCostContext,
++          )
++        : routeLength
++      if (routeLength > maxLength + 1e-8) continue
+       const id = labelId(plane, cell)
+       costs[id] = g
+       queue.push({
+@@ -538,23 +582,33 @@ export function* routeSurfaceBridge(
+         cell,
+         count: plane,
+         g,
+-        routeLength: g,
+-        f: g + distance(point(cell), pads[1]),
++        routeLength,
++        f: g + estimate(cell),
+         attachment,
+       })
+     }
+   let expanded = 0
+   while (queue.length && expanded < (options.maxExpansions ?? 1_500_000)) {
+     const current = queue.pop()
+-    if (current.g > costs[current.id] + 1e-9) continue
++    if (!current.goal && current.g > costs[current.id] + 1e-9) continue
+     if (++expanded % 64 === 0) yield
+-    if (
+-      carrierLayers.includes(current.count === 0 ? surface : bridge) &&
+-      attachments[1][current.count % 2].has(current.cell)
+-    ) {
++    const goal = attachments[1][current.count % 2].get(current.cell)
++    const canFinish = carrierLayers.includes(
++      current.count === 0 ? surface : bridge,
++    )
++    if (useAttachmentCosts && !current.goal && canFinish && goal) {
++      const g =
++        current.g +
++        getSurfaceAttachmentCost(
++          { path: goal, plane: current.count % 2 },
++          attachmentCostContext,
++        )
++      queue.push({ ...current, parent: current, goal, g, f: g })
++    }
++    if (current.goal || (!useAttachmentCosts && canFinish && goal)) {
+       const result = materialize(
+-        current,
+-        attachments[1][current.count % 2].get(current.cell)!,
++        current.goal ? current.parent! : current,
++        current.goal ?? goal!,
+         point,
+         input,
+         connection,
+@@ -573,6 +627,7 @@ export function* routeSurfaceBridge(
+       )
+         return result
+     }
++    if (current.goal) continue
+     const x = current.cell % columns,
+       y = Math.floor(current.cell / columns),
+       layer = current.count % 2
+@@ -602,7 +657,7 @@ export function* routeSurfaceBridge(
+         count: current.count,
+         g,
+         routeLength,
+-        f: g + distance(point(cell), pads[1]),
++        f: g + estimate(cell),
+         firstVia: current.firstVia,
+         viaCells: current.viaCells,
+         parent: current,
+@@ -637,7 +692,7 @@ export function* routeSurfaceBridge(
+           count,
+           g,
+           routeLength: current.routeLength,
+-          f: g + distance(point(current.cell), pads[1]),
++          f: g + estimate(current.cell),
+           firstVia,
+           viaCells: [...(current.viaCells ?? []), current.cell],
+           parent: current,
