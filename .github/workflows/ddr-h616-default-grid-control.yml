@@ -1,0 +1,40 @@
+name: Check the existing native matcher grid default within the original test budget
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h616-default-grid-control.yml]
+permissions: {contents: write}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 4734f166ce4019386bb89870d828a62fe11713b4, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile
+      - name: Pass the option through to the existing matcher default
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('lib/route-pinned-native-buses.ts');s=p.read_text();a=s.index('      fineGridStep:\n');b=s.index('      routingBounds: bounds,',a)
+          p.write_text(s[:a]+'      fineGridStep: options.fineGridStep,\n'+s[b:])
+          assert '}, 120_000)' in Path('tests/repros/h616-user-buses.test.ts').read_text()
+          PY
+      - name: Fresh routing, matching, coupling and DRC assertions at the unchanged 120-second limit
+        env: {BUN_UPDATE_SNAPSHOTS: '1'}
+        run: bun test tests/repros/h616-user-buses.test.ts
+      - name: Stage only an accepted completed-route diagnostic for inspection
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs')
+            const {owner,repo}=context.repo
+            const content=fs.readFileSync('tests/repros/__snapshots__/h616-user-buses.snap.svg','utf8')
+            const {data:blob}=await github.rest.git.createBlob({owner,repo,content,encoding:'utf-8'})
+            const {data:ref}=await github.rest.git.getRef({owner,repo,ref:'heads/analysis/ddr-stm32-native-completion-20261215'})
+            const {data:parent}=await github.rest.git.getCommit({owner,repo,commit_sha:ref.object.sha})
+            const {data:tree}=await github.rest.git.createTree({owner,repo,base_tree:parent.tree.sha,tree:[{path:'scripts/analysis/stm32-native-completion/grid-default-probe/head.snap.svg',mode:'100644',type:'blob',sha:blob.sha}]})
+            const {data:commit}=await github.rest.git.createCommit({owner,repo,tree:tree.sha,parents:[ref.object.sha],message:'Stage accepted H616 default-grid diagnostic for inspection'})
+            console.log('ACCEPTED_GRID_PROBE_COMMIT:'+commit.sha)
