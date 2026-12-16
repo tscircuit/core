@@ -8,10 +8,14 @@ if mode in ['distance_cost','distance_cost_original_handoffs']:
     start=s.index('    const toward = {',s.index('// Fresh native pairs must stay coupled'))
     end=s.index('    handoffChoices[end].sort',start)
     s=s[:start]+'    const cost = (point: Point) =>\n      (requirePackageCoupling ? 1 : 2) * distance(point, centers[end]) +\n      distance(point, centers[1 - end])\n'+s[end:]
-if mode=='distance_cost_original_handoffs':
+if mode in ['distance_cost_original_handoffs','original_handoffs']:
     start=s.index('    if (boundedPackageHandoffs && ids.size === 1) {')
     end=s.index('    const frame =',start)
     s=s[:start]+s[end:]
+if mode=='mixed_only':
+    old_condition='    if (boundedPackageHandoffs && ids.size === 1) {'
+    assert s.count(old_condition)==1
+    s=s.replace(old_condition,'    if (\n      boundedPackageHandoffs &&\n      ids.size === 1 &&\n      !pads.some((obstacle) => obstacle.layers.includes(layer)) &&\n      field.some((obstacle) => obstacle.layers.includes(layer))\n    ) {')
 old='  return yield* routeCoupledPairTopology({ input, pair, fixed, negotiation })'
 assert s.count(old)==1
 s=s.replace(old,"  const started=Date.now()\n  const search=routeCoupledPairTopology({input,pair,fixed,negotiation})\n  let step=search.next(), steps=0\n  const label={pair:input.differentialPairs?.indexOf(pair),layer:input.connections.find(c=>c.name===pair.connectionNames[0])?.pointsToConnect[0].layer,bounded:pair.maxUncoupledLength!==undefined,variant:negotiation?.variant,provisional:negotiation?.allowProvisionalPairTuning}\n  console.log('PAIR_PROBE_BEGIN:'+JSON.stringify(label))\n  try {\n    while(!step.done){\n      yield\n      steps++\n      if(steps%10000===0)console.log('PAIR_PROBE_STEPS:'+JSON.stringify({...label,steps,seconds:(Date.now()-started)/1000}))\n      step=search.next()\n    }\n    return step.value\n  }finally{\n    if(!step.done)search.return(null)\n    console.log('PAIR_PROBE_END:'+JSON.stringify({...label,steps,done:step.done,accepted:Boolean(step.value),seconds:(Date.now()-started)/1000}))\n  }")

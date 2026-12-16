@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: {mode: [current, distance_cost, distance_cost_original_handoffs]}
+      matrix: {mode: [original_handoffs, mixed_only, distance_cost_original_handoffs]}
     env: {MODE: '${{ matrix.mode }}'}
     steps:
       - uses: actions/checkout@v4
@@ -74,3 +74,6 @@ jobs:
               for line in log.read_text().splitlines():
                   if any(tag in line for tag in ['BUS_PHASE:','PAIR_PROBE_BEGIN:','PAIR_PROBE_END:','PAIR_PROBE_STEPS:']):print(line)
           PYREPORT
+      - name: Independently measure all five declared skew and coupling constraints
+        working-directory: analysis
+        run: bun scripts/analysis/stm32-native-completion/assess-coupled-core.ts ../results/head ../candidate-bus
