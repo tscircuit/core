@@ -1,5 +1,6 @@
 import { mat4 } from "gl-matrix"
 import type { DrawingScenePart } from "@tscircuit/circuit-json-to-drawing"
+import type { AnyCircuitElement } from "circuit-json"
 import { expect } from "bun:test"
 import { getDrawingViewGeometry } from "lib/utils/assembly-drawing/geometry/get-drawing-view-geometry"
 import { RootCircuit } from "lib/RootCircuit"
@@ -31,6 +32,28 @@ export async function getDrawingSnapshotSvg(
   const geometry = circuitJson.filter(
     (element) => !element.type.startsWith("drawing_"),
   )
+  // circuit-json-to-gltf GLTFBuilder.toGltfTranslation exports (-x,z,y).
+  // The drawing renderer requires (x,z,-y); a paired 180° Y rotation maps
+  // both the mesh and its translation, without changing source CAD records.
+  const canonicalFrame = mat4.fromYRotation(mat4.create(), Math.PI)
+  const loadDrawingScene = async (selected: AnyCircuitElement[]) => {
+    const glb = await convertCircuitJsonToGltf(selected, {
+      format: "glb",
+      includeModels: true,
+      showBoundingBoxes: false,
+    })
+    const { gltf, resources } = await loadGLTFWithResourcesFromURL(
+      `data:model/gltf-binary;base64,${Buffer.from(glb as ArrayBuffer).toString("base64")}`,
+    )
+    const scene = createSceneFromGLTF(gltf, resources)
+    return {
+      ...scene,
+      drawCalls: scene.drawCalls.map((call) => ({
+        ...call,
+        model: mat4.multiply(mat4.create(), canonicalFrame, call.model),
+      })),
+    }
+  }
   // Cache glTF conversion per selection; plan/section/isometric views share geometry.
   const scenes = new Map<string, ReturnType<typeof createSceneFromGLTF>>()
   return convertCircuitJsonToDrawingSvg(circuitJson, {
@@ -49,10 +72,6 @@ export async function getDrawingSnapshotSvg(
       const boards = geometry.flatMap((part) =>
         part.type === "pcb_board" ? [part.pcb_board_id] : [],
       )
-      // circuit-json-to-gltf GLTFBuilder.toGltfTranslation exports (-x,z,y).
-      // The drawing renderer requires (x,z,-y); a paired 180° Y rotation maps
-      // both the mesh and its translation, without changing source CAD records.
-      const canonicalFrame = mat4.fromYRotation(mat4.create(), Math.PI)
       for (const identity of [
         ...sources.map((source_component_id) => ({ source_component_id })),
         ...boards.map((pcb_board_id) => ({ pcb_board_id })),
@@ -63,22 +82,8 @@ export async function getDrawingSnapshotSvg(
             ? { source_component_ids: [identity.source_component_id] }
             : { pcb_board_ids: [identity.pcb_board_id] },
         )
-        const glb = await convertCircuitJsonToGltf(selected, {
-          format: "glb",
-          includeModels: true,
-          showBoundingBoxes: false,
-        })
-        const { gltf, resources } = await loadGLTFWithResourcesFromURL(
-          `data:model/gltf-binary;base64,${Buffer.from(glb as ArrayBuffer).toString("base64")}`,
-        )
-        const scene = createSceneFromGLTF(gltf, resources)
-        parts.push({
-          ...identity,
-          drawCalls: scene.drawCalls.map((call) => ({
-            ...call,
-            model: mat4.multiply(mat4.create(), canonicalFrame, call.model),
-          })),
-        })
+        const { drawCalls } = await loadDrawingScene(selected)
+        parts.push({ ...identity, drawCalls })
       }
       return parts
     },
@@ -89,16 +94,9 @@ export async function getDrawingSnapshotSvg(
       ])
       const cached = scenes.get(key)
       if (cached) return cached
-      const selected = getDrawingViewGeometry(geometry, view)
-      const glb = await convertCircuitJsonToGltf(selected, {
-        format: "glb",
-        includeModels: true,
-        showBoundingBoxes: false,
-      })
-      const { gltf, resources } = await loadGLTFWithResourcesFromURL(
-        `data:model/gltf-binary;base64,${Buffer.from(glb as ArrayBuffer).toString("base64")}`,
+      const scene = await loadDrawingScene(
+        getDrawingViewGeometry(geometry, view),
       )
-      const scene = createSceneFromGLTF(gltf, resources)
       scenes.set(key, scene)
       return scene
     },

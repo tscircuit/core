@@ -275,9 +275,10 @@ the sheet. Both view kinds support relative sibling placement.
 The page validates references before committing drawing records, and waits for
 all dimensions before inserting an annotated sheet. The renderer needs an
 identity-preserving `resolveSceneParts` callback for stage/explosion views and
-labels. Its scene frame is `(CAD x, CAD z, -CAD y)` in mm. Native geometry adapters
-must convert both model matrices and displacements consistently; legacy glTF
-exports using `(-x, z, y)` require a 180-degree Y rotation at that boundary.
+labels. Its scene frame is `(CAD x, CAD z, -CAD y)` in mm, and `resolveScene` uses
+the same frame for every other part view. Native geometry adapters must convert
+both model matrices and displacements consistently; legacy glTF exports using
+`(-x, z, y)` require a 180-degree Y rotation at that boundary, for both callbacks.
 
 Visual examples in `tests/assembly/assembly-drawing-explosionview.test.tsx` and
 `assembly-drawing-explosion-frames.test.tsx` render the emitted Circuit JSON with

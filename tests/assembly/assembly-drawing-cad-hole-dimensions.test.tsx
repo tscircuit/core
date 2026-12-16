@@ -58,19 +58,19 @@ test("drawing dimensions measure named CAD hole centers and outline edges", asyn
   ])
   const view = circuit.db.drawing_part_view.list()[0]!
   expect(lines[0]!.edge_ref_start!.x).toBeCloseTo(
-    view.center.x - 17 * view.scale!,
+    view.center.x - 13 * view.scale!,
     4,
   )
   expect(lines[0]!.edge_ref_start!.y).toBeCloseTo(
-    view.center.y - 8 * view.scale!,
+    view.center.y - 6 * view.scale!,
     4,
   )
   expect(lines[0]!.edge_ref_end!.x).toBeCloseTo(
-    view.center.x + 13 * view.scale!,
+    view.center.x + 17 * view.scale!,
     4,
   )
   expect(lines[0]!.edge_ref_end!.y).toBeCloseTo(
-    view.center.y + 6 * view.scale!,
+    view.center.y + 8 * view.scale!,
     4,
   )
   await expect(circuit).toMatchDrawingSnapshot(import.meta.path)

@@ -44,7 +44,7 @@ test("dimension anchors infer nearest containing edges while respecting explicit
           <assembly.drawing.dimension
             name="far_edge"
             fromRef=".carrier"
-            fromAnchor="right"
+            fromAnchor="left"
             toRef=".carrier .H1"
             axis="x"
           />

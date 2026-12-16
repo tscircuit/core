@@ -85,15 +85,15 @@ test("drawing dimensions measure PCB hole centers and board-edge offsets", async
   // Check witness attachment against finalized PCB geometry, independently of
   // the selector/anchor implementation (page +X right/+Y up, physical mm).
   for (const [point, hole] of [
-    [lines[0]!.edge_ref_start!, holes[0]!],
-    [lines[0]!.edge_ref_end!, holes[1]!],
+    [lines[0]!.edge_ref_start!, holes[1]!],
+    [lines[0]!.edge_ref_end!, holes[0]!],
   ] as const) {
     expect(point.x).toBeCloseTo(
-      view.center.x + (board.center.x - hole.x) * view.scale!,
+      view.center.x + (hole.x - board.center.x) * view.scale!,
       4,
     )
     expect(point.y).toBeCloseTo(
-      view.center.y + (board.center.y - hole.y) * view.scale!,
+      view.center.y + (hole.y - board.center.y) * view.scale!,
       4,
     )
   }

@@ -11,10 +11,7 @@ import {
   createOutlineSection,
   type CameraUp,
 } from "poppygl"
-import {
-  usesResolvedDrawingScene,
-  type AssemblyDrawingView,
-} from "../drawing-view"
+import type { AssemblyDrawingView } from "../drawing-view"
 import type { AssemblyDrawingDimension } from "lib/components/primitive-components/AssemblyDrawingDimension"
 import { getDrawingViewGeometry } from "../geometry/get-drawing-view-geometry"
 import { getDrawingDrawCalls } from "../geometry/get-drawing-draw-calls"
@@ -33,20 +30,21 @@ export type ResolvedDrawingDimension = Omit<
   | "drawing_explosion_view_id"
 >
 
-/** Camera directions match circuit-json-to-drawing's getViewOrientation:
- * CAD (+Z up) direction vectors become glTF (+Y up) directions, in mm.
+/** CAD (+Z up) view directions in the frame of getDrawingDrawCalls, glTF +Y up:
+ * (x, y, z) -> (-x, z, y). The camera sits on the named CAD side of the part,
+ * like circuit-json-to-drawing's getViewOrientation in its (x, z, -y) frame.
  */
 const cameraDirections: Record<
   DrawingPartView["direction"],
   [number, number, number]
 > = {
-  x_positive: [1, 0, 0],
-  x_negative: [-1, 0, 0],
-  y_positive: [0, 0, -1],
-  y_negative: [0, 0, 1],
+  x_positive: [-1, 0, 0],
+  x_negative: [1, 0, 0],
+  y_positive: [0, 0, 1],
+  y_negative: [0, 0, -1],
   z_positive: [0, 1, 0],
   z_negative: [0, -1, 0],
-  isometric: [1, 1, -1],
+  isometric: [-1, 1, 1],
 }
 
 /** Resolve physical view-axis measurements and paper-space annotation points
@@ -107,21 +105,12 @@ export async function resolveDrawingDimensions(
     1,
     Math.hypot(...bounds.min.map((min, i) => bounds.max[i]! - min)) * 3,
   )
-  // Identity-resolved stage views use the renderer's canonical (x,z,-y) frame.
-  // Existing model readers use (-x,z,y); rotate the camera by the paired 180°
-  // Y transform, including its up direction, instead of altering CAD points.
-  const canonical = usesResolvedDrawingScene(view)
-  const direction = cameraDirections[drawingView.direction].map((n, i) =>
-    canonical && i !== 1 ? -n : n,
-  )
+  const direction = cameraDirections[drawingView.direction]
   const eye = center.map(
     (n, i) => n + (direction[i]! / Math.hypot(...direction)) * distance,
   ) as [number, number, number]
-  const up: CameraUp = drawingView.direction.startsWith("z_")
-    ? canonical
-      ? "z+"
-      : "z-"
-    : "y+"
+  // CAD +Y is paper up in plan views, and CAD +Y is +Z in this frame.
+  const up: CameraUp = drawingView.direction.startsWith("z_") ? "z+" : "y+"
   const section = drawingView.section
   const sectionPlane = section
     ? {
@@ -131,9 +120,10 @@ export async function resolveDrawingDimensions(
             : section.axis === "y"
               ? ("z" as const)
               : ("y" as const),
-        offset: section.axis === "y" ? -section.offset : section.offset,
+        // CAD +X is -X in this frame: the offset and the retained side flip.
+        offset: section.axis === "x" ? -section.offset : section.offset,
         keepSide:
-          section.axis === "y"
+          section.axis === "x"
             ? section.keep_side === "less"
               ? ("greater" as const)
               : ("less" as const)
@@ -141,11 +131,6 @@ export async function resolveDrawingDimensions(
         hatchSpacing: section.hatch_spacing ?? 1,
       }
     : undefined
-  if (canonical && sectionPlane && sectionPlane.axis !== "y") {
-    sectionPlane.offset = -sectionPlane.offset
-    sectionPlane.keepSide =
-      sectionPlane.keepSide === "less" ? "greater" : "less"
-  }
   const retained = sectionPlane
     ? createOutlineSection(drawCalls, sectionPlane).drawCalls
     : drawCalls

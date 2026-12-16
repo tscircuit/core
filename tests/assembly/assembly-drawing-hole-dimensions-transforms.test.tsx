@@ -69,20 +69,20 @@ test("hole witnesses follow finalized footprint rotation and both PCB layers", a
       )
       for (const [index, axis] of ["x", "y"].entries()) {
         const ordered = [hole, plated].sort(
-          (a, b) => b[axis as "x" | "y"] - a[axis as "x" | "y"],
+          (a, b) => a[axis as "x" | "y"] - b[axis as "x" | "y"],
         )
         for (const [point, pcbHole] of [
           [lines[index]!.edge_ref_start!, ordered[0]!],
           [lines[index]!.edge_ref_end!, ordered[1]!],
         ] as const) {
-          // Exporter top-view axes point opposite PCB X/Y. Compare with emitted
-          // drill coordinates, after layout, instead of repeating transforms.
+          // A top view has PCB +X right and +Y up. Compare with emitted drill
+          // coordinates, after layout, instead of repeating transforms.
           expect(point.x).toBeCloseTo(
-            view.center.x + (board.center.x - pcbHole.x) * view.scale!,
+            view.center.x + (pcbHole.x - board.center.x) * view.scale!,
             4,
           )
           expect(point.y).toBeCloseTo(
-            view.center.y + (board.center.y - pcbHole.y) * view.scale!,
+            view.center.y + (pcbHole.y - board.center.y) * view.scale!,
             4,
           )
         }

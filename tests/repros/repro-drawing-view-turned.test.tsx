@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { assembly } from "lib"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("repro: a drawing view without a part label is turned by 180 degrees", async () => {
+test("repro: a top view shows the board the same way with and without a part label", async () => {
   const { circuit } = getTestFixture()
 
   // The same board twice, seen from above. Only the second view has a label.
