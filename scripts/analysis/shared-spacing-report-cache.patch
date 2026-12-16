@@ -1,0 +1,79 @@
+--- a/lib/shared-pair-spacing.ts
++++ b/lib/shared-pair-spacing.ts
+@@ -1,6 +1,27 @@
+ import { CopperIndex } from "./copper-index"
+ import { distance, pointSegmentDistanceToPoints } from "./geometry"
+ import type { SimpleRouteJson, Trace, Wire } from "./types"
++
++type DifferentialPair = NonNullable<
++  SimpleRouteJson["differentialPairs"]
++>[number]
++type SharedSpacingGeometryKey = string
++interface SharedPairSpacingReport {
++  connectionNames: DifferentialPair["connectionNames"]
++  requestedGapMm: number | null
++  sharedSectionPresent: boolean
++  minEdgeGapMm: number | null
++  maxEdgeGapMm: number | null
++  maxSamplingErrorMm: number | null
++  sharedCopperMm: number[] | null
++  maxAllowedEdgeGapMm: number | null
++  matched: boolean
++}
++
++const spacingReports = new WeakMap<
++  DifferentialPair,
++  Map<SharedSpacingGeometryKey, SharedPairSpacingReport>
++>()
+ 
+ /** Check both rails across the entire declared shared corridor, including
+  * meanders. Package approaches remain outside this corridor. A 45-degree
+@@ -9,7 +30,7 @@
+ export function sharedPairSpacingReports(
+   input: SimpleRouteJson,
+   traces: Trace[],
+-) {
++): SharedPairSpacingReport[] {
+   return (input.differentialPairs ?? []).map((pair) => {
+     const rails = pair.connectionNames.map((name) =>
+       traces.find(
+@@ -83,6 +104,20 @@
+         maxAllowedEdgeGapMm: null,
+         matched: !required,
+       }
++    // Tuning revisits the same rails. Snapshot every measurement input so
++    // changed copper, annotations or rules cannot reuse an old report.
++    const geometryKey = JSON.stringify([
++      pair,
++      gap,
++      rails.map((trace) => [trace!.route, trace!.coupledSection]),
++    ])
++    let cachedReports = spacingReports.get(pair)
++    const cached = cachedReports?.get(geometryKey)
++    if (cached) return { ...structuredClone(cached), ...base }
++    if (!cachedReports) {
++      cachedReports = new Map()
++      spacingReports.set(pair, cachedReports)
++    }
+     const halfWidths = (widths[0] + widths[1]) / 2
+     const maxAllowedEdgeGapMm =
+       (halfWidths + gap) / Math.cos(Math.PI / 8) - halfWidths + 0.002
+@@ -131,7 +166,7 @@
+         }
+       }
+     }
+-    return {
++    const report: SharedPairSpacingReport = {
+       ...base,
+       sharedSectionPresent: true,
+       minEdgeGapMm: min,
+@@ -144,5 +179,9 @@
+         (sharedCopperMm.every((n) => n > 0) &&
+           max + maxSamplingErrorMm <= maxAllowedEdgeGapMm),
+     }
++    if (cachedReports.size >= 128)
++      cachedReports.delete(cachedReports.keys().next().value!)
++    cachedReports.set(geometryKey, structuredClone(report))
++    return report
+   })
+ }
