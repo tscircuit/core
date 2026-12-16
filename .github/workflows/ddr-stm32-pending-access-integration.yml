@@ -1,4 +1,4 @@
-name: Check automatic coordinated routing-plan handoff in Core
+name: Check coordinated routing with existing native net ownership
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
