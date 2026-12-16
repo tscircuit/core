@@ -51,7 +51,7 @@ jobs:
       - name: Request coupling through the public TSX props and retain the 120s budget
         working-directory: analysis
         run: |
-          COMMON_VALIDATOR_RUNTIME=.runtime/head bun scripts/analysis/run-next-published-ddr.ts .runtime/head stmp157 "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/head.log" 2>&1
+          COMMON_VALIDATOR_RUNTIME=.runtime/head bun scripts/analysis/run-next-published-ddr.ts .runtime/head "$CIRCUIT" "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/head.log" 2>&1
       - name: Report numeric progress and final routing constraints
         if: always()
         working-directory: analysis
