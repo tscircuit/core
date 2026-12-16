@@ -40,14 +40,26 @@ const getLocalPcbPrimitiveBounds = (
         groupToLocalTransform,
         child._computePcbGlobalTransformBeforeLayout(),
       )
-      const { left, right, top, bottom } =
-        child._getPcbLocalBoundsBeforeLayout()
-      const corners = [
-        { x: left, y: bottom },
-        { x: right, y: bottom },
-        { x: right, y: top },
-        { x: left, y: top },
-      ].map((point) => applyToPoint(relativeTransform, point))
+      const props = child._parsedProps as {
+        shape?: string
+        points?: { x: number; y: number }[]
+      }
+      const localPoints =
+        child.componentName === "SmtPad" && props.shape === "polygon"
+          ? (props.points ?? [])
+          : (() => {
+              const { left, right, top, bottom } =
+                child._getPcbLocalBoundsBeforeLayout()
+              return [
+                { x: left, y: bottom },
+                { x: right, y: bottom },
+                { x: right, y: top },
+                { x: left, y: top },
+              ]
+            })()
+      const corners = localPoints.map((point) =>
+        applyToPoint(relativeTransform, point),
+      )
 
       for (const corner of corners) {
         minX = Math.min(minX, corner.x)
