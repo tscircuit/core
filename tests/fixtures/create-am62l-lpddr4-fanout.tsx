@@ -3139,7 +3139,17 @@ export const renderAm62lLpddr4Fanout = async ({
     const outputRouteVias = fanoutOutputTraces.flatMap((trace) =>
       trace.route.filter((routePoint) => routePoint.route_type === "via"),
     )
-    expect(outputRouteVias).toHaveLength(
+    const planeConnectionNames = new Set(
+      fanoutInput.buses
+        ?.filter((bus) => bus.termination?.type === "plane")
+        .flatMap((bus) => bus.connectionNames),
+    )
+    const reusedPlaneTraces = fanoutOutputTraces.filter(
+      (trace) =>
+        planeConnectionNames.has(trace.connection_name!) &&
+        !trace.route.some((point) => point.route_type === "via"),
+    )
+    expect(outputRouteVias.length + reusedPlaneTraces.length).toBe(
       signalConnections.length + expectedPlaneDrops.length,
     )
     if (includePowerPlaneFanout) {
@@ -3785,7 +3795,42 @@ export const renderAm62lLpddr4Fanout = async ({
       const routeVias = matchingPcbTraces[0]!.route.filter(
         (routePoint) => routePoint.route_type === "via",
       )
-      expect(routeVias).toHaveLength(1)
+      expect(routeVias.length).toBeLessThanOrEqual(1)
+      const routeEnd = routeVias.length
+        ? routeVias[0]!
+        : matchingPcbTraces[0]!.route.at(-1)!
+      if (routeEnd.route_type === "through_pad") {
+        throw new Error(
+          `Plane drop ${planeDrop.traceName} ends in a pad crossing`,
+        )
+      }
+
+      const matchingVias = circuit.db.pcb_via
+        .list()
+        .filter(
+          (via) =>
+            via.subcircuit_connectivity_map_key ===
+              expectedNet.subcircuit_connectivity_map_key &&
+            Math.hypot(via.x - routeEnd.x, via.y - routeEnd.y) < 1e-6,
+        )
+      expect(matchingVias).toHaveLength(1)
+      const matchingVia = matchingVias[0]!
+      expect(matchingVia.layers).toEqual(getViaBoardLayers(8))
+      expect(matchingVia.layers).toContain(planeDrop.fromLayer)
+      expect(matchingVia.layers).toContain(planeDrop.layer)
+      expect(matchingVia.subcircuit_connectivity_map_key).toBe(
+        expectedNet.subcircuit_connectivity_map_key,
+      )
+      if (routeVias.length) {
+        expect(routeVias[0]).toMatchObject({
+          from_layer: planeDrop.fromLayer,
+          to_layer: planeDrop.layer,
+        })
+        expect(matchingVia.from_layer).toBe(planeDrop.fromLayer)
+        expect(matchingVia.to_layer).toBe(planeDrop.layer)
+      } else {
+        expect(routeEnd.route_type).toBe("wire")
+      }
       if (planeDrop.fromLayer === "top") {
         expect(
           getPlanarRouteLength(matchingPcbTraces[0]!.route),
@@ -3799,35 +3844,15 @@ export const renderAm62lLpddr4Fanout = async ({
           throw new Error(`Missing pad wire for ${planeDrop.traceName}`)
         }
         const padToViaLength = Math.hypot(
-          routeVias[0]!.x - padWire.x,
-          routeVias[0]!.y - padWire.y,
+          matchingVia.x - padWire.x,
+          matchingVia.y - padWire.y,
         )
         expect(padToViaLength).toBeGreaterThan(0)
         expect(padToViaLength).toBeLessThanOrEqual(
           AM62L_DDR_MAX_DECOUPLING_DISTANCE,
         )
       }
-      expect(routeVias[0]).toMatchObject({
-        from_layer: planeDrop.fromLayer,
-        to_layer: planeDrop.layer,
-      })
-      const routeVia = routeVias[0]!
-      const matchingVias = circuit.db.pcb_via
-        .list()
-        .filter(
-          (via) =>
-            via.subcircuit_connectivity_map_key ===
-              expectedNet.subcircuit_connectivity_map_key &&
-            Math.hypot(via.x - routeVia.x, via.y - routeVia.y) < 1e-6,
-        )
-      expect(matchingVias).toHaveLength(1)
-      const matchingVia = matchingVias[0]!
-      expect(matchingVia.layers).toEqual(getViaBoardLayers(8))
-      expect(matchingVia.from_layer).toBe(planeDrop.fromLayer)
-      expect(matchingVias[0]?.to_layer).toBe(planeDrop.layer)
-      expect(matchingVia.subcircuit_connectivity_map_key).toBe(
-        expectedNet.subcircuit_connectivity_map_key,
-      )
+      const routeVia = matchingVia
       const pcbPort = circuit.db.pcb_port.getWhere({
         source_port_id: sourcePort.source_port_id,
       })!
