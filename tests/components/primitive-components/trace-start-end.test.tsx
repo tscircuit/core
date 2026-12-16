@@ -15,13 +15,7 @@ const renderTrace = async (
         pcbX={-3}
         schX={-2}
       />
-      <resistor
-        name="R2"
-        resistance="10k"
-        footprint="0402"
-        pcbX={3}
-        schX={2}
-      />
+      <resistor name="R2" resistance="10k" footprint="0402" pcbX={3} schX={2} />
       <trace name="T_STARTEND" {...traceProps} />
     </board>,
   )
