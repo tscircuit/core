@@ -12,9 +12,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: e3496898be5461894d690ddbca2b285094bc4681, path: base, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 0b2d14f66e2b6e5f0e276bd33c8f6da4afd75929, path: base, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: edcd74445ccf9eaec7506a5930930accb8a98d8a, path: head, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: 08dfec8ed3dcfbca0fa9c5808e06374bd6107dce, path: head, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Install independent exact source controls
