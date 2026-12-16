@@ -25,7 +25,7 @@ const supportedTransistorProps = transistorProps.extend({
         return {
           message:
             `Unsupported transistor type "${ctx.data}". <transistor> only supports "npn" and "pnp". ` +
-            'Use <mosfet> for MOSFETs; JFETs and IGBTs are not currently supported.',
+            "Use <mosfet> for MOSFETs; JFETs and IGBTs are not currently supported.",
         }
       }
       return { message: ctx.defaultError }
