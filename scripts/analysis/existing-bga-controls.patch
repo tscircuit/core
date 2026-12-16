@@ -1,7 +1,7 @@
 --- /dev/null
-+++ b/lib/route-bga-controls.ts
-@@ -0,0 +1,389 @@
-+import { hasLengthConstraints } from "./route-lengths"
++++ b/lib/route-native-bga-signals.ts
+@@ -0,0 +1,395 @@
++import { hasBusLengthConstraints } from "./route-lengths"
 +import { getConnectionCopperOwners } from "./get-connection-copper-owners"
 +import { VectorVisibilitySearch } from "./vector-visibility"
 +import { routedPathIsSelfClear } from "./length-tuning"
@@ -18,7 +18,8 @@
 +import { finishSurfaceTiming } from "./finish-surface-timing"
 +import type { FlexibleSignalState } from "./flexible-signal-state"
 +import { joinSignalEscapes } from "./join-signal-escapes"
-+import { signalWidth, type RepairedBusDogbones } from "./repair-bus-dogbones"
++import type { CompletedGeneratedSurfaceCarriers } from "./finish-generated-surface-carriers"
++import { signalWidth } from "./repair-bus-dogbones"
 +import type {
 +  Connection,
 +  Terminal,
@@ -202,19 +203,26 @@
 +  return terminal
 +}
 +
-+/** Private full-board control: reuse the existing BGA solver around matched copper. */
-+export function* routeBgaControls({
++/** Reuse the existing multilayer router for untimed native signals around accepted copper. */
++export function* routeNativeBgaSignals({
 +  native,
 +  previous,
 +  options,
-+  terminalRouting = "reserve_vias",
++  terminalRouting = "start_on_pad",
 +}: {
 +  native: SimpleRouteJson
-+  previous: FlexibleSignalState
++  previous?: FlexibleSignalState
 +  options: SolverOptions
 +  terminalRouting?: "reserve_vias" | "start_on_pad"
-+}): Generator<void, RepairedBusDogbones | null> {
++}): Generator<void, CompletedGeneratedSurfaceCarriers | null> {
 +  if (native.layerCount < 4) return null
++  previous ??= {
++    native,
++    pending: native,
++    retained: [],
++    traces: [],
++    escapes: [],
++  }
 +  const completed = [...previous.retained, ...previous.traces]
 +  const completedNames = new Set(
 +    completed.map((trace) => trace.connection_name),
@@ -228,6 +236,15 @@
 +        identifyCopperTerminal({ input: native, connection, terminal }),
 +      ),
 +    }))
++  const timedNames = new Set([
++    ...(native.differentialPairs?.flatMap((pair) => pair.connectionNames) ??
++      []),
++    ...(native.buses
++      ?.filter(hasBusLengthConstraints)
++      .flatMap((bus) => bus.connectionNames) ?? []),
++  ])
++  if (connections.some((connection) => timedNames.has(connection.name)))
++    return null
 +  if (
 +    !connections.length ||
 +    connections.some(
@@ -352,64 +369,63 @@
 +  )
 +  console.log("BGA_CONTROL_FINISH:" + JSON.stringify({ accepted: !!finished }))
 +  if (!finished) return null
-+  return {
-+    input: finished.pending,
-+    traces: [...finished.retained, ...finished.traces],
-+    escapes: finished.escapes,
-+  }
-+}
-+
-+/** Route untimed branches through the existing multilayer backend before a planar search. */
-+export function* routeUntimedBgaBranches({
-+  input,
-+  options,
-+}: {
-+  input: SimpleRouteJson
-+  options: SolverOptions
-+}): Generator<void, Trace[] | null> {
-+  if (hasLengthConstraints(input)) return null
-+  const result = yield* routeBgaControls({
-+    native: input,
-+    previous: {
-+      native: input,
-+      pending: input,
-+      retained: [],
-+      traces: [],
-+      escapes: [],
-+    },
-+    options,
-+    terminalRouting: "start_on_pad",
-+  })
-+  if (!result) return null
-+  return result.traces.map((carrier) =>
++  const finishedCarriers = [...finished.retained, ...finished.traces]
++  const traces = finishedCarriers.map((carrier) =>
 +    joinSignalEscapes(
 +      carrier,
-+      result.escapes.filter(
++      finished.escapes.filter(
 +        (escape) => escape.connection_name === carrier.connection_name,
 +      ),
 +    ),
 +  )
++  if (
++    traces.some(
++      (trace) =>
++        !joinedSignalGeometryIsValid({
++          input: native,
++          trace,
++          smoothTuning: options.smoothTuning,
++        }),
++    )
++  )
++    return null
++  return {
++    input: finished.pending,
++    carriers: finishedCarriers,
++    traces,
++    escapes: finished.escapes,
++  }
 +}
 --- a/lib/route-fresh-surface-buses.ts
 +++ b/lib/route-fresh-surface-buses.ts
 @@ -1,3 +1,4 @@
-+import { routeBgaControls } from "./route-bga-controls"
++import { routeNativeBgaSignals } from "./route-native-bga-signals"
  import { hasSharedPairNets } from "./has-shared-pair-nets"
  import { hasBusLengthConstraints } from "./route-lengths"
  import { planNativePairSeed } from "./plan-native-pair-seed"
-@@ -97,6 +98,8 @@
+@@ -97,6 +98,18 @@
        const candidate = next.value
        if (candidate?.phase === "timing") {
          matchedTiming = candidate.state
-+        const bga = yield* routeBgaControls({ native, previous: candidate.state, options })
-+        if (bga) return bga
++        const bga = yield* routeNativeBgaSignals({
++          native,
++          previous: candidate.state,
++          options,
++          terminalRouting: "reserve_vias",
++        })
++        if (bga)
++          return {
++            input: bga.input,
++            traces: bga.carriers,
++            escapes: bga.escapes,
++          }
        }
        if (
          candidate &&
 --- a/lib/route-multi-terminal-buses.ts
 +++ b/lib/route-multi-terminal-buses.ts
 @@ -1,3 +1,4 @@
-+import { routeUntimedBgaBranches } from "./route-bga-controls"
++import { routeNativeBgaSignals } from "./route-native-bga-signals"
  import { carrierCompactionView } from "./carrier-compaction-view"
  import { finishSurfaceTiming } from "./finish-surface-timing"
  import { joinedSignalGeometryIsValid } from "./joined-signal-geometry"
@@ -417,9 +433,9 @@
            pair.connectionNames.every((name) => names.has(name)),
          ),
        }
-+      const bga = yield* routeUntimedBgaBranches({ input: request, options })
++      const bga = yield* routeNativeBgaSignals({ native: request, options })
 +      if (bga) {
-+        for (const trace of bga)
++        for (const trace of bga.traces)
 +          completed.push({
 +            ...trace,
 +            pcb_trace_id: `multi_terminal_${terminalIndex}_${trace.pcb_trace_id}`,
