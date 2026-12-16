@@ -25,10 +25,26 @@ export const createNetsFromProps = (
           `Net name "${netName}" cannot start with a number, try using a prefix like "VBUS1"`,
         )
       }
+      const netName = prop.slice("net.".length)
+      if (!netName) {
+        throw new Error("Net name cannot be empty")
+      }
       const subcircuit = component.getSubcircuit()
-      if (!subcircuit.selectOne(prop)) {
+      let existingNet: PrimitiveComponent | null = null
+      try {
+        existingNet = subcircuit.selectOne(prop)
+      } catch {
+        // Literal net names can contain characters that CSS selectors reject.
+      }
+      if (!existingNet) {
+        existingNet =
+          subcircuit
+            .selectAll("net")
+            .find((net) => net.getNameAndAliases().includes(netName)) ?? null
+      }
+      if (!existingNet) {
         const net = new Net({
-          name: prop.split("net.")[1],
+          name: netName,
         })
         subcircuit.add(net)
       }
