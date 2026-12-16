@@ -10,15 +10,15 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: {mode: [original_handoffs, mixed_only, distance_cost_original_handoffs]}
-    env: {MODE: '${{ matrix.mode }}'}
+      matrix: {mode: [current, remove_native_heuristics], circuit: [a13, h616, stmp157]}
+    env: {MODE: '${{ matrix.mode }}', CIRCUIT: '${{ matrix.circuit }}'}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/core, ref: 06a87a81f35a61bb9ca4be6cef6831006efd4bf0, path: candidate-core, persist-credentials: false}
+        with: {repository: tscircuit/core, ref: a63535873ad0cd9363982b48e2817e4c3d8a18ae, path: candidate-core, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: cb07f22d8a9898b22859525dc4e284ba9fcfa590, path: candidate-bus, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: d710d950c817167da871dc17df8d16631e076e95, path: candidate-bus, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Apply one isolated search-order control and identical observations
@@ -40,8 +40,8 @@ jobs:
           from pathlib import Path
           import json
           root=Path('.runtime/head');root.mkdir(parents=True,exist_ok=True)
-          core='0.0.2536';router='https://npm-releases.tscircuit.com/npm-tarballs/49845423237-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
-          deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+          core='0.0.2536';router='https://npm-releases.tscircuit.com/npm-tarballs/49891529193-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
+          deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#d5787f9b202a0578ef93776e730c96608988e46a'}
           (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':deps['@tscircuit/checks']}}))
           (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
           (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
@@ -51,13 +51,6 @@ jobs:
       - name: Request coupling through the public TSX props and retain the 120s budget
         working-directory: analysis
         run: |
-          python3 - <<'PYAPI'
-          from pathlib import Path
-          import hashlib
-          p=Path('.runtime/head/node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx');s=p.read_text();needle='<differentialpair\n';assert s.count(needle)==5
-          p.write_text(s.replace(needle,needle+'        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n'))
-          print('EXPLICIT_REQUEST_SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
-          PYAPI
           COMMON_VALIDATOR_RUNTIME=.runtime/head bun scripts/analysis/run-next-published-ddr.ts .runtime/head stmp157 "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/head.log" 2>&1
       - name: Report numeric progress and final routing constraints
         if: always()
@@ -69,11 +62,12 @@ jobs:
           report=Path('../results/head/public.json')
           if report.exists():
               j=json.loads(report.read_text());print('COUPLED_CORE_RESULT:'+json.dumps({k:j[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','phases','failures','userTsxHash','packages']}))
-          log=Path('../results/head/stmp157/render.log')
+          log=Path('../results/head')/__import__('os').environ['CIRCUIT']/'render.log'
           if log.exists():
               for line in log.read_text().splitlines():
-                  if any(tag in line for tag in ['BUS_PHASE:','PAIR_PROBE_BEGIN:','PAIR_PROBE_END:','PAIR_PROBE_STEPS:']):print(line)
+                  if any(tag in line for tag in ['BUS_PHASE:','PAIR_PROBE_BEGIN:','PAIR_PROBE_END:','PAIR_PROBE_STEPS:','NATIVE_COORDINATOR_']):print(line)
           PYREPORT
       - name: Independently measure all five declared skew and coupling constraints
+        if: matrix.circuit == 'stmp157'
         working-directory: analysis
         run: bun scripts/analysis/stm32-native-completion/assess-coupled-core.ts ../results/head ../candidate-bus
