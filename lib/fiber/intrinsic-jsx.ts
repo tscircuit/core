@@ -1,4 +1,6 @@
 import type * as Props from "@tscircuit/props"
+import type { RotarySwitchProps } from "lib/components/normal-components/rotary-switch-props"
+import type { ExtendedAnalogSweepParameterProps } from "lib/components/primitive-components/analog-sweep-parameter-props"
 import type { Attributes } from "react"
 
 export interface TscircuitElements {
@@ -99,6 +101,7 @@ export interface TscircuitElements {
   subcircuit: Props.SubcircuitGroupProps
   transistor: Props.TransistorProps
   switch: Props.SwitchProps
+  rotaryswitch: RotarySwitchProps
   mosfet: Props.MosfetProps
   testpoint: Props.TestpointProps
   voltagesource: Props.VoltageSourceProps
@@ -111,7 +114,7 @@ export interface TscircuitElements {
   analogdcoperatingpointsimulation: Props.AnalogDcOperatingPointSimulationProps
   analogdcsweepsimulation: Props.AnalogDcSweepSimulationProps
   analogacsweepsimulation: Props.AnalogAcSweepSimulationProps
-  analogsweepparameter: Props.AnalogSweepParameterProps
+  analogsweepparameter: ExtendedAnalogSweepParameterProps
   pcbreturncurrentsimulation: Props.PcbReturnCurrentSimulationProps
   pcbreturncurrentexcitation: Props.PcbReturnCurrentExcitationProps
   spicemodel: Props.SpiceModelProps

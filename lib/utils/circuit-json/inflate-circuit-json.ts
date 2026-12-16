@@ -1,5 +1,5 @@
 import { cju } from "@tscircuit/circuit-json-util"
-import type { CircuitJson } from "circuit-json"
+import type { CircuitJson, SourceComponentBase } from "circuit-json"
 import type { Group } from "../../components/primitive-components/Group/Group"
 import type {
   InflatorContext,
@@ -21,6 +21,7 @@ import { inflateSourceMosfet } from "../../components/primitive-components/Group
 import { inflateSourcePort } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourcePort"
 import { inflateSourcePushButton } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourcePushButton"
 import { inflateSourceResistor } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceResistor"
+import { inflateSourceRotarySwitch } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceRotarySwitch"
 import { inflateSourceSwitch } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceSwitch"
 import { inflateSourceTestPoint } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceTestPoint"
 import { inflateSourceTrace } from "../../components/primitive-components/Group/Subcircuit/inflators/inflateSourceTrace"
@@ -126,10 +127,19 @@ export const inflateCircuitJson = (
       case "simple_test_point":
         inflateSourceTestPoint(sourceComponent, inflationCtx)
         break
-      default:
+      default: {
+        const fallbackSourceComponent: SourceComponentBase & {
+          poles?: number
+          positions?: number
+        } = sourceComponent
+        if (fallbackSourceComponent.ftype === "simple_rotary_switch") {
+          inflateSourceRotarySwitch(fallbackSourceComponent, inflationCtx)
+          break
+        }
         throw new Error(
-          `No inflator implemented for source component ftype: "${sourceComponent.ftype}"`,
+          `No inflator implemented for source component ftype: "${fallbackSourceComponent.ftype}"`,
         )
+      }
     }
   }
 
