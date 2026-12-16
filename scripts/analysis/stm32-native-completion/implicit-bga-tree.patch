@@ -1,6 +1,8 @@
+diff --git a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
+index 39b07b0..643c5bc 100644
 --- a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
 +++ b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
-@@ -23,9 +23,13 @@
+@@ -23,9 +23,13 @@ import {
    type TerminalPair,
  } from "./getEscapedTraceRoute"
  
@@ -15,7 +17,7 @@
    terminals: RoutingTerminal[]
    span: number
  }
-@@ -62,7 +66,7 @@
+@@ -62,7 +66,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
    private blockedNets: Net[] = []
    private readonly promotedNets = new Set<Net>()
  
@@ -24,7 +26,7 @@
      super()
      this.updateRoutingStats()
    }
-@@ -128,7 +132,7 @@
+@@ -128,7 +132,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
            cell,
          })
        }
@@ -33,7 +35,7 @@
          (pair) =>
            pair.name === connection.name ||
            pair.rootConnectionName === connection.name ||
-@@ -174,6 +178,7 @@
+@@ -174,16 +178,22 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
                : { ...terminal, path: [terminal.cell] },
            ),
            pointPairs: net.pointPairs,
@@ -41,7 +43,23 @@
            fixedTraces: this.input.board.fixedTraces,
          },
          this.copper.grid,
-@@ -232,6 +237,7 @@
+       )
+-      if (!pairs?.length) {
++      if (!pairs) {
+         this.failure = "incomplete_point_pairs"
+         this.failed = true
+         this.error = `Point pairs do not span all BGA terminals for ${net.connection.name}`
+         return
+       }
++      if (!pairs.length) {
++        this.netIndex++
++        this.updateRoutingStats()
++        return
++      }
+       this.pairs = pairs
+     }
+     const pair = this.pairs[this.pairIndex]!
+@@ -232,6 +242,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
        type: "pcb_trace" as const,
        pcb_trace_id: `bga_${net.connection.name}_${this.pairIndex}`,
        connection_name: pair.connectionName,
@@ -49,7 +67,7 @@
        source_trace_id: net.connection.source_trace_id ?? net.connection.name,
        route: getEscapedTraceRoute(
          { ...pair, path: this.search.path },
-@@ -328,13 +334,19 @@
+@@ -328,13 +339,19 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
      return this.routes
    }
  
@@ -71,9 +89,27 @@
      return total
        ? (this.sites.size + this.escapes.size + this.routes.length) / total
        : 0
+diff --git a/lib/bga-escape-routing/BgaRoutingCopper.ts b/lib/bga-escape-routing/BgaRoutingCopper.ts
+index edf8c32..e64db67 100644
+--- a/lib/bga-escape-routing/BgaRoutingCopper.ts
++++ b/lib/bga-escape-routing/BgaRoutingCopper.ts
+@@ -231,7 +231,10 @@ export class BgaRoutingCopper {
+           },
+           distance: (x, y) => Math.hypot(x - point.x, y - point.y),
+           layers: this.layers,
+-          wireClearance: padDiameter / 2 + this.clearance,
++          wireClearance: Math.max(
++            padDiameter / 2 + this.clearance,
++            holeDiameter / 2 + (this.board.minTraceToHoleEdgeClearance ?? 0),
++          ),
+           viaClearance:
+             Math.max(
+               (padDiameter + this.via.padDiameter) / 2 +
+diff --git a/lib/bga-escape-routing/getEscapedTerminalPairs.ts b/lib/bga-escape-routing/getEscapedTerminalPairs.ts
+index 35297e4..5e122db 100644
 --- a/lib/bga-escape-routing/getEscapedTerminalPairs.ts
 +++ b/lib/bga-escape-routing/getEscapedTerminalPairs.ts
-@@ -9,7 +9,8 @@
+@@ -9,7 +9,8 @@ import type { EscapedTerminal, TerminalPair } from "./getEscapedTraceRoute"
  
  type PairingInput = {
    terminals: EscapedTerminal[]
@@ -83,21 +119,33 @@
    fixedTraces?: readonly BgaTrace[]
  }
  
-@@ -31,7 +32,7 @@
+@@ -29,9 +30,14 @@ function getFixedTerminalGroups(
+   return groups
+ }
  
- /** Orient the given point pairs away from their first terminal, shortest available branch first. */
+-/** Orient the given point pairs away from their first terminal, shortest available branch first. */
++/** Build an outward tree, retaining supplied pair edges when present. */
  export function getEscapedTerminalPairs(
 -  { terminals, pointPairs, fixedTraces = [] }: PairingInput,
-+  { terminals, pointPairs, fixedTraces = [], connectionName: netName }: PairingInput,
++  {
++    terminals,
++    pointPairs,
++    fixedTraces = [],
++    connectionName: netName,
++  }: PairingInput,
    grid: BgaRoutingGrid,
  ): TerminalPair[] | undefined {
    const fixedGroups = getFixedTerminalGroups(fixedTraces)
-@@ -40,12 +41,12 @@
+@@ -40,12 +46,16 @@ export function getEscapedTerminalPairs(
        (terminal) => fixedGroups.get(terminal.terminalId) ?? terminal.terminalId,
      ),
    )
 -  if (!terminals.length || pointPairs.length !== components.size - 1) return
-+  if (!terminals.length || (pointPairs && pointPairs.length !== components.size - 1)) return
++  if (
++    !terminals.length ||
++    (pointPairs && pointPairs.length !== components.size - 1)
++  )
++    return
    const connectionNameByTerminalPair = new Map<
      BgaTerminalId,
      Map<BgaTerminalId, BgaConnectionName>
@@ -107,16 +155,30 @@
      const [first, second] = pair.pointsToConnect
      const start = first?.pcb_port_id ?? first?.pointId
      const end = second?.pcb_port_id ?? second?.pointId
-@@ -73,9 +74,9 @@
+@@ -73,9 +83,11 @@ export function getEscapedTerminalPairs(
        const first = grid.getPoint(start.viaSite ?? start.cell)
        for (const end of terminals) {
          if (routed.has(end)) continue
 -        const connectionName = connectionNameByTerminalPair
 -          .get(start.terminalId)
 -          ?.get(end.terminalId)
-+        const connectionName = pointPairs
-+          ? connectionNameByTerminalPair.get(start.terminalId)?.get(end.terminalId)
-+          : netName
++        let connectionName = netName
++        if (pointPairs)
++          connectionName = connectionNameByTerminalPair
++            .get(start.terminalId)
++            ?.get(end.terminalId)
          if (!connectionName) continue
          const last = grid.getPoint(end.viaSite ?? end.cell)
          const distance = Math.hypot(first.x - last.x, first.y - last.y)
+diff --git a/lib/bga-escape-routing/types.ts b/lib/bga-escape-routing/types.ts
+index a0d901a..7933e00 100644
+--- a/lib/bga-escape-routing/types.ts
++++ b/lib/bga-escape-routing/types.ts
+@@ -67,6 +67,7 @@ export interface BgaRoutingBoard {
+   minPadEdgeToPadEdgeClearance?: number
+   minViaHoleEdgeToViaHoleEdgeClearance?: number
+   traceClearance: number
++  minTraceToHoleEdgeClearance?: number
+   viaToPadClearance: number
+   via: { padDiameter: number; holeDiameter: number }
+   obstacles: BgaRoutingPad[]
