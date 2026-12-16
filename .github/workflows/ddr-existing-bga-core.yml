@@ -95,7 +95,7 @@ jobs:
               path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
 
           PY
-      - name: Run complete Core request with the existing BGA adapter
+      - name: Validate ordinary BGA wire runs with the existing planar router
         working-directory: analysis
         run: |
           mkdir -p "$GITHUB_WORKSPACE/results"

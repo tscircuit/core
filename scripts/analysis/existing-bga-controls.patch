@@ -1,6 +1,8 @@
 --- /dev/null
 +++ b/lib/route-bga-controls.ts
-@@ -0,0 +1,301 @@
+@@ -0,0 +1,321 @@
++import { VectorVisibilitySearch } from "./vector-visibility"
++import { routedPathIsSelfClear } from "./length-tuning"
 +import { chamferOrdinaryCorners } from "./chamfer-ordinary-corners"
 +import { fixedCopper, VectorScene, type Copper } from "./vector-scene"
 +import { reduceOrdinaryTurns } from "./reduce-ordinary-turns"
@@ -98,7 +100,7 @@
 +  }
 +}
 +
-+function chamferWireRuns({
++function* cleanWireRuns({
 +  input,
 +  trace,
 +  copper,
@@ -106,7 +108,7 @@
 +  input: SimpleRouteJson
 +  trace: Trace
 +  copper: Copper[]
-+}): Trace {
++}): Generator<void, Trace | null> {
 +  const route: Trace["route"] = []
 +  let start = 0
 +  for (let end = 0; end <= trace.route.length; end++) {
@@ -123,9 +125,25 @@
 +        points[0].width,
 +        copper,
 +      )
++      let path = reduceOrdinaryTurns(points, scene)
++      const required = points[0].width / 2 + scene.margin
++      if (!routedPathIsSelfClear(path, required)) {
++        const search = new VectorVisibilitySearch(
++          scene,
++          points[0],
++          points.at(-1)!,
++        )
++        while (!search.solved && !search.failed) {
++          search.step()
++          yield
++        }
++        if (!search.solved || !routedPathIsSelfClear(search.result, required))
++          return null
++        path = search.result
++      }
 +      const run = {
 +        ...trace,
-+        route: reduceOrdinaryTurns(points, scene).map((point) => ({
++        route: path.map((point) => ({
 +          ...point,
 +          route_type: "wire" as const,
 +          layer: points[0].layer,
@@ -253,7 +271,9 @@
 +      ...native,
 +      traces: [...(native.traces ?? []), ...fixed, ...routed],
 +    })
-+    routed[index] = chamferWireRuns({ input: native, trace, copper })
++    const cleaned = yield* cleanWireRuns({ input: native, trace, copper })
++    if (!cleaned) return null
++    routed[index] = cleaned
 +  }
 +  console.log(
 +    "BGA_CONTROL_GEOMETRY:" +
