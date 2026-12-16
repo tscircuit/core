@@ -1,0 +1,64 @@
+name: Diagnose the remaining STM32 request against existing autorouter work
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-stm32-final-stage.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  inspect:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-branches-stmp157
+          run-id: 49757955906
+          github-token: '${{ github.token }}'
+          path: capture
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the same published dependencies and the existing PR source build
+        run: |
+          mkdir runtime
+          cd runtime
+          echo '{"private":true,"type":"module","dependencies":{"@tscircuit/capacity-autorouter":"0.0.1182"}}' > package.json
+          bun install --backend copyfile --ignore-scripts
+          curl --fail --location --silent --show-error https://npm-releases.tscircuit.com/npm-tarballs/49743845782-1/tscircuit-capacity-autorouter-0.0.1182.tgz -o ../ar4293.tgz
+          mkdir ../candidate
+          tar -xzf ../ar4293.tgz -C ../candidate
+          cp ../candidate/package/dist/index.js node_modules/@tscircuit/capacity-autorouter/dist/candidate-4293.js
+          sha256sum node_modules/@tscircuit/capacity-autorouter/dist/index.js node_modules/@tscircuit/capacity-autorouter/dist/candidate-4293.js
+      - name: Replay the identical three-connection request without editing its copper
+        run: |
+          cat > runtime/probe.ts <<'TS'
+          import{readFileSync,writeFileSync}from'node:fs'
+          import{createHash}from'node:crypto'
+          const inputPath='../capture/head/stmp157/phase-2-start.srj.json'
+          const raw=readFileSync(inputPath,'utf8'),input=JSON.parse(raw)
+          for(const side of ['index','candidate-4293']){
+            const file='./node_modules/@tscircuit/capacity-autorouter/dist/'+side+'.js'
+            const runtime=await import(file),solver=new runtime.AutoroutingPipelineSolver9_PreloadedTraceGraph(structuredClone(input))
+            const start=performance.now();let previous=''
+            while(!solver.solved&&!solver.failed&&performance.now()-start<45000){
+              solver.step()
+              const stage=String(solver.currentPipelineStepIndex)
+              if(stage!==previous){previous=stage;console.log('REMAINING_NATIVE_STAGE:'+JSON.stringify({side,stage,seconds:(performance.now()-start)/1000}))}
+            }
+            console.log('REMAINING_NATIVE_REPLAY:'+JSON.stringify({side,sha256:createHash('sha256').update(readFileSync(file)).digest('hex'),inputSha256:createHash('sha256').update(raw).digest('hex'),source:side==='index'?'published1182':'AR4293@16f75f8c566ff07597cd93409f471ad2b6121816',solved:solver.solved,failed:solver.failed,error:solver.error,seconds:(performance.now()-start)/1000,iterations:solver.iterations,stage:solver.currentPipelineStepIndex,connections:input.connections.length,fixedTraces:input.traces.length,scope:'identical captured final-stage request; not full Core proof'}))
+            if(solver.solved)writeFileSync('../completed-'+side+'.json',JSON.stringify(solver.getOutputSimpleRouteJson()))
+          }
+          TS
+          cd runtime
+          bun probe.ts
+      - name: Retain the exact built implementation for local diagnosis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stm32-existing-ar4293-diagnostic
+          path: |
+            candidate/package/dist/index.js
+            candidate/package/package.json
+            completed-*.json
+          retention-days: 7
