@@ -41,14 +41,11 @@ export interface SolverStartedDetails {
       targetMinCapacity?: number
       cacheProvider: CacheProvider | null
       effort?: number
-      bgaEscapeMemoryBudgetBytes?: number
     }
   }
 }
 
 export interface AutorouterOptions {
-  /** Optional native BGA grid-memory bound; its default remains 128 MiB. */
-  bgaEscapeMemoryBudgetBytes?: number
   capacityDepth?: number
   targetMinCapacity?: number
   stepDelay?: number
@@ -208,7 +205,6 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       getCapacityAutorouterCacheProvider(platformConfig)
 
     const solverOptions = {
-      bgaEscapeMemoryBudgetBytes: options.bgaEscapeMemoryBudgetBytes,
       capacityDepth,
       targetMinCapacity,
       cacheProvider: solverCacheProvider,
@@ -227,7 +223,6 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
       solverParams: {
         input,
         options: {
-          bgaEscapeMemoryBudgetBytes: options.bgaEscapeMemoryBudgetBytes,
           capacityDepth,
           targetMinCapacity,
           cacheProvider: solverCacheProvider,
