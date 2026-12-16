@@ -25,7 +25,7 @@ console.log("STM32_FULL_COUPLING_ACCEPTANCE:" + JSON.stringify({
   peakMiB: result.peakMiB,
   userTsxHash: result.userTsxHash,
   inputPairs: input.differentialPairs.map(({connectionNames, ...rules}) => rules),
-  matching: matching.map(({connectionNames, ...report}) => report),
+  matching: matching.map(report => ({matched:report.matched, skewMm:report.skewMm, toleranceMm:report.toleranceMm})),
   coupling: coupling.map((report, index) => ({pair: index, matched: report.matched, uncoupled: report.conductors.map(conductor => conductor.uncoupledLengthMm)})),
 }))
 if (process.env.REQUIRE_FULL_COUPLING === "true" && !accepted) throw Error("STM32 coupling goal was not met")

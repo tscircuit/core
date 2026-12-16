@@ -76,8 +76,8 @@ for (const [index, side] of ["base", "head"].entries()) {
   const directory = `${resultsDirectory}/${side}/stmp157`
   const input = JSON.parse(readFileSync(`${directory}/phase-1-start.srj.json`, "utf8")) as SimpleRouteJson
   const circuitJson = JSON.parse(readFileSync(`${directory}/circuit.json`, "utf8")) as AnyCircuitJson[]
-  let heading = "Before: unchanged STM32 user circuit times out"
-  if (side === "head") heading = "After: unchanged STM32 user circuit fully routed"
+  let heading = "Before: the STM32 coupling request times out"
+  if (side === "head") heading = "After: STM32 fully routed with all five pairs coupled"
   const graphics = getBoardGraphics({ input, circuitJson, report: reports[index], heading })
   writeFileSync(`${outputDirectory}/stm32-${side}.svg`, getSvgFromGraphicsObject(graphics, {
     backgroundColor: "white", includeTextLabels: false, svgWidth: 1500, svgHeight: 1300,
@@ -86,5 +86,5 @@ for (const [index, side] of ["base", "head"].entries()) {
 writeFileSync(`${outputDirectory}/validation.json`, JSON.stringify({
   provenance: "Fresh public user TSX through the pinned Core packages; unchanged geometry and 120-second budget",
   base: reports[0], head: reports[1],
-  coupling: "No coupling limit is declared by this unchanged STM32 circuit",
+  coupling: "All five pairs request 0.127 mm gap, at most 7.5 mm uncoupled copper and 0.1 mm pair skew; the prior step requires all five measured checks to pass",
 }, null, 2))

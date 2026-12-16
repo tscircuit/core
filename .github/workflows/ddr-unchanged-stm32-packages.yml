@@ -1,4 +1,4 @@
-name: Verify the final correction against the published DDR baseline
+name: Verify the final coupled STM32 stack against the published DDR baseline
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -14,14 +14,12 @@ jobs:
       matrix:
         circuit: [stmp157, a13, h3, a64, butterstick, h616, orangecrab, glider, imx6, icepi]
         control: [unchanged_tsx]
-        include:
-          - {circuit: stmp157, control: explicit_coupling}
     env: {CIRCUIT: '${{ matrix.circuit }}', MODE: '${{ matrix.control }}'}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f, path: validator, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: d710d950c817167da871dc17df8d16631e076e95, path: validator, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - run: cd validator && bun install --backend copyfile --ignore-scripts
@@ -32,15 +30,21 @@ jobs:
           from pathlib import Path
           import json
           for side in ['base','head']:
-              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@06a87a8'
-              router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49845423237-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
+              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@a63535873ad0cd9363982b48e2817e4c3d8a18ae'
+              router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49891529193-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
-              deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','graphics-debug':'0.0.99','@resvg/resvg-js':'2.6.2','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#d5787f9b202a0578ef93776e730c96608988e46a'}
               (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':deps['@tscircuit/checks']}}))
               (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
               (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
           PY
-          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          for side in base head; do
+            for attempt in 1 2 3 4 5 6; do
+              if (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); then break; fi
+              if [ "$attempt" = 6 ]; then exit 1; fi
+              sleep 10
+            done
+          done
           python3 - <<'PY'
           from pathlib import Path
           import hashlib,json,os
@@ -48,16 +52,16 @@ jobs:
               entries=[Path('.runtime')/side/'node_modules'/package/'dist/index.js'for side in ['base','head']]
               assert entries[0].stat().st_ino!=entries[1].stat().st_ino
               for side,p in zip(['base','head'],entries):print('ACTUAL_RUNTIME:'+json.dumps({'side':side,'package':package,'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}))
-      - name: Keep TSX unchanged except the separately labeled public coupling request
+      - name: Verify the original public TSX including the explicit STM32 request
         working-directory: analysis
         run: |
           python3 - <<'PYAPI'
           from pathlib import Path
-          import os
-          if os.environ['MODE']=='explicit_coupling':
-              for side in ['base','head']:
-                  p=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx';s=p.read_text();needle='<differentialpair\n';assert s.count(needle)==5
-                  p.write_text(s.replace(needle,needle+'        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n'))
+          import hashlib
+          for side in ['base','head']:
+              p=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx'
+              assert hashlib.sha256(p.read_bytes()).hexdigest()=='e403ae7b334bfd6e218bedd497248ffc9677eb61a38a2b486b6790adbe25def7'
+          print('Authored TSX includes coupling; no runtime input rewriting')
           PYAPI
       - name: Run each board with the same 120-second routing budget
         working-directory: analysis
@@ -82,7 +86,7 @@ jobs:
             }
             const input=JSON.parse(readFileSync(root+'/'+board+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+board+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
             const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
-            const goalInput={...input,differentialPairs:input.differentialPairs?.map(pair=>({...pair,traceGap:0.127,maxUncoupledLength:7.5}))};const goalCoupling=pairCouplingReports(goalInput,traces);const out={side,board,goalCoupling:goalCoupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)})),...Object.fromEntries(['sdk','fixtureHash','userTsxHash','timeoutSeconds','bunVersion','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','packages','failures','phases'].map(k=>[k,row[k]])),matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)})),assessment:row.constraints.reduce((a,c)=>(a[c.status]=(a[c.status]??0)+1,a),{})}
+            const out={side,board,...Object.fromEntries(['sdk','fixtureHash','userTsxHash','timeoutSeconds','bunVersion','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','packages','failures','phases'].map(k=>[k,row[k]])),matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)})),assessment:row.constraints.reduce((a,c)=>(a[c.status]=(a[c.status]??0)+1,a),{})}
             console.log('ACTUAL_PACKAGE_DDR:'+JSON.stringify(out));writeFileSync('../numeric/'+side+'.json',JSON.stringify(out))
             if(side==='head'&&(row.connected<base.connected||row.physicalFindings||row.geometryErrors||(board==='stmp157'&&row.connected!==row.requested)||(row.connected===row.requested&&(matching.some(r=>!r.matched)||coupling.some(r=>!r.matched)))))throw Error('Routing or authored native constraints regressed')
           }
@@ -91,3 +95,26 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'actual-core-${{ matrix.circuit }}-${{ matrix.control }}', path: 'numeric/*.json', if-no-files-found: warn}
+      - name: Require all five STM32 coupling and pair-skew limits on the emitted copper
+        if: matrix.circuit == 'stmp157'
+        working-directory: analysis
+        env: {REQUIRE_FULL_COUPLING: 'true'}
+        run: bun scripts/analysis/stm32-native-completion/assess-coupled-core.ts ../results/head ../validator
+      - name: Render the verified public STM32 comparison
+        if: matrix.circuit == 'stmp157'
+        working-directory: analysis
+        run: |
+          cp scripts/analysis/render-stm32-public-comparison.ts .runtime/head/render-stm32.ts
+          bun .runtime/head/render-stm32.ts "$GITHUB_WORKSPACE/results" "$GITHUB_WORKSPACE/visuals"
+          cat > .runtime/head/raster-stm32.ts <<'TS'
+          import {Resvg} from '@resvg/resvg-js'
+          import {readFileSync,writeFileSync} from 'node:fs'
+          for(const side of ['base','head']){
+            const path=process.argv[2]+'/stm32-'+side
+            writeFileSync(path+'.png',new Resvg(readFileSync(path+'.svg'),{fitTo:{mode:'width',value:1800}}).render().asPng())
+          }
+          TS
+          bun .runtime/head/raster-stm32.ts "$GITHUB_WORKSPACE/visuals"
+      - uses: actions/upload-artifact@v4
+        if: matrix.circuit == 'stmp157' && success()
+        with: {name: final-coupled-stm32-core-visuals, path: visuals/, if-no-files-found: error}
