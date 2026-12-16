@@ -7,12 +7,7 @@ test("netlabel renders a slash net name and connects to its pin", async () => {
   circuit.add(
     <board width="20mm" height="20mm" routingDisabled>
       <resistor name="R1" resistance="1k" footprint="0402" />
-      <netlabel
-        net="A/B"
-        connectsTo={[".R1 .pin1"]}
-        schX={2}
-        schY={2}
-      />
+      <netlabel net="A/B" connectsTo={[".R1 .pin1"]} schX={2} schY={2} />
     </board>,
   )
 
@@ -46,9 +41,9 @@ test("netlabel accepts special characters in literal net names", async () => {
 
     await circuit.renderUntilSettled()
 
-    expect(
-      circuit.db.source_net.list().some((n) => n.name === netName),
-    ).toBe(true)
+    expect(circuit.db.source_net.list().some((n) => n.name === netName)).toBe(
+      true,
+    )
     const labels = circuit.db.schematic_net_label.list()
     expect(labels).toHaveLength(1)
     expect(labels[0]?.text).toBe(netName)
