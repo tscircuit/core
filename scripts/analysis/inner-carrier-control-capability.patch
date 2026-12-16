@@ -1,0 +1,71 @@
+--- a/lib/insert-surface-signal.ts
++++ b/lib/insert-surface-signal.ts
+@@ -3,10 +3,11 @@
+ import { pointSegmentDistanceToPoints } from "./geometry"
+ import { joinSignalEscapes } from "./join-signal-escapes"
+ import {
+-  routeSurfaceBridge,
+   surfaceBridgeEligible,
++  surfaceCarrierLayers,
+   type SurfaceBridgeOptions,
+ } from "./route-surface-bridge"
++import { routeSurfaceBridgeOnCarriers } from "./route-surface-bridge-on-carriers"
+ import type { SimpleRouteJson, Trace, Wire } from "./types"
+ 
+ /** Untimed surface controls can use a long owned approach on either end.
+@@ -32,7 +33,8 @@
+   if (
+     !connection ||
+     constrained.has(name) ||
+-    !surfaceBridgeEligible(native, connection)
++    (!surfaceBridgeEligible(native, connection) &&
++      !surfaceCarrierLayers({ input: native, connection }).length)
+   )
+     return null
+   const first = yield* routeFrozen(state, name, new Set([name]), options)
+@@ -116,7 +118,7 @@
+         ),
+       ],
+     },
+-    result = yield* routeSurfaceBridge(input, connection, options)
++    result = yield* routeSurfaceBridgeOnCarriers({ input, connection, options })
+   if (!result) return null
+   const generated = [...escapes, ...result.escapes],
+     carriers = [...stable, result.carrier]
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -6,7 +6,10 @@
+ import { insertNativeSurfaceSignal } from "./insert-native-surface-signal"
+ import { surfaceBusShortcutCandidates } from "./surface-bus-shortcuts"
+ import { insertSurfaceSignal } from "./insert-surface-signal"
+-import { surfaceBridgeEligible } from "./route-surface-bridge"
++import {
++  surfaceBridgeEligible,
++  surfaceCarrierLayers,
++} from "./route-surface-bridge"
+ import { routeAlternateSignalDogbones } from "./alternate-signal-dogbones"
+ import { CopperConflictIndex } from "./copper-conflict-index"
+ import { generatedEscapeHolesConflict } from "./expanded-signal-sites"
+@@ -120,7 +123,9 @@
+           (connection) =>
+             candidate.state.native.connections.some(
+               (timed) => timed.name === connection.name,
+-            ) || !surfaceBridgeEligible(native, connection),
++            ) ||
++            (!surfaceBridgeEligible(native, connection) &&
++              !surfaceCarrierLayers({ input: native, connection }).length),
+         )
+       if (candidate && (candidate.controlOrdersComplete || needsJointSites)) {
+         if (matchedTiming && candidate.controlOrdersComplete) {
+@@ -745,7 +750,10 @@
+   }
+   const direct = yield* negotiateSignalSites(state, new Set([name]))
+   if (direct) return direct
+-  if (!allowPocketRepair) return null
++  if (!allowPocketRepair)
++    return yield* insertSurfaceSignal(state, name, {
++      maxReleasedCandidates: 0,
++    })
+   const bridge = yield* insertSurfaceSignal(state, name)
+   if (bridge) return bridge
+   return allowPocketRepair
