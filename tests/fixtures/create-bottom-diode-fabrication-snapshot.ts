@@ -51,10 +51,14 @@ const renderTextLines = ({
 export async function createBottomDiodeFabricationSnapshot({
   circuitJson,
   csv,
+  modelObj,
+  partSource,
   testSource,
 }: {
   circuitJson: AnyCircuitElement[]
   csv: string
+  modelObj: string
+  partSource: string
   testSource: string
 }): Promise<string> {
   const db = cju(circuitJson)
@@ -82,9 +86,9 @@ export async function createBottomDiodeFabricationSnapshot({
   })
   const tsxLines = [
     getSourceSection({
-      source: testSource,
-      start: "const diodeProps =",
-      end: "\ntest(",
+      source: partSource,
+      start: "const pinLabels =",
+      end: "export const SMAJ16A",
     }),
     getSourceSection({
       source: testSource,
@@ -107,14 +111,20 @@ export async function createBottomDiodeFabricationSnapshot({
       "  },",
       '  "pcb_smtpads": [',
       ...pads
-        .map((pad) => JSON.stringify({ port_hints: pad.port_hints, x: pad.x }))
+        .map((pad) =>
+          [
+            `    {"port_hints":${JSON.stringify(pad.port_hints)},"x":${pad.x},`,
+            `     "width":${pad.width},"height":${pad.height}}`,
+          ].join("\n"),
+        )
         .join(",\n")
-        .split("\n")
-        .map((line) => `    ${line}`),
+        .split("\n"),
       "  ],",
       '  "cad_component": {',
       `    "position": ${JSON.stringify(cadComponent.position)},`,
-      `    "rotation": ${JSON.stringify(cadComponent.rotation)}`,
+      `    "rotation": ${JSON.stringify(cadComponent.rotation)},`,
+      '    "model_origin_position":',
+      `      ${JSON.stringify(cadComponent.model_origin_position)}`,
       "  }",
       "}",
       "",
@@ -136,6 +146,7 @@ export async function createBottomDiodeFabricationSnapshot({
   for (const diode of diodes) {
     previewDb.cad_component.update(diode.cadComponent.cad_component_id, {
       rotation: { ...diode.cadComponent.rotation!, z: diode.csvRotation },
+      model_obj_url: `data:text/plain,${encodeURIComponent(modelObj)}`,
     })
   }
   const glb = await convertCircuitJsonToGltf(assemblyPreview, {
@@ -153,13 +164,13 @@ export async function createBottomDiodeFabricationSnapshot({
   const codeTop = 190
   const viewsTop =
     codeTop + Math.max(tsxLines.length, jsonLines.length) * lineHeight + 40
-  const imageHeight = 600
+  const imageHeight = 800
   const height = viewsTop + imageHeight + 220
   const panels = [
     `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
     '<text x="35" y="42" font-size="30" font-weight="bold">Diode fabrication: TSX → Circuit JSON → JLCPCB CSV → assembly</text>',
-    '<text x="35" y="80" font-size="23">Expected on BOTH layers: white cathode stripe reaches pin 1 / VM. Pin 2 is GND.</text>',
-    '<text x="35" y="114" font-size="21">Authored and supplier zero: pin 1 at −X (topside_left). Both placements are authored at 180°.</text>',
+    '<text x="35" y="80" font-size="23">Expected on BOTH layers: cathode band reaches pin 1 / VM. Pin 2 is GND.</text>',
+    '<text x="35" y="114" font-size="21">Public SMAJ16A / C20419815: original footprint and CAD. D_VM_TVS retains (−0.300, 3.650), bottom, 180°.</text>',
     `<rect x="20" y="135" width="${paneWidth - 30}" height="${viewsTop - 150}" rx="10" fill="#f3f6fa"/>`,
     `<rect x="${paneWidth + 10}" y="135" width="${paneWidth - 30}" height="${viewsTop - 150}" rx="10" fill="#f3f6fa"/>`,
     '<text x="35" y="164" font-weight="bold">1. Actual TSX from this test</text>',
@@ -174,13 +185,13 @@ export async function createBottomDiodeFabricationSnapshot({
   }[] = [
     {
       label: "3. TOP control — view from above",
-      camPos: [8, 19, -6],
-      lookAt: [8, 0.8, -0.5],
+      camPos: [0, 28, -15],
+      lookAt: [0, 0, 0],
     },
     {
       label: "4. BOTTOM repro — view from below",
-      camPos: [-8, -19, -6],
-      lookAt: [-8, -0.8, -0.5],
+      camPos: [0, -28, -15],
+      lookAt: [0, 0, 0],
     },
   ]
   for (const [column, view] of views.entries()) {
@@ -191,8 +202,8 @@ export async function createBottomDiodeFabricationSnapshot({
       height: imageHeight,
       camPos: view.camPos,
       lookAt: view.lookAt,
-      up: "z-",
-      fov: 30,
+      up: "z+",
+      fov: 35,
       grid: false,
       backgroundColor: "#f2f3f5",
     })
@@ -200,12 +211,12 @@ export async function createBottomDiodeFabricationSnapshot({
       `<text x="${left + 35}" y="${viewsTop + 5}" font-size="25" font-weight="bold">${view.label}</text>`,
       `<text x="${left + 35}" y="${viewsTop + 40}">${diode.name}: authored 180°; exported ${diode.csvRotation}°; expected 180°</text>`,
       `<image x="${left}" y="${viewsTop + 60}" width="${paneWidth}" height="${imageHeight}" href="data:image/png;base64,${Buffer.from(png).toString("base64")}"/>`,
-      `<text x="${left + 35}" y="${viewsTop + imageHeight + 95}">Compare white stripe with the visible VM / GND pad labels.</text>`,
+      `<text x="${left + 35}" y="${viewsTop + imageHeight + 95}">Cathode stripe must face pad 1 / VM. Board +Y stays up; +X reverses below.</text>`,
     )
   }
   panels.push(
     `<text x="35" y="${height - 65}" font-size="21">3D uses CSV Z rotation with Core’s native layer flip; the JSON above shows the original Core CAD rotation.</text>`,
-    `<text x="35" y="${height - 30}" font-size="21">Original synthetic CAD and controlled supplier zero; no vendor model, account, or external request. At 0°/180° both angle directions agree.</text>`,
+    `<text x="35" y="${height - 30}" font-size="21">Original public C20419815 OBJ is cached unchanged; native model origin is preserved. At 0°/180° both angle directions agree.</text>`,
   )
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
     <g font-family="sans-serif" font-size="22" fill="#24334a">${panels.join("\n")}</g>
