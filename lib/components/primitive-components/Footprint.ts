@@ -1,6 +1,8 @@
 import { footprintProps } from "@tscircuit/props"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import type { Constraint } from "./Constraint"
+import type { Via } from "./Via"
+import type { PcbTrace } from "./PcbTrace"
 import * as kiwi from "@lume/kiwi"
 import Debug from "debug"
 
@@ -11,6 +13,54 @@ export class Footprint extends PrimitiveComponent<typeof footprintProps> {
     return {
       componentName: "Footprint",
       zodProps: footprintProps,
+    }
+  }
+
+  /**
+   * A TSX footprint can describe one drill as both a <via> and a point in
+   * <pcbtrace>. Match sibling points before placement, in right-handed local
+   * mm (+X right, +Y top, +Z above). Routing can traverse the span either way.
+   */
+  doInitialPcbComponentRender() {
+    if (this.root?.pcbDisabled) return
+    const explicitVias = new Set<string>()
+    for (const child of this.children) {
+      if (child.componentName !== "Via") continue
+      const {
+        pcbX,
+        pcbY,
+        fromLayer = "top",
+        toLayer = "bottom",
+        holeDiameter,
+        outerDiameter,
+      } = (child as Via)._parsedProps
+      if (holeDiameter === undefined || outerDiameter === undefined) continue
+      const span = [fromLayer, toLayer].sort()
+      explicitVias.add(
+        [pcbX ?? 0, pcbY ?? 0, ...span, holeDiameter, outerDiameter].join(":"),
+      )
+    }
+    if (!explicitVias.size) return
+    for (const child of this.children) {
+      if (child.componentName !== "PcbTrace") continue
+      const trace = child as PcbTrace
+      for (const [routeIndex, point] of trace._parsedProps.route.entries()) {
+        if (point.route_type !== "via") continue
+        const span = [point.from_layer, point.to_layer].sort()
+        if (
+          explicitVias.has(
+            [
+              point.x,
+              point.y,
+              ...span,
+              point.hole_diameter,
+              point.outer_diameter,
+            ].join(":"),
+          )
+        ) {
+          trace._materializedRouteViaIndices.add(routeIndex)
+        }
+      }
     }
   }
 
