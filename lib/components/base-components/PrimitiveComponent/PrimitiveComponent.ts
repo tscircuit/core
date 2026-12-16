@@ -211,6 +211,43 @@ export abstract class PrimitiveComponent<
   }
   fallbackUnassignedName?: string
 
+  private _pendingInvalidSchematicCoordErrors: Array<{
+    propertyName: "schX" | "schY"
+    message: string
+  }> = []
+
+  protected _sanitizeNonFiniteSchematicCoordinates(
+    rawProps: Record<string, unknown>,
+    parsedProps: Record<string, unknown>,
+  ): void {
+    this._pendingInvalidSchematicCoordErrors = []
+
+    for (const axis of ["schX", "schY"] as const) {
+      const parsedValue = parsedProps?.[axis]
+      if (typeof parsedValue === "number" && !Number.isFinite(parsedValue)) {
+        const rawValue = rawProps?.[axis]
+        const message =
+          typeof rawValue === "string" && /^\s*calc\s*\(/i.test(rawValue)
+            ? `Invalid ${axis} value for ${this.componentName}: calc() expressions are not supported for schematic coordinates (${axis}); ${axis} will be ignored. expression="${rawValue}"`
+            : `Invalid ${axis} value for ${this.componentName}: expected a finite distance; ${axis} will be ignored. value="${String(rawValue)}"`
+        this._pendingInvalidSchematicCoordErrors.push({
+          propertyName: axis,
+          message,
+        })
+        parsedProps[axis] = undefined
+      }
+    }
+  }
+
+  doInitialSourceComponentPropertyValidation(): void {
+    if (this.root?.schematicDisabled) return
+
+    for (const { propertyName, message } of this
+      ._pendingInvalidSchematicCoordErrors) {
+      this._reportInvalidComponentPropertyError(propertyName, message)
+    }
+  }
+
   constructor(props: z.input<ZodProps>) {
     super(props)
     this.children = []
@@ -220,6 +257,10 @@ export abstract class PrimitiveComponent<
     const zodProps = getConstructionPropsSchema(this.config.zodProps)
     const parsePropsResult = zodProps.safeParse(props ?? {})
     if (parsePropsResult.success) {
+      this._sanitizeNonFiniteSchematicCoordinates(
+        (props ?? {}) as Record<string, unknown>,
+        parsePropsResult.data as Record<string, unknown>,
+      )
       this._parsedProps = parsePropsResult.data as z.infer<ZodProps>
     } else {
       throw new InvalidProps(
@@ -231,13 +272,24 @@ export abstract class PrimitiveComponent<
   }
 
   setProps(props: Partial<z.input<ZodProps>>) {
-    const newProps = this.config.zodProps.parse({
+    const mergedRawProps = {
       ...this.props,
       ...props,
-    }) as z.infer<ZodProps>
+    }
+    const newProps = this.config.zodProps.parse(
+      mergedRawProps,
+    ) as z.infer<ZodProps>
+    this._sanitizeNonFiniteSchematicCoordinates(
+      mergedRawProps as Record<string, unknown>,
+      newProps as Record<string, unknown>,
+    )
     const oldProps = this.props
     this.props = newProps
     this._parsedProps = this.config.zodProps.parse(props) as z.infer<ZodProps>
+    this._sanitizeNonFiniteSchematicCoordinates(
+      props as Record<string, unknown>,
+      this._parsedProps as Record<string, unknown>,
+    )
     this.onPropsChange({
       oldProps,
       newProps,
