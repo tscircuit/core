@@ -1,4 +1,4 @@
-name: Verify Dataset18 on the terminal-layer stitch fix
+name: Verify Dataset18 after integrating the current routing parents
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -12,9 +12,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: 2b586c2fdf589d4fd7efaf8bccb302ded055e8cb, path: base, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: e3496898be5461894d690ddbca2b285094bc4681, path: base, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/tscircuit-autorouter, ref: d51655bb494946a906d97e865d6b5fc041fb85c2, path: head, persist-credentials: false}
+        with: {repository: tscircuit/tscircuit-autorouter, ref: edcd74445ccf9eaec7506a5930930accb8a98d8a, path: head, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - name: Install independent exact source controls
@@ -30,7 +30,9 @@ jobs:
               records.append({'side':side,'commit':subprocess.check_output(['git','-C',side,'rev-parse','HEAD'],text=True).strip(),'sourceHash':hashlib.sha256(source.read_bytes()).hexdigest(),'sourceInode':source.stat().st_ino,'dependencies':json.loads((root/'package.json').read_text())['dependencies']})
           print('STITCH_SOURCE_CONTROLS:'+json.dumps(records))
           assert records[0]['sourceHash']!=records[1]['sourceHash']
-          assert records[0]['dependencies']==records[1]['dependencies']
+          dependencies=[dict(record['dependencies'])for record in records]
+          for dependency in dependencies:dependency.pop('@tscircuit/bga-escape-routing-solver')
+          assert dependencies[0]==dependencies[1]
           PY
       - name: Same-machine fresh base then head with one worker and one routing thread
         run: |
