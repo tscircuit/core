@@ -1,4 +1,4 @@
-name: Isolate minimal default-pair routing on current Core
+name: Reproduce the exact minimal native pair implementation
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -11,13 +11,13 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 5
-      matrix: {circuit: [stmp157], control: [main_no_cache, main_cached, parent_cached]}
+      matrix: {circuit: [stmp157], control: [original_root_ar, cleanup_root_ar, original_public_ar, cleanup_public_ar]}
     env: {CIRCUIT: '${{ matrix.circuit }}', MODE: '${{ matrix.control }}'}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/core, ref: '${{ matrix.control == ''parent_cached'' && ''2d04eb6e5ae48cb625028bc56f802941febe3cbc'' || ''09434f3990f79c3ff2e1b2de6e599fe28dddcfe5'' }}', path: candidate-core, persist-credentials: false}
+        with: {repository: tscircuit/core, ref: 2d04eb6e5ae48cb625028bc56f802941febe3cbc, path: candidate-core, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: tscircuit/bus-lanes-solver, ref: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f, path: bus-base, persist-credentials: false}
       - uses: actions/checkout@v4
@@ -31,11 +31,19 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           observation='''
+          import {createHash} from "node:crypto"
           import {BusLanesPipelineSolver as ObservedBus} from "./bus-lanes-pipeline-solver"
           const observedStep=ObservedBus.prototype._step
           const priorStates=new WeakMap<object,string>()
+          const observedInputs=new WeakSet<object>()
           ObservedBus.prototype._step=function(){
-            const result=observedStep.call(this),solver=this as any
+            const solver=this as any
+            if(!observedInputs.has(this)){
+              observedInputs.add(this)
+              const hash=(value:any)=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
+              console.log('NATIVE_INPUT_ID:'+JSON.stringify({input:hash(solver.input),routingInput:hash(solver.routingInput),connections:solver.input.connections.length,obstacles:solver.input.obstacles.length,traces:solver.input.traces?.length,pairs:solver.input.differentialPairs?.map((pair:any)=>({tolerance:pair.lengthTolerance,gap:pair.traceGap,maxUncoupled:pair.maxUncoupledLength}))}))
+            }
+            const result=observedStep.call(this)
             if(solver.iterations%1000!==0&&!solver.failed&&!solver.solved)return result
             const state=solver.stats.nativeGroups??solver.stats.nativeSingleCarrier??{}
             const row={phase:solver.phase,iterations:solver.iterations,pass:state.pass,collisions:state.collisions,unfinished:state.unfinished?.length,completed:state.completedConnections,group:solver.routingInput.buses?.findIndex((bus:any)=>(bus.name??bus.busId)===state.groupName),traces:solver.traces?.length,solved:solver.solved,failed:solver.failed,connections:solver.routingInput.connections.length,pairs:solver.routingInput.differentialPairs?.length,couplingLimits:solver.routingInput.differentialPairs?.filter((pair:any)=>pair.maxUncoupledLength!==undefined).length}
@@ -47,12 +55,24 @@ jobs:
           for side in ['base','head']:
               path=Path('bus-'+side+'/lib/index.ts');path.write_text(path.read_text()+'\n'+observation)
           PY
-      - name: Apply the minimal default-pair planning correction
+      - name: Compare the exact prototype and cleaned source
         run: |
-          (cd bus-head && git apply ../analysis/scripts/analysis/stm32-native-completion/default-pair-native-scope.patch)
-          if [ "$MODE" != main_no_cache ]; then
-            for side in base head; do (cd bus-$side && git apply ../analysis/scripts/analysis/shared-spacing-report-cache.patch); done
-          fi
+          for side in base head; do (cd bus-$side && git apply ../analysis/scripts/analysis/shared-spacing-report-cache.patch); done
+          case "$MODE" in
+            original_*)
+              python3 - <<'PYPATCH'
+          from pathlib import Path
+          p=Path('bus-head/lib/route-fresh-surface-buses.ts');s=p.read_text()
+          a=s.index('  const needsCoupledRouting = ');b=s.index('  const needsBusMatching',a)
+          s=s[:a]+'  const needsCoupledRouting = (native.differentialPairs?.length ?? 0) > 0\n'+s[b:]
+          a=s.index('  for (const pair of native.differentialPairs ?? [])');b=s.index('  const timing = scopeInput(native, timingNames)',a)
+          s=s[:a]+'  for (const pair of native.differentialPairs ?? [])\n    for (const name of pair.connectionNames) timingNames.add(name)\n'+s[b:];p.write_text(s)
+          p=Path('bus-head/lib/plan-shared-pair-corridors.ts');s=p.read_text().replace('    const needsNativeAccess = pair.maxUncoupledLength !== undefined','    const needsNativeAccess = nativeInput !== undefined');p.write_text(s)
+          PYPATCH
+              ;;
+            cleanup_*) (cd bus-head && git apply ../analysis/scripts/analysis/stm32-native-completion/default-pair-native-scope.patch) ;;
+          esac
+          sha256sum bus-head/lib/route-fresh-surface-buses.ts bus-head/lib/plan-shared-pair-corridors.ts bus-head/lib/shared-pair-spacing.ts
       - name: Use the same actual published autorouter on both sides
         run: |
           python3 - <<'PY2'
@@ -79,8 +99,8 @@ jobs:
           import json
           for side in ['base','head']:
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
-              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182','@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
-              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'}}))
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('https://npm-releases.tscircuit.com/npm-tarballs/49794750963-1/tscircuit-capacity-autorouter-0.0.1182.tgz' if side=='head' and __import__('os').environ['MODE'].endswith('root_ar') else '0.0.1182'),'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('https://npm-releases.tscircuit.com/npm-tarballs/49794750963-1/tscircuit-capacity-autorouter-0.0.1182.tgz' if side=='head' and __import__('os').environ['MODE'].endswith('root_ar') else '0.0.1182')}}))
               (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
               (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
           PY
@@ -100,7 +120,7 @@ jobs:
           entries=[Path('.runtime')/side/'node_modules/@tscircuit/capacity-autorouter/dist/index.js'for side in ['base','head']]
           assert entries[0].stat().st_ino!=entries[1].stat().st_ino
           hashes=[hashlib.sha256(p.read_bytes()).hexdigest()for p in entries]
-          assert hashes[0]==hashes[1]
+          assert (hashes[0]!=hashes[1]) == __import__('os').environ['MODE'].endswith('root_ar')
           for side,p,digest in zip(['base','head'],entries,hashes):
               print('EXECUTED_AUTOROUTER:'+json.dumps({'side':side,'sha256':digest,'inode':p.stat().st_ino}))
           PY
@@ -125,7 +145,7 @@ jobs:
           for side in ['base','head']:
               path=Path('../results')/side/os.environ['CIRCUIT']/'render.log'
               for line in path.read_text().splitlines():
-                  if any(tag in line for tag in ['NATIVE_STAGE:','BGA_CONTROL_','BGA_FINISH_ERROR:','BGA_PIPELINE_ERROR:','TERMINAL_COST_PIPELINE:']): print('BGA_CORE_'+side+':'+line)
+                  if any(tag in line for tag in ['NATIVE_STAGE:','BGA_CONTROL_','BGA_FINISH_ERROR:','BGA_PIPELINE_ERROR:','TERMINAL_COST_PIPELINE:','NATIVE_INPUT_ID:']): print('BGA_CORE_'+side+':'+line)
           PY2
       - name: Require STM32 completion and no loss of existing connectivity or clean native constraints
         working-directory: analysis
