@@ -34,7 +34,10 @@ export const generateAndInsertBRep = (
   },
 ) => {
   const props = copperPour._parsedProps as z.infer<typeof copperPourProps>
-  const net = copperPour.getSubcircuit().selectOne(props.connectsTo) as any
+  const net =
+    props.connectsTo === null
+      ? null
+      : (copperPour.getSubcircuit().selectOne(props.connectsTo) as any)
   const subcircuit = copperPour.getSubcircuit()
 
   const polygons = Array.isArray(pourPolygons) ? pourPolygons : [pourPolygons]
@@ -102,7 +105,7 @@ export const generateAndInsertBRep = (
           outer_ring: { vertices: outer_ring_vertices },
           inner_rings,
         },
-        source_net_id: net.source_net_id,
+        source_net_id: net?.source_net_id,
         subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       } as any)
     }

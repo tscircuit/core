@@ -13,7 +13,7 @@ type NetLike = {
 type CopperPourLike = {
   _parsedProps: {
     layer: LayerRef | { name: string }
-    connectsTo: string
+    connectsTo: string | null
     unbroken?: boolean
     outline?: Point[]
   }
@@ -133,12 +133,15 @@ export const getUnbrokenCopperPourObstacles = ({
     const props = copperPour._parsedProps
     if (!props.unbroken) continue
 
-    const net = copperPour.getSubcircuit().selectOne<NetLike>(props.connectsTo)
-    if (!net?.source_net_id) continue
+    const net =
+      props.connectsTo === null
+        ? null
+        : copperPour.getSubcircuit().selectOne<NetLike>(props.connectsTo)
+    if (props.connectsTo !== null && !net?.source_net_id) continue
 
     const layer = getLayerName(props.layer)
-    const connectedTo = getCopperPourConnectedTo(net, connMap)
-    if (connectedTo.length === 0) continue
+    const connectedTo = net ? getCopperPourConnectedTo(net, connMap) : []
+    if (net && connectedTo.length === 0) continue
 
     const boundary = getCopperPourBoundary({
       outline: props.outline,
