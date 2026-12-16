@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: d710d950c817167da871dc17df8d16631e076e95, path: validator, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: 4734f166ce4019386bb89870d828a62fe11713b4, path: validator, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
       - run: cd validator && bun install --backend copyfile --ignore-scripts
@@ -30,7 +30,7 @@ jobs:
           from pathlib import Path
           import json
           for side in ['base','head']:
-              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@a63535873ad0cd9363982b48e2817e4c3d8a18ae'
+              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@1cb421f5de335df6ef337251dd6f93d240e8d781'
               router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49891529193-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
               deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','graphics-debug':'0.0.99','@resvg/resvg-js':'2.6.2','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#d5787f9b202a0578ef93776e730c96608988e46a'}
