@@ -60,9 +60,9 @@ test("bus_lanes routes bottom SMD pads to a through-hole header without vias", a
         .filter((segment) => segment.route_type === "wire")
         .map((segment) => segment.layer),
     )
-    expect(
-      trace.route.some((segment) => segment.route_type === "via"),
-    ).toBe(false)
+    expect(trace.route.some((segment) => segment.route_type === "via")).toBe(
+      false,
+    )
     expect([...wireLayers]).toEqual(["bottom"])
   }
 })
