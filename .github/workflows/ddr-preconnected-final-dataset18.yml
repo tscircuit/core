@@ -27,10 +27,11 @@ jobs:
           records=[]
           for side in ['base','head']:
               root=Path(side);source=root/name
-              records.append({'side':side,'commit':subprocess.check_output(['git','-C',side,'rev-parse','HEAD'],text=True).strip(),'sourceHash':hashlib.sha256(source.read_bytes()).hexdigest(),'sourceInode':source.stat().st_ino,'dependencies':json.loads((root/'package.json').read_text())['dependencies']})
+              records.append({'side':side,'commit':subprocess.check_output(['git','-C',side,'rev-parse','HEAD'],text=True).strip(),'sourceHash':hashlib.sha256(source.read_bytes()).hexdigest(),'sourceInode':source.stat().st_ino,'dependencies':json.loads((root/'package.json').read_text())['dependencies'],'devDependencies':json.loads((root/'package.json').read_text())['devDependencies'],'bgaSourceHash':hashlib.sha256((root/'node_modules/@tscircuit/bga-escape-routing-solver/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts').read_bytes()).hexdigest()})
           print('STITCH_SOURCE_CONTROLS:'+json.dumps(records))
           assert records[0]['sourceHash']!=records[1]['sourceHash']
-          dependencies=[dict(record['dependencies'])for record in records]
+          assert records[0]['dependencies']==records[1]['dependencies']
+          dependencies=[dict(record['devDependencies'])for record in records]
           for dependency in dependencies:dependency.pop('@tscircuit/bga-escape-routing-solver')
           assert dependencies[0]==dependencies[1]
           PY
