@@ -1,0 +1,39 @@
+name: Publish the verified STM32 coupling comparison images
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-stm32-publish-completed-visuals.yml]
+permissions: {contents: write, actions: read}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49892808096
+          name: final-coupled-stm32-core-visuals
+          path: verified-visuals
+      - name: Check the completed output and append the PR image assets
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs')
+            const path = require('node:path')
+            const { owner, repo } = context.repo
+            const proof = JSON.parse(fs.readFileSync('verified-visuals/validation.json','utf8'))
+            if (proof.head.connected !== 74 || proof.head.requested !== 74 || proof.head.physicalFindings !== 0 || proof.head.geometryErrors !== 0 || proof.head.copperHash !== 'bf5c011de4419ac2c6e11bc417705fa65c2d29866149ed153f7d5a26694b0783') throw Error('Refuse to publish unverified STM32 copper')
+            const files = ['stm32-base.png','stm32-head.png','stm32-base.svg','stm32-head.svg','validation.json']
+            const treeEntries = []
+            for (const file of files) {
+              const bytes = fs.readFileSync(path.join('verified-visuals',file))
+              const { data: blob } = await github.rest.git.createBlob({owner,repo,content:bytes.toString('base64'),encoding:'base64'})
+              treeEntries.push({path:'scripts/analysis/stm32-native-completion/coupling-visual-repro/'+file,mode:'100644',type:'blob',sha:blob.sha})
+            }
+            const branch = 'analysis/ddr-stm32-native-completion-20261215'
+            const {data: ref} = await github.rest.git.getRef({owner,repo,ref:'heads/'+branch})
+            const {data: parent} = await github.rest.git.getCommit({owner,repo,commit_sha:ref.object.sha})
+            const {data: tree} = await github.rest.git.createTree({owner,repo,base_tree:parent.tree.sha,tree:treeEntries})
+            const {data: commit} = await github.rest.git.createCommit({owner,repo,message:'Add the validated full-coupling STM32 comparison assets',tree:tree.sha,parents:[ref.object.sha]})
+            await github.rest.git.updateRef({owner,repo,ref:'heads/'+branch,sha:commit.sha,force:false})
+            console.log('COUPLED_STM32_ASSET_COMMIT:'+commit.sha)
