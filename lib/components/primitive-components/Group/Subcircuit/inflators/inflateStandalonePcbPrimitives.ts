@@ -35,21 +35,31 @@ export function inflateStandalonePcbPrimitives(
   const standalonePrimitives = injectionDb.toArray().filter((elm) => {
     if (!standalonePrimitiveTypes.includes(elm.type)) return false
     if (elm.type === "pcb_via") {
-      if (!elm.pcb_trace_id) return true
-
-      const pcbTrace = injectionDb.pcb_trace.get(elm.pcb_trace_id)
-      const sourceTraceId = pcbTrace?.source_trace_id
-      const isHandledByInflatedTrace =
-        sourceTraceId &&
-        injectionDb.source_trace.get(sourceTraceId) &&
-        pcbTrace?.route.some(
-          (point) =>
-            point.route_type === "via" &&
-            Math.abs(point.x - elm.x) < 0.0001 &&
-            Math.abs(point.y - elm.y) < 0.0001,
+      const isHandledByInflatedTrace = (
+        pcbTrace: ReturnType<typeof injectionDb.pcb_trace.get>,
+      ) => {
+        const sourceTraceId = pcbTrace?.source_trace_id
+        return Boolean(
+          sourceTraceId &&
+            injectionDb.source_trace.get(sourceTraceId) &&
+            pcbTrace?.route.some(
+              (point) =>
+                point.route_type === "via" &&
+                Math.abs(point.x - elm.x) < 0.0001 &&
+                Math.abs(point.y - elm.y) < 0.0001,
+            ),
         )
+      }
 
-      return !isHandledByInflatedTrace
+      // A via without pcb_trace_id (e.g. a board via from a KiCad import) can
+      // still sit on an inflated trace's via point, which creates its own via
+      if (!elm.pcb_trace_id) {
+        return !injectionDb.pcb_trace.list().some(isHandledByInflatedTrace)
+      }
+
+      return !isHandledByInflatedTrace(
+        injectionDb.pcb_trace.get(elm.pcb_trace_id),
+      )
     }
     if (elm.type === "pcb_cutout") {
       // A cutout is a hole in the board itself: `pcb_cutout` has no
