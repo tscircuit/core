@@ -1,6 +1,10 @@
 --- /dev/null
 +++ b/lib/route-bga-controls.ts
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,284 @@
++import { chamferOrdinaryCorners } from "./chamfer-ordinary-corners"
++import { fixedCopper, VectorScene, type Copper } from "./vector-scene"
++import { reduceOrdinaryTurns } from "./reduce-ordinary-turns"
++import { joinedSignalGeometryIsValid } from "./joined-signal-geometry"
 +import { BgaEscapeRoutingSolver } from "@tscircuit/bga-escape-routing-solver"
 +import { getCopperLayerNames } from "@tscircuit/fanout-solver"
 +import { effectiveCarrierLayers } from "./effective-carrier-layers"
@@ -94,6 +98,48 @@
 +  }
 +}
 +
++function chamferWireRuns({
++  input,
++  trace,
++  copper,
++}: {
++  input: SimpleRouteJson
++  trace: Trace
++  copper: Copper[]
++}): Trace {
++  const route: Trace["route"] = []
++  let start = 0
++  for (let end = 0; end <= trace.route.length; end++) {
++    const point = trace.route[end]
++    if (point?.route_type === "wire") continue
++    if (end > start) {
++      const points = trace.route.slice(start, end) as Wire[]
++      const connection = input.connections.find(
++        (connection) => connection.name === trace.connection_name,
++      )!
++      const scene = new VectorScene(
++        input,
++        { ...connection, pointsToConnect: [points[0], points.at(-1)!] },
++        points[0].width,
++        copper,
++      )
++      const run = {
++        ...trace,
++        route: reduceOrdinaryTurns(points, scene).map((point) => ({
++          ...point,
++          route_type: "wire" as const,
++          layer: points[0].layer,
++          width: points[0].width,
++        })),
++      }
++      route.push(...chamferOrdinaryCorners(input, [run], copper)[0].route)
++    }
++    if (point) route.push(point)
++    start = end + 1
++  }
++  return { ...trace, route }
++}
++
 +/** Private full-board control: reuse the existing BGA solver around matched copper. */
 +export function* routeBgaControls({
 +  native,
@@ -184,7 +230,28 @@
 +      }),
 +  )
 +  if (!solver.solved) return null
-+  const split = solver.getOutput().map(splitCarrier)
++  const routed = solver.getOutput()
++  for (const [index, trace] of routed.entries()) {
++    const copper = fixedCopper({
++      ...native,
++      traces: [...(native.traces ?? []), ...fixed, ...routed],
++    })
++    routed[index] = chamferWireRuns({ input: native, trace, copper })
++  }
++  console.log(
++    "BGA_CONTROL_GEOMETRY:" +
++      JSON.stringify({
++        invalid: routed.filter(
++          (trace) =>
++            !joinedSignalGeometryIsValid({
++              input: native,
++              trace,
++              smoothTuning: true,
++            }),
++        ).length,
++      }),
++  )
++  const split = routed.map(splitCarrier)
 +  if (split.some((piece) => !piece)) return null
 +  const carriers = split.map((piece) => piece!.carrier)
 +  const escapes = [

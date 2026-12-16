@@ -94,7 +94,7 @@ jobs:
               path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
 
           PY
-      - name: Run full Core controls with physical through-via spans
+      - name: Run full Core controls after ordinary wire-run cleanup
         working-directory: analysis
         run: |
           mkdir -p "$GITHUB_WORKSPACE/results"
