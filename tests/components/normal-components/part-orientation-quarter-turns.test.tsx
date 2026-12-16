@@ -7,32 +7,32 @@ test("authored diode and SOT-23 pin-1 frames survive both layers at every quarte
     {
       prefix: "U_T",
       footprint: "sot23",
-      layer: "top" as const,
+      layer: "top",
       pcbY: 10,
       expectedPin1Location: "leftside_top",
     },
     {
       prefix: "D_T",
       footprint: "sod123",
-      layer: "top" as const,
+      layer: "top",
       pcbY: 4,
       expectedPin1Location: "topside_left",
     },
     {
       prefix: "U_B",
       footprint: "sot23",
-      layer: "bottom" as const,
+      layer: "bottom",
       pcbY: -3,
       expectedPin1Location: "leftside_top",
     },
     {
       prefix: "D_B",
       footprint: "sod123",
-      layer: "bottom" as const,
+      layer: "bottom",
       pcbY: -9,
       expectedPin1Location: "topside_left",
     },
-  ]
+  ] as const
   circuit.add(
     <board width={52} height={34} routingDisabled schematicDisabled>
       <pcbnotetext
