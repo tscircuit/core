@@ -1,3 +1,4 @@
+import type { PcbTraceProps } from "../components/primitive-components/PcbTrace"
 import type * as Props from "@tscircuit/props"
 import type { Attributes } from "react"
 
@@ -77,7 +78,7 @@ export interface TscircuitElements {
   courtyardcircle: Props.CourtyardCircleProps
   courtyardoutline: Props.CourtyardOutlineProps
   courtyardrect: Props.CourtyardRectProps
-  pcbtrace: Props.PcbTraceProps
+  pcbtrace: Props.PcbTraceProps | PcbTraceProps
   fabricationnoterect: Props.FabricationNoteRectProps
   pcbbend: Props.PcbBendProps & Attributes
   pcbstiffener: Props.PcbStiffenerProps & Attributes

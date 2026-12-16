@@ -1,14 +1,18 @@
 import { type PcbTraceRoutePoint, pcb_trace_route_point } from "circuit-json"
 import { applyToPoint } from "transformation-matrix"
 import { z } from "zod"
+import { createNetsFromProps } from "lib/utils/components/createNetsFromProps"
+import type { Net } from "./Net"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
 export const pcbTraceProps = z.object({
   route: z.array(pcb_trace_route_point),
-  // If this primitive PcbTrace needs to be associated with a source_trace_id
-  // it can be added as a prop here. For footprints, it's often not needed.
+  connectsTo: z
+    .string()
+    .regex(/^net\.[^\s.]+$/)
+    .optional(),
   source_trace_id: z.string().optional(),
 })
 
@@ -27,6 +31,49 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
       componentName: "PcbTrace",
       zodProps: pcbTraceProps,
     }
+  }
+
+  doInitialCreateNetsFromProps(): void {
+    if (this._parsedProps.connectsTo) {
+      createNetsFromProps(this, [this._parsedProps.connectsTo])
+    }
+  }
+
+  private getSourceTraceId() {
+    const { connectsTo, source_trace_id } = this._parsedProps
+    if (!connectsTo) return source_trace_id
+    const subcircuit = this.getSubcircuit()
+    const net = subcircuit.selectOne(connectsTo, { type: "net" }) as Net | null
+    const netId = net?.source_net_id
+    if (!netId) {
+      this.renderError(
+        `Could not find net for PCB trace selector "${connectsTo}"`,
+      )
+      return
+    }
+    const { db } = this.root!
+    // Reuse an unambiguous connection. A net with multiple logical traces
+    // needs a net-only record so we don't pick an arbitrary pair of ports.
+    const matches = db.source_trace
+      .list()
+      .filter(
+        (trace) =>
+          trace.connected_source_net_ids.length === 1 &&
+          trace.connected_source_net_ids[0] === netId,
+      )
+    const existing =
+      matches.length === 1
+        ? matches[0]
+        : matches.find((trace) => trace.connected_source_port_ids.length === 0)
+    return (
+      existing?.source_trace_id ??
+      db.source_trace.insert({
+        connected_source_port_ids: [],
+        connected_source_net_ids: [netId],
+        display_name: connectsTo,
+        subcircuit_id: subcircuit.subcircuit_id ?? undefined,
+      }).source_trace_id
+    )
   }
 
   doInitialPcbPrimitiveRender(): void {
@@ -79,7 +126,7 @@ export class PcbTrace extends PrimitiveComponent<typeof pcbTraceProps> {
 
     const pcb_trace = db.pcb_trace.insert({
       pcb_component_id: container.pcb_component_id!,
-      source_trace_id: props.source_trace_id,
+      source_trace_id: this.getSourceTraceId(),
       route: transformedRoute,
       is_antenna_trace: this.isAntennaTrace,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
