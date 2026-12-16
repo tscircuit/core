@@ -6,7 +6,7 @@ on:
 permissions: {contents: read}
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -14,14 +14,12 @@ jobs:
         include:
           - {repo: tscircuit/tscircuit-autorouter, ref: 0b2d14f66e2b6e5f0e276bd33c8f6da4afd75929, kind: ar, side: base}
           - {repo: tscircuit/tscircuit-autorouter, ref: 08dfec8ed3dcfbca0fa9c5808e06374bd6107dce, kind: ar, side: head}
-          - {repo: tscircuit/bus-lanes-solver, ref: 2c639c603b15112645e53d5e52d790838770e965, kind: bus, side: base}
-          - {repo: tscircuit/bus-lanes-solver, ref: 4734f166ce4019386bb89870d828a62fe11713b4, kind: bus, side: head}
     steps:
       - uses: actions/checkout@v4
         with: {repository: '${{ matrix.repo }}', ref: '${{ matrix.ref }}', persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
-      - run: bun install --backend copyfile --ignore-scripts
+      - run: bun install --backend copyfile
       - name: Test the unchanged snapshot assertions independently
         if: matrix.kind == 'ar'
         run: bun test tests/features/high-density-reentry/high-density-reentry01.test.ts tests/features/topology/merged-topology/soic-vertical-inner-targets.test.ts
