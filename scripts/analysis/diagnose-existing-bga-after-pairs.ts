@@ -11,7 +11,7 @@ const paired=new Set(fixed.map(trace=>trace.connection_name)),connections=native
 const allowed=effectiveCarrierLayers(native,connections[0])
 if(connections.some(connection=>JSON.stringify(effectiveCarrierLayers(native,connection))!==JSON.stringify(allowed)))throw Error('Unequal per-signal layer domains are unsupported by this diagnostic')
 const pads=[...Map.groupBy(native.obstacles.filter(pad=>pad.shape==='circle'),pad=>pad.componentId).values()].sort((a,b)=>b.length-a.length)[0]
-const coordinates=[...new Set(pads.map(pad=>Number(pad.center.x.toFixed(8))))].sort((a,b)=>a-b),pitch=Math.min(...coordinates.slice(1).map((x,i)=>x-coordinates[i]).filter(step=>step>1e-6))
+const coordinates=[...new Set(pads.map(pad=>Number(pad.center.x.toFixed(8))))].sort((a,b)=>a-b),pitch=Math.round(Math.min(...coordinates.slice(1).map((x,i)=>x-coordinates[i]).filter(step=>step>1e-6))*1e6)/1e6
 const seedMatching=pairLengthReports(native,fixed),seedCoupling=pairCouplingReports(native,fixed)
 console.log('EXISTING_BGA_SEED:'+JSON.stringify({captureSeconds:captureMs/1000,fixed:fixed.length,ordinary:connections.length,pitch,layers:allowed,matching:seedMatching.map(report=>report.matched),coupling:seedCoupling.map(report=>report.matched)}))
 if(seedMatching.some(report=>!report.matched)||seedCoupling.some(report=>!report.matched))throw Error('Captured seed does not satisfy the original pair constraints')
@@ -21,6 +21,6 @@ for(const terminalRouting of ['reserve_vias','start_on_pad']as const){
   while(!solver.solved&&!solver.failed&&performance.now()-start<availableMs)solver.step()
   const routed=solver.solved?solver.getOutput():[],all=[...fixed,...routed]
   let physicalFindings:number|null=null
-  if(solver.solved){const drc=await validateRoutedCopperDrc({inputSrj:native,routedSrj:{...native,traces:[...(native.traces??[]),...all]},minTraceToPadEdgeClearance:native.minTraceToPadEdgeClearance});physicalFindings=drc.errors.length}
+  if(solver.solved){const drc=await validateRoutedCopperDrc({inputSrj:native,routedSrj:{...native,traces:[...(native.traces??[]),...all]},minTraceToPadEdgeClearance:native.minTraceToPadEdgeClearance});physicalFindings=drc.issues.length}
   console.log('EXISTING_BGA_RESULT:'+JSON.stringify({terminalRouting,solved:solver.solved,failed:solver.failed,error:solver.error,seconds:(performance.now()-start)/1000,availableSeconds:availableMs/1000,routed:routed.length,requested:connections.length,stats:solver.stats,physicalFindings,matching:solver.solved?pairLengthReports(native,all).map(report=>report.matched):[],coupling:solver.solved?pairCouplingReports(native,all).map(report=>report.matched):[]}))
 }

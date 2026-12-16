@@ -54,10 +54,10 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p=Path('bus-head/lib/route-fresh-surface-buses.ts');s=p.read_text();s='import {writeFileSync as captureSeed} from "node:fs"\n'+s
+          p=Path('bus-head/lib/route-fresh-surface-buses.ts');s=p.read_text();s='import {writeFileSync as captureSeed,existsSync as seedExists} from "node:fs"\n'+s
           marker='        matchedTiming = candidate.state'
           assert s.count(marker)==1
-          s=s.replace(marker,'        captureSeed(process.env.SEED_CAPTURE_PATH!,JSON.stringify({native,state:candidate.state,captureMs:performance.now()}))\n        throw Error("Matched pair seed captured for a separate diagnostic")\n'+marker)
+          s=s.replace(marker,'        if(process.env.SEED_CAPTURE_PATH&&!seedExists(process.env.SEED_CAPTURE_PATH))captureSeed(process.env.SEED_CAPTURE_PATH,JSON.stringify({native,state:candidate.state,captureMs:performance.now()}))\n'+marker)
           p.write_text(s)
           PY
       - name: Observe native stage boundaries
