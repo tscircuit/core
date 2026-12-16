@@ -1,4 +1,4 @@
-name: Capture the remaining STM32 branches after validated primary routing
+name: Capture the actual failed STM32 branch planner before fallback
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -57,7 +57,12 @@ jobs:
           p=Path('bus-head/lib/bus-lanes-pipeline-solver.ts');s=p.read_text().replace('} catch (error) {','} catch (error) {console.log("BGA_PIPELINE_ERROR:"+String(error));');p.write_text(s)
           p=Path('bus-head/lib/route-fresh-surface-buses.ts');s='import {writeFileSync,existsSync}from "node:fs"\n'+p.read_text();marker='        matchedTiming = candidate.state';assert s.count(marker)==1;s=s.replace(marker,marker+'\n        if(process.env.SEED_CAPTURE_PATH&&!existsSync(process.env.SEED_CAPTURE_PATH))writeFileSync(process.env.SEED_CAPTURE_PATH,JSON.stringify({native,state:candidate.state}))');p.write_text(s)
           p=Path('bus-head/lib/finish-surface-timing.ts');s=p.read_text().replace('      if (!validator.solved) return null','      if (!validator.solved){console.log("BGA_VALIDATOR_REJECTION:"+JSON.stringify({error:validator.error,phase:validator.phase}));return null}');p.write_text(s)
-          p=Path('bus-head/lib/finish-generated-surface-carriers.ts');s='import {writeFileSync,existsSync}from "node:fs"\n'+p.read_text();marker='  const { input, carriers, options, maxSteps } = params';assert s.count(marker)==1;s=s.replace(marker,marker+'\n  if(process.env.BRANCH_CAPTURE_PATH&&input.connections.length===25&&!existsSync(process.env.BRANCH_CAPTURE_PATH))writeFileSync(process.env.BRANCH_CAPTURE_PATH,JSON.stringify(params))');p.write_text(s)
+          p=Path('bus-head/lib/bus-lanes-pipeline-solver.ts');s='import {writeFileSync,existsSync}from "node:fs"\n'+p.read_text()
+          capture='if(process.env.BRANCH_CAPTURE_PATH&&this.routingInput.connections.length===25&&!existsSync(process.env.BRANCH_CAPTURE_PATH))writeFileSync(process.env.BRANCH_CAPTURE_PATH,JSON.stringify({input:this.input,routingInput:this.routingInput,options:this.options,childInput:this.child?.input,childTraces:this.child?.traces,childOptions:this.childOptions(),childError:this.child?.error,childFailure:this.child?.failureCode,escapes:this.escapes,phase:this.phase}));'
+          marker='      if (this.child!.failed && this.canNegotiateGeneratedSites) {';assert s.count(marker)==1;s=s.replace(marker,marker+capture)
+          s=s.replace('} catch (error) {console.log("BGA_PIPELINE_ERROR:"+String(error));','} catch (error) {console.log("BGA_PIPELINE_ERROR:"+String(error));'+capture)
+          p.write_text(s)
+
           PY2
       - name: Observe native stage boundaries
         run: python3 analysis/scripts/analysis/observe-native-stages.py bus-head
