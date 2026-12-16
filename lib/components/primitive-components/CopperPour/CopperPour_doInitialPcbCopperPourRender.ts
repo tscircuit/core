@@ -61,9 +61,26 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
       { x: center.x - width / 2, y: center.y + height / 2 },
     ]
   }
-  // warningOnly affects routing and DRC severity; pours still avoid every keepout.
+  // warningOnly affects routing and DRC severity; pours avoid keepouts unless allow_copper_pour is enabled.
+  const copperPourAllowedKeepoutIds = new Set(
+    db.pcb_keepout
+      .list()
+      .filter((keepout) => Reflect.get(keepout, "allow_copper_pour") === true)
+      .map((keepout) => keepout.pcb_keepout_id),
+  )
+  const copperPourCircuitJson =
+    copperPourAllowedKeepoutIds.size === 0
+      ? circuitJson
+      : circuitJson.filter(
+          (element) =>
+            !(
+              "pcb_keepout_id" in element &&
+              !("warning_type" in element) &&
+              copperPourAllowedKeepoutIds.has(element.pcb_keepout_id)
+            ),
+        )
   const inputProblem = convertCircuitJsonToInputProblem(
-    circuitJson,
+    copperPourCircuitJson,
     resolvedCopperPours.map(({ copperPour, sourceNetId }) => {
       const { _parsedProps: props } = copperPour
       const clearance = props.clearance ?? 0.2

@@ -44,7 +44,7 @@ export interface TscircuitElements {
   smtpad: Props.SmtPadProps
   solderpaste: Props.SolderPasteProps & Attributes
   platedhole: Props.PlatedHoleProps
-  keepout: Props.PcbKeepoutProps
+  keepout: Props.PcbKeepoutProps & { allowCopperPour?: boolean }
   hole: Props.HoleProps
   port: Props.PortProps
   group: Props.GroupProps
