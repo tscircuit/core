@@ -1,0 +1,35 @@
+name: Extract already-public autorouter CI images for review
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-stitch-public-artifact-review.yml]
+permissions: {contents: read, actions: read}
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download the images already published by the failed autorouter CI
+        uses: actions/download-artifact@v4
+        with:
+          repository: tscircuit/tscircuit-autorouter
+          run-id: 49795879907
+          github-token: ${{ github.token }}
+          pattern: diff-png-and-snap-svg-artifacts-*
+          path: original-public-artifacts
+      - name: Retain only received SVGs and their existing diff PNGs
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib,json,shutil
+          root=pathlib.Path('original-public-artifacts');out=pathlib.Path('review');rows=[]
+          for source in root.rglob('*'):
+              if not source.is_file() or not source.name.endswith(('.received.svg','.diff.png')):continue
+              relative=source.relative_to(root);target=out/relative
+              target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
+              rows.append({'path':str(relative),'sha256':hashlib.sha256(source.read_bytes()).hexdigest()})
+          assert rows,'Original public CI artifacts contained no received images'
+          (out/'provenance.json').write_text(json.dumps({'originalRun':'https://github.com/tscircuit/tscircuit-autorouter/actions/runs/49795879907','files':rows},indent=2))
+          print('Copied',len(rows),'existing public images; no tests executed or new images generated')
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: existing-public-autorouter-snapshot-review, path: review, if-no-files-found: error}
