@@ -1197,6 +1197,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuitComponent: this,
         fanoutPourNetMap,
       })
+    const declaredConnections = simpleRouteJson.connections
     let baseSimpleRouteJson = simpleRouteJson
 
     const emitFanoutBoundsConflictWarning = (
@@ -1955,6 +1956,15 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           } else {
             autorouter = localAutorouterStrategy.create({
               simpleRouteJson,
+              fixedConnections: declaredConnections.filter(
+                (connection) =>
+                  simpleRouteJson.traces?.some(
+                    (trace) =>
+                      trace.connection_name === connection.name ||
+                      (trace.source_trace_id !== undefined &&
+                        trace.source_trace_id === connection.source_trace_id),
+                  ),
+              ),
               hasLaterBusRequest: routingStages
                 .slice(routingStageIndex + 1)
                 .some((stage) => stage.strategy.name === "bus_lanes"),
