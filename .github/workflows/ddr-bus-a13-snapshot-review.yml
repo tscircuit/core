@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: 2833e3a1e62a1e89e880c9dce8ae54cbb0d3dcc8, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: 781248f, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.5'}
       - run: bun install --backend copyfile --ignore-scripts

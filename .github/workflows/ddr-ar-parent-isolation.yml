@@ -1,0 +1,91 @@
+name: Isolate the autorouter parent on previously complete boards
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-ar-parent-isolation.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        circuit: [a13, h616, icepi]
+        control: [unchanged_tsx]
+    env: {CIRCUIT: '${{ matrix.circuit }}', MODE: '${{ matrix.control }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f, path: validator, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: cd validator && bun install --backend copyfile --ignore-scripts
+      - name: Install independently resolved published and actual preview packages
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              core='https://pkg.pr.new/tscircuit/core/@tscircuit/core@367a14b'
+              router='https://npm-releases.tscircuit.com/npm-tarballs/49845423237-1/tscircuit-capacity-autorouter-0.0.1182.tgz'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49795879915-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':deps['@tscircuit/checks']}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          for package in ['@tscircuit/core','@tscircuit/capacity-autorouter']:
+              entries=[Path('.runtime')/side/'node_modules'/package/'dist/index.js'for side in ['base','head']]
+              assert entries[0].stat().st_ino!=entries[1].stat().st_ino
+              for side,p in zip(['base','head'],entries):print('ACTUAL_RUNTIME:'+json.dumps({'side':side,'package':package,'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}))
+      - name: Keep TSX unchanged except the separately labeled public coupling request
+        working-directory: analysis
+        run: |
+          python3 - <<'PYAPI'
+          from pathlib import Path
+          import os
+          if os.environ['MODE']=='explicit_coupling':
+              for side in ['base','head']:
+                  p=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx';s=p.read_text();needle='<differentialpair\n';assert s.count(needle)==5
+                  p.write_text(s.replace(needle,needle+'        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n'))
+          PYAPI
+      - name: Run each board with the same 120-second routing budget
+        working-directory: analysis
+        run: |
+          for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+      - name: Compare native connectivity and authored timing without exporting routing geometry
+        working-directory: analysis
+        run: |
+          cat > assess-packages.ts <<'TS'
+          import{readFileSync,mkdirSync,writeFileSync}from'node:fs'
+          import{pairCouplingReports}from'../validator/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../validator/lib/route-lengths'
+          const board=process.env.CIRCUIT!,base=JSON.parse(readFileSync('../results/base/public.json','utf8'))
+          mkdirSync('../numeric',{recursive:true})
+          for(const side of ['base','head']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8'))
+            if(row.connected!==row.requested){
+              const out={side,board,...Object.fromEntries(['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','packages','failures','phases'].map(k=>[k,row[k]])),authoredConstraintsValidated:false}
+              console.log('ACTUAL_PACKAGE_DDR:'+JSON.stringify(out));writeFileSync('../numeric/'+side+'.json',JSON.stringify(out))
+              if(side==='head'&&(row.connected<base.connected||row.physicalFindings||row.geometryErrors||board==='stmp157'))throw Error('Connectivity or physical regression')
+              continue
+            }
+            const input=JSON.parse(readFileSync(root+'/'+board+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+board+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            const goalInput={...input,differentialPairs:input.differentialPairs?.map(pair=>({...pair,traceGap:0.127,maxUncoupledLength:7.5}))};const goalCoupling=pairCouplingReports(goalInput,traces);const out={side,board,goalCoupling:goalCoupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)})),...Object.fromEntries(['sdk','fixtureHash','userTsxHash','timeoutSeconds','bunVersion','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','packages','failures','phases'].map(k=>[k,row[k]])),matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)})),assessment:row.constraints.reduce((a,c)=>(a[c.status]=(a[c.status]??0)+1,a),{})}
+            console.log('ACTUAL_PACKAGE_DDR:'+JSON.stringify(out));writeFileSync('../numeric/'+side+'.json',JSON.stringify(out))
+            if(side==='head'&&(row.connected<base.connected||row.physicalFindings||row.geometryErrors||(board==='stmp157'&&row.connected!==row.requested)||(row.connected===row.requested&&(matching.some(r=>!r.matched)||coupling.some(r=>!r.matched)))))throw Error('Routing or authored native constraints regressed')
+          }
+          TS
+          bun assess-packages.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'actual-core-${{ matrix.circuit }}-${{ matrix.control }}', path: 'numeric/*.json', if-no-files-found: warn}
