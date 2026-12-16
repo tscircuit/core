@@ -1,4 +1,4 @@
-name: Compare differential-pair timing classification with coordinated routing
+name: Compare native pair access with coordinated routing
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -73,6 +73,11 @@ jobs:
           start=s.index('  for (const pair of native.differentialPairs ?? [])')
           end=s.index('  const timing = scopeInput(native, timingNames)',start)
           s=s[:start]+'  for (const pair of native.differentialPairs ?? [])\n    for (const name of pair.connectionNames) timingNames.add(name)\n'+s[end:]
+          p.write_text(s)
+          p=Path('bus-head/lib/plan-shared-pair-corridors.ts');s=p.read_text()
+          old='    const needsNativeAccess = pair.maxUncoupledLength !== undefined'
+          assert s.count(old)==1
+          s=s.replace(old,'    const needsNativeAccess = nativeInput !== undefined')
           p.write_text(s)
           PYFLAG
       - name: Use the same actual published autorouter on both sides
