@@ -8,7 +8,7 @@ jobs:
   compare:
     strategy:
       fail-fast: false
-      matrix: {circuit: [stmp157, icepi], mode: [cost_only, first_seed]}
+      matrix: {circuit: [stmp157, icepi], mode: [first_seed]}
     env: {CIRCUIT: "${{ matrix.circuit }}", MODE: "${{ matrix.mode }}"}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 20
@@ -58,8 +58,8 @@ jobs:
                   text=text[:start]+part+text[end:]
                   if os.environ['MODE']=='first_seed':
                       start=text.index('function* planSharedPairCorridors(');end=text.index('\nfunction',start+10);part=text[start:end]
-                      before='      6000\n';assert part.count(before)==1
-                      part=part.replace(before,'      domains[index].length ? 6000 : 60000\n')
+                      before='      6e3\n';assert part.count(before)==1
+                      part=part.replace(before,'      domains[index].length ? 6e3 : 6e4\n')
                       text=text[:start]+part+text[end:]
               text+='\n              const branchOwnershipStep=BusLanesPipelineSolver.prototype._step;\n              BusLanesPipelineSolver.prototype._step=function(){const result=branchOwnershipStep.call(this);if(this.failed||this.iterations%10000===0)console.log("BRANCH_OWNERSHIP_STATE:"+JSON.stringify({phase:this.phase,connections:this.routingInput.connections.length,iterations:this.iterations,failed:this.failed,error:this.failureCode,routed:this.child?.traces?.length,fixed:this.routingInput.traces?.length}));return result;};\n'
               path.write_text(text);print('NATIVE_LATTICE_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
