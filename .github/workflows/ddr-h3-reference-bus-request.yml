@@ -1,0 +1,77 @@
+name: Express exact H3 DQ-to-strobe constraints with existing two-signal buses
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h3-reference-bus-request.yml]
+permissions: {contents: read}
+jobs:
+  assess:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: {circuit: [h3]}
+    env: {CIRCUIT: '${{ matrix.circuit }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install the exact published stack with independent writable files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root=Path('.runtime/published');root.mkdir(parents=True)
+          deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+          (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'}}))
+          (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+          (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          (cd .runtime/published && bun install --backend copyfile --ignore-scripts)
+          (cd validator-bus && bun install --backend copyfile --ignore-scripts)
+      - name: Request byte matching through normal public properties
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re,hashlib
+          circuit=os.environ['CIRCUIT'];path=Path('.runtime/published/node_modules/@tscircuit/core-ddr-benchmark/user-circuits')/(circuit+'.tsx');text=path.read_text()
+          matches=re.findall(r'<bus\s+name="([^"]+_byte([01]))"\s+connections=\{\[(.*?)\]\}',text,re.S);assert len(matches)==2
+          pairs=dict((index,(positive,negative))for index,positive,negative in re.findall(r'<differentialpair\s+name="[^"]*DQS([01])"\s+positiveConnection="([^"]+)"\s+negativeConnection="([^"]+)"',text));assert len(pairs)==2
+          constraints=[]
+          for group,index,members in matches:
+              data=re.findall(r'"(N\d+_SDQ\d+)"',members);assert len(data)==8
+              for name in data:
+                  for rail,reference in enumerate(pairs[index]):
+                      constraints.append('<bus name="'+group+'_'+name+'_to_DQS'+str(rail)+'" connections={['+repr(name)+','+repr(reference)+']} maxLengthSkew={1.27} routingPhaseIndex={0} pcbAllowedLayers={["top","bottom"]} />')
+          count=len(constraints);assert count==32;tolerance='eachDQtoeachstrobe<=1.27mm'
+          # A two-member range is exactly |DQ-DQS|. There is no projection
+          # to a whole-byte range, no mean reference, and no geometry change.
+          text=text.replace('</board>','\n'.join(constraints)+'\n    </board>')
+          before='<differentialpair\n';assert text.count(before)==(3 if circuit=='h3'else 5)
+          gap='0.0889'if circuit=='h3'else'0.127'
+          text=text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n');path.write_text(text)
+          print('PUBLIC_BYTE_REQUEST:'+str({'circuit':circuit,'bytes':count,'rangeMm':tolerance,'sha256':hashlib.sha256(text.encode()).hexdigest(),'routingSource':'unmodifiedpublishedSDK','geometry':'unchanged'}))
+          PY
+      - name: Run through Core with the unchanged 120-second limit
+        run: |
+          COMMON_VALIDATOR_RUNTIME=.runtime/published bun scripts/analysis/run-next-published-ddr.ts .runtime/published "$CIRCUIT" "$GITHUB_WORKSPACE/results/published" > run.log 2>&1
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          row=json.loads(Path('results/published/public.json').read_text());print('PUBLIC_BYTE_RESULT:'+json.dumps(row))
+          PY
+      - name: Validate every declared matching and coupling limit
+        run: |
+          cat > assess-public-byte.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{pairCouplingReports}from'./validator-bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'./validator-bus/lib/route-lengths'
+          const circuit=process.env.CIRCUIT!,root='results/published',row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/'+circuit+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+circuit+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+          const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+          console.log('PUBLIC_BYTE_LIMITS:'+JSON.stringify({circuit,matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm,skew:report.skewMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+          if(row.status!=='passed'||row.connected!==row.requested||row.physicalFindings!==0||row.geometryErrors!==0||matching.some(report=>!report.matched)||coupling.some(report=>!report.matched))throw Error('Public request did not complete with every constraint met')
+          TS
+          bun assess-public-byte.ts
