@@ -1,0 +1,41 @@
+diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
+index 27f738d..eb330fc 100644
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -278,7 +278,7 @@ export function* routeFreshSurfaceSeeds(
+       }
+       const paired: Trace[] = plan.value.traces
+       const ordinaryNames = new Set(
+-        timing.connections
++        native.connections
+           .filter((connection) => !timingPairs.has(connection.name))
+           .map((connection) => connection.name),
+       )
+@@ -289,10 +289,10 @@ export function* routeFreshSurfaceSeeds(
+         return retargetGeneratedEscape(escape, (carrier.route[0] as Wire).layer)
+       })
+       let state: FlexibleSignalState | null = {
+-        native: timing,
++        native,
+         pending: {
+-          ...timingAllocation,
+-          connections: timingAllocation.connections.filter((connection) =>
++          ...allocation,
++          connections: allocation.connections.filter((connection) =>
+             ordinaryNames.has(connection.name),
+           ),
+           traces: [...(native.traces ?? []), ...selectedEscapes, ...paired],
+@@ -313,7 +313,12 @@ export function* routeFreshSurfaceSeeds(
+         plan = plans.next()
+         continue
+       }
+-      if (firstNativeControl) {
++      if (
++        firstNativeControl &&
++        !state.traces.some(
++          (trace) => trace.connection_name === firstNativeControl.name,
++        )
++      ) {
+         state =
+           native.allowedLayers?.length === 1
+             ? yield* insertOrdinarySignal(
