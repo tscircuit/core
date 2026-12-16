@@ -60,7 +60,7 @@ jobs:
                       part=part.replace(before,'      for (const layer of layers) {yield* searchChoice({index:index2,layer,variant,allowProvisionalPairTuning});if(firstCandidateOnly&&domains[index2].length)break;}')
                       text=text[:start]+part+text[end:]
                   start=text.index('function* routeSurfaceBridgeOnCarriers(');end=text.index('\nfunction',start+10);part=text[start:end]
-                  before='  const conflicts = new CopperConflictIndex;';assert part.count(before)==1
+                  before='  const conflicts = new CopperConflictIndex();';assert part.count(before)==1
                   part=part.replace(before,'  carriers.sort((first,second)=>Number(!/^inner[0-9]+$/.test(first))-Number(!/^inner[0-9]+$/.test(second)));\n'+before)
                   text=text[:start]+part+text[end:]
 
