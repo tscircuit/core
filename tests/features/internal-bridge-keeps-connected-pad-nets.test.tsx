@@ -12,23 +12,47 @@ test("a wired internal bridge does not make connected ground pads assignable", a
       <trace from=".IC1 > .pin1" to="net.GND" />
       <trace from=".R1 > .pin1" to="net.GND" />
       <trace from=".R2 > .pin1" to="net.GND" />
-      <pcbnotetext pcbY={-2.8} fontSize={0.22} text="Wired ground bridge: remote pads retain their net; only IC1 owns the internal link" />
+      <pcbnotetext
+        pcbY={-2.8}
+        fontSize={0.22}
+        text="Wired ground bridge: remote pads retain their net; only IC1 owns the internal link"
+      />
     </board>,
   )
   await circuit.renderUntilSettled()
   expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
-  const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({ circuitJson: circuit.getCircuitJson() })
-  const resistor = circuit.db.source_component.list().find((component) => component.name === "R1")!
-  const resistorFootprint = circuit.db.pcb_component.list().find((footprint) => footprint.source_component_id === resistor.source_component_id)!
-  const resistorPads = simpleRouteJson.obstacles.filter((obstacle) => obstacle.componentId === resistorFootprint.pcb_component_id)
+  const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
+    circuitJson: circuit.getCircuitJson(),
+  })
+  const resistor = circuit.db.source_component
+    .list()
+    .find((component) => component.name === "R1")!
+  const resistorFootprint = circuit.db.pcb_component
+    .list()
+    .find(
+      (footprint) =>
+        footprint.source_component_id === resistor.source_component_id,
+    )!
+  const resistorPads = simpleRouteJson.obstacles.filter(
+    (obstacle) => obstacle.componentId === resistorFootprint.pcb_component_id,
+  )
   expect(resistorPads).toHaveLength(2)
   for (const pad of resistorPads) {
     expect(pad.offBoardConnectsTo).toBeUndefined()
     expect(pad.netIsAssignable).toBeUndefined()
   }
-  const bridge = circuit.db.source_component.list().find((component) => component.name === "IC1")!
-  const bridgeFootprint = circuit.db.pcb_component.list().find((footprint) => footprint.source_component_id === bridge.source_component_id)!
-  const bridgePads = simpleRouteJson.obstacles.filter((obstacle) => obstacle.componentId === bridgeFootprint.pcb_component_id)
+  const bridge = circuit.db.source_component
+    .list()
+    .find((component) => component.name === "IC1")!
+  const bridgeFootprint = circuit.db.pcb_component
+    .list()
+    .find(
+      (footprint) =>
+        footprint.source_component_id === bridge.source_component_id,
+    )!
+  const bridgePads = simpleRouteJson.obstacles.filter(
+    (obstacle) => obstacle.componentId === bridgeFootprint.pcb_component_id,
+  )
   expect(bridgePads).toHaveLength(2)
   for (const pad of bridgePads) {
     expect(pad.offBoardConnectsTo).toHaveLength(1)
