@@ -1,0 +1,24 @@
+name: Check native BGA tree support
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-native-bga-source-checks.yml]
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [c0d90bf22bafa46b38cb445c3a78340edb34b9bf, ca0822a137076f8598472376d5bff2a56fdc6c03]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bga-escape-routing-solver, ref: '${{ matrix.ref }}', persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile --ignore-scripts
+      - run: bun run test
+      - run: bun run typecheck
+      - run: bun run format:check
+      - run: bun run build:site
