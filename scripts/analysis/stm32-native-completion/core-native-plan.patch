@@ -1,0 +1,110 @@
+diff --git a/lib/components/primitive-components/Group/Group.ts b/lib/components/primitive-components/Group/Group.ts
+index d5b93f692..bab89336f 100644
+--- a/lib/components/primitive-components/Group/Group.ts
++++ b/lib/components/primitive-components/Group/Group.ts
+@@ -1,3 +1,4 @@
++import { preparePendingRoutingTraces } from "lib/utils/autorouting/prepare-pending-routing-traces"
+ import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
+ import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
+ import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
+@@ -1431,6 +1432,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
+         .map((trace) => trace.pcb_trace_id),
+     )
+     const fixedTraceIds = new Set(manualPcbTraceIds)
++    let pendingRoutingTraces: SimplifiedPcbTrace[] = []
+     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
+     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
+ 
+@@ -1593,6 +1595,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
+         }
+       }
+ 
++      const pendingPlan = preparePendingRoutingTraces({
++        input: simpleRouteJson,
++        traces: pendingRoutingTraces,
++      })
++      simpleRouteJson = pendingPlan.input
++      pendingRoutingTraces = []
++
+       const getPrecomputedRoutingResult = usesPreviousStageOutput
+         ? undefined
+         : routingPhasePlan.getPrecomputedRoutingResult
+@@ -1982,6 +1991,14 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
+           traces = await runAutorouter(autorouter)
+         }
+ 
++        traces = getAccumulatedPcbTracesWithStageOutputReplacements({
++          accumulatedPcbTraces: pendingPlan.used,
++          stageOutputPcbTraces: traces,
++        })
++        pendingRoutingTraces.push(
++          ...(autorouter?.getPendingRoutingTraces?.() ?? []),
++        )
++
+         let transformedSimpleRouteJson =
+           precomputedOutputSimpleRouteJson ??
+           autorouter?.getOutputSimpleRouteJson?.()
+diff --git a/lib/utils/autorouting/BusLanesAutorouter.ts b/lib/utils/autorouting/BusLanesAutorouter.ts
+index 7a8e40dd5..a0cb7fcb4 100644
+--- a/lib/utils/autorouting/BusLanesAutorouter.ts
++++ b/lib/utils/autorouting/BusLanesAutorouter.ts
+@@ -113,6 +113,10 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
+     this.isRouting = false
+     this.cancelScheduledTick?.()
+   }
++  getPendingRoutingTraces(): SimplifiedPcbTrace[] {
++    return this.solver.pendingRoutingPlan?.traces ?? []
++  }
++
+   solveSync(): SimplifiedPcbTrace[] {
+     this.solver.solve()
+     if (this.solver.failed)
+diff --git a/lib/utils/autorouting/GenericLocalAutorouter.ts b/lib/utils/autorouting/GenericLocalAutorouter.ts
+index 448827e45..6a4d4a676 100644
+--- a/lib/utils/autorouting/GenericLocalAutorouter.ts
++++ b/lib/utils/autorouting/GenericLocalAutorouter.ts
+@@ -42,6 +42,9 @@ export interface GenericLocalAutorouter {
+ 
+   getComputeCostSummary?(): AutorouterComputeCostSummary | undefined
+ 
++  /** Suggested copper for the next request; its router still runs normally. */
++  getPendingRoutingTraces?(): SimplifiedPcbTrace[]
++
+   /**
+    * Return a transformed routing problem for a subsequent autorouting phase.
+    * Autorouters that only produce final traces can omit this method.
+diff --git a/lib/utils/autorouting/prepare-pending-routing-traces.ts b/lib/utils/autorouting/prepare-pending-routing-traces.ts
+new file mode 100644
+index 000000000..db260b6e8
+--- /dev/null
++++ b/lib/utils/autorouting/prepare-pending-routing-traces.ts
+@@ -0,0 +1,29 @@
++import { getAccumulatedPcbTracesWithStageOutputReplacements } from "lib/components/primitive-components/Group/get-accumulated-pcb-traces-with-stage-output-replacements"
++import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
++
++/** Suggested board-world XY paths (mm, +X right, +Y up) remain movable
++ * until their own routing stage accepts them. */
++export function preparePendingRoutingTraces({
++  input,
++  traces,
++}: {
++  input: SimpleRouteJson
++  traces: SimplifiedPcbTrace[]
++}): { input: SimpleRouteJson; used: SimplifiedPcbTrace[] } {
++  const names = new Set(input.connections.map((connection) => connection.name))
++  const used = traces
++    .filter(
++      (trace) => trace.connection_name && names.has(trace.connection_name),
++    )
++    .map((trace) => ({ ...trace, isFixed: false }))
++  return {
++    input: {
++      ...input,
++      traces: getAccumulatedPcbTracesWithStageOutputReplacements({
++        accumulatedPcbTraces: input.traces ?? [],
++        stageOutputPcbTraces: used,
++      }),
++    },
++    used,
++  }
++}

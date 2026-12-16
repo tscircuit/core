@@ -1,5 +1,5 @@
 diff --git a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
-index 39b07b0..643c5bc 100644
+index 39b07b0..a3f1714 100644
 --- a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
 +++ b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
 @@ -23,9 +23,13 @@ import {
@@ -17,7 +17,18 @@ index 39b07b0..643c5bc 100644
    terminals: RoutingTerminal[]
    span: number
  }
-@@ -62,7 +66,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -37,9 +41,7 @@ type RoutingFailure =
+   | "no_path"
+   | "frontier_limit"
+ type RoutingStage =
+-  | "count_escape_sites"
+-  | "reserve_escapes"
+-  | "route_connections"
++  "count_escape_sites" | "reserve_escapes" | "route_connections"
+ 
+ /** Plan narrow BGA surface escapes before the interconnect competes for through-via sites. */
+ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -62,7 +64,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
    private blockedNets: Net[] = []
    private readonly promotedNets = new Set<Net>()
  
@@ -26,7 +37,7 @@ index 39b07b0..643c5bc 100644
      super()
      this.updateRoutingStats()
    }
-@@ -128,7 +132,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -128,7 +130,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
            cell,
          })
        }
@@ -35,7 +46,7 @@ index 39b07b0..643c5bc 100644
          (pair) =>
            pair.name === connection.name ||
            pair.rootConnectionName === connection.name ||
-@@ -174,16 +178,22 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -174,16 +176,22 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
                : { ...terminal, path: [terminal.cell] },
            ),
            pointPairs: net.pointPairs,
@@ -59,7 +70,7 @@ index 39b07b0..643c5bc 100644
        this.pairs = pairs
      }
      const pair = this.pairs[this.pairIndex]!
-@@ -232,6 +242,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -232,6 +240,7 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
        type: "pcb_trace" as const,
        pcb_trace_id: `bga_${net.connection.name}_${this.pairIndex}`,
        connection_name: pair.connectionName,
@@ -67,7 +78,7 @@ index 39b07b0..643c5bc 100644
        source_trace_id: net.connection.source_trace_id ?? net.connection.name,
        route: getEscapedTraceRoute(
          { ...pair, path: this.search.path },
-@@ -328,13 +339,19 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
+@@ -328,13 +337,19 @@ export class BgaEscapeRoutingSolver extends BaseSolver {
      return this.routes
    }
  
@@ -105,6 +116,54 @@ index edf8c32..e64db67 100644
            viaClearance:
              Math.max(
                (padDiameter + this.via.padDiameter) / 2 +
+diff --git a/lib/bga-escape-routing/BgaRoutingGrid.ts b/lib/bga-escape-routing/BgaRoutingGrid.ts
+index bb5e71a..c60fd99 100644
+--- a/lib/bga-escape-routing/BgaRoutingGrid.ts
++++ b/lib/bga-escape-routing/BgaRoutingGrid.ts
+@@ -20,6 +20,7 @@ export const gridNeighbors = [
+ /** Board-world XY points in mm: +X right, +Y up, right-handed with +Z above.
+  * Layer indices increase from top to bottom. */
+ export class BgaRoutingGrid {
++  readonly gridMemoryBudgetBytes: number
+   readonly step: number
+   readonly origin: BoardPoint
+   readonly columns: number
+@@ -35,7 +36,17 @@ export class BgaRoutingGrid {
+     board,
+     bga,
+     signalLayers,
++    gridMemoryBudgetBytes = 128 * 1024 * 1024,
+   }: Omit<BgaEscapeRoutingSolverInput, "pointPairs">) {
++    if (
++      !Number.isSafeInteger(gridMemoryBudgetBytes) ||
++      gridMemoryBudgetBytes <= 0
++    ) {
++      throw new Error(
++        "BGA grid memory budget must be a positive integer number of bytes",
++      )
++    }
++    this.gridMemoryBudgetBytes = gridMemoryBudgetBytes
+     this.signalLayers = signalLayers
+     this.innerSignalLayers = signalLayers.filter(
+       (z) => z > 0 && z < board.layerCount - 1,
+@@ -98,7 +109,7 @@ export class BgaRoutingGrid {
+     this.cellCount = this.layerCount * this.layerSize
+   }
+ 
+-  /** Persistent masks and one reusable search workspace share a 128 MiB budget. */
++  /** Persistent masks and one reusable search workspace share the declared budget. */
+   fitsMemoryBudget(): boolean {
+     const widthCount = new Set(this.widthByConnectionName.values()).size
+     const wireBytes = this.cellCount * widthCount * Int32Array.BYTES_PER_ELEMENT
+@@ -111,7 +122,7 @@ export class BgaRoutingGrid {
+     return (
+       this.rows > 0 &&
+       this.columns > 0 &&
+-      wireBytes + viaBytes + searchBytes <= 128 * 1024 * 1024
++      wireBytes + viaBytes + searchBytes <= this.gridMemoryBudgetBytes
+     )
+   }
+ 
 diff --git a/lib/bga-escape-routing/getEscapedTerminalPairs.ts b/lib/bga-escape-routing/getEscapedTerminalPairs.ts
 index 35297e4..5e122db 100644
 --- a/lib/bga-escape-routing/getEscapedTerminalPairs.ts
@@ -171,7 +230,7 @@ index 35297e4..5e122db 100644
          const last = grid.getPoint(end.viaSite ?? end.cell)
          const distance = Math.hypot(first.x - last.x, first.y - last.y)
 diff --git a/lib/bga-escape-routing/types.ts b/lib/bga-escape-routing/types.ts
-index a0d901a..7933e00 100644
+index a0d901a..929e883 100644
 --- a/lib/bga-escape-routing/types.ts
 +++ b/lib/bga-escape-routing/types.ts
 @@ -67,6 +67,7 @@ export interface BgaRoutingBoard {
@@ -182,3 +241,12 @@ index a0d901a..7933e00 100644
    viaToPadClearance: number
    via: { padDiameter: number; holeDiameter: number }
    obstacles: BgaRoutingPad[]
+@@ -75,6 +76,8 @@ export interface BgaRoutingBoard {
+ }
+ 
+ export interface BgaEscapeRoutingSolverInput {
++  /** Upper bound for persistent masks and the search workspace; defaults to 128 MiB. */
++  gridMemoryBudgetBytes?: number
+   board: BgaRoutingBoard
+   bga: { center: BoardPoint; pitch: number }
+   /** Layer indices increase from top (0) to bottom (layerCount - 1). */

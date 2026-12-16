@@ -1,5 +1,5 @@
 diff --git a/lib/bus-lanes-pipeline-solver.ts b/lib/bus-lanes-pipeline-solver.ts
-index f3782d5..70586aa 100644
+index f3782d5..6362285 100644
 --- a/lib/bus-lanes-pipeline-solver.ts
 +++ b/lib/bus-lanes-pipeline-solver.ts
 @@ -1,3 +1,4 @@
@@ -22,15 +22,17 @@ index f3782d5..70586aa 100644
    readonly options: BusLanesPipelineOptions
    phase = "resolve_layers"
    traces: Trace[] = []
-@@ -208,6 +215,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+@@ -206,6 +213,9 @@ export class BusLanesPipelineSolver extends BaseSolver {
+   private routingDeadline = Infinity
+   private nativeGroupsActive = false
    private acceptedTraces?: Trace[]
++  /** Later copper stays reserved until current cleanup finishes. Its own
++   * routing stage receives these paths as movable native traces. */
++  readonly pendingRoutingPlan: { traces: Trace[] } = { traces: [] }
    /** The route this request planned for the next one on its board, once
     * solved. The caller hands it to that request as `plannedRoute`. */
-+  readonly pendingRoutingPlan: { traces: Trace[] } = { traces: [] }
    nextRequestPlannedRoute?: PlannedRoute
-   /** `input.plannedRoute`, when it was planned for exactly this request. */
-   private plannedTraces?: Trace[]
-@@ -677,7 +685,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+@@ -677,7 +687,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
          nativeSingleCarrierEligible(routingInput))
      if (!usesNativeMatching)
        routingInput = withSkewRoundoffReserve(routingInput)
@@ -39,7 +41,7 @@ index f3782d5..70586aa 100644
      this.options = { smoothTuning: true, denseSearch: true, ...options }
      this.stats = { carrierStrategy: this.carrierStrategy.name }
      const plannedRoute = this.input.plannedRoute
-@@ -711,10 +719,11 @@ export class BusLanesPipelineSolver extends BaseSolver {
+@@ -711,10 +721,11 @@ export class BusLanesPipelineSolver extends BaseSolver {
          (connection) => connection.pointsToConnect.length > 2,
        )
      ) {
@@ -55,7 +57,7 @@ index f3782d5..70586aa 100644
        this.phase = "route_multi_terminal_buses"
      } else if (options.goal === "connectivity") {
        if (options.fanout === "none")
-@@ -990,6 +999,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+@@ -990,6 +1001,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
      }
    }
    private prepare() {
@@ -63,7 +65,7 @@ index f3782d5..70586aa 100644
      if (this.options.fanout === "none") {
        this.child = new BusLanesSolver(this.routingInput, this.options)
        return
-@@ -1679,6 +1689,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+@@ -1679,6 +1691,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
            throw Error(
              "Generated native surface approaches could not satisfy full-path geometry and matching",
            )
@@ -71,7 +73,7 @@ index f3782d5..70586aa 100644
          this.escapes = state.value.escapes
          this.acceptGeneratedTraces(state.value.traces)
          return
-@@ -1746,6 +1757,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
+@@ -1746,6 +1759,7 @@ export class BusLanesPipelineSolver extends BaseSolver {
          if (!state.done) return
          this.sharedPackages = undefined
          if (!state.value) throw Error("Shared-layer bus routing exhausted")
@@ -239,10 +241,10 @@ index 9924deb..302d6e4 100644
      !trace.route.every(
 diff --git a/lib/prepare-native-bga-signals.ts b/lib/prepare-native-bga-signals.ts
 new file mode 100644
-index 0000000..90a0b7a
+index 0000000..770d0bd
 --- /dev/null
 +++ b/lib/prepare-native-bga-signals.ts
-@@ -0,0 +1,303 @@
+@@ -0,0 +1,352 @@
 +import { BgaEscapeRoutingSolver } from "@tscircuit/bga-escape-routing-solver"
 +import {
 +  getCopperLayerNames,
@@ -358,6 +360,45 @@ index 0000000..90a0b7a
 +  }
 +}
 +
++/** Include named ports already connected by supplied same-net copper so
++ * the tree can attach to that whole physical component. */
++function withConnectedNetTerminals({
++  input,
++  connection,
++  traces,
++}: {
++  input: SimpleRouteJson
++  connection: Connection
++  traces: Trace[]
++}): Connection {
++  const owners = getConnectionCopperOwners({ input, connection })
++  const pointsToConnect = [...connection.pointsToConnect]
++  const terminalIds = new Set(
++    pointsToConnect.map((point) => point.pcb_port_id ?? point.pointId),
++  )
++  const owned = traces.filter(
++    (trace) =>
++      (trace.connection_name && owners.has(trace.connection_name)) ||
++      (trace.source_trace_id && owners.has(trace.source_trace_id)),
++  )
++  for (const sibling of input.connections) {
++    if (!owners.has(sibling.name)) continue
++    for (const terminal of sibling.pointsToConnect) {
++      const id = terminal.pcb_port_id ?? terminal.pointId
++      if (!id || terminalIds.has(id)) continue
++      if (
++        !owned.some(
++          (trace) => findTraceContact({ input, trace, terminal }) >= 0,
++        )
++      )
++        continue
++      pointsToConnect.push(terminal)
++      terminalIds.add(id)
++    }
++  }
++  return { ...connection, pointsToConnect }
++}
++
 +/** Internal contacts name existing same-net copper vertices, never fabricated pads. */
 +function identifyCopperTerminal({
 +  input,
@@ -394,6 +435,14 @@ index 0000000..90a0b7a
 +  terminalRouting: "reserve_vias" | "start_on_pad"
 +}): PreparedNativeBgaSignals | null {
 +  const completed = [...previous.retained, ...previous.traces]
++  const fixed = completed.map((trace) =>
++    joinSignalEscapes(
++      trace,
++      previous.escapes.filter(
++        (escape) => escape.connection_name === trace.connection_name,
++      ),
++    ),
++  )
 +  const completedNames = new Set(
 +    completed.map((trace) => trace.connection_name),
 +  )
@@ -459,13 +508,23 @@ index 0000000..90a0b7a
 +      )
 +    )
 +      return null
-+    const pending = { ...native, buses: request.buses }
++    const pending = {
++      ...native,
++      buses: request.buses,
++      connections: [...native.connections, ...request.connections],
++    }
 +    future = request.connections
 +      .filter((connection) => !currentNames.has(connection.name))
-+      .map((connection) => ({
-+        ...connection,
-+        nominalTraceWidth: signalWidth(pending, connection),
-+      }))
++      .map((connection) =>
++        withConnectedNetTerminals({
++          input: pending,
++          connection: {
++            ...connection,
++            nominalTraceWidth: signalWidth(pending, connection),
++          },
++          traces: [...(native.traces ?? []), ...fixed],
++        }),
++      )
 +    if (
 +      future.some((connection) =>
 +        layers.some(
@@ -494,14 +553,6 @@ index 0000000..90a0b7a
 +  }
 +  const bga = getBgaLattice(native)
 +  if (!bga) return null
-+  const fixed = completed.map((trace) =>
-+    joinSignalEscapes(
-+      trace,
-+      previous.escapes.filter(
-+        (escape) => escape.connection_name === trace.connection_name,
-+      ),
-+    ),
-+  )
 +  const physical = getCopperLayerNames(native.layerCount)
 +  const solver = new BgaEscapeRoutingSolver({
 +    terminalRouting,

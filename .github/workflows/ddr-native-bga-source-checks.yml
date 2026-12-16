@@ -17,7 +17,7 @@ jobs:
         with: {repository: tscircuit/bga-escape-routing-solver, ref: '${{ matrix.ref }}', persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.3'}
-      - run: bun install --backend copyfile --ignore-scripts
+      - run: bun install --backend copyfile
       - run: bun run test
       - run: bun run typecheck
       - run: bun run format:check
