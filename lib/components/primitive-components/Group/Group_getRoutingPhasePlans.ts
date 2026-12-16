@@ -401,9 +401,7 @@ export function Group_getRoutingPhasePlans(
       )
       return [
         phaseIndex,
-        new Set(
-          [...resolvedTraces].filter((trace) => traces.includes(trace)),
-        ),
+        new Set([...resolvedTraces].filter((trace) => traces.includes(trace))),
       ]
     }),
   )

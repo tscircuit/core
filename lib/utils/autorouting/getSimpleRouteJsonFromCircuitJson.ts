@@ -580,9 +580,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   // For cross-boundary traces, add breakout points as additional
   // waypoints so the autorouter routes through the boundary.
   const sourceTraces = db.source_trace.list()
-  const routingScope = subcircuitComponent as
-    | PrimitiveComponent
-    | undefined
+  const routingScope = subcircuitComponent as PrimitiveComponent | undefined
   const routingDisabledSourceTraceIds = new Set<string>()
   const enabledSourceTraceIds = new Set<string>()
   for (const trace of subcircuitComponent?.selectAll<Trace>("trace") ?? []) {
@@ -702,8 +700,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         !sourceTraceIdsAlreadyPreservedAsSrjTraces.has(trace.source_trace_id),
     )
     .filter(
-      (trace) =>
-        !routingDisabledSourceTraceIds.has(trace.source_trace_id),
+      (trace) => !routingDisabledSourceTraceIds.has(trace.source_trace_id),
     )
     .filter(
       (trace) =>
@@ -862,8 +859,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const sourceTracesEligibleForNetConnections = db.source_trace
     .list()
     .filter(
-      (trace) =>
-        !routingDisabledSourceTraceIds.has(trace.source_trace_id),
+      (trace) => !routingDisabledSourceTraceIds.has(trace.source_trace_id),
     )
     .filter(
       (trace) => !planeTerminatedSourceTraceLayers.has(trace.source_trace_id),

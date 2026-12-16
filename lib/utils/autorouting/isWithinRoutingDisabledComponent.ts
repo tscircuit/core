@@ -11,10 +11,7 @@ export function isWithinRoutingDisabledComponent(
 ): boolean {
   let ancestor: PrimitiveComponent | null = component
   while (ancestor && ancestor !== scope) {
-    if (
-      ancestor._parsedProps &&
-      "routingDisabled" in ancestor._parsedProps
-    ) {
+    if (ancestor._parsedProps && "routingDisabled" in ancestor._parsedProps) {
       return Boolean(ancestor._parsedProps.routingDisabled)
     }
     // Non-subcircuit groups do not declare `routingDisabled` in their parsed

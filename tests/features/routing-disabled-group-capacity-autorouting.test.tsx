@@ -47,13 +47,7 @@ test("routingDisabled group connections are excluded from capacity autorouting",
         pcbX={-10}
         pcbY={2}
       />
-      <resistor
-        name="R2"
-        resistance="1k"
-        footprint="0402"
-        pcbX={-6}
-        pcbY={2}
-      />
+      <resistor name="R2" resistance="1k" footprint="0402" pcbX={-6} pcbY={2} />
       <trace name="ROUTED_SIGNAL" from=".R1 > .pin1" to=".R2 > .pin1" />
       <group name="NO_ROUTE" routingDisabled>
         <resistor

@@ -49,13 +49,7 @@ test("routingDisabled group connections are excluded from phased autorouting", a
         pcbX={-10}
         pcbY={2}
       />
-      <resistor
-        name="R2"
-        resistance="1k"
-        footprint="0402"
-        pcbX={-6}
-        pcbY={2}
-      />
+      <resistor name="R2" resistance="1k" footprint="0402" pcbX={-6} pcbY={2} />
       <trace
         name="ROUTED_SIGNAL"
         from=".R1 > .pin1"
