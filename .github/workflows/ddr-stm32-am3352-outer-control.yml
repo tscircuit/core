@@ -1,0 +1,36 @@
+name: Check constrained bus ordering without changing budgets
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-stm32-am3352-outer-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 150
+    env:
+      BUN_JSC_forceRAMSize: '2147483648'
+      BUN_JSC_miniVMHeapGrowthFactor: '1.05'
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 043c49dde1049e45f9717d607352837fb0ef85e3, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.0'}
+      - name: Keep constrained bus planning before unbounded standalone pairs
+        run: |
+          (cd head && git apply ../analysis/scripts/analysis/stm32-native-completion/constrained-bus-order-control.patch)
+          sha256sum head/lib/route-fresh-surface-buses.ts head/lib/plan-shared-pair-corridors.ts
+      - name: Install isolated dependencies before timing
+        run: |
+          for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Fresh paired outer-layer solves with the original 3600-second budget
+        run: |
+          bun base/scripts/pr-benchmark/run-pair.ts --sample outer-layers --timeout-seconds 3600 --main base/lib/index.ts --pr head/lib/index.ts --main-sha 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f --pr-sha "$GITHUB_SHA" --controller-sha 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f --output results/outer-layers.json
+      - name: Retain only the numeric fresh-solve comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: constrained-bus-order-outer-control, path: 'results/*.json', if-no-files-found: warn}

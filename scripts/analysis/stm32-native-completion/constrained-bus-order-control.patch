@@ -1,0 +1,53 @@
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -237,8 +237,14 @@
+       ?.filter(hasBusLengthConstraints)
+       .flatMap((bus) => bus.connectionNames),
+   )
++  const hasConstrainedBuses = timingNames.size > 0
+   for (const pair of native.differentialPairs ?? [])
+-    for (const name of pair.connectionNames) timingNames.add(name)
++    if (
++      !hasConstrainedBuses ||
++      pair.maxUncoupledLength !== undefined ||
++      pair.connectionNames.some((name) => timingNames.has(name))
++    )
++      for (const name of pair.connectionNames) timingNames.add(name)
+   const timing = scopeInput(native, timingNames)
+   const timingPairs = new Set(
+     timing.differentialPairs?.flatMap((pair) => pair.connectionNames),
+--- a/lib/plan-shared-pair-corridors.ts
++++ b/lib/plan-shared-pair-corridors.ts
+@@ -2,7 +2,7 @@
+ import { routeAlternateSignalDogbones } from "./alternate-signal-dogbones"
+ import { signalDogboneOptions, ownedSignalEscapes } from "./repair-bus-dogbones"
+ import { getConnectionCopperOwners } from "./get-connection-copper-owners"
+-import { maximumCarrierLength } from "./route-lengths"
++import { hasBusLengthConstraints, maximumCarrierLength } from "./route-lengths"
+ import { reserveBusPackageExits } from "./reserve-bus-package-exits"
+ import {
+   pairHasUnroutedNativePads,
+@@ -152,16 +152,22 @@
+     const pair = pairs[index]
+     const reserved = typeof variant === "number" && variant >= 100
+     const sceneKey = JSON.stringify([index, layer, reserved])
++    const needsNativeAccess =
++      pair.maxUncoupledLength !== undefined ||
++      Boolean(nativeInput && !nativeInput.buses?.some(hasBusLengthConstraints))
+     const nativeMembers = nativeInput?.connections.filter((connection) =>
+       pair.connectionNames.includes(connection.name),
+     )
+     const useNative =
++      needsNativeAccess &&
+       nativeInput &&
+       pairHasUnroutedNativePads(nativeInput, pair) &&
+       nativeMembers?.every((connection) =>
+         connection.pointsToConnect.every((point) => point.layer === layer),
+       )
+-    const sceneConnections = nativeInput?.connections ?? input.connections
++    const sceneConnections = needsNativeAccess
++      ? (nativeInput?.connections ?? input.connections)
++      : input.connections
+     let local = scenes.get(sceneKey) ?? {
+       ...input,
+       connections: sceneConnections.map((connection) => {
