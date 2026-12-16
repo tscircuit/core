@@ -1,0 +1,46 @@
+name: Locate A13 planning cost without changing the test budget
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-a13-planning-profile.yml]
+permissions: {contents: read}
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 43335db273802c3b87b4682678f4b2e59e0d37f7, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: e4988844896a1883c8f06c234cbbac6b7cd14aa8, path: head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.5'}
+      - run: for side in base head; do (cd "$side" && bun install --backend copyfile --ignore-scripts); done
+      - name: Add observation-only phase and BGA timing logs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for side in ['base','head']:
+              p=Path(side+'/lib/index.ts');p.write_text(p.read_text()+'''\nimport {BusLanesPipelineSolver as ObservedPipeline} from "./bus-lanes-pipeline-solver"
+          const originalStep=ObservedPipeline.prototype._step
+          const phases=new WeakMap<object,string>()
+          ObservedPipeline.prototype._step=function(){const result=originalStep.call(this);const solver=this as any;if(phases.get(this)!==solver.phase){phases.set(this,solver.phase);console.log('A13_PHASE_PROFILE',JSON.stringify({phase:solver.phase,iterations:solver.iterations,milliseconds:performance.now(),solved:solver.solved,failed:solver.failed}))}return result}
+          ''')
+          p=Path('head/lib/route-native-bga-signals.ts');s=p.read_text()
+          s=s.replace('  const prepared = prepareNativeBgaSignals({',"  const started=performance.now();console.log('A13_BGA_ENTER',JSON.stringify({milliseconds:started,connections:native.connections.length}));\n  const prepared = prepareNativeBgaSignals({")
+          s=s.replace('  if (!prepared) return null',"  console.log('A13_BGA_PREPARED',JSON.stringify({milliseconds:performance.now()-started,prepared:!!prepared}));\n  if (!prepared) return null")
+          s=s.replace('  if (!solver.solved) return null',"  console.log('A13_BGA_ROUTED',JSON.stringify({milliseconds:performance.now()-started,solved:solver.solved,iterations:solver.iterations}));\n  if (!solver.solved) return null")
+          s=s.replace('    routed[index] = cleaned',"    routed[index] = cleaned\n    if(index%16===0||index===routed.length-1)console.log('A13_BGA_CLEANED',JSON.stringify({milliseconds:performance.now()-started,index,count:routed.length}))")
+          s=s.replace('  if (!finished) return null',"  console.log('A13_BGA_FINISHED',JSON.stringify({milliseconds:performance.now()-started,finished:!!finished}));\n  if (!finished) return null")
+          p.write_text(s)
+          PY
+      - name: Run the original test on both sides with its unchanged 120-second limit
+        run: |
+          for side in base head; do
+            set +e
+            (cd "$side" && BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/a13-native-length-only-pairs.test.ts --timeout 120000 > ../$side.log 2>&1)
+            result=$?
+            set -e
+            echo "A13_PROFILE_TEST_EXIT $side $result"
+            rg 'A13_(PHASE|BGA)|pass\)|fail\)|timed out|Ran .*tests' "$side.log"
+          done
