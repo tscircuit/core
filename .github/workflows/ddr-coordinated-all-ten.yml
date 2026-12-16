@@ -1,4 +1,4 @@
-name: Verify unchanged native boards and explicit STM32 coupling
+name: Verify constrained-order correction on unchanged boards and requested coupling
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]

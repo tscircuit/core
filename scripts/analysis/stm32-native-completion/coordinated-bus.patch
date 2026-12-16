@@ -240,31 +240,29 @@ index 9924deb..302d6e4 100644
    if (
      !trace.route.every(
 diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
-index 4d58b42..93fb11e 100644
+index 4d58b42..8b19194 100644
 --- a/lib/plan-shared-pair-corridors.ts
 +++ b/lib/plan-shared-pair-corridors.ts
-@@ -152,20 +152,16 @@ export function* planSharedPairCorridors(options: {
+@@ -2,7 +2,7 @@ import { hasSharedPairNets } from "./has-shared-pair-nets"
+ import { routeAlternateSignalDogbones } from "./alternate-signal-dogbones"
+ import { signalDogboneOptions, ownedSignalEscapes } from "./repair-bus-dogbones"
+ import { getConnectionCopperOwners } from "./get-connection-copper-owners"
+-import { maximumCarrierLength } from "./route-lengths"
++import { hasBusLengthConstraints, maximumCarrierLength } from "./route-lengths"
+ import { reserveBusPackageExits } from "./reserve-bus-package-exits"
+ import {
+   pairHasUnroutedNativePads,
+@@ -152,7 +152,9 @@ export function* planSharedPairCorridors(options: {
      const pair = pairs[index]
      const reserved = typeof variant === "number" && variant >= 100
      const sceneKey = JSON.stringify([index, layer, reserved])
 -    const needsNativeAccess = pair.maxUncoupledLength !== undefined
++    const needsNativeAccess =
++      pair.maxUncoupledLength !== undefined ||
++      Boolean(nativeInput && !nativeInput.buses?.some(hasBusLengthConstraints))
      const nativeMembers = nativeInput?.connections.filter((connection) =>
        pair.connectionNames.includes(connection.name),
      )
-     const useNative =
--      needsNativeAccess &&
-       nativeInput &&
-       pairHasUnroutedNativePads(nativeInput, pair) &&
-       nativeMembers?.every((connection) =>
-         connection.pointsToConnect.every((point) => point.layer === layer),
-       )
--    const sceneConnections = needsNativeAccess
--      ? (nativeInput?.connections ?? input.connections)
--      : input.connections
-+    const sceneConnections = nativeInput?.connections ?? input.connections
-     let local = scenes.get(sceneKey) ?? {
-       ...input,
-       connections: sceneConnections.map((connection) => {
 diff --git a/lib/prepare-native-bga-signals.ts b/lib/prepare-native-bga-signals.ts
 new file mode 100644
 index 0000000..770d0bd
@@ -636,7 +634,7 @@ index 8a15ecd..4b257dc 100644
    traces: Trace[]
    escapes: Trace[]
 diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
-index 27f738d..17b0df9 100644
+index 27f738d..fc70df2 100644
 --- a/lib/route-fresh-surface-buses.ts
 +++ b/lib/route-fresh-surface-buses.ts
 @@ -1,3 +1,4 @@
@@ -676,16 +674,24 @@ index 27f738d..17b0df9 100644
        }
        if (
          candidate &&
-@@ -227,11 +238,7 @@ export function* routeFreshSurfaceSeeds(
+@@ -226,12 +237,16 @@ export function* routeFreshSurfaceSeeds(
+       ?.filter(hasBusLengthConstraints)
        .flatMap((bus) => bus.connectionNames),
    )
-   for (const pair of native.differentialPairs ?? [])
--    if (
+-  for (const pair of native.differentialPairs ?? [])
++  const hasConstrainedBuses = timingNames.size > 0
++  for (const pair of native.differentialPairs ?? []) {
+     if (
 -      pair.maxUncoupledLength !== undefined ||
 -      pair.connectionNames.some((name) => timingNames.has(name))
--    )
++      hasConstrainedBuses &&
++      pair.maxUncoupledLength === undefined &&
++      pair.connectionNames.every((name) => !timingNames.has(name))
+     )
 -      for (const name of pair.connectionNames) timingNames.add(name)
++      continue
 +    for (const name of pair.connectionNames) timingNames.add(name)
++  }
    const timing = scopeInput(native, timingNames)
    const timingPairs = new Set(
      timing.differentialPairs?.flatMap((pair) => pair.connectionNames),
