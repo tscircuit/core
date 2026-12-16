@@ -193,7 +193,7 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
   expect(csv).toMatchInlineSnapshot(`
     "Designator,Mid X,Mid Y,Layer,Rotation
     D_TOP,-8.000,0.000,top,180
-    D_VM_TVS,8.000,0.000,bottom,0"
+    D_VM_TVS,8.000,0.000,bottom,180"
   `)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     width: 1400,
