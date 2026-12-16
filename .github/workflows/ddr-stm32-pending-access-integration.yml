@@ -1,4 +1,4 @@
-name: Check native Bus routing with existing pending-access and contact fixes
+name: Check automatic coordinated routing-plan handoff in Core
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -48,8 +48,11 @@ jobs:
           PY
       - name: Compare the existing BGA adapter without the separate spacing memo
         run: |
-          (cd bus-head && git apply ../analysis/scripts/analysis/existing-bga-controls.patch)
-          (cd bus-head && bun add -d github:tscircuit/bga-escape-routing-solver#b1523e3923a2e7f1f02e2091034844cb2d40cede --backend copyfile --ignore-scripts)
+          (cd bus-head && git apply ../analysis/scripts/analysis/stm32-native-completion/coordinated-bus.patch)
+          (cd bga-existing && git apply ../analysis/scripts/analysis/stm32-native-completion/implicit-bga-tree.patch)
+          python3 analysis/scripts/analysis/stm32-native-completion/planning-handoff-control.py candidate-core
+          (cd bga-existing && bun install --backend copyfile --ignore-scripts && bun run typecheck)
+          (cd bus-head && bun add -d file:../bga-existing --backend copyfile --ignore-scripts)
           python3 - <<'PY2'
           from pathlib import Path
           p=Path('bus-head/lib/finish-surface-timing.ts');s=p.read_text();s=s.replace('  } catch {\n    return null','  } catch(error) {\n    console.log("BGA_FINISH_ERROR:"+String(error));\n    return null');p.write_text(s)
@@ -57,19 +60,20 @@ jobs:
           PY2
       - name: Observe native stage boundaries
         run: python3 analysis/scripts/analysis/observe-native-stages.py bus-head
-      - name: Use the already-tested autorouter ownership build on both sides
+      - name: Use the same actual published autorouter on both sides
         run: |
           python3 - <<'PY2'
           from pathlib import Path
           import json
-          p=Path('candidate-core/package.json');j=json.loads(p.read_text());j['devDependencies']['@tscircuit/capacity-autorouter']='https://npm-releases.tscircuit.com/npm-tarballs/49743845782-1/tscircuit-capacity-autorouter-0.0.1182.tgz';p.write_text(json.dumps(j,indent=2)+'\n')
+          p=Path('candidate-core/package.json');j=json.loads(p.read_text());j['devDependencies']['@tscircuit/capacity-autorouter']='0.0.1182';p.write_text(json.dumps(j,indent=2)+'\n')
           PY2
       - name: Build both Bus sources and the same Core source
         run: |
           (cd candidate-core && bun install --backend copyfile --ignore-scripts)
-          for side in base head; do
+          for side in head base; do
             (cd bus-$side && bun install --backend copyfile --ignore-scripts && bun run typecheck && bun run build > ../bus-$side-build.log 2>&1 || { cat ../bus-$side-build.log; exit 1; })
             cp bus-$side/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            cp bus-head/dist/index.d.ts candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.d.ts
             (cd candidate-core && bun run build > ../core-$side-build.log 2>&1 || { cat ../core-$side-build.log; exit 1; })
             cp candidate-core/dist/index.js core-$side.js
             sha256sum core-$side.js bus-$side/dist/index.js
@@ -82,8 +86,8 @@ jobs:
           import json
           for side in ['base','head']:
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
-              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49743845782-1/tscircuit-capacity-autorouter-0.0.1182.tgz','@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
-              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'https://npm-releases.tscircuit.com/npm-tarballs/49743845782-1/tscircuit-capacity-autorouter-0.0.1182.tgz'}}))
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182','@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'}}))
               (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
               (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
           PY
