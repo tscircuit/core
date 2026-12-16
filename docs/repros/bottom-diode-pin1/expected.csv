@@ -1,3 +1,3 @@
 Designator,Mid X,Mid Y,Layer,Rotation
-D_TOP,-8.000,0.000,top,180
-D_VM_TVS,8.000,0.000,bottom,180
+D_TOP,-0.300,-3.650,top,180
+D_VM_TVS,-0.300,3.650,bottom,180

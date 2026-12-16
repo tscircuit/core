@@ -3,8 +3,12 @@ import type { AnyCircuitElement } from "circuit-json"
 import { convertCircuitJsonToPickAndPlaceCsv } from "circuit-json-to-pnp-csv"
 import { createBottomDiodeFabricationSnapshot } from "tests/fixtures/create-bottom-diode-fabrication-snapshot"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
+import type { Board } from "lib/components/normal-components/Board/Board"
+import { addTvsBoardFrameAnnotations } from "tests/fixtures/nema8-tvs/add-board-frame-annotations"
+import { SMAJ16A } from "tests/fixtures/nema8-tvs/smaj16a"
 
-// Synthetic supplier zero: pin 1/cathode on the left in the top-facing frame.
+// Canonical pads from the published C20419815/SMAJ16A import.
+// Their frame matches supplier_pin1_location_map in the public release JSON.
 const supplierPads: AnyCircuitElement[] = [
   {
     type: "pcb_smtpad",
@@ -30,59 +34,43 @@ const supplierPads: AnyCircuitElement[] = [
   },
 ]
 
-// Original model in footprint-local, right-handed mm, +Z above copper.
-// Pin 1/cathode is on -X; the embedded URL avoids external CAD requests.
-const syntheticDiodeObj = await Bun.file(
-  new URL("./assets/synthetic-striped-diode.obj", import.meta.url),
+// This is the unchanged public model referenced by the published SMAJ16A.
+// Cache its bytes locally so the snapshot never depends on modelcdn availability.
+const modelObj = await Bun.file(
+  new URL("./assets/C20419815.obj", import.meta.url),
 ).text()
-const syntheticDiodeCadModel = {
-  objUrl: `data:text/plain,${encodeURIComponent(syntheticDiodeObj)}`,
-  modelBoardNormalDirection: "z+" as const,
-  modelOriginPosition: { x: 0, y: 0, z: 0 },
-}
-
-const diodeProps = {
-  pcbRotation: 180,
-  // Model stripe is at local X = -1.3 mm, on the pin 1/cathode side.
-  cadModel: syntheticDiodeCadModel,
-  pinLabels: { pin1: ["cathode", "neg"], pin2: ["anode", "pos"] },
-  connections: { pin1: "net.VM", pin2: "net.GND" },
-  supplierPartNumbers: { jlcpcb: ["C_SYNTHETIC"] },
-  footprint: (
-    <footprint>
-      <smtpad
-        portHints={["pin1"]}
-        pcbX={-2.16916}
-        width={2.0463764}
-        height={1.620012}
-        shape="rect"
-      />
-      <smtpad
-        portHints={["pin2"]}
-        pcbX={2.16916}
-        width={2.0463764}
-        height={1.620012}
-        shape="rect"
-      />
-      <silkscreentext text="1: VM" pcbX={-2.16916} pcbY={3} fontSize={0.8} />
-      <silkscreentext text="2: GND" pcbX={2.16916} pcbY={3} fontSize={0.8} />
-    </footprint>
-  ),
-}
+const partSource = await Bun.file(
+  new URL("../fixtures/nema8-tvs/smaj16a.tsx", import.meta.url),
+).text()
 
 test("diode fabrication CSV records the cathode landing on named pads", async () => {
   const { circuit } = getTestFixture({
     platform: {
       partsEngine: {
-        findPart: () => ({ jlcpcb: ["C_SYNTHETIC"] }),
+        findPart: () => ({ jlcpcb: ["C20419815"] }),
         fetchPartCircuitJson: () => supplierPads,
       },
     },
   })
   circuit.add(
-    <board width={34} height={18} routingDisabled schematicDisabled>
-      <chip name="D_TOP" layer="top" pcbX={-8} {...diodeProps} />
-      <chip name="D_VM_TVS" layer="bottom" pcbX={8} {...diodeProps} />
+    <board width={18} height={18} routingDisabled schematicDisabled>
+      <SMAJ16A
+        name="D_TOP"
+        layer="top"
+        pcbX={-0.3}
+        pcbY={-3.65}
+        pcbRotation={180}
+        connections={{ cathode: "net.VM", anode: "net.GND" }}
+      />
+      <SMAJ16A
+        name="D_VM_TVS"
+        layer="bottom"
+        pcbX={-0.3}
+        pcbY={3.65}
+        pcbRotation={180}
+        connections={{ anode: "net.GND" }}
+      />
+      <trace from=".D_VM_TVS > .cathode" to="net.VM" />
     </board>,
   )
   await circuit.renderUntilSettled()
@@ -96,12 +84,16 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
   ).toEqual([])
   expect(csv).toMatchInlineSnapshot(`
     "Designator,Mid X,Mid Y,Layer,Rotation
-    D_TOP,-8.000,0.000,top,180
-    D_VM_TVS,8.000,0.000,bottom,0"
+    D_TOP,-0.300,-3.650,top,180
+    D_VM_TVS,-0.300,3.650,bottom,0"
   `)
+  addTvsBoardFrameAnnotations(circuit.firstChild as Board)
+  await circuit.renderUntilSettled()
   const snapshot = await createBottomDiodeFabricationSnapshot({
-    circuitJson,
+    circuitJson: circuit.getCircuitJson(),
     csv,
+    modelObj,
+    partSource,
     testSource: await Bun.file(import.meta.path).text(),
   })
   await expect(snapshot).toMatchSvgSnapshot(import.meta.path, undefined, {
