@@ -30,6 +30,17 @@ const supplierPads: AnyCircuitElement[] = [
   },
 ]
 
+// Original model in footprint-local, right-handed mm, +Z above copper.
+// Pin 1/cathode is on -X; the embedded URL avoids external CAD requests.
+const syntheticDiodeObj = await Bun.file(
+  new URL("./assets/synthetic-striped-diode.obj", import.meta.url),
+).text()
+const syntheticDiodeCadModel = {
+  objUrl: `data:text/plain,${encodeURIComponent(syntheticDiodeObj)}`,
+  modelBoardNormalDirection: "z+" as const,
+  modelOriginPosition: { x: 0, y: 0, z: 0 },
+}
+
 test("diode fabrication CSV records the cathode landing on named pads", async () => {
   const { circuit } = getTestFixture({
     platform: {
@@ -59,6 +70,7 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
           key={placement.name}
           {...placement}
           pcbRotation={180}
+          cadModel={syntheticDiodeCadModel}
           pinLabels={{ pin1: ["cathode", "neg"], pin2: ["anode", "pos"] }}
           connections={{ pin1: "net.VM", pin2: "net.GND" }}
           supplierPartNumbers={{ jlcpcb: ["C_SYNTHETIC"] }}
@@ -77,6 +89,18 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
                 width={2.0463764}
                 height={1.620012}
                 shape="rect"
+              />
+              <silkscreentext
+                text="1: VM"
+                pcbX={-2.16916}
+                pcbY={3}
+                fontSize={0.6}
+              />
+              <silkscreentext
+                text="2: GND"
+                pcbX={2.16916}
+                pcbY={3}
+                fontSize={0.6}
               />
               <silkscreenpath
                 route={[
@@ -114,12 +138,15 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
     supplier: "jlcpcb",
     requireSupplierRotation: true,
   })
+  expect(
+    circuitJson.filter((element) => element.type.endsWith("_error")),
+  ).toEqual([])
   for (const pcbComponent of circuit.db.pcb_component.list()) {
     const source = circuit.db.source_component.get(
       pcbComponent.source_component_id,
     )!
     const csvRow = csv
-      .split("\r\n")
+      .split("\n")
       .find((row) => row.startsWith(`${source.name},`))!
     board.add(
       <pcbnotetext
@@ -155,7 +182,10 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
   // Supplier zero has pin 1 on the left; the bottom-side X reflection puts
   // that stripe on the right-hand pad. At 180 it reaches the left-hand pad.
   const bottomDiode = circuit.db.pcb_component.getWhere({ layer: "bottom" })!
-  const bottomCsvRotation = Number(csv.split("\r\n").at(-1)!.split(",").at(-1))
+  const bottomCsvRow = csv
+    .split("\n")
+    .find((row) => row.startsWith("D_VM_TVS,"))!
+  const bottomCsvRotation = Number(bottomCsvRow.split(",").at(-1))
   const stripePinNumber = new Map([
     [0, 2],
     [180, 1],
@@ -187,9 +217,6 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
       fontSize={0.55}
     />,
   )
-  expect(
-    circuitJson.filter((element) => element.type.endsWith("_error")),
-  ).toEqual([])
   expect(csv).toMatchInlineSnapshot(`
     "Designator,Mid X,Mid Y,Layer,Rotation
     D_TOP,-8.000,0.000,top,180
@@ -200,5 +227,30 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
     height: 760,
     showPinNumbers: true,
     showCourtyards: false,
+  })
+  // Preview the exported assembly pose, keeping the Core CAD pose as input.
+  // At 0/180 degrees supplier clockwise/counterclockwise conventions agree.
+  const assemblyPreview = structuredClone(circuit.getCircuitJson())
+  for (const cadComponent of assemblyPreview) {
+    if (cadComponent.type !== "cad_component") continue
+    const source = circuit.db.source_component.get(
+      cadComponent.source_component_id!,
+    )!
+    const csvRow = csv
+      .split("\n")
+      .find((row) => row.startsWith(`${source.name},`))!
+    cadComponent.rotation!.z = Number(csvRow.split(",").at(-1))
+  }
+  await expect(assemblyPreview).toMatch3dSnapshot(import.meta.path, {
+    camPos: [-8, -19, -6],
+    poppygl: {
+      width: 1400,
+      height: 800,
+      lookAt: [-8, -0.8, -0.5],
+      up: "z-",
+      fov: 30,
+      grid: false,
+    },
+    snapshotSuffix: "csv-assembly",
   })
 })

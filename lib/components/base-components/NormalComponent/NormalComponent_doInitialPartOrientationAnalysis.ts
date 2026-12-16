@@ -1,6 +1,7 @@
 import { analyzePcbPin1Location } from "@tscircuit/circuit-json-util"
 import {
   applyToPoint,
+  applyToPoints,
   compose,
   flipY,
   identity,
@@ -140,6 +141,11 @@ const getExplicitPcbPin1Location = (
   return result.success ? result.data : null
 }
 
+/**
+ * Recover footprint-local points from placed PCB points in right-handed mm:
+ * +X right, +Y up, +Z above the board. The output is the unrotated, top-facing
+ * footprint frame with the same axes. Points receive the inverse translation.
+ */
 const getUnrotatedLocalPcbElements = ({
   pcbComponent,
   pcbElements,
@@ -147,8 +153,6 @@ const getUnrotatedLocalPcbElements = ({
   pcbComponent: PcbComponent
   pcbElements: AnyCircuitElement[]
 }): AnyCircuitElement[] => {
-  // Board points are in mm, +X right and +Y top. Recover the canonical
-  // unrotated top-facing footprint frame, including for native-bottom sources.
   // Paired with PrimitiveComponent._computePcbGlobalTransformBeforeLayout:
   // a pad uses compose(parentTransform, flipY(), padTransform). The parent's
   // rotation is outside the layer reflection; invert that exact order here.
@@ -161,9 +165,6 @@ const getUnrotatedLocalPcbElements = ({
       pcbComponent.layer === "bottom" ? flipY() : identity(),
     ),
   )
-  const toLocalPoint = (point: { x: number; y: number }) =>
-    applyToPoint(boardToFootprint, point)
-
   return pcbElements.map((pcbElement) => {
     const localElement = structuredClone(pcbElement) as AnyCircuitElement & {
       x?: number
@@ -174,12 +175,15 @@ const getUnrotatedLocalPcbElements = ({
       typeof localElement.x === "number" &&
       typeof localElement.y === "number"
     ) {
-      const localCenter = toLocalPoint(localElement as { x: number; y: number })
+      const localCenter = applyToPoint(
+        boardToFootprint,
+        localElement as { x: number; y: number },
+      )
       localElement.x = localCenter.x
       localElement.y = localCenter.y
     }
     if (localElement.points) {
-      localElement.points = localElement.points.map(toLocalPoint)
+      localElement.points = applyToPoints(boardToFootprint, localElement.points)
     }
     return localElement
   })
