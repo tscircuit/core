@@ -1,4 +1,4 @@
-name: Compare minimal default-pair routing with coordinated native routing
+name: Compare differential-pair timing classification with coordinated routing
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -69,7 +69,11 @@ jobs:
           # Match the repository's two-space indentation, without changing geometry or rules.
           before='  const needsCoupledRouting = native.differentialPairs?.some(\n    (pair) =>\n      pair.traceGap !== undefined || pair.maxUncoupledLength !== undefined,\n  )'
           assert s.count(before)==1
-          p.write_text(s.replace(before,'  const needsCoupledRouting = (native.differentialPairs?.length ?? 0) > 0'))
+          s=s.replace(before,'  const needsCoupledRouting = (native.differentialPairs?.length ?? 0) > 0')
+          start=s.index('  for (const pair of native.differentialPairs ?? [])')
+          end=s.index('  const timing = scopeInput(native, timingNames)',start)
+          s=s[:start]+'  for (const pair of native.differentialPairs ?? [])\n    for (const name of pair.connectionNames) timingNames.add(name)\n'+s[end:]
+          p.write_text(s)
           PYFLAG
       - name: Use the same actual published autorouter on both sides
         run: |
