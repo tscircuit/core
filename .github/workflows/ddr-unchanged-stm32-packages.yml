@@ -1,4 +1,4 @@
-name: Verify unchanged STM32 user TSX on actual preview packages
+name: Verify final STM32 user requests on actual integration packages
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 5
-      matrix: {circuit: [stmp157]}
-    env: {CIRCUIT: '${{ matrix.circuit }}'}
+      matrix: {circuit: [stmp157], control: [unchanged_tsx, explicit_coupling]}
+    env: {CIRCUIT: '${{ matrix.circuit }}', MODE: '${{ matrix.control }}'}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           import json
           for side in ['base','head']:
-              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@45a9b8f'
+              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@2a85536'
               router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49795879915-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
               deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
@@ -44,7 +44,18 @@ jobs:
               entries=[Path('.runtime')/side/'node_modules'/package/'dist/index.js'for side in ['base','head']]
               assert entries[0].stat().st_ino!=entries[1].stat().st_ino
               for side,p in zip(['base','head'],entries):print('ACTUAL_RUNTIME:'+json.dumps({'side':side,'package':package,'inode':p.stat().st_ino,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}))
-      - name: Run each unchanged board with the same 120-second routing budget
+      - name: Keep TSX unchanged except the separately labeled public coupling request
+        working-directory: analysis
+        run: |
+          python3 - <<'PYAPI'
+          from pathlib import Path
+          import os
+          if os.environ['MODE']=='explicit_coupling':
+              for side in ['base','head']:
+                  p=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx';s=p.read_text();needle='<differentialpair\n';assert s.count(needle)==5
+                  p.write_text(s.replace(needle,needle+'        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n'))
+          PYAPI
+      - name: Run each board with the same 120-second routing budget
         working-directory: analysis
         run: |
           for side in base head; do COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
@@ -68,4 +79,4 @@ jobs:
           bun assess-packages.ts
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'unchanged-user-tsx-${{ matrix.circuit }}', path: 'numeric/*.json', if-no-files-found: warn}
+        with: {name: 'actual-core-${{ matrix.circuit }}-${{ matrix.control }}', path: 'numeric/*.json', if-no-files-found: warn}
