@@ -1,0 +1,36 @@
+diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
+index 4d58b42..9cfe7db 100644
+--- a/lib/plan-shared-pair-corridors.ts
++++ b/lib/plan-shared-pair-corridors.ts
+@@ -9,6 +9,7 @@ import {
+   routeCoupledPair,
+ } from "./coupled-pair-routing"
+ import { length } from "./geometry"
++import { signalLayers } from "./flexible-signal-state"
+ import { RouteConflictIndex } from "./route-conflict-index"
+ import { CopperConflictIndex } from "./copper-conflict-index"
+ import { runBoundedRouting } from "./run-bounded-routing"
+@@ -122,6 +123,23 @@ export function* planSharedPairCorridors(options: {
+           terminalLayers.get(member.name)?.includes(layer),
+         ),
+       ) ?? [members[0].pointsToConnect[0].layer]
++    const nativeMembers = nativeInput?.connections.filter((connection) =>
++      pairs[index].connectionNames.includes(connection.name),
++    )
++    const nativeLayer = nativeMembers?.[0]?.pointsToConnect[0].layer
++    if (
++      nativeInput &&
++      nativeLayer &&
++      nativeMembers?.length === pairs[index].connectionNames.length &&
++      nativeMembers.every(
++        (member) =>
++          member.pointsToConnect.every(
++            (point) => point.layer === nativeLayer,
++          ) && signalLayers(nativeInput, member).includes(nativeLayer),
++      )
++    ) {
++      return [nativeLayer, ...layers.filter((layer) => layer !== nativeLayer)]
++    }
+     return layers.filter(
+       (layer) => !input.allowedLayers || input.allowedLayers.includes(layer),
+     )
