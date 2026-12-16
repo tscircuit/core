@@ -63,6 +63,7 @@ export const orderedRenderPhases = [
   "PcbLayout",
   "PcbBoardAutoSize",
   "PanelLayout",
+  "PcbDimensionResolution",
   "PcbFlexRender",
   "PcbAutoplaceBreakoutPoints",
   "PcbTraceHintRender",
@@ -146,6 +147,7 @@ const asyncPhaseDependencies: Partial<Record<RenderPhase, RenderPhase[]>> = {
   ],
   PcbLayout: ["PcbFootprintStringRender", "FetchPartFootprint"],
   PcbBoardAutoSize: ["PcbFootprintStringRender", "FetchPartFootprint"],
+  PcbDimensionResolution: ["PcbFootprintStringRender", "FetchPartFootprint"],
   PcbTraceHintRender: ["PcbFootprintStringRender", "FetchPartFootprint"],
   PcbManualTraceRender: ["PcbFootprintStringRender", "FetchPartFootprint"],
   PcbTraceTeardropRender: [
