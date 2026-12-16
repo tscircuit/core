@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - {side: base, ref: 87040b8e93f90b9c46a719570372450339118aea}
-          - {side: head, ref: 4734f166ce4019386bb89870d828a62fe11713b4}
+          - {side: head, ref: 19d9f69b94ee9d12292cd80f16abc1482fe6ea07}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           ref: ${{ matrix.ref }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-        with: {bun-version: '1.4.3'}
+        with: {bun-version: '1.4.5'}
       - run: bun install --backend copyfile
       - name: Time routing and validation separately
         run: |
@@ -30,11 +30,11 @@ jobs:
           p=Path('tests/repros/h616-user-buses.test.ts')
           s=p.read_text().replace('}, 300_000)', '}, 120_000)')
           assert '}, 120_000)' in s
-          s=s.replace('  solver.solve()', '  const started = performance.now()\n  solver.solve()\n  console.log("H616_SOLVE_MS", performance.now() - started, solver.iterations, solver.stats)')
+          s=s.replace('  solver.solve()', '  const started = performance.now()\n  solver.solve()\n  console.log("H616_SOLVE_MS", performance.now() - started, solver.iterations)')
           s=s.replace('  expect(input).toEqual(before)', '  console.log("H616_VALIDATION_ELAPSED_MS", performance.now() - started)\n  expect(input).toEqual(before)')
           p.write_text(s)
           PY
-          bun test --cpu-prof-md tests/repros/h616-user-buses.test.ts
+          bun test tests/repros/h616-user-buses.test.ts
       - name: Read the CPU profile
         if: always()
         run: |
