@@ -55,8 +55,7 @@ test("a footprint's routed via shares its explicit hole and retains its net", as
   )
   await circuit.renderUntilSettled()
   const vias = circuit.db.pcb_via.list()
-  // Both drill records overlap in the PCB view.
-  expect(vias).toHaveLength(2)
+  expect(vias).toHaveLength(1)
   expect(vias).toContainEqual(
     expect.objectContaining({
       source_net_id: circuit.db.source_net.list()[0]!.source_net_id,
