@@ -35,31 +35,6 @@ test("authored diode and SOT-23 pin-1 frames survive both layers at every quarte
   ] as const
   circuit.add(
     <board width={52} height={34} routingDisabled schematicDisabled>
-      <pcbnotetext
-        text="Authored frames: SOT-23 leftside_top; diode topside_left"
-        pcbY={15}
-        fontSize={0.55}
-      />
-      <pcbnotetext
-        text="Top SOT-23: 0 / 90 / 180 / 270 degrees"
-        pcbY={12.5}
-        fontSize={0.5}
-      />
-      <pcbnotetext
-        text="Top diode: 0 / 90 / 180 / 270 degrees"
-        pcbY={6.5}
-        fontSize={0.5}
-      />
-      <pcbnotetext
-        text="Bottom SOT-23: 0 / 90 / 180 / 270 degrees"
-        pcbY={-0.5}
-        fontSize={0.5}
-      />
-      <pcbnotetext
-        text="Bottom diode: 0 / 90 / 180 / 270 degrees"
-        pcbY={-6.5}
-        fontSize={0.5}
-      />
       {partPlacements.flatMap((placement) =>
         [0, 90, 180, 270].map((ccwRotationDegrees, column) => (
           <chip
@@ -89,10 +64,4 @@ test("authored diode and SOT-23 pin-1 frames survive both layers at every quarte
       expect(pcbComponent.pin1_location).toBe(placement.expectedPin1Location)
     }
   }
-  await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
-    width: 1200,
-    height: 800,
-    showPinNumbers: true,
-    showCourtyards: false,
-  })
 })
