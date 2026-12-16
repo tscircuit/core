@@ -1,0 +1,109 @@
+name: Preserve provisional congestion paths until all lanes connect
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-preserve-negotiated-paths-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix: {circuit: [stmp157, icepi], mode: [preserve_paths, history_cost]}
+    env: {CIRCUIT: "${{ matrix.circuit }}", MODE: "${{ matrix.mode }}"}
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: validator-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install identical exact published stacks
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'tscircuit':'0.0.3365','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+      - name: Keep physical obstacles while fitting the requested pad lattice
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,os
+          for side in ['base','head']:
+              path=Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js';text=path.read_text()
+              tsx=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits'/ (os.environ['CIRCUIT']+'.tsx');source=tsx.read_text()
+              if os.environ['CIRCUIT']=='stmp157':
+                  before='<differentialpair\n';assert source.count(before)==5
+                  source=source.replace(before,before+'        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n');tsx.write_text(source)
+              print('STM32_PUBLIC_REQUEST_HASH',side,os.environ['MODE'],hashlib.sha256(source.encode()).hexdigest())
+              if side=='head':
+                  start=text.index('function* routeSurfaceBridge(');end=text.index('function surfaceBridgeGridStep(',start);part=text[start:end]
+                  before='return result;';assert part.count(before)==1
+                  part=part.replace(before,'return {...result, searchCost:current.g+length(attachments[1][current.count%2].get(current.cell))};')
+                  text=text[:start]+part+text[end:]
+                  start=text.index('function* routeSurfaceBridgeOnCarriers(');end=text.index('\nfunction',start+10);part=text[start:end]
+                  before='count < bestConflicts || count === bestConflicts && routeLength < bestLength';assert part.count(before)==1
+                  if os.environ['MODE']=='history_cost':part=part.replace(before,'(options.history ? (candidate.searchCost ?? routeLength) < bestLength : count < bestConflicts || count === bestConflicts && routeLength < bestLength)')
+                  before='bestLength = routeLength';assert part.count(before)==1
+                  if os.environ['MODE']=='history_cost':part=part.replace(before,'bestLength = options.history ? candidate.searchCost ?? routeLength : routeLength')
+                  text=text[:start]+part+text[end:]
+                  if True:
+                      start=text.index('function* planSharedPairCorridors(');end=text.index('\nfunction',start+10);part=text[start:end]
+                      before='      6e3\n';assert part.count(before)==1
+                      part=part.replace(before,'      domains[index2].length ? 6e3 : 6e4\n')
+
+                      before='...searches.map((search) => ({ ...search, firstLayerOnly: false }))';assert part.count(before)==1
+                      part=part.replace(before,'...searches.flatMap(search=>nativeInput?[{...search,firstLayerOnly:false,firstCandidateOnly:true},{...search,firstLayerOnly:false,firstCandidateOnly:false}]:[{...search,firstLayerOnly:false,firstCandidateOnly:false}])')
+                      before='    firstLayerOnly\n  } of orderedSearches)';assert part.count(before)==1
+                      part=part.replace(before,'    firstLayerOnly, firstCandidateOnly\n  } of orderedSearches)')
+                      before='      for (const layer of layers)\n        yield* searchChoice({\n          index: index2,\n          layer,\n          variant,\n          allowProvisionalPairTuning\n        });';assert part.count(before)==1
+                      part=part.replace(before,'      for (const layer of layers) {yield* searchChoice({index:index2,layer,variant,allowProvisionalPairTuning});if(firstCandidateOnly&&domains[index2].length)break;}')
+                      text=text[:start]+part+text[end:]
+                  start=text.index('function* negotiateSurfaceRoutes(');end=text.index('\nfunction',start+10);part=text[start:end]
+                  before='        history,\n        softTraces: soft';assert part.count(before)==1
+                  if os.environ['MODE']=='history_cost':part=part.replace(before,'        history:historyEpoch>0?history:undefined,\n        softTraces: soft')
+                  text=text[:start]+part+text[end:]
+                  before='softTraces.length && !negotiatedInner';assert text.count(before)==1
+                  text=text.replace(before,'softTraces.length')
+                  text+="\nconst observedPairPlans=planSharedPairCorridors;planSharedPairCorridors=function*(...args){try{return yield*observedPairPlans(...args)}catch(error){console.log('RESEARCH_CONTROL_EXCEPTION:'+error.name+':'+error.message);throw error}};\n"
+              text+='\n              const branchOwnershipStep=BusLanesPipelineSolver.prototype._step;\n              BusLanesPipelineSolver.prototype._step=function(){const result=branchOwnershipStep.call(this);if(this.failed||this.iterations%10000===0)console.log("BRANCH_OWNERSHIP_STATE:"+JSON.stringify({phase:this.phase,connections:this.routingInput.connections.length,iterations:this.iterations,failed:this.failed,error:this.failureCode,routed:this.child?.traces?.length,fixed:this.routingInput.traces?.length}));return result;};\n'
+              path.write_text(text);print('NATIVE_LATTICE_HASH',side,hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
+      - name: Prepare common matching and physical-coupling measurements
+        working-directory: validator-bus
+        run: bun install --backend copyfile --ignore-scripts
+      - name: Render the authored BUTTERSTICK circuit without altering geometry or budgets
+        working-directory: analysis
+        run: |
+          for side in base head; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          cat > measure-authored-butterstick.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          const circuit=process.env.CIRCUIT!
+          import{pairCouplingReports}from'../validator-bus/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../validator-bus/lib/route-lengths'
+          for(const side of ['base','head']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/'+circuit+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+circuit+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces),auditedCoupling=pairCouplingReports({...input,differentialPairs:input.differentialPairs?.map(pair=>({...pair,traceGap:pair.traceGap??input.minTraceToPadEdgeClearance??0.1,maxUncoupledLength:pair.maxUncoupledLength??7.5}))},traces)
+            console.log('PRESERVE_NEGOTIATED_PATHS_CONTROL:'+JSON.stringify({side,circuit,...Object.fromEntries(['sdk','status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash'].map(key=>[key,row[key]])),auditedCoupling:auditedCoupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)})),matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+          }
+          TS
+          bun measure-authored-butterstick.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          for side in ['base','head']:
+              for line in (Path('../results')/side/os.environ['CIRCUIT']/'render.log').read_text().splitlines():
+                  if 'RESEARCH_CONTROL_EXCEPTION:' in line:raise RuntimeError(line)
+                  if 'BRANCH_OWNERSHIP_STATE:'in line:print('INSERTION_'+side+':'+line)
+          PY
