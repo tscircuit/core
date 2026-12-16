@@ -94,7 +94,7 @@ jobs:
               path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
 
           PY
-      - name: Complete primary routes and 25 real copper-contact branches
+      - name: Complete primary routes and all successive native terminal branches
         working-directory: analysis
         run: |
           mkdir -p "$GITHUB_WORKSPACE/results"
@@ -133,3 +133,16 @@ jobs:
           if(rejected)throw Error('Candidate did not complete the original board and its authored checks')
           TS
           bun assess-bga-controls.ts
+
+      - name: Retain the paired numeric evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-branches-${{ matrix.circuit }}
+          path: |
+            results/*/public.json
+            results/*/*/assessment.json
+            results/*/*/render.log
+            results/*/*/phase-*-start.srj.json
+            results/*/*/circuit.json
+          retention-days: 7
