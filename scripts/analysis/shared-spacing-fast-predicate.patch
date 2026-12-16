@@ -1,0 +1,250 @@
+--- /dev/null
++++ b/lib/shared-pair-spacing-matches.ts
+@@ -0,0 +1,162 @@
++import { CopperIndex } from "./copper-index"
++import { pointSegmentDistanceToPoints, distance } from "./geometry"
++import { sharedPairSpacingReports } from "./shared-pair-spacing"
++import type { SimpleRouteJson, Trace, Wire } from "./types"
++
++/** Diagnostic sufficient bounds only; undecided cases keep the original sampler. */
++export function sharedPairSpacingMatches(
++  input: SimpleRouteJson,
++  traces: Trace[],
++): boolean {
++  for (const pair of input.differentialPairs ?? []) {
++    if (pair.traceGap === undefined && pair.maxUncoupledLength === undefined)
++      continue
++    const rails = pair.connectionNames.map((name) =>
++      traces.find(
++        (trace) =>
++          trace.connection_name === name || trace.source_trace_id === name,
++      ),
++    )
++    if (
++      rails.some(
++        (trace) =>
++          !trace?.coupledSection ||
++          trace.coupledSection.length !== 2 ||
++          trace.coupledSection.some((index) => !Number.isInteger(index)) ||
++          trace.coupledSection[0] < 0 ||
++          trace.coupledSection[0] >= trace.coupledSection[1] ||
++          trace.coupledSection[1] >= trace.route.length,
++      )
++    )
++      return sharedPairSpacingReports(input, traces).every(
++        (report) => report.matched,
++      )
++    const paths = rails.map((trace) =>
++      trace!.route.slice(
++        trace!.coupledSection![0],
++        trace!.coupledSection![1] + 1,
++      ),
++    )
++    if (
++      paths.some((path) =>
++        path.some(
++          (point) =>
++            point.route_type !== "wire" ||
++            !Number.isFinite(point.x) ||
++            !Number.isFinite(point.y) ||
++            !Number.isFinite(point.width) ||
++            point.width <= 0,
++        ),
++      )
++    )
++      return sharedPairSpacingReports(input, traces).every(
++        (report) => report.matched,
++      )
++    const wires = paths as Wire[][],
++      widths = wires.map((path) => path[0].width),
++      layer = wires[0][0].layer
++    if (
++      wires.some((path, side) =>
++        path.some(
++          (point) =>
++            point.layer !== layer ||
++            Math.abs(point.width - widths[side]) > 1e-8,
++        ),
++      )
++    )
++      return sharedPairSpacingReports(input, traces).every(
++        (report) => report.matched,
++      )
++    const halfWidths = (widths[0] + widths[1]) / 2,
++      gap =
++        pair.traceGap ??
++        input.minTraceToPadEdgeClearance ??
++        input.defaultObstacleMargin ??
++        0.075,
++      maximum = (halfWidths + gap) / Math.cos(Math.PI / 8) - halfWidths + 0.002
++    const samplingError = Math.max(
++      ...wires.flatMap((path) =>
++        path.slice(1).map((point, i) => {
++          const span = distance(path[i], point)
++          return span / (2 * Math.max(1, Math.ceil(span / 0.002)))
++        }),
++      ),
++    )
++    if (!Number.isFinite(gap) || gap < 0 || !Number.isFinite(maximum))
++      return sharedPairSpacingReports(input, traces).every(
++        (report) => report.matched,
++      )
++    for (const side of [0, 1]) {
++      const mate = rails[1 - side]!.route,
++        segments = mate.slice(1).flatMap((b, i) => {
++          const a = mate[i]
++          return a.route_type === "wire" &&
++            b.route_type === "wire" &&
++            a.layer === layer &&
++            b.layer === layer
++            ? [{ a, b }]
++            : []
++        })
++      if (
++        segments.some(
++          ({ a, b }) => ![a.x, a.y, a.width, b.x, b.y].every(Number.isFinite),
++        )
++      )
++        return sharedPairSpacingReports(input, traces).every(
++          (report) => report.matched,
++        )
++      const index = new CopperIndex(
++        segments.map(({ a, b }) => ({
++          a,
++          b,
++          radius: a.width / 2,
++          layer,
++          owners: [],
++        })),
++      )
++      let sharedLength = 0
++      for (let i = 1; i < wires[side].length; i++) {
++        const a = wires[side][i - 1],
++          b = wires[side][i]
++        sharedLength += distance(a, b)
++        let closestA = Infinity,
++          closestB = Infinity,
++          covered = false
++        for (const segment of segments) {
++          const radius = segment.a.width / 2 + a.width / 2,
++            da = pointSegmentDistanceToPoints(a, segment.a, segment.b) - radius,
++            db = pointSegmentDistanceToPoints(b, segment.a, segment.b) - radius
++          closestA = Math.min(closestA, da)
++          closestB = Math.min(closestB, db)
++          // Distance to a segment is convex; all sampled points are within
++          // this endpoint maximum. The original sampler's error is <=0.001mm.
++          if (Math.max(da, db) + 0.001 < maximum - 1e-8) covered = true
++        }
++        // The original Lipschitz error covers every path vertex as well.
++        if (Math.max(closestA, closestB) > maximum + 1e-8) return false
++        if (!covered) {
++          const span = distance(a, b),
++            count = Math.max(1, Math.ceil(span / 0.002))
++          for (let j = 0; j < count; j++) {
++            const t = (j + 0.5) / count,
++              p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
++            const separation =
++              index.distanceToPoint(
++                p,
++                (segment) =>
++                  pointSegmentDistanceToPoints(p, segment.a, segment.b) -
++                  segment.radius,
++              ) -
++              a.width / 2
++            if (separation + samplingError > maximum) return false
++          }
++        }
++      }
++      if (sharedLength === 0)
++        return sharedPairSpacingReports(input, traces).every(
++          (report) => report.matched,
++        )
++    }
++  }
++  return true
++}
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -7,7 +7,7 @@
+ import { packageApproachRegions, pointInBox } from "./package-approach-regions"
+ import { chamferOrdinaryCorners } from "./chamfer-ordinary-corners"
+ import { routeAnglesAreConventional } from "./route-angle-validation"
+-import { sharedPairSpacingReports } from "./shared-pair-spacing"
++import { sharedPairSpacingMatches } from "./shared-pair-spacing-matches"
+ import { pairCouplingReports } from "./pair-coupling"
+ import { tuneSmoothLengths } from "./smooth-length-tuning"
+ import { backwardFacingPackageTerminals } from "./backward-facing-package-terminals"
+@@ -841,9 +841,7 @@
+               )
+               if (
+                 !routeAnglesAreConventional(shaped) ||
+-                sharedPairSpacingReports(pairInput, shaped).some(
+-                  (p) => !p.matched,
+-                )
++                !sharedPairSpacingMatches(pairInput, shaped)
+               )
+                 continue
+               if (
+@@ -979,9 +977,7 @@
+                   continue
+                 if (
+                   routeAnglesAreConventional(tuned) &&
+-                  sharedPairSpacingReports(pairInput, tuned).every(
+-                    (p) => p.matched,
+-                  )
++                  sharedPairSpacingMatches(pairInput, tuned)
+                 ) {
+                   finished = tuned
+                   break
+--- a/lib/extend-package-coupling.ts
++++ b/lib/extend-package-coupling.ts
+@@ -10,7 +10,7 @@
+ import { chamferOrdinaryCorners } from "./chamfer-ordinary-corners"
+ import { routeAnglesAreConventional } from "./route-angle-validation"
+ import { busLengthReports, pairLengthReports } from "./route-lengths"
+-import { sharedPairSpacingReports } from "./shared-pair-spacing"
++import { sharedPairSpacingMatches } from "./shared-pair-spacing-matches"
+ import { fixedCopper, routeCopper, VectorScene } from "./vector-scene"
+ import type { Point, SimpleRouteJson, Trace, Wire } from "./types"
+ 
+@@ -337,7 +337,7 @@
+                     !r.aboveMinimumLength ||
+                     (r.toleranceMm !== null && !r.matched),
+                 )) ||
+-              sharedPairSpacingReports(input, refined).some((r) => !r.matched)
++              !sharedPairSpacingMatches(input, refined)
+             )
+               continue
+             const copper = [...surrounding, ...refinedPair.flatMap(routeCopper)]
+--- a/lib/pair-coupling.ts
++++ b/lib/pair-coupling.ts
+@@ -1,6 +1,6 @@
+ import { CopperIndex } from "./copper-index"
+ import { distance, pointSegmentDistanceToPoints } from "./geometry"
+-import { sharedPairSpacingReports } from "./shared-pair-spacing"
++import { sharedPairSpacingMatches } from "./shared-pair-spacing-matches"
+ import type {
+   ConnectionName,
+   Point,
+@@ -207,7 +207,6 @@
+   input: SimpleRouteJson,
+   traces: Trace[],
+ ): PairCouplingReport[] {
+-  const shared = sharedPairSpacingReports(input, traces)
+   const all = [...(input.traces ?? []), ...traces]
+   return (input.differentialPairs ?? [])
+     .filter(
+@@ -239,9 +238,10 @@
+         conductors,
+         maxUncoupledLengthMm: pair.maxUncoupledLength ?? null,
+         matched:
+-          shared.find(
+-            (report) => report.connectionNames === pair.connectionNames,
+-          )!.matched &&
++          sharedPairSpacingMatches(
++            { ...input, differentialPairs: [pair] },
++            traces,
++          ) &&
+           (pair.maxUncoupledLength === undefined ||
+             conductors.every(
+               (c) => c.uncoupledLengthMm <= pair.maxUncoupledLength! + 1e-8,
