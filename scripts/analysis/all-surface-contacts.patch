@@ -1,0 +1,162 @@
+diff --git a/lib/copper-conflict-index.ts b/lib/copper-conflict-index.ts
+index e7a81af..4885e0f 100644
+--- a/lib/copper-conflict-index.ts
++++ b/lib/copper-conflict-index.ts
+@@ -64,15 +64,26 @@ export class CopperConflictIndex {
+     const cached = row?.get(second)
+     if (cached?.clearance === clearance) return cached.result
+     if (!row) this.conflicts.set(first, (row = new WeakMap()))
+-    const result = this.findConflict(first, second, clearance)
++    const result = this.findConflicts(first, second, clearance).next().value
+     row.set(second, { clearance, result })
+     return result
+   }
+-  private findConflict(
++  getConflicts({
++    first,
++    second,
++    clearance,
++  }: {
++    first: Copper[]
++    second: Copper[]
++    clearance: number
++  }): Generator<[Copper, Copper], undefined> {
++    return this.findConflicts(first, second, clearance)
++  }
++  private *findConflicts(
+     first: Copper[],
+     second: Copper[],
+     clearance: number,
+-  ): [Copper, Copper] | undefined {
++  ): Generator<[Copper, Copper], undefined> {
+     const a = this.prepare(first),
+       b = this.prepare(second)
+     if (
+@@ -147,7 +158,7 @@ export class CopperConflictIndex {
+           b.bounds[bj + 3] + clearance < a.bounds[ai + 2]
+         )
+           continue
+-        if (clearanceToCopper(c.a, c.b, d) < c.radius + clearance) return [c, d]
++        if (clearanceToCopper(c.a, c.b, d) < c.radius + clearance) yield [c, d]
+       }
+     }
+   }
+diff --git a/lib/grid-visibility.ts b/lib/grid-visibility.ts
+index 5c5aeeb..f5dacef 100644
+--- a/lib/grid-visibility.ts
++++ b/lib/grid-visibility.ts
+@@ -294,10 +294,61 @@ export class GridHistoryProjector {
+     wholeSegments = false,
+     increment = wholeSegments ? 0.3 : 1,
+   ) {
++    const touched = this.intersectionCells({
++      a,
++      b,
++      c,
++      d,
++      radius,
++      wholeSegments,
++    })
++    for (const id of touched) history[id] += increment
++  }
++  penalizeCopperConflicts({
++    history,
++    conflicts,
++    clearance,
++    increment,
++  }: {
++    history: Float32Array
++    conflicts: Iterable<readonly [Copper, Copper]>
++    clearance: number
++    increment: number
++  }): void {
++    const touched = new Set<number>()
++    for (const [first, second] of conflicts) {
++      this.intersectionCells({
++        a: first.a,
++        b: first.b,
++        c: second.a,
++        d: second.b,
++        radius: first.radius + second.radius + clearance,
++        wholeSegments: false,
++        touched,
++      })
++    }
++    for (const id of touched) history[id] += increment
++  }
++  private intersectionCells({
++    a,
++    b,
++    c,
++    d,
++    radius,
++    wholeSegments,
++    touched = new Set<number>(),
++  }: {
++    a: Point
++    b: Point
++    c: Point
++    d: Point
++    radius: number
++    wholeSegments: boolean
++    touched?: Set<number>
++  }): Set<number> {
+     // Reference negotiated-route.ts accumulates history along both colliding
+     // segments. Charging only the crossing point lets it slide along the same
+     // corridor indefinitely without changing the routes' topology.
+-    const touched = new Set<number>()
+     const testedBoth = new Set<number>()
+     for (const [start, end] of [
+       [a, b],
+@@ -343,7 +394,7 @@ export class GridHistoryProjector {
+           }
+       }
+     }
+-    for (const id of touched) history[id] += increment
++    return touched
+   }
+   protected point(id: number): Point {
+     return {
+diff --git a/lib/negotiate-surface-routes.ts b/lib/negotiate-surface-routes.ts
+index e826192..5d5153e 100644
+--- a/lib/negotiate-surface-routes.ts
++++ b/lib/negotiate-surface-routes.ts
+@@ -435,24 +435,20 @@ export function* negotiateSurfaceRoutes(
+     if (round - lastImprovement > (useHistory ? 1000 : 35)) break
+     for (const [first, second] of active) {
+       if (history && historyProjector) {
+-        const hit = conflicts.firstConflict(
+-          current[first]!.copper,
+-          current[second]!.copper,
+-          clearance - 1e-8,
+-        )
+-        if (hit) {
+-          const plane = history.layerNames.indexOf(hit[0].layer)
+-          if (plane >= 0)
+-            historyProjector.penalizeIntersection(
+-              history.values[plane],
+-              hit[0].a,
+-              hit[0].b,
+-              hit[1].a,
+-              hit[1].b,
+-              hit[0].radius + hit[1].radius + clearance,
+-              true,
+-              2,
+-            )
++        const hits = [
++          ...conflicts.getConflicts({
++            first: current[first]!.copper,
++            second: current[second]!.copper,
++            clearance: clearance - 1e-8,
++          }),
++        ]
++        for (const [plane, layer] of history.layerNames.entries()) {
++          historyProjector.penalizeCopperConflicts({
++            history: history.values[plane],
++            conflicts: hits.filter(([first]) => first.layer === layer),
++            clearance,
++            increment: 2,
++          })
+         }
+       }
+       counts[first]++
