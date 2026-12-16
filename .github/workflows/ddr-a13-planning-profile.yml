@@ -42,5 +42,9 @@ jobs:
             result=$?
             set -e
             echo "A13_PROFILE_TEST_EXIT $side $result"
-            rg 'A13_(PHASE|BGA)|pass\)|fail\)|timed out|Ran .*tests' "$side.log"
+            python3 - "$side.log" <<'PYLOG'
+          import sys,re
+          for line in open(sys.argv[1]):
+              if re.search(r'A13_(PHASE|BGA)|pass\)|fail\)|timed out|Ran .*tests',line):print(line.rstrip())
+          PYLOG
           done
