@@ -1,0 +1,157 @@
+name: Profile the native A64 negotiation with zero-history work removed
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-a64-zero-history-source-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: {circuit: [a64], control: [native_pitch_coupled]}
+    env: {CIRCUIT: '${{ matrix.circuit }}', MODE: '${{ matrix.control }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 09434f3990f79c3ff2e1b2de6e599fe28dddcfe5, path: candidate-core, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: bus-base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3, path: bus-head, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Add observation-only numeric pipeline diagnostics
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          observation='''
+          import {BusLanesPipelineSolver as ObservedBus} from "./bus-lanes-pipeline-solver"
+          const observedStep=ObservedBus.prototype._step
+          const priorStates=new WeakMap<object,string>()
+          ObservedBus.prototype._step=function(){
+            const result=observedStep.call(this),solver=this as any
+            if(solver.iterations%1000!==0&&!solver.failed&&!solver.solved)return result
+            const state=solver.stats.nativeGroups??solver.stats.nativeSingleCarrier??{}
+            const row={phase:solver.phase,iterations:solver.iterations,pass:state.pass,collisions:state.collisions,unfinished:state.unfinished?.length,completed:state.completedConnections,group:solver.routingInput.buses?.findIndex((bus:any)=>(bus.name??bus.busId)===state.groupName),traces:solver.traces?.length,solved:solver.solved,failed:solver.failed,connections:solver.routingInput.connections.length,pairs:solver.routingInput.differentialPairs?.length,couplingLimits:solver.routingInput.differentialPairs?.filter((pair:any)=>pair.maxUncoupledLength!==undefined).length}
+            const key=JSON.stringify(row)
+            if(priorStates.get(this)!==key){priorStates.set(this,key);console.log("TERMINAL_COST_PIPELINE:"+key)}
+            return result
+          }
+          '''
+          for side in ['base','head']:
+              path=Path('bus-'+side+'/lib/index.ts');path.write_text(path.read_text()+'\n'+observation)
+          PY
+      - name: Keep the existing opposite-face support identical on both revisions
+        run: |
+          for side in base head; do python3 analysis/scripts/analysis/mixed-pad-faces-control.py bus-$side mixed_history; done
+          python3 - <<'PY2'
+          from pathlib import Path
+          for side in ['base','head']:
+            p=Path('bus-'+side+'/lib/route-surface-bridge.ts');s=p.read_text()
+            old='    minX = envelope.minX,\n    minY = envelope.minY,\n    rangeX = envelope.maxX - minX,\n    rangeY = envelope.maxY - minY'
+            new='    rangeX = envelope.maxX - envelope.minX,\n    rangeY = envelope.maxY - envelope.minY'
+            assert s.count(old)==1;s=s.replace(old,new)
+            old='  const columns = Math.floor(rangeX / step) + 1,\n    rows = Math.floor(rangeY / step) + 1,'
+            new='  const minX = pads[0].x + Math.ceil((envelope.minX - pads[0].x) / step) * step,\n    minY = pads[0].y + Math.ceil((envelope.minY - pads[0].y) / step) * step,\n    columns = Math.floor((envelope.maxX - minX) / step) + 1,\n    rows = Math.floor((envelope.maxY - minY) / step) + 1,'
+            assert s.count(old)==1;s=s.replace(old,new)
+            p.write_text(s)
+          for side in ['base','head']:
+            p=Path('bus-'+side+'/lib/route-surface-bridge.ts');s=p.read_text()
+            s='import { getPadAlignedSurfaceStep } from "./get-pad-aligned-surface-step"\n'+s
+            old='    options.gridStep ?? Math.min(0.05, width),'
+            new='    getPadAlignedSurfaceStep({ input, connection, requested: options.gridStep ?? Math.min(0.05, width) }),'
+            assert s.count(old)==1;s=s.replace(old,new);p.write_text(s)
+            Path('bus-'+side+'/lib/get-pad-aligned-surface-step.ts').write_text(Path('analysis/scripts/analysis/get-pad-aligned-surface-step.prototype.ts').read_text())
+          for side in ['base','head']:
+              p=Path('bus-'+side+'/lib/negotiate-surface-routes.ts');text=p.read_text()
+              marker='    if (!current[index]) return null\n    yield'
+              assert text.count(marker)==1
+              text=text.replace(marker,'    console.log("ZERO_HISTORY_INITIAL:"+JSON.stringify({index,ms:performance.now(),hash:current[index]?Bun.hash(JSON.stringify(current[index]!.joined.route)).toString():null}))\n'+marker)
+              marker='    if (!active.length) return compose(current as Candidate[])'
+              assert text.count(marker)==1
+              text=text.replace(marker,'    console.log("ZERO_HISTORY_ROUND:"+JSON.stringify({round,ms:performance.now(),edges:active,hashes:current.map(value=>Bun.hash(JSON.stringify(value!.joined.route)).toString())}))\n'+marker)
+              p.write_text(text)
+          p=Path('bus-head/lib/negotiate-surface-routes.ts');text=p.read_text()
+          marker='    const result = yield* routeSurfaceBridgeOnCarriers({'
+          assert text.count(marker)==1
+          text=text.replace(marker,'    let activeHistory: SurfaceBridgeOptions["history"]\n    if(historyEpoch > 0)activeHistory=history\n'+marker)
+          assert text.count('        history,')==1;text=text.replace('        history,','        history: activeHistory,');p.write_text(text)
+          p=Path('bus-head/lib/route-surface-bridge.ts');text=p.read_text()
+          a=text.index('  const edgeCostFactor =')
+          b=text.index('    if (!hasSoft || !softPenalty) return 1 + historic',a)
+          text=text[:a]+'  const history = options.history\n  const historyColumns = history ? Math.ceil((history.bounds.maxX - history.bounds.minX) / history.step) + 1 : 0\n  const historyRows = history ? Math.ceil((history.bounds.maxY - history.bounds.minY) / history.step) + 1 : 0\n  const edgeCostFactor = (\n    layer: number,\n    cell: number,\n    direction: number,\n    next: number,\n  ) => {\n    let historic = 0\n    if(history) {\n      const at = point(next)\n      const historyX = Math.round((at.x - history.bounds.minX) / history.step)\n      const historyY = Math.round((at.y - history.bounds.minY) / history.step)\n      if(historyX >= 0 && historyX < historyColumns && historyY >= 0 && historyY < historyRows)\n        historic = history.values[layer]?.[historyX + historyY * historyColumns] ?? 0\n    }\n'+text[b:]
+          p.write_text(text)
+          PY2
+          (cd bus-head && git diff --check)
+      - name: Build both Bus sources and the same Core source
+        run: |
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          for side in base head; do
+            (cd bus-$side && bun install --backend copyfile --ignore-scripts && bun run typecheck && bun run build > ../bus-$side-build.log 2>&1)
+            cp bus-$side/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+            (cd candidate-core && bun run build > ../core-$side-build.log 2>&1)
+            cp candidate-core/dist/index.js core-$side.js
+            sha256sum core-$side.js bus-$side/dist/index.js
+          done
+      - name: Install independent published runtimes
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182','@tscircuit/checks':'0.0.285','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in base head; do (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); done
+          python3 - <<'PY'
+          from pathlib import Path
+          entries=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['base','head']]
+          assert entries[0].stat().st_ino!=entries[1].stat().st_ino
+          for side,entry in zip(['base','head'],entries):entry.write_bytes(Path('../core-'+side+'.js').read_bytes())
+          for side in ['base','head']:
+              path=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/a64.tsx';text=path.read_text();before='<differentialpair\n';assert text.count(before)==5
+              path.write_text(text.replace(before,before+'        pcbTraceGap={0.10668}\n        maxUncoupledLength={7.5}\n'))
+
+          PY
+      - name: Run the same native board and authored timing rules through Core
+        working-directory: analysis
+        run: |
+          for side in base head; do
+            COMMON_VALIDATOR_RUNTIME=.runtime/base bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/run-$side.log" 2>&1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['base','head']:
+              root=Path('../results')/side;row=json.loads((root/'public.json').read_text())
+              print('ZERO_HISTORY_SOURCE_RESULT:'+json.dumps({'side':side,**{k:row[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','phases','failures','userTsxHash']}}))
+              path=root/__import__('os').environ['CIRCUIT']/'render.log'
+              for line in path.read_text().splitlines():
+                  if 'ZERO_HISTORY_'in line:print('ZERO_HISTORY_DIAG_'+side+':'+line)
+          PY
+
+      - name: Validate full connectivity and the authored matching and coupling
+        working-directory: analysis
+        run: |
+          cat > assess-terminal-cost.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{pairCouplingReports}from'../bus-base/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../bus-base/lib/route-lengths'
+          const circuit=process.env.CIRCUIT!
+          let rejected=false
+          for(const side of ['base','head']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/'+circuit+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+circuit+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            console.log('ZERO_HISTORY_SOURCE_LIMITS:'+JSON.stringify({side,circuit,mode:process.env.MODE,matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+            if(side==='head'&&(row.status!=='passed'||row.connected!==row.requested||row.physicalFindings!==0||row.geometryErrors!==0||matching.some(report=>!report.matched)||coupling.some(report=>!report.matched)))rejected=true
+          }
+          if(rejected)throw Error('Candidate did not complete the board and all requested checks')
+          TS
+          bun assess-terminal-cost.ts
