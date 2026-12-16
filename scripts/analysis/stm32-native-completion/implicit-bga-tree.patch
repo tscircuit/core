@@ -1,18 +1,13 @@
---- a/lib/bga-escape-routing/types.ts
-+++ b/lib/bga-escape-routing/types.ts
-@@ -79,7 +79,7 @@
-   bga: { center: BoardPoint; pitch: number }
-   /** Layer indices increase from top (0) to bottom (layerCount - 1). */
-   signalLayers: number[]
--  pointPairs: BgaConnection[]
-+  pointPairs?: BgaConnection[]
-   /** Start the track search on permitted pad layers, or reserve a through-via at every pad (default). */
-   terminalRouting?: "reserve_vias" | "start_on_pad"
- }
 --- a/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
 +++ b/lib/bga-escape-routing/BgaEscapeRoutingSolver.ts
-@@ -25,7 +25,7 @@
+@@ -23,9 +23,13 @@
+   type TerminalPair,
+ } from "./getEscapedTraceRoute"
  
++type BgaRoutingInput = Omit<BgaEscapeRoutingSolverInput, "pointPairs"> & {
++  pointPairs?: BgaConnection[]
++}
++
  type Net = {
    connection: BgaConnection
 -  pointPairs: BgaConnection[]
@@ -20,7 +15,16 @@
    terminals: RoutingTerminal[]
    span: number
  }
-@@ -128,7 +128,7 @@
+@@ -62,7 +66,7 @@
+   private blockedNets: Net[] = []
+   private readonly promotedNets = new Set<Net>()
+ 
+-  constructor(private readonly input: BgaEscapeRoutingSolverInput) {
++  constructor(private readonly input: BgaRoutingInput) {
+     super()
+     this.updateRoutingStats()
+   }
+@@ -128,7 +132,7 @@
            cell,
          })
        }
@@ -29,7 +33,7 @@
          (pair) =>
            pair.name === connection.name ||
            pair.rootConnectionName === connection.name ||
-@@ -174,6 +174,7 @@
+@@ -174,6 +178,7 @@
                : { ...terminal, path: [terminal.cell] },
            ),
            pointPairs: net.pointPairs,
@@ -37,7 +41,7 @@
            fixedTraces: this.input.board.fixedTraces,
          },
          this.copper.grid,
-@@ -232,6 +233,7 @@
+@@ -232,6 +237,7 @@
        type: "pcb_trace" as const,
        pcb_trace_id: `bga_${net.connection.name}_${this.pairIndex}`,
        connection_name: pair.connectionName,
@@ -45,12 +49,25 @@
        source_trace_id: net.connection.source_trace_id ?? net.connection.name,
        route: getEscapedTraceRoute(
          { ...pair, path: this.search.path },
-@@ -334,7 +336,7 @@
+@@ -328,13 +334,19 @@
+     return this.routes
+   }
+ 
+-  override getConstructorParams(): [BgaEscapeRoutingSolverInput] {
++  override getConstructorParams(): [BgaRoutingInput] {
+     return [this.input]
+   }
  
    computeProgress(): number {
      if (this.solved) return 1
 -    const total = 2 * this.terminals.length + this.input.pointPairs.length
-+    const total = 2 * this.terminals.length + (this.input.pointPairs?.length ?? this.input.board.connections.reduce((total, connection) => total + connection.pointsToConnect.length - 1, 0))
++    const total =
++      2 * this.terminals.length +
++      (this.input.pointPairs?.length ??
++        this.input.board.connections.reduce(
++          (total, connection) => total + connection.pointsToConnect.length - 1,
++          0,
++        ))
      return total
        ? (this.sites.size + this.escapes.size + this.routes.length) / total
        : 0

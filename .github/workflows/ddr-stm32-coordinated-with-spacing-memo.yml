@@ -1,4 +1,4 @@
-name: Check coordinated routing with identical exact spacing memo
+name: Verify compatible coordinated routing with identical exact spacing memo
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
