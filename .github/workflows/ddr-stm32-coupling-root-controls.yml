@@ -31,7 +31,8 @@ jobs:
           cp candidate-bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
           cp candidate-bus/dist/index.d.ts candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.d.ts
           (cd candidate-core && bun run build > ../core-build.log 2>&1 || { cat ../core-build.log; exit 1; })
-          sha256sum candidate-core/dist/index.js candidate-bus/dist/index.js candidate-bus/node_modules/@tscircuit/bga-escape-routing-solver/dist/index.js
+          sha256sum candidate-core/dist/index.js candidate-bus/dist/index.js
+          (cd candidate-bus && bun -e 'const entry=Bun.resolveSync("@tscircuit/bga-escape-routing-solver",process.cwd()); console.log("BGA_RUNTIME_ENTRY",entry,await Bun.file(entry).exists())')
       - name: Install the public SDK with exact routing packages
         working-directory: analysis
         run: |
