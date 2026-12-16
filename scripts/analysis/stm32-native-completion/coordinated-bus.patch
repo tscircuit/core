@@ -239,6 +239,32 @@ index 9924deb..302d6e4 100644
    const layer = (trace.route[0] as Wire).layer
    if (
      !trace.route.every(
+diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
+index 4d58b42..93fb11e 100644
+--- a/lib/plan-shared-pair-corridors.ts
++++ b/lib/plan-shared-pair-corridors.ts
+@@ -152,20 +152,16 @@ export function* planSharedPairCorridors(options: {
+     const pair = pairs[index]
+     const reserved = typeof variant === "number" && variant >= 100
+     const sceneKey = JSON.stringify([index, layer, reserved])
+-    const needsNativeAccess = pair.maxUncoupledLength !== undefined
+     const nativeMembers = nativeInput?.connections.filter((connection) =>
+       pair.connectionNames.includes(connection.name),
+     )
+     const useNative =
+-      needsNativeAccess &&
+       nativeInput &&
+       pairHasUnroutedNativePads(nativeInput, pair) &&
+       nativeMembers?.every((connection) =>
+         connection.pointsToConnect.every((point) => point.layer === layer),
+       )
+-    const sceneConnections = needsNativeAccess
+-      ? (nativeInput?.connections ?? input.connections)
+-      : input.connections
++    const sceneConnections = nativeInput?.connections ?? input.connections
+     let local = scenes.get(sceneKey) ?? {
+       ...input,
+       connections: sceneConnections.map((connection) => {
 diff --git a/lib/prepare-native-bga-signals.ts b/lib/prepare-native-bga-signals.ts
 new file mode 100644
 index 0000000..770d0bd
@@ -610,7 +636,7 @@ index 8a15ecd..4b257dc 100644
    traces: Trace[]
    escapes: Trace[]
 diff --git a/lib/route-fresh-surface-buses.ts b/lib/route-fresh-surface-buses.ts
-index 27f738d..c1d43d8 100644
+index 27f738d..17b0df9 100644
 --- a/lib/route-fresh-surface-buses.ts
 +++ b/lib/route-fresh-surface-buses.ts
 @@ -1,3 +1,4 @@
@@ -618,7 +644,19 @@ index 27f738d..c1d43d8 100644
  import { hasSharedPairNets } from "./has-shared-pair-nets"
  import { hasBusLengthConstraints } from "./route-lengths"
  import { planNativePairSeed } from "./plan-native-pair-seed"
-@@ -97,6 +98,19 @@ export function* routeFreshSurfaceBuses(
+@@ -59,10 +60,7 @@ export function* routeFreshSurfaceBuses(
+   terminalLayers: ReadonlyMap<ConnectionName, string[]>,
+   options: SolverOptions,
+ ): Generator<void, RepairedBusDogbones | null> {
+-  const needsCoupledRouting = native.differentialPairs?.some(
+-    (pair) =>
+-      pair.traceGap !== undefined || pair.maxUncoupledLength !== undefined,
+-  )
++  const needsCoupledRouting = Boolean(native.differentialPairs?.length)
+   const needsBusMatching = native.buses?.some(
+     (bus) => bus.connectionNames.length > 1 && bus.maxLengthSkew !== undefined,
+   )
+@@ -97,6 +95,19 @@ export function* routeFreshSurfaceBuses(
        const candidate = next.value
        if (candidate?.phase === "timing") {
          matchedTiming = candidate.state
@@ -638,6 +676,19 @@ index 27f738d..c1d43d8 100644
        }
        if (
          candidate &&
+@@ -227,11 +238,7 @@ export function* routeFreshSurfaceSeeds(
+       .flatMap((bus) => bus.connectionNames),
+   )
+   for (const pair of native.differentialPairs ?? [])
+-    if (
+-      pair.maxUncoupledLength !== undefined ||
+-      pair.connectionNames.some((name) => timingNames.has(name))
+-    )
+-      for (const name of pair.connectionNames) timingNames.add(name)
++    for (const name of pair.connectionNames) timingNames.add(name)
+   const timing = scopeInput(native, timingNames)
+   const timingPairs = new Set(
+     timing.differentialPairs?.flatMap((pair) => pair.connectionNames),
 diff --git a/lib/route-multi-terminal-buses.ts b/lib/route-multi-terminal-buses.ts
 index 22668cd..491715e 100644
 --- a/lib/route-multi-terminal-buses.ts

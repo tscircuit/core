@@ -1,4 +1,4 @@
-name: Verify final coordinated routing and terminal-layer stitching on all ten boards
+name: Verify unchanged native boards and explicit STM32 coupling
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -11,13 +11,17 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 5
-      matrix: {circuit: [stmp157, a13, h3, a64, butterstick, h616, orangecrab, glider, imx6, icepi], control: [existing_bga_core]}
+      matrix:
+        circuit: [stmp157, a13, h3, a64, butterstick, h616, orangecrab, glider, imx6, icepi]
+        control: [unchanged_tsx]
+        include:
+          - {circuit: stmp157, control: explicit_coupling}
     env: {CIRCUIT: '${{ matrix.circuit }}', MODE: '${{ matrix.control }}'}
     steps:
       - uses: actions/checkout@v4
         with: {path: analysis, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/core, ref: 574a739e0022c1295a5b7bfd6a3d12b7c2f3ec08, path: candidate-core, persist-credentials: false}
+        with: {repository: tscircuit/core, ref: 2d04eb6e5ae48cb625028bc56f802941febe3cbc, path: candidate-core, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: tscircuit/bus-lanes-solver, ref: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f, path: bus-base, persist-credentials: false}
       - uses: actions/checkout@v4
@@ -90,8 +94,8 @@ jobs:
           import json
           for side in ['base','head']:
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
-              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49794750963-1/tscircuit-capacity-autorouter-0.0.1182.tgz'),'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
-              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49794750963-1/tscircuit-capacity-autorouter-0.0.1182.tgz')}}))
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49795879915-1/tscircuit-capacity-autorouter-0.0.1182.tgz'),'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49795879915-1/tscircuit-capacity-autorouter-0.0.1182.tgz')}}))
               (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
               (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
           PY
@@ -101,13 +105,11 @@ jobs:
           entries=[Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js'for side in ['base','head']]
           assert entries[0].stat().st_ino!=entries[1].stat().st_ino
           for side,entry in zip(['base','head'],entries):entry.write_bytes(Path('../core-'+side+'.js').read_bytes())
-          circuit=__import__('os').environ['CIRCUIT']
-          for side in ['base','head']:
-              if circuit not in ['h3','stmp157']:continue
-              path=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits'/(circuit+'.tsx');text=path.read_text();before='<differentialpair\n';assert text.count(before)==(3 if circuit=='h3'else 5)
-              gap='0.0889'if circuit=='h3'else'0.127'
-              path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
-
+          if __import__('os').environ['MODE']=='explicit_coupling':
+            assert __import__('os').environ['CIRCUIT']=='stmp157'
+            for side in ['base','head']:
+              path=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx';text=path.read_text();before='<differentialpair\n';assert text.count(before)==5
+              path.write_text(text.replace(before,before+'        pcbTraceGap={0.127}\n        maxUncoupledLength={7.5}\n'))
           PY
       - name: Verify independent executed autorouter package files
         working-directory: analysis
@@ -167,7 +169,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: connected-component-${{ matrix.circuit }}
+          name: native-routing-${{ matrix.circuit }}-${{ matrix.control }}
           path: |
             results/*/public.json
           retention-days: 7
