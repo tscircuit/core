@@ -1,0 +1,12 @@
+{
+  "board": "STM32MP157",
+  "source": "Captured input to the stitch solver during the remaining-trace stage of the native STM32MP157 routing reproduction",
+  "stageInputSha256": "98a233089af1ba320ddbc755c57fce024d29591237083c716f257930ec753e96",
+  "fixtureRevision": "f5d5e7386ac991102ce603a87d2d7ec057214fe4",
+  "fragmentCount": 25,
+  "requiredEndpointLayers": [7, 2],
+  "beforeEndpointLayers": [2, 2],
+  "afterEndpointLayers": [7, 2],
+  "control": "Restore only the pre-fix start layer assignment. The captured fixture fails the bottom terminal assertion.",
+  "rendering": "The upper panel uses captured pad and fanout coordinates. The lower panel projects the stitched route on equal layer intervals. The orange circle denotes the required start and the smaller dot denotes the emitted route start."
+}
