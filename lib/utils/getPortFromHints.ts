@@ -11,7 +11,7 @@ export function getPortFromHints(
   opts?: { additionalAliases?: Record<string, string[]> },
 ): Port | null {
   const pinNumber = getPinNumberFromLabels(hints)
-  if (!pinNumber) return null
+  if (pinNumber === null) return null
   const aliasesFromHints = hints.filter(
     (p) =>
       p.toString() !== pinNumber.toString() &&
