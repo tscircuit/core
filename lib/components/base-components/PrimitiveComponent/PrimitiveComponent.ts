@@ -809,6 +809,36 @@ export abstract class PrimitiveComponent<
   }
 
   /**
+   * Rotation (counter-clockwise degrees, schematic world +X right/+Y up) that
+   * this component contributes to its schematic descendants' coordinate frame.
+   * Groups override this to make schRotation a rigid group transform.
+   */
+  protected _getSchematicRotationContributionToChildren(): number {
+    return 0
+  }
+
+  /**
+   * Accumulated counter-clockwise schematic rotation from ancestor groups.
+   */
+  _getInheritedSchematicRotation(): number {
+    const parent = this.parent as PrimitiveComponent | null
+    return (
+      (parent?._getInheritedSchematicRotation?.() ?? 0) +
+      (parent?._getSchematicRotationContributionToChildren?.() ?? 0)
+    )
+  }
+
+  /**
+   * Whether the global schematic transform should retain its linear rotation.
+   * Groups propagate rotation to descendants' origins; other components keep
+   * only the transformed origin because their local geometry rotation is
+   * applied through symbol selection/resize or explicit rotation fields.
+   */
+  protected _keepsSchematicRotationInGlobalTransform(): boolean {
+    return false
+  }
+
+  /**
    * Computes a transformation matrix from the props of this component for
    * schematic components
    */
@@ -826,10 +856,14 @@ export abstract class PrimitiveComponent<
       this._getSchematicGlobalManualPlacementTransform(this)
     if (manualPlacementTransform) return manualPlacementTransform
 
-    return compose(
+    const globalTransform = compose(
       this.parent?.computeSchematicGlobalTransform?.() ?? identity(),
       this.computeSchematicPropsTransform(),
     )
+    if (this._keepsSchematicRotationInGlobalTransform()) return globalTransform
+
+    const origin = applyToPoint(globalTransform, { x: 0, y: 0 })
+    return translate(origin.x, origin.y)
   }
 
   _getSchematicSymbolName(): keyof typeof symbols | undefined {
@@ -870,6 +904,14 @@ export abstract class PrimitiveComponent<
       throw new Error(
         `Schematic rotation ${props.schRotation} is not supported for ${this.componentName}`,
       )
+    }
+
+    // Ancestor group rotation is inherited as part of a rigid schematic
+    // group transform, composing with this component's own orientation.
+    normalizedRotation =
+      (normalizedRotation + this._getInheritedSchematicRotation()) % 360
+    if (normalizedRotation < 0) {
+      normalizedRotation += 360
     }
 
     const hasOrientationOrDirectionSuffix =
