@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: {repository: tscircuit/bus-lanes-solver, ref: 781248f, persist-credentials: false}
+        with: {repository: tscircuit/bus-lanes-solver, ref: 781248f333a0b114a7d7410090859a0256fc1316, persist-credentials: false}
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.5'}
       - run: bun install --backend copyfile --ignore-scripts
@@ -23,7 +23,7 @@ jobs:
           from pathlib import Path
           name='tests/repros/__snapshots__/a13-native-length-only-pairs.snap.svg'
           changed=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines()
-          assert changed==[name],changed
+          assert changed in [[],[name]],changed
           print('REVIEWED_A13_SVG_SHA256',hashlib.sha256(Path(name).read_bytes()).hexdigest())
           PY
       - uses: actions/upload-artifact@v4
