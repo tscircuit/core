@@ -3,6 +3,36 @@ import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("authored diode and SOT-23 pin-1 frames survive both layers at every quarter turn", async () => {
   const { circuit } = getTestFixture()
+  const partPlacements = [
+    {
+      prefix: "U_T",
+      footprint: "sot23",
+      layer: "top" as const,
+      pcbY: 10,
+      expectedPin1Location: "leftside_top",
+    },
+    {
+      prefix: "D_T",
+      footprint: "sod123",
+      layer: "top" as const,
+      pcbY: 4,
+      expectedPin1Location: "topside_left",
+    },
+    {
+      prefix: "U_B",
+      footprint: "sot23",
+      layer: "bottom" as const,
+      pcbY: -3,
+      expectedPin1Location: "leftside_top",
+    },
+    {
+      prefix: "D_B",
+      footprint: "sod123",
+      layer: "bottom" as const,
+      pcbY: -9,
+      expectedPin1Location: "topside_left",
+    },
+  ]
   circuit.add(
     <board width={52} height={34} routingDisabled schematicDisabled>
       <pcbnotetext
@@ -30,22 +60,7 @@ test("authored diode and SOT-23 pin-1 frames survive both layers at every quarte
         pcbY={-6.5}
         fontSize={0.5}
       />
-      {[
-        { prefix: "U_T", footprint: "sot23", layer: "top" as const, pcbY: 10 },
-        { prefix: "D_T", footprint: "sod123", layer: "top" as const, pcbY: 4 },
-        {
-          prefix: "U_B",
-          footprint: "sot23",
-          layer: "bottom" as const,
-          pcbY: -3,
-        },
-        {
-          prefix: "D_B",
-          footprint: "sod123",
-          layer: "bottom" as const,
-          pcbY: -9,
-        },
-      ].flatMap((placement) =>
+      {partPlacements.flatMap((placement) =>
         [0, 90, 180, 270].map((ccwRotationDegrees, column) => (
           <chip
             key={`${placement.prefix}${ccwRotationDegrees}`}
@@ -63,14 +78,15 @@ test("authored diode and SOT-23 pin-1 frames survive both layers at every quarte
   await circuit.renderUntilSettled()
   const pcbComponents = circuit.db.pcb_component.list()
   expect(pcbComponents).toHaveLength(16)
-  for (const pcbComponent of pcbComponents) {
-    const source = circuit.db.source_component.get(
-      pcbComponent.source_component_id,
-    )!
-    if (source.name.startsWith("D_")) {
-      expect(pcbComponent.pin1_location).toBe("topside_left")
-    } else {
-      expect(pcbComponent.pin1_location).toBe("leftside_top")
+  for (const placement of partPlacements) {
+    for (const ccwRotationDegrees of [0, 90, 180, 270]) {
+      const source = circuit.db.source_component.getWhere({
+        name: `${placement.prefix}${ccwRotationDegrees}`,
+      })!
+      const pcbComponent = circuit.db.pcb_component.getWhere({
+        source_component_id: source.source_component_id,
+      })!
+      expect(pcbComponent.pin1_location).toBe(placement.expectedPin1Location)
     }
   }
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
