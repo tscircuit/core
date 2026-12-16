@@ -1,0 +1,80 @@
+diff --git a/lib/plan-shared-pair-corridors.ts b/lib/plan-shared-pair-corridors.ts
+index 4d58b42..3a6a4fb 100644
+--- a/lib/plan-shared-pair-corridors.ts
++++ b/lib/plan-shared-pair-corridors.ts
+@@ -221,6 +221,10 @@ export function* planSharedPairCorridors(options: {
+     const neighborCopper = neighbors.flatMap((choice) =>
+       choice.copper.flatMap((record) => record.copper),
+     )
++    // Establish a first candidate before limiting alternative proposals.
++    // Every yield still consumes the parent solver's work and time budget.
++    let proposalSteps = 6000
++    if (domains[index].length === 0) proposalSteps = 60000
+     const search = runBoundedRouting(
+       routeCoupledPair(
+         local,
+@@ -243,7 +247,7 @@ export function* planSharedPairCorridors(options: {
+             : { handoffOffsets: variant }),
+         },
+       ),
+-      6000,
++      proposalSteps,
+     )
+     let state = search.next()
+     try {
+@@ -299,18 +303,31 @@ export function* planSharedPairCorridors(options: {
+     hasSharedPairNets(input)
+   )
+     preferredSearches.push(
+-      ...searches
+-        .slice(0, 2)
+-        .map((search) => ({ ...search, firstLayerOnly: true })),
++      ...searches.slice(0, 2).map((search) => ({
++        ...search,
++        firstLayerOnly: true,
++        firstCandidateOnly: false,
++      })),
+     )
+-  const orderedSearches = [
+-    ...preferredSearches,
+-    ...searches.map((search) => ({ ...search, firstLayerOnly: false })),
+-  ]
++  const orderedSearches = [...preferredSearches]
++  for (const search of searches) {
++    if (nativeInput)
++      orderedSearches.push({
++        ...search,
++        firstLayerOnly: false,
++        firstCandidateOnly: true,
++      })
++    orderedSearches.push({
++      ...search,
++      firstLayerOnly: false,
++      firstCandidateOnly: false,
++    })
++  }
+   for (const {
+     variant,
+     allowProvisionalPairTuning,
+     firstLayerOnly,
++    firstCandidateOnly,
+   } of orderedSearches) {
+     const hasUnplannedPairs = domains.some((choices) => choices.length === 0)
+     for (const index of pairs.keys()) {
+@@ -325,13 +342,15 @@ export function* planSharedPairCorridors(options: {
+         continue
+       let layers = pairLayers(index)
+       if (firstLayerOnly) layers = layers.slice(0, 1)
+-      for (const layer of layers)
++      for (const layer of layers) {
+         yield* searchChoice({
+           index,
+           layer,
+           variant,
+           allowProvisionalPairTuning,
+         })
++        if (firstCandidateOnly && domains[index].length) break
++      }
+     }
+     if (bounded)
+       for (const choices of domains) choices.sort((a, b) => a.length - b.length)
