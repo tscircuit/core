@@ -1,0 +1,636 @@
+{
+  "provenance": "Fresh public user TSX through the pinned Core packages; unchanged geometry and 120-second budget",
+  "base": {
+    "circuit": "stmp157",
+    "sdk": "0.0.3365",
+    "benchmarkRevision": "sha256:ad1a318eae252b27d3ef48433402f88e489ada091c422bb4a04a0d89a99ad1c1",
+    "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+    "userTsxHash": "e403ae7b334bfd6e218bedd497248ffc9677eb61a38a2b486b6790adbe25def7",
+    "timeoutSeconds": 120,
+    "bunVersion": "1.4.3",
+    "status": "timeout",
+    "connected": 0,
+    "requested": 74,
+    "physicalFindings": 0,
+    "geometryErrors": 0,
+    "seconds": 120.17606253299999,
+    "peakMiB": 4074.9375,
+    "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "constraints": [],
+    "skew": {
+      "U2 byte0": {
+        "lengthsMm": {
+          "/S0SDQ5": null,
+          "/S0SDQ7": null,
+          "/S0SDQ2": null,
+          "/S0SDQ1": null,
+          "/S0SDQ6": null,
+          "/S0SDQ3": null,
+          "/S0SDQ4": null,
+          "/S0SDQ0": null,
+          "/S0SDQM0": null,
+          "/S0SDQS0_P": null,
+          "/S0SDQS0_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.9035229999999999,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete"
+      },
+      "U2 DQS0": {
+        "lengthsMm": {
+          "/S0SDQS0_P": null,
+          "/S0SDQS0_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.164829000000001,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete",
+        "preservationComparisonOnly": true
+      },
+      "U2 byte1": {
+        "lengthsMm": {
+          "/S0SDQ8": null,
+          "/S0SDQ15": null,
+          "/S0SDQ9": null,
+          "/S0SDQ12": null,
+          "/S0SDQ13": null,
+          "/S0SDQ11": null,
+          "/S0SDQ10": null,
+          "/S0SDQ14": null,
+          "/S0SDQM1": null,
+          "/S0SDQS1_P": null,
+          "/S0SDQS1_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.7748619999999988,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete"
+      },
+      "U2 DQS1": {
+        "lengthsMm": {
+          "/S0SDQS1_P": null,
+          "/S0SDQS1_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.04718799999999845,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete",
+        "preservationComparisonOnly": true
+      },
+      "U2 clock": {
+        "lengthsMm": {
+          "/S0SCK_P": null,
+          "/S0SCK_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.06892899999999713,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete",
+        "preservationComparisonOnly": true
+      },
+      "U2 address/command": {
+        "lengthsMm": {
+          "/S0SA0": null,
+          "/S0SA1": null,
+          "/S0SA10": null,
+          "/S0SA11": null,
+          "/S0SA12": null,
+          "/S0SA13": null,
+          "/S0SA14": null,
+          "/S0SA15": null,
+          "/S0SA2": null,
+          "/S0SA3": null,
+          "/S0SA4": null,
+          "/S0SA5": null,
+          "/S0SA6": null,
+          "/S0SA7": null,
+          "/S0SA8": null,
+          "/S0SA9": null,
+          "/S0SBA0": null,
+          "/S0SBA1": null,
+          "/S0SBA2": null,
+          "/S0SCAS": null,
+          "/S0SCKE0": null,
+          "/S0SCS0": null,
+          "/S0SODT0": null,
+          "/S0SRAS": null,
+          "/S0SWE": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 1.835716999999999,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete"
+      },
+      "U3 byte0": {
+        "lengthsMm": {
+          "/S0SDQ22": null,
+          "/S0SDQ16": null,
+          "/S0SDQ21": null,
+          "/S0SDQ19": null,
+          "/S0SDQ17": null,
+          "/S0SDQ20": null,
+          "/S0SDQ18": null,
+          "/S0SDQ23": null,
+          "/S0SDQM2": null,
+          "/S0SDQS2_P": null,
+          "/S0SDQS2_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.6049939999999978,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete"
+      },
+      "U3 DQS0": {
+        "lengthsMm": {
+          "/S0SDQS2_P": null,
+          "/S0SDQS2_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.048272999999998234,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete",
+        "preservationComparisonOnly": true
+      },
+      "U3 byte1": {
+        "lengthsMm": {
+          "/S0SDQ30": null,
+          "/S0SDQ28": null,
+          "/S0SDQ24": null,
+          "/S0SDQ27": null,
+          "/S0SDQ25": null,
+          "/S0SDQ29": null,
+          "/S0SDQ31": null,
+          "/S0SDQ26": null,
+          "/S0SDQM3": null,
+          "/S0SDQS3_P": null,
+          "/S0SDQS3_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.8242400000000014,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete"
+      },
+      "U3 DQS1": {
+        "lengthsMm": {
+          "/S0SDQS3_P": null,
+          "/S0SDQS3_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.1865060000000014,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete",
+        "preservationComparisonOnly": true
+      },
+      "U3 clock": {
+        "lengthsMm": {
+          "/S0SCK_P": null,
+          "/S0SCK_N": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 0.030291999999995767,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete",
+        "preservationComparisonOnly": true
+      },
+      "U3 address/command": {
+        "lengthsMm": {
+          "/S0SA0": null,
+          "/S0SA1": null,
+          "/S0SA10": null,
+          "/S0SA11": null,
+          "/S0SA12": null,
+          "/S0SA13": null,
+          "/S0SA14": null,
+          "/S0SA15": null,
+          "/S0SA2": null,
+          "/S0SA3": null,
+          "/S0SA4": null,
+          "/S0SA5": null,
+          "/S0SA6": null,
+          "/S0SA7": null,
+          "/S0SA8": null,
+          "/S0SA9": null,
+          "/S0SBA0": null,
+          "/S0SBA1": null,
+          "/S0SBA2": null,
+          "/S0SCAS": null,
+          "/S0SCKE0": null,
+          "/S0SCS0": null,
+          "/S0SODT0": null,
+          "/S0SRAS": null,
+          "/S0SWE": null
+        },
+        "minLengthMm": null,
+        "maxLengthMm": null,
+        "skewMm": null,
+        "referenceSkewMm": 1.5909580000000005,
+        "referenceDeltaMm": null,
+        "matchingStatus": "incomplete"
+      }
+    },
+    "matching": [],
+    "delays": [],
+    "phases": [
+      {
+        "phase": "BUSES",
+        "stage": 0,
+        "solver": "BusLanesPipelineSolver",
+        "status": "running",
+        "startedMs": 1478.463039,
+        "durationMs": null,
+        "connections": 73,
+        "cacheStatus": "disabled"
+      }
+    ],
+    "failures": [],
+    "packages": {
+      "tscircuit": {
+        "version": "0.0.3365",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/tscircuit/dist/index.js",
+        "sha256": "cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+        "inode": 3296543
+      },
+      "@tscircuit/core": {
+        "version": "0.0.2536",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/core/dist/index.js",
+        "sha256": "1d02a1b8773f98bf7671e09a215dc4248e3897ca38e1ddc3a157eb070f2263b7",
+        "inode": 3296026
+      },
+      "@tscircuit/capacity-autorouter": {
+        "version": "0.0.1182",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/capacity-autorouter/dist/index.js",
+        "sha256": "0bcbd2d747b9bc03fa52c1578a2032ce6a2a3caf851778e3f9247f42e9d80d51",
+        "inode": 3296006
+      },
+      "@tscircuit/fanout-solver": {
+        "version": "0.0.108",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/fanout-solver/lib/index.ts",
+        "sha256": "ee06af452060e90d70c49f00a37cf516638f7649817fc4e94decb39da4d07cf9",
+        "inode": 3301005
+      },
+      "@tscircuit/checks": {
+        "version": "0.0.286",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/checks/dist/index.js",
+        "sha256": "be3c1b8c3474b969a8c6595327c80f064760e0a839d4e050036a27d8737e658e",
+        "inode": 3296016
+      },
+      "@tscircuit/props": {
+        "version": "0.0.754",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/props/dist/index.js",
+        "sha256": "1e6642ffbe658f7e983a3b55353147cf755461b3ea8c2dd9613d861c6c6c83e2",
+        "inode": 3296164
+      },
+      "circuit-json": {
+        "version": "0.0.572",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/circuit-json/dist/index.mjs",
+        "sha256": "546bb1db00b059ad9245990414e6403c47a0f9d9f9aa88ec30e5dc0094a48716",
+        "inode": 3296431
+      }
+    }
+  },
+  "head": {
+    "circuit": "stmp157",
+    "sdk": "0.0.3365",
+    "benchmarkRevision": "sha256:ad1a318eae252b27d3ef48433402f88e489ada091c422bb4a04a0d89a99ad1c1",
+    "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+    "userTsxHash": "e403ae7b334bfd6e218bedd497248ffc9677eb61a38a2b486b6790adbe25def7",
+    "timeoutSeconds": 120,
+    "bunVersion": "1.4.3",
+    "status": "passed",
+    "connected": 74,
+    "requested": 74,
+    "physicalFindings": 0,
+    "geometryErrors": 0,
+    "seconds": 93.822553683,
+    "peakMiB": 3935.18359375,
+    "copperHash": "bf5c011de4419ac2c6e11bc417705fa65c2d29866149ed153f7d5a26694b0783",
+    "constraints": [],
+    "skew": {
+      "U2 byte0": {
+        "lengthsMm": {
+          "/S0SDQ5": 12.871067811865487,
+          "/S0SDQ7": 13.749747468305847,
+          "/S0SDQ2": 14.700357133746834,
+          "/S0SDQ1": 10.67989898732233,
+          "/S0SDQ6": 13.783199846221429,
+          "/S0SDQ3": 14.135533905932752,
+          "/S0SDQ4": 13.232590180780463,
+          "/S0SDQ0": 13.666904755831228,
+          "/S0SDQM0": 11.81837661840737,
+          "/S0SDQS0_P": 18.98314020161219,
+          "/S0SDQS0_N": 19.05887413290113
+        },
+        "minLengthMm": 10.67989898732233,
+        "maxLengthMm": 19.05887413290113,
+        "skewMm": 8.378975145578801,
+        "referenceSkewMm": 0.9035229999999999,
+        "referenceDeltaMm": 7.475452145578801,
+        "matchingStatus": "regressed"
+      },
+      "U2 DQS0": {
+        "lengthsMm": {
+          "/S0SDQS0_P": 18.98314020161219,
+          "/S0SDQS0_N": 19.05887413290113
+        },
+        "minLengthMm": 18.98314020161219,
+        "maxLengthMm": 19.05887413290113,
+        "skewMm": 0.07573393128894068,
+        "referenceSkewMm": 0.164829000000001,
+        "referenceDeltaMm": -0.08909506871106032,
+        "matchingStatus": "preserved",
+        "preservationComparisonOnly": true
+      },
+      "U2 byte1": {
+        "lengthsMm": {
+          "/S0SDQ8": 9.96898628384834,
+          "/S0SDQ15": 10.100357133746826,
+          "/S0SDQ9": 11.116652224137058,
+          "/S0SDQ12": 10.96396103067894,
+          "/S0SDQ13": 9.385281374238563,
+          "/S0SDQ11": 8.659797974644677,
+          "/S0SDQ10": 9.880256121069152,
+          "/S0SDQ14": 8.522539674441628,
+          "/S0SDQM1": 10.981118318204313,
+          "/S0SDQS1_P": 14.189294423212557,
+          "/S0SDQS1_N": 14.089296423212547
+        },
+        "minLengthMm": 8.522539674441628,
+        "maxLengthMm": 14.189294423212557,
+        "skewMm": 5.666754748770929,
+        "referenceSkewMm": 0.7748619999999988,
+        "referenceDeltaMm": 4.89189274877093,
+        "matchingStatus": "regressed"
+      },
+      "U2 DQS1": {
+        "lengthsMm": {
+          "/S0SDQS1_P": 14.189294423212557,
+          "/S0SDQS1_N": 14.089296423212547
+        },
+        "minLengthMm": 14.089296423212547,
+        "maxLengthMm": 14.189294423212557,
+        "skewMm": 0.09999800000001002,
+        "referenceSkewMm": 0.04718799999999845,
+        "referenceDeltaMm": 0.05281000000001157,
+        "matchingStatus": "regressed",
+        "preservationComparisonOnly": true
+      },
+      "U2 clock": {
+        "lengthsMm": {
+          "/S0SCK_P": 22.91880914404101,
+          "/S0SCK_N": 23.56300902071958
+        },
+        "minLengthMm": 22.91880914404101,
+        "maxLengthMm": 23.56300902071958,
+        "skewMm": 0.6441998766785701,
+        "referenceSkewMm": 0.06892899999999713,
+        "referenceDeltaMm": 0.575270876678573,
+        "matchingStatus": "regressed",
+        "preservationComparisonOnly": true
+      },
+      "U2 address/command": {
+        "lengthsMm": {
+          "/S0SA0": 24.538834764831858,
+          "/S0SA1": 26.342135623730965,
+          "/S0SA10": 22.22462120245876,
+          "/S0SA11": 28.133809511662438,
+          "/S0SA12": 24.809545442950512,
+          "/S0SA13": 27.08025612106917,
+          "/S0SA14": 33.84286838808835,
+          "/S0SA15": 19.99949493661168,
+          "/S0SA2": 25.775230867899754,
+          "/S0SA3": 26.82375900532361,
+          "/S0SA4": 26.071424945612314,
+          "/S0SA5": 25.26518036156092,
+          "/S0SA6": 27.28147545195115,
+          "/S0SA7": 29.212846301849602,
+          "/S0SA8": 33.04959953866434,
+          "/S0SA9": 25.675230867899753,
+          "/S0SBA0": 18.7124891681028,
+          "/S0SBA1": 24.775230867899747,
+          "/S0SBA2": 25.01665222413706,
+          "/S0SCAS": 15.103300858899116,
+          "/S0SCKE0": 18.875230867899724,
+          "/S0SCS0": 22.103657992645935,
+          "/S0SODT0": 15.184062043356612,
+          "/S0SRAS": 15.242640687119298,
+          "/S0SWE": 16.80330085889912
+        },
+        "minLengthMm": 15.103300858899116,
+        "maxLengthMm": 33.84286838808835,
+        "skewMm": 18.73956752918923,
+        "referenceSkewMm": 1.835716999999999,
+        "referenceDeltaMm": 16.90385052918923,
+        "matchingStatus": "regressed"
+      },
+      "U3 byte0": {
+        "lengthsMm": {
+          "/S0SDQ22": 26.94924240491751,
+          "/S0SDQ16": 26.530003589374974,
+          "/S0SDQ21": 30.68211550478933,
+          "/S0SDQ19": 24.40071426749365,
+          "/S0SDQ17": 34.09293892132773,
+          "/S0SDQ20": 30.583199846221454,
+          "/S0SDQ18": 37.93707482087581,
+          "/S0SDQ23": 32.378092343660995,
+          "/S0SDQM2": 23.902795795510773,
+          "/S0SDQS2_P": 25.296043740638908,
+          "/S0SDQS2_N": 25.22030980935083
+        },
+        "minLengthMm": 23.902795795510773,
+        "maxLengthMm": 37.93707482087581,
+        "skewMm": 14.034279025365034,
+        "referenceSkewMm": 0.6049939999999978,
+        "referenceDeltaMm": 13.429285025365036,
+        "matchingStatus": "regressed"
+      },
+      "U3 DQS0": {
+        "lengthsMm": {
+          "/S0SDQS2_P": 25.296043740638908,
+          "/S0SDQS2_N": 25.22030980935083
+        },
+        "minLengthMm": 25.22030980935083,
+        "maxLengthMm": 25.296043740638908,
+        "skewMm": 0.07573393128807737,
+        "referenceSkewMm": 0.048272999999998234,
+        "referenceDeltaMm": 0.027460931288079138,
+        "matchingStatus": "regressed",
+        "preservationComparisonOnly": true
+      },
+      "U3 byte1": {
+        "lengthsMm": {
+          "/S0SDQ30": 9.70832611206853,
+          "/S0SDQ28": 10.55893577750953,
+          "/S0SDQ24": 8.742640687119295,
+          "/S0SDQ27": 11.005382386916251,
+          "/S0SDQ25": 8.596194077712562,
+          "/S0SDQ29": 9.861017305526655,
+          "/S0SDQ31": 8.411269837220818,
+          "/S0SDQ26": 8.274011537017769,
+          "/S0SDQM3": 10.963961030678943,
+          "/S0SDQS3_P": 11.230513948520798,
+          "/S0SDQS3_N": 11.33051194852035
+        },
+        "minLengthMm": 8.274011537017769,
+        "maxLengthMm": 11.33051194852035,
+        "skewMm": 3.056500411502581,
+        "referenceSkewMm": 0.8242400000000014,
+        "referenceDeltaMm": 2.2322604115025797,
+        "matchingStatus": "regressed"
+      },
+      "U3 DQS1": {
+        "lengthsMm": {
+          "/S0SDQS3_P": 11.230513948520798,
+          "/S0SDQS3_N": 11.33051194852035
+        },
+        "minLengthMm": 11.230513948520798,
+        "maxLengthMm": 11.33051194852035,
+        "skewMm": 0.09999799999955172,
+        "referenceSkewMm": 0.1865060000000014,
+        "referenceDeltaMm": -0.08650800000044967,
+        "matchingStatus": "preserved",
+        "preservationComparisonOnly": true
+      },
+      "U3 clock": {
+        "lengthsMm": {
+          "/S0SCK_P": 44.71499724425692,
+          "/S0SCK_N": 20.51402265303814
+        },
+        "minLengthMm": 20.51402265303814,
+        "maxLengthMm": 44.71499724425692,
+        "skewMm": 24.20097459121878,
+        "referenceSkewMm": 0.030291999999995767,
+        "referenceDeltaMm": 24.170682591218785,
+        "matchingStatus": "regressed",
+        "preservationComparisonOnly": true
+      },
+      "U3 address/command": {
+        "lengthsMm": {
+          "/S0SA0": 35.243860018001264,
+          "/S0SA1": 26.617871555019015,
+          "/S0SA10": 43.576807332528524,
+          "/S0SA11": 41.419953083036155,
+          "/S0SA12": 43.754267658086924,
+          "/S0SA13": 39.206601717798215,
+          "/S0SA14": 46.127792628580096,
+          "/S0SA15": 27.802795795510775,
+          "/S0SA2": 38.39863273947652,
+          "/S0SA3": 38.99152595828997,
+          "/S0SA4": 24.41076477383247,
+          "/S0SA5": 37.47436867076458,
+          "/S0SA6": 25.479393923933987,
+          "/S0SA7": 40.737110370561524,
+          "/S0SA8": 32.1889393668845,
+          "/S0SA9": 48.66518036156092,
+          "/S0SBA0": 30.714570696119917,
+          "/S0SBA1": 37.09777054234136,
+          "/S0SBA2": 50.08980156401966,
+          "/S0SCAS": 35.65512985522207,
+          "/S0SCKE0": 36.681832585697954,
+          "/S0SCS0": 34.188582233137666,
+          "/S0SODT0": 27.55893577750951,
+          "/S0SRAS": 27.493250352560267,
+          "/S0SWE": 30.714570696119914
+        },
+        "minLengthMm": 24.41076477383247,
+        "maxLengthMm": 50.08980156401966,
+        "skewMm": 25.67903679018719,
+        "referenceSkewMm": 1.5909580000000005,
+        "referenceDeltaMm": 24.08807879018719,
+        "matchingStatus": "regressed"
+      }
+    },
+    "matching": [],
+    "delays": [],
+    "phases": [
+      {
+        "phase": "BUSES",
+        "stage": 0,
+        "solver": "BusLanesPipelineSolver",
+        "status": "completed",
+        "startedMs": 1343.30799,
+        "durationMs": 78419.889616,
+        "connections": 73,
+        "cacheStatus": "disabled"
+      },
+      {
+        "phase": "REMAINING",
+        "stage": 1,
+        "solver": "AutoroutingPipelineSolver9_PreloadedTraceGraph",
+        "status": "completed",
+        "startedMs": 79833.747201,
+        "durationMs": 13192.84395699999,
+        "connections": 3,
+        "cacheStatus": "disabled"
+      }
+    ],
+    "failures": [],
+    "packages": {
+      "tscircuit": {
+        "version": "0.0.3365",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/tscircuit/dist/index.js",
+        "sha256": "cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+        "inode": 3314104
+      },
+      "@tscircuit/core": {
+        "version": "0.0.2536",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/core/dist/index.js",
+        "sha256": "8da6576444f4700e519c773432bbcf7a74e7162b986e73876a7aaaf39c3fbaee",
+        "inode": 3313587
+      },
+      "@tscircuit/capacity-autorouter": {
+        "version": "0.0.1182",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js",
+        "sha256": "39baedbe81f614c8844c63fdb1c431c3519af0974f84965d0a94392cfcc47f8c",
+        "inode": 3313567
+      },
+      "@tscircuit/fanout-solver": {
+        "version": "0.0.108",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/fanout-solver/lib/index.ts",
+        "sha256": "ee06af452060e90d70c49f00a37cf516638f7649817fc4e94decb39da4d07cf9",
+        "inode": 3670417
+      },
+      "@tscircuit/checks": {
+        "version": "0.0.286",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/checks/dist/index.js",
+        "sha256": "be3c1b8c3474b969a8c6595327c80f064760e0a839d4e050036a27d8737e658e",
+        "inode": 3313577
+      },
+      "@tscircuit/props": {
+        "version": "0.0.754",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/props/dist/index.js",
+        "sha256": "1e6642ffbe658f7e983a3b55353147cf755461b3ea8c2dd9613d861c6c6c83e2",
+        "inode": 3313725
+      },
+      "circuit-json": {
+        "version": "0.0.572",
+        "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/circuit-json/dist/index.mjs",
+        "sha256": "546bb1db00b059ad9245990414e6403c47a0f9d9f9aa88ec30e5dc0094a48716",
+        "inode": 3313992
+      }
+    }
+  },
+  "coupling": "All five pairs request 0.127 mm gap, at most 7.5 mm uncoupled copper and 0.1 mm pair skew; the prior step requires all five measured checks to pass"
+}
