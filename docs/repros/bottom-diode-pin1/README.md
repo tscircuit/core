@@ -6,7 +6,7 @@ The repro uses the actual public SMAJ16A / C20419815 import and its original CAD
 
 ![TSX, emitted Circuit JSON, CSV, and both annotated 3D views](../../../tests/repros/__snapshots__/repro-bottom-diode-pin1-fabrication.snap.svg)
 
-This is one generated snapshot with both 3D views together. Actual TSX and the fabrication call are extracted from the test source. Selected Circuit JSON, pad geometry and CSV rows come from the emitted data. The original cathode band and numbered VM/GND labels show the landing. No separate PCB snapshot is needed.
+This is one generated snapshot with both 3D views together. Actual TSX and the fabrication call are extracted from the test source. Selected Circuit JSON, pad geometry and CSV rows come from the emitted data. The original cathode band and numbered VM/GND labels show the landing. Both physical faces also carry silkscreen saying **CATHODE STRIPE / MUST FACE PIN 1 / VM**, with an arrow to the expected cathode pad. No separate PCB snapshot is needed.
 
 The cameras share one GLB, target, scale and board frame: +Y stays up and +X reverses when viewed below. Face labels and component positions distinguish the two sides. The same package can look similar when correctly mounted on either face; the relevant proof is which named pad its cathode reaches.
 
@@ -37,6 +37,8 @@ The inverse-transform repair originated in **imrishabh18's [Core #5461](https://
 ```sh
 bun test tests/repros/repro-bottom-diode-pin1-fabrication.test.tsx
 ```
+
+Normal PR CI regenerates the image and compares it against the committed golden; it does not accept or commit a changed image automatically. A mismatch fails the test and produces a visual diff. Explicit snapshot-update mode (`BUN_UPDATE_SNAPSHOTS=1` or the repository's `/update-snapshots` command) replaces image goldens for review. The CSV expectation and unconditional quarter-turn frame assertions provide independent checks; updating an image alone does not approve a changed rotation.
 
 The composite uses zero percent pixel-difference tolerance, plus an independent CSV assertion. A negative control compares the unfixed repro with the fixed golden to confirm that the visual assertion itself rejects the original defect. The top 3D image is byte-identical before/after; the bottom changes. The repair also asserts all 16 named diode/SOT-23 placements at 0/90/180/270 on both layers unconditionally.
 

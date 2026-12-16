@@ -20,6 +20,34 @@ export function addTvsBoardFrameAnnotations(board: Board) {
       fontSize={0.65}
     />,
     <silkscreentext
+      text="CATHODE STRIPE"
+      layer="top"
+      pcbX={5.4}
+      pcbY={-5.3}
+      fontSize={0.4}
+    />,
+    <silkscreentext
+      text="MUST FACE PIN 1 / VM"
+      layer="top"
+      pcbX={5.4}
+      pcbY={-6}
+      fontSize={0.4}
+    />,
+    <silkscreentext
+      text="CATHODE STRIPE"
+      layer="bottom"
+      pcbX={-5.5}
+      pcbY={1.4}
+      fontSize={0.4}
+    />,
+    <silkscreentext
+      text="MUST FACE PIN 1 / VM"
+      layer="bottom"
+      pcbX={-5.5}
+      pcbY={0.7}
+      fontSize={0.4}
+    />,
+    <silkscreentext
       text="1 VM"
       layer="top"
       pcbX={1.86916}
@@ -92,10 +120,25 @@ export function addTvsBoardFrameAnnotations(board: Board) {
       ]}
     />,
     <silkscreenpath
+      layer="top"
+      route={[
+        { x: 5.4, y: -4.9 },
+        { x: 1.86916, y: -4.9 },
+        { x: 1.86916, y: -4.46 },
+        { x: 1.56916, y: -4.8 },
+        { x: 1.86916, y: -4.46 },
+        { x: 2.16916, y: -4.8 },
+      ]}
+    />,
+    <silkscreenpath
       layer="bottom"
       route={[
-        { x: -2.46916, y: 3.65 },
-        { x: -2.46916, y: 2.1 },
+        { x: -5.5, y: 2.3 },
+        { x: -2.46916, y: 2.3 },
+        { x: -2.46916, y: 2.84 },
+        { x: -2.76916, y: 2.5 },
+        { x: -2.46916, y: 2.84 },
+        { x: -2.16916, y: 2.5 },
       ]}
     />,
     <silkscreenpath
