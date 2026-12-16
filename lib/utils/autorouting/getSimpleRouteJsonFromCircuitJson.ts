@@ -415,19 +415,36 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     }
   }
 
-  // Set offBoardConnectsTo and netIsAssignable for obstacles that are part of internal connections
+  const connectedSourcePortIds = new Set(
+    db.source_trace.list().flatMap((trace) => trace.connected_source_port_ids),
+  )
+  const assignedInternalConnectionIds = new Set(
+    internalConnections
+      .filter((connection) =>
+        connection.source_port_ids.some((sourcePortId) =>
+          connectedSourcePortIds.has(sourcePortId),
+        ),
+      )
+      .map((connection) => connection.source_component_internal_connection_id),
+  )
+
+  // Internal bridges belong only to their own physical pads. Electrical-net
+  // aliases on connectedTo also name remote pads and cannot grant ownership.
   for (const obstacle of obstacles) {
-    for (const connectedId of obstacle.connectedTo) {
-      const sourcePortId = pcbElementIdToSourcePortId.get(connectedId)
-      if (sourcePortId) {
-        const internalConnectionId =
-          sourcePortIdToInternalConnectionId.get(sourcePortId)
-        if (internalConnectionId) {
-          obstacle.offBoardConnectsTo = [internalConnectionId]
-          obstacle.netIsAssignable = true
-          break
-        }
-      }
+    const pcbElementId =
+      obstacle.circuitJsonMetadata?.pcb_smtpad_id ??
+      obstacle.circuitJsonMetadata?.pcb_plated_hole_id
+    if (!pcbElementId) continue
+    const sourcePortId = pcbElementIdToSourcePortId.get(pcbElementId)
+    if (!sourcePortId) continue
+    const internalConnectionId =
+      sourcePortIdToInternalConnectionId.get(sourcePortId)
+    if (!internalConnectionId) continue
+    obstacle.offBoardConnectsTo = [internalConnectionId]
+    // A bridge already wired into the circuit has a determined net. Only an
+    // unused bridge may be claimed for a new autorouted connection.
+    if (!assignedInternalConnectionIds.has(internalConnectionId)) {
+      obstacle.netIsAssignable = true
     }
   }
 
