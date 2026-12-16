@@ -2,6 +2,7 @@ import {
   transistorProps,
   resolveManufacturerPartNumber,
 } from "@tscircuit/props"
+import { z } from "zod"
 import {
   type BaseSymbolName,
   type Ftype,
@@ -17,6 +18,21 @@ const SHORT_ALIASES: Record<string, string[]> = {
   emitter: ["e"],
 }
 
+const supportedTransistorProps = transistorProps.extend({
+  type: z.enum(["npn", "pnp"], {
+    errorMap: (issue, ctx) => {
+      if (issue.code === "invalid_enum_value") {
+        return {
+          message:
+            `Unsupported transistor type "${ctx.data}". <transistor> only supports "npn" and "pnp". ` +
+            'Use <mosfet> for MOSFETs; JFETs and IGBTs are not currently supported.',
+        }
+      }
+      return { message: ctx.defaultError }
+    },
+  }),
+})
+
 export class Transistor extends NormalComponent<
   typeof transistorProps,
   TransistorPorts
@@ -31,7 +47,7 @@ export class Transistor extends NormalComponent<
       componentName: "Transistor",
       schematicSymbolName: (this.props.symbolName ??
         baseSymbolName) as BaseSymbolName,
-      zodProps: transistorProps,
+      zodProps: supportedTransistorProps,
       sourceFtype: "simple_transistor" as Ftype,
       shouldRenderAsSchematicBox: false,
     }
