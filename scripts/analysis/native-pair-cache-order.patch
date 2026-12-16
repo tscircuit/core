@@ -1,0 +1,59 @@
+diff --git a/lib/coupled-pair-routing.ts b/lib/coupled-pair-routing.ts
+index a69138f..549027e 100644
+--- a/lib/coupled-pair-routing.ts
++++ b/lib/coupled-pair-routing.ts
+@@ -839,6 +839,14 @@ export function* routeCoupledPairTopology({
+                 fixed,
+                 trim,
+               )
++              const shapeKey = requirePackageCoupling
++                ? pairRouteKey(shaped)
++                : undefined
++              if (shapeKey && finishedNativeShapes.has(shapeKey)) {
++                finished = finishedNativeShapes.get(shapeKey) ?? undefined
++                if (finished) break
++                continue
++              }
+               if (
+                 !routeAnglesAreConventional(shaped) ||
+                 sharedPairSpacingReports(pairInput, shaped).some(
+@@ -854,14 +862,6 @@ export function* routeCoupledPairTopology({
+                 )
+               )
+                 continue
+-              const shapeKey = requirePackageCoupling
+-                ? pairRouteKey(shaped)
+-                : undefined
+-              if (shapeKey && finishedNativeShapes.has(shapeKey)) {
+-                finished = finishedNativeShapes.get(shapeKey) ?? undefined
+-                if (finished) break
+-                continue
+-              }
+               let tuningKey: string | undefined
+               try {
+                 if (requirePackageCoupling) {
+@@ -872,18 +872,18 @@ export function* routeCoupledPairTopology({
+                   shaped = yield* extendPackageCoupling(pairInput, shaped, {
+                     preserveMatching: false,
+                   })
+-                  if (
+-                    exteriorPairSpacingReports(pairInput, shaped).some(
+-                      (report) => !report.matched,
+-                    )
+-                  )
+-                    continue
+                   tuningKey = pairRouteKey(shaped)
+                   if (tunedNativeShapes.has(tuningKey)) {
+                     finished = tunedNativeShapes.get(tuningKey) ?? undefined
+                     if (finished) break
+                     continue
+                   }
++                  if (
++                    exteriorPairSpacingReports(pairInput, shaped).some(
++                      (report) => !report.matched,
++                    )
++                  )
++                    continue
+                 }
+                 let tuned = tuneSmoothLengths(
+                   pairInput,

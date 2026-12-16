@@ -44,7 +44,7 @@ jobs:
           for side in ['base','head']:
               path=Path('bus-'+side+'/lib/index.ts');path.write_text(path.read_text()+'\n'+observation)
           PY
-      - name: Reuse existing accepted shape results
+      - name: Reuse the existing accepted shape results
         run: |
           (cd bus-head && git apply ../analysis/scripts/analysis/native-pair-cache-order.patch)
           (cd bus-head && git diff --check)
