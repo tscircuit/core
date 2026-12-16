@@ -1,0 +1,1267 @@
+{
+  "run": "https://github.com/tscircuit/core/actions/runs/49907684485",
+  "core": "1cb421f5de335df6ef337251dd6f93d240e8d781",
+  "bus": "4734f166ce4019386bb89870d828a62fe11713b4",
+  "autorouterRuntime": "08dfec8ed3dcfbca0fa9c5808e06374bd6107dce",
+  "autorouterTestOnlyCorrection": "ff93b7670cc8af9b4f0207f046ca4160c8c2108d",
+  "benchmark": "d5787f9b202a0578ef93776e730c96608988e46a",
+  "limits": {
+    "seconds": 120,
+    "pairSkewMm": 0.1,
+    "traceGapMm": 0.127,
+    "maxUncoupledLengthMmPerConductor": 7.5
+  },
+  "images": {
+    "commit": "479306ed74acbcdc6df264dcb6e8950d314c8a73",
+    "inspected": true,
+    "copperHashMatchesFinal": true
+  },
+  "caveats": [
+    "The five declared pair constraints pass; whole-byte/address DDR timing signoff is not claimed.",
+    "H3 and A64 remain incomplete.",
+    "H616's published-control timeout varied across runs.",
+    "No general runtime or peak-memory improvement is claimed.",
+    "Final upstream unit CI and AM3352 acceptance still pending."
+  ],
+  "rows": [
+    {
+      "side": "base",
+      "board": "a13",
+      "status": "passed",
+      "connected": 96,
+      "requested": 96,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 84.810926599,
+      "peakMiB": 1941.80078125,
+      "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020",
+      "fixtureHash": "1d2f7904d70200afa2827079a2f5c82463bea147b5917354c0c0cecdb1f7e011",
+      "userTsxHash": "cf9f657bcd9e77177b90001128c127280f6aff7b9e4ad768ff0f303417b5667a",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            6.020959179283432,
+            6.330797567060218
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            7.211434807545611,
+            7.253702837821576
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.472986410566305,
+            5.551784820728747
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            1.7250613205278538,
+            1.8152727171707441
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.356733066102077,
+            5.504895822009155
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.154474403239168,
+            5.122272931662515
+          ]
+        }
+      ]
+    },
+    {
+      "side": "head",
+      "board": "a13",
+      "status": "passed",
+      "connected": 96,
+      "requested": 96,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 83.40799538899999,
+      "peakMiB": 2177.2109375,
+      "copperHash": "9e43180dc3556a967616148b9c4eb15d4e93c2980d86bad84bd733ff9d22a020",
+      "fixtureHash": "1d2f7904d70200afa2827079a2f5c82463bea147b5917354c0c0cecdb1f7e011",
+      "userTsxHash": "cf9f657bcd9e77177b90001128c127280f6aff7b9e4ad768ff0f303417b5667a",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            6.020959179283432,
+            6.330797567060218
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            7.211434807545611,
+            7.253702837821576
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.472986410566305,
+            5.551784820728747
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            1.7250613205278538,
+            1.8152727171707441
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.356733066102077,
+            5.504895822009155
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.154474403239168,
+            5.122272931662515
+          ]
+        }
+      ]
+    },
+    {
+      "side": "base",
+      "board": "orangecrab",
+      "status": "passed",
+      "connected": 50,
+      "requested": 50,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 25.168003822,
+      "peakMiB": 1423.7421875,
+      "copperHash": "09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7",
+      "fixtureHash": "d4b802885c286637ea8d7166c49ba0c8d14056d8e86eb95c483abb5fe82c5e31",
+      "userTsxHash": "dec3430a3dd97b9e980c6fb436c59c8b7c9711a0cf1510624ea59b20cef194df",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        },
+        {
+          "matched": true,
+          "tolerance": 1
+        },
+        {
+          "matched": true,
+          "tolerance": 1
+        },
+        {
+          "matched": true,
+          "tolerance": 1
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            3.45637359259764,
+            3.61596305669506
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            4.153289204372434,
+            4.301712639200171
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.09055532323929,
+            4.970375477438027
+          ]
+        }
+      ]
+    },
+    {
+      "side": "head",
+      "board": "orangecrab",
+      "status": "passed",
+      "connected": 50,
+      "requested": 50,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 17.999408689,
+      "peakMiB": 1440.15234375,
+      "copperHash": "09d6e8a3bbd225ecd40f87dc08485dcea997043bbffc3a9d4a17a6336dfd4fd7",
+      "fixtureHash": "d4b802885c286637ea8d7166c49ba0c8d14056d8e86eb95c483abb5fe82c5e31",
+      "userTsxHash": "dec3430a3dd97b9e980c6fb436c59c8b7c9711a0cf1510624ea59b20cef194df",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        },
+        {
+          "matched": true,
+          "tolerance": 1
+        },
+        {
+          "matched": true,
+          "tolerance": 1
+        },
+        {
+          "matched": true,
+          "tolerance": 1
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            3.45637359259764,
+            3.61596305669506
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            4.153289204372434,
+            4.301712639200171
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.09055532323929,
+            4.970375477438027
+          ]
+        }
+      ]
+    },
+    {
+      "side": "base",
+      "board": "a64",
+      "status": "failed",
+      "connected": 0,
+      "requested": 77,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 9.349605925,
+      "peakMiB": 1535.11328125,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "52d080be23bb355f91f97e2d499d929063c9f608b03157215f367fb530690a62",
+      "userTsxHash": "83dceff4b39ff75d643a67f997f41152aae20e6cd2a85d5ab11ab07b10ebe354"
+    },
+    {
+      "side": "head",
+      "board": "a64",
+      "status": "failed",
+      "connected": 0,
+      "requested": 77,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 8.905437649,
+      "peakMiB": 1663.24609375,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "52d080be23bb355f91f97e2d499d929063c9f608b03157215f367fb530690a62",
+      "userTsxHash": "83dceff4b39ff75d643a67f997f41152aae20e6cd2a85d5ab11ab07b10ebe354"
+    },
+    {
+      "side": "base",
+      "board": "h3",
+      "status": "timeout",
+      "connected": 0,
+      "requested": 53,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 120.01948106799999,
+      "peakMiB": 1433.28125,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "5eb3790b04c95ea93001e979bc8d4823b43573532d899a94588a946a5176a209",
+      "userTsxHash": "9d8a863f6c978759d5e1c9a459b431acdb7f4a7b1c4aec99323f04afeb8682dc"
+    },
+    {
+      "side": "head",
+      "board": "h3",
+      "status": "timeout",
+      "connected": 0,
+      "requested": 53,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 120.076879658,
+      "peakMiB": 1681.2109375,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "5eb3790b04c95ea93001e979bc8d4823b43573532d899a94588a946a5176a209",
+      "userTsxHash": "9d8a863f6c978759d5e1c9a459b431acdb7f4a7b1c4aec99323f04afeb8682dc"
+    },
+    {
+      "side": "base",
+      "board": "icepi",
+      "status": "passed",
+      "connected": 50,
+      "requested": 50,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 38.381426518,
+      "peakMiB": 1783.35546875,
+      "copperHash": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+      "fixtureHash": "b57d74e13dce25c63176a709ec9943be3d6c56188e65f6f05acec0622b54072d",
+      "userTsxHash": "7f5b020edcc7df8b6d8561ca6256b13699ed09cdd6fa5ff1e1246d5a0f189622",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 0.077716
+        },
+        {
+          "matched": true,
+          "tolerance": 0.218502
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            3.7756650022431755,
+            3.8558979472104498
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            6.103312311352463,
+            6.097166487499551
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            2.0959908678482764,
+            2.276170290320249
+          ]
+        }
+      ]
+    },
+    {
+      "side": "head",
+      "board": "icepi",
+      "status": "passed",
+      "connected": 50,
+      "requested": 50,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 41.154616071,
+      "peakMiB": 1801.6796875,
+      "copperHash": "cbc8dd0ec87e77f86922ce05c1cf4570a7d4129f5d7f89acb702d05bcce45685",
+      "fixtureHash": "b57d74e13dce25c63176a709ec9943be3d6c56188e65f6f05acec0622b54072d",
+      "userTsxHash": "7f5b020edcc7df8b6d8561ca6256b13699ed09cdd6fa5ff1e1246d5a0f189622",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        },
+        {
+          "matched": true,
+          "tolerance": 0.077716
+        },
+        {
+          "matched": true,
+          "tolerance": 0.218502
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            3.7756650022431755,
+            3.8558979472104498
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            6.103312311352463,
+            6.097166487499551
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            2.0959908678482764,
+            2.276170290320249
+          ]
+        }
+      ]
+    },
+    {
+      "side": "base",
+      "board": "butterstick",
+      "status": "passed",
+      "connected": 55,
+      "requested": 55,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 91.07484242599999,
+      "peakMiB": 2516.8984375,
+      "copperHash": "9020de10abfd110e86e3ae7c3ceeb1547c8162043973ac3e838a7b1d35041205",
+      "fixtureHash": "3d3b3eed75a4638259c4d139f61be5ad9140fd13ec401bf6e2d17d2940aaee59",
+      "userTsxHash": "a4455e559942114567d3cf9c741018f86a4ed71a963112482a1036548574705d",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            5.683197037843735,
+            5.25547802072879
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            4.930638927572001,
+            4.962162115410585
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            7.033340814712541,
+            7.044431460340643
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.906749272123441,
+            6.0657216157689975
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            6.21553518076093,
+            5.822813507706143
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.254850459865063,
+            5.6826250505314055
+          ]
+        }
+      ]
+    },
+    {
+      "side": "head",
+      "board": "butterstick",
+      "status": "passed",
+      "connected": 55,
+      "requested": 55,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 31.561620341,
+      "peakMiB": 2201.03125,
+      "copperHash": "a2758d9055990218c19af924ee58251650a0b1168b95497f76549c1a7f89247c",
+      "fixtureHash": "3d3b3eed75a4638259c4d139f61be5ad9140fd13ec401bf6e2d17d2940aaee59",
+      "userTsxHash": "a4455e559942114567d3cf9c741018f86a4ed71a963112482a1036548574705d",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            5.683197037843735,
+            5.25547802072879
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            4.930638927572001,
+            4.962162115410585
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            7.033340814712541,
+            7.044431460340643
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.906749272123441,
+            6.0657216157689975
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            6.2335796829376,
+            5.830321745371406
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.254850459865063,
+            5.6826250505314055
+          ]
+        }
+      ]
+    },
+    {
+      "side": "base",
+      "board": "glider",
+      "status": "passed",
+      "connected": 49,
+      "requested": 49,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 90.80208271000001,
+      "peakMiB": 1402.3359375,
+      "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+      "fixtureHash": "fc9a6ee9257dbbc3007eb0e5c779d2396a54592a0c1cfd2c63e466c9ccb053d0",
+      "userTsxHash": "5aca96d97628b920ec938f49801fd9758d23fd8398fab980739f0582d63663db",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            3.2341692983828056,
+            3.351767834426403
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.98720962848119,
+            6.224167314611043
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            3.234129264784087,
+            3.351767834426397
+          ]
+        }
+      ]
+    },
+    {
+      "side": "head",
+      "board": "glider",
+      "status": "passed",
+      "connected": 49,
+      "requested": 49,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 84.10314056600001,
+      "peakMiB": 1490.21484375,
+      "copperHash": "3f28492f2db235781beae5a10ee7c135ed1e5b914bbb5823fb06ec2eafff7096",
+      "fixtureHash": "fc9a6ee9257dbbc3007eb0e5c779d2396a54592a0c1cfd2c63e466c9ccb053d0",
+      "userTsxHash": "5aca96d97628b920ec938f49801fd9758d23fd8398fab980739f0582d63663db",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            3.2341692983828056,
+            3.351767834426403
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            5.98720962848119,
+            6.224167314611043
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            3.234129264784087,
+            3.351767834426397
+          ]
+        }
+      ]
+    },
+    {
+      "side": "base",
+      "board": "h616",
+      "status": "timeout",
+      "connected": 50,
+      "requested": 53,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 120.04302422600001,
+      "peakMiB": 1397.59765625,
+      "copperHash": "1ba0d67fe888b2e7e66f0388c0dff86eee29d02bc59bad849998c8fad3d22106",
+      "fixtureHash": "64aacd287e030ccced3c4351d7db984d0df0a23c4f59a335a4289ee8dc377b82",
+      "userTsxHash": "89158a2a82f1262b2f9aea1d96369bb9178d656b386298abd96efc286edd7ec2"
+    },
+    {
+      "side": "head",
+      "board": "h616",
+      "status": "passed",
+      "connected": 53,
+      "requested": 53,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 106.03400602,
+      "peakMiB": 1395.15234375,
+      "copperHash": "838aaec53dc269a13cba43ae298b290eddccf1572837995e8fc9ad90a6f3d51b",
+      "fixtureHash": "64aacd287e030ccced3c4351d7db984d0df0a23c4f59a335a4289ee8dc377b82",
+      "userTsxHash": "89158a2a82f1262b2f9aea1d96369bb9178d656b386298abd96efc286edd7ec2",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.07619999999999999
+        },
+        {
+          "matched": true,
+          "tolerance": 5.08
+        },
+        {
+          "matched": true,
+          "tolerance": 5.08
+        },
+        {
+          "matched": true,
+          "tolerance": 6.35
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        },
+        {
+          "matched": true,
+          "tolerance": 2.54
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            5.038823331402221,
+            4.829011836681939
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            6.354669021228597,
+            6.386224129373762
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            7.093897458137919,
+            7.169734933887106
+          ]
+        }
+      ]
+    },
+    {
+      "side": "base",
+      "board": "imx6",
+      "status": "passed",
+      "connected": 53,
+      "requested": 53,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 48.426463501,
+      "peakMiB": 3211.6015625,
+      "copperHash": "5e4591ae0e19d42473f0bffffa84a837ce0174a8b04dd43dab1368b034a5aded",
+      "fixtureHash": "285fb424a345174cf4da3da44726d47a212bb0e59e8850d40a5ff14f254b1c3d",
+      "userTsxHash": "2c8f4a50de4e898b2774abf7d1fbfd2865212acaefc97c04b9a2dc52ebcad131",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.127
+        },
+        {
+          "matched": true,
+          "tolerance": 0.127
+        },
+        {
+          "matched": true,
+          "tolerance": 0.635
+        },
+        {
+          "matched": true,
+          "tolerance": 0.635
+        },
+        {
+          "matched": true,
+          "tolerance": 0.635
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            5.210491209437365,
+            5.29591282809203
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            2.820110508037921,
+            2.6006772378607756
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            7.487795406145993,
+            7.305438569038518
+          ]
+        }
+      ]
+    },
+    {
+      "side": "head",
+      "board": "imx6",
+      "status": "passed",
+      "connected": 53,
+      "requested": 53,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 59.359000303,
+      "peakMiB": 2617.2578125,
+      "copperHash": "5e4591ae0e19d42473f0bffffa84a837ce0174a8b04dd43dab1368b034a5aded",
+      "fixtureHash": "285fb424a345174cf4da3da44726d47a212bb0e59e8850d40a5ff14f254b1c3d",
+      "userTsxHash": "2c8f4a50de4e898b2774abf7d1fbfd2865212acaefc97c04b9a2dc52ebcad131",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.254
+        },
+        {
+          "matched": true,
+          "tolerance": 0.127
+        },
+        {
+          "matched": true,
+          "tolerance": 0.127
+        },
+        {
+          "matched": true,
+          "tolerance": 0.635
+        },
+        {
+          "matched": true,
+          "tolerance": 0.635
+        },
+        {
+          "matched": true,
+          "tolerance": 0.635
+        },
+        {
+          "matched": true,
+          "tolerance": 1.27
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            5.210491209437365,
+            5.29591282809203
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            2.820110508037921,
+            2.6006772378607756
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            7.487795406145993,
+            7.305438569038518
+          ]
+        }
+      ]
+    },
+    {
+      "side": "base",
+      "board": "stmp157",
+      "status": "timeout",
+      "connected": 0,
+      "requested": 74,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 120.142615858,
+      "peakMiB": 3640.1796875,
+      "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+      "userTsxHash": "e403ae7b334bfd6e218bedd497248ffc9677eb61a38a2b486b6790adbe25def7"
+    },
+    {
+      "side": "head",
+      "board": "stmp157",
+      "status": "passed",
+      "connected": 74,
+      "requested": 74,
+      "physicalFindings": 0,
+      "geometryErrors": 0,
+      "seconds": 95.97284378200001,
+      "peakMiB": 3920.01171875,
+      "copperHash": "bf5c011de4419ac2c6e11bc417705fa65c2d29866149ed153f7d5a26694b0783",
+      "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+      "userTsxHash": "e403ae7b334bfd6e218bedd497248ffc9677eb61a38a2b486b6790adbe25def7",
+      "matching": [
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        },
+        {
+          "matched": true,
+          "tolerance": 0.1
+        }
+      ],
+      "coupling": [
+        {
+          "matched": true,
+          "uncoupled": [
+            6.135490044164268,
+            5.806020528335464
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            4.472293884389365,
+            4.642750916462894
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            6.76912751118972,
+            6.7367881137241845
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            2.9727686464106826,
+            2.7648319780254598
+          ]
+        },
+        {
+          "matched": true,
+          "uncoupled": [
+            6.059065587886504,
+            6.005465870707273
+          ]
+        }
+      ]
+    }
+  ],
+  "stm32Packages": [
+    {
+      "side": "base",
+      "packages": {
+        "tscircuit": {
+          "version": "0.0.3365",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/tscircuit/dist/index.js",
+          "sha256": "cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+          "inode": 4853786
+        },
+        "@tscircuit/core": {
+          "version": "0.0.2536",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/core/dist/index.js",
+          "sha256": "1d02a1b8773f98bf7671e09a215dc4248e3897ca38e1ddc3a157eb070f2263b7",
+          "inode": 4853269
+        },
+        "@tscircuit/capacity-autorouter": {
+          "version": "0.0.1182",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/capacity-autorouter/dist/index.js",
+          "sha256": "0bcbd2d747b9bc03fa52c1578a2032ce6a2a3caf851778e3f9247f42e9d80d51",
+          "inode": 4853250
+        },
+        "@tscircuit/fanout-solver": {
+          "version": "0.0.108",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/fanout-solver/lib/index.ts",
+          "sha256": "ee06af452060e90d70c49f00a37cf516638f7649817fc4e94decb39da4d07cf9",
+          "inode": 4858183
+        },
+        "@tscircuit/checks": {
+          "version": "0.0.286",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/checks/dist/index.js",
+          "sha256": "be3c1b8c3474b969a8c6595327c80f064760e0a839d4e050036a27d8737e658e",
+          "inode": 4853258
+        },
+        "@tscircuit/props": {
+          "version": "0.0.754",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/@tscircuit/props/dist/index.js",
+          "sha256": "1e6642ffbe658f7e983a3b55353147cf755461b3ea8c2dd9613d861c6c6c83e2",
+          "inode": 4853406
+        },
+        "circuit-json": {
+          "version": "0.0.572",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/base/node_modules/circuit-json/dist/index.mjs",
+          "sha256": "546bb1db00b059ad9245990414e6403c47a0f9d9f9aa88ec30e5dc0094a48716",
+          "inode": 4853671
+        }
+      }
+    },
+    {
+      "side": "head",
+      "packages": {
+        "tscircuit": {
+          "version": "0.0.3365",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/tscircuit/dist/index.js",
+          "sha256": "cfd669f2d96ac77eb054aab53ff34a80120bcd3db72b87f969b3d8b8d2af78a3",
+          "inode": 4871182
+        },
+        "@tscircuit/core": {
+          "version": "0.0.2536",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/core/dist/index.js",
+          "sha256": "1528c9420999c5d761626d7e12b9f9525ba95f73381474892ed08af06ea34711",
+          "inode": 4870665
+        },
+        "@tscircuit/capacity-autorouter": {
+          "version": "0.0.1182",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/capacity-autorouter/dist/index.js",
+          "sha256": "39baedbe81f614c8844c63fdb1c431c3519af0974f84965d0a94392cfcc47f8c",
+          "inode": 4870646
+        },
+        "@tscircuit/fanout-solver": {
+          "version": "0.0.108",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/fanout-solver/lib/index.ts",
+          "sha256": "ee06af452060e90d70c49f00a37cf516638f7649817fc4e94decb39da4d07cf9",
+          "inode": 4875756
+        },
+        "@tscircuit/checks": {
+          "version": "0.0.286",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/checks/dist/index.js",
+          "sha256": "be3c1b8c3474b969a8c6595327c80f064760e0a839d4e050036a27d8737e658e",
+          "inode": 4870654
+        },
+        "@tscircuit/props": {
+          "version": "0.0.754",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/@tscircuit/props/dist/index.js",
+          "sha256": "1e6642ffbe658f7e983a3b55353147cf755461b3ea8c2dd9613d861c6c6c83e2",
+          "inode": 4870802
+        },
+        "circuit-json": {
+          "version": "0.0.572",
+          "entry": "/home/runner/_work/core/core/analysis/.runtime/head/node_modules/circuit-json/dist/index.mjs",
+          "sha256": "546bb1db00b059ad9245990414e6403c47a0f9d9f9aa88ec30e5dc0094a48716",
+          "inode": 4871067
+        }
+      }
+    }
+  ],
+  "dataset18": {
+    "run": "https://github.com/tscircuit/core/actions/runs/49894122998",
+    "solved": {
+      "base": 16,
+      "head": 16
+    },
+    "relaxedDrcClean": {
+      "base": 16,
+      "head": 16
+    },
+    "p50Seconds": {
+      "base": 13.0022,
+      "head": 13.2101
+    },
+    "p95Seconds": {
+      "base": 44.031,
+      "head": 38.0126
+    },
+    "totalSeconds": {
+      "base": 292.0467,
+      "head": 259.5845
+    },
+    "meanVias": {
+      "base": 212.4375,
+      "head": 212.4375
+    }
+  }
+}
