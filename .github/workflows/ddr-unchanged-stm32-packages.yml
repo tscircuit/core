@@ -1,4 +1,4 @@
-name: Verify merged-base integration on all unchanged native boards
+name: Compare the actual current parent and combined routing integration
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -32,8 +32,8 @@ jobs:
           from pathlib import Path
           import json
           for side in ['base','head']:
-              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@bb26fbb'
-              router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49795879915-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
+              core='https://pkg.pr.new/tscircuit/core/@tscircuit/core@3a98952'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@367a14b'
+              router='https://npm-releases.tscircuit.com/npm-tarballs/49809067772-1/tscircuit-capacity-autorouter-0.0.1182.tgz'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49845423237-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
               deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
               (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':deps['@tscircuit/checks']}}))
