@@ -1,0 +1,30 @@
+name: Review the existing A13 public test snapshot on exact CI dependencies
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-bus-a13-snapshot-review.yml]
+permissions: {contents: read}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 2833e3a1e62a1e89e880c9dce8ae54cbb0d3dcc8, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.5'}
+      - run: bun install --backend copyfile --ignore-scripts
+      - name: Require existing connectivity, DRC, matching and fixed copper checks before snapshot update
+        run: BUN_UPDATE_SNAPSHOTS=1 bun test tests/repros/a13-native-length-only-pairs.test.ts --timeout 120000
+      - name: Require exactly the existing public test SVG to change
+        run: |
+          python3 - <<'PY'
+          import subprocess,hashlib
+          from pathlib import Path
+          name='tests/repros/__snapshots__/a13-native-length-only-pairs.snap.svg'
+          changed=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines()
+          assert changed==[name],changed
+          print('REVIEWED_A13_SVG_SHA256',hashlib.sha256(Path(name).read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: completed-a13-existing-public-test-svg, path: tests/repros/__snapshots__/a13-native-length-only-pairs.snap.svg, if-no-files-found: error}
