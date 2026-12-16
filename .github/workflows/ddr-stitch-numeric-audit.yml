@@ -1,0 +1,59 @@
+name: Check changed stitching tests on main and head without exporting images
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-stitch-numeric-audit.yml]
+permissions: {contents: read}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        test:
+          - tests/repro/icepi-plane-stitch.test.ts
+          - tests/repro/icepi-power-ground-cutout.test.ts
+          - tests/bugs/bugreport73-qfp16-pipeline4-visual.test.ts
+          - tests/features/pipeline4-dataset01-circuit011-visual.test.ts
+          - tests/bugs/nema-23-stepper-controller.test.ts
+          - tests/bugs/bugreport107-board-1726.test.ts
+          - tests/bugs/bugreport109-book-reading-clip-lamp.test.ts
+          - tests/repro/pipeline9-t113-hdmi-ddc-via-spacing.test.ts
+          - tests/repro/pipeline9-a13-regional-repair-shorts.test.ts
+          - tests/repro/pipeline9-pocket-mic-rx-power-doglegs.test.ts
+          - tests/features/pipeline9-srj18-sample3-repair.test.ts
+    env: {TEST: '${{ matrix.test }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/tscircuit-autorouter, ref: d51655bb494946a906d97e865d6b5fc041fb85c2, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: bun install --backend copyfile
+      - name: Select the unmodified main stitcher with identical dependencies
+        run: |
+          git fetch --depth=1 origin 2b586c2fdf589d4fd7efaf8bccb302ded055e8cb
+          cp lib/solvers/RouteStitchingSolver/SingleHighDensityRouteStitchSolver3.ts /tmp/stitch-head.ts
+          git show 2b586c2fdf589d4fd7efaf8bccb302ded055e8cb:lib/solvers/RouteStitchingSolver/SingleHighDensityRouteStitchSolver3.ts > lib/solvers/RouteStitchingSolver/SingleHighDensityRouteStitchSolver3.ts
+      - name: Require main to pass the original snapshot and all assertions
+        run: bun test "$TEST" --timeout 1800000
+      - name: Require every routing assertion with the fixed stitcher
+        run: |
+          cp /tmp/stitch-head.ts lib/solvers/RouteStitchingSolver/SingleHighDensityRouteStitchSolver3.ts
+          BUN_UPDATE_SNAPSHOTS=1 bun test "$TEST" --timeout 1800000
+      - name: Report hashes and numeric DRC labels only
+        run: |
+          python3 - <<'PY'
+          import os,subprocess,hashlib,json,re
+          from pathlib import Path
+          rows=[]
+          for name in subprocess.check_output(['git','diff','--name-only'],text=True).splitlines():
+              if not name.endswith('.snap.svg'):continue
+              before=subprocess.check_output(['git','show','HEAD:'+name]);after=Path(name).read_bytes()
+              def counts(data):
+                  texts=re.findall(r'<text[^>]*>([^<]*)</text>',data.decode())
+                  return [int(m.group(1))for t in texts if(m:=re.fullmatch(r'(?:Board routing DRC errors|DRC errors|Relaxed DRC errors):\s*(\d+)',t))]
+              rows.append({'path':name,'beforeSha256':hashlib.sha256(before).hexdigest(),'afterSha256':hashlib.sha256(after).hexdigest(),'beforeDrcLabels':counts(before),'afterDrcLabels':counts(after)})
+          print('STITCH_NUMERIC_AUDIT:'+json.dumps({'test':os.environ['TEST'],'changed':rows}))
+          PY
