@@ -4,6 +4,7 @@ import { getBusLanesInputFromSrj } from "lib/utils/autorouting/get-bus-lanes-inp
 import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
 import {
   BusLanesPipelineSolver,
+  type BusLanesPipelineOptions,
   exteriorPairSpacingReports,
   pairLengthReports,
 } from "@tscircuit/bus-lanes-solver"
@@ -11,6 +12,14 @@ import {
 test("a Core phase plans its later pair with the declared coupling rules", async () => {
   const { circuit } = getTestFixture()
   const requests: SimpleRouteJson[] = []
+  const solverOptions: BusLanesPipelineOptions[] = []
+  circuit.on("solver:started", (event) => {
+    if (event.solverName === "BusLanesPipelineSolver") {
+      solverOptions.push(
+        event.solverConstructorArgs[1] as BusLanesPipelineOptions,
+      )
+    }
+  })
   circuit.on("autorouting:start", (event) =>
     requests.push(event.simpleRouteJson),
   )
@@ -97,6 +106,9 @@ test("a Core phase plans its later pair with the declared coupling rules", async
   )
   await circuit.renderUntilSettled()
   expect(requests).toHaveLength(2)
+  expect(solverOptions[1]?.singleCarrier?.fixedConnections).toEqual(
+    requests[0].connections,
+  )
   expect(requests[0].pendingRoutingAccess?.[0]?.connections).toEqual(
     requests[1].connections,
   )
