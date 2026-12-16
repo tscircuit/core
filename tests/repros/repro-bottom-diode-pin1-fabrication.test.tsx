@@ -146,7 +146,7 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
       pcbComponent.source_component_id,
     )!
     const csvRow = csv
-      .split("\n")
+      .split("\r\n")
       .find((row) => row.startsWith(`${source.name},`))!
     board.add(
       <pcbnotetext
@@ -183,7 +183,7 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
   // that stripe on the right-hand pad. At 180 it reaches the left-hand pad.
   const bottomDiode = circuit.db.pcb_component.getWhere({ layer: "bottom" })!
   const bottomCsvRow = csv
-    .split("\n")
+    .split("\r\n")
     .find((row) => row.startsWith("D_VM_TVS,"))!
   const bottomCsvRotation = Number(bottomCsvRow.split(",").at(-1))
   const stripePinNumber = new Map([
@@ -237,7 +237,7 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
       cadComponent.source_component_id!,
     )!
     const csvRow = csv
-      .split("\n")
+      .split("\r\n")
       .find((row) => row.startsWith(`${source.name},`))!
     cadComponent.rotation!.z = Number(csvRow.split(",").at(-1))
   }
