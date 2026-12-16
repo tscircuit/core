@@ -1,0 +1,69 @@
+{
+  "coreRun": 49877386956,
+  "coreHeads": {
+    "core": "06a87a81f35a61bb9ca4be6cef6831006efd4bf0",
+    "autorouter": "edcd74445ccf9eaec7506a5930930accb8a98d8a",
+    "bus": "cb07f22d8a9898b22859525dc4e284ba9fcfa590",
+    "bga": "b292195f6847a4ca1a31d72b02e34373584a88a6"
+  },
+  "geometryChanged": false,
+  "routingBudgetSeconds": 120,
+  "base": {
+    "status": "timeout",
+    "connected": 0,
+    "requested": 74,
+    "physicalFindings": 0,
+    "seconds": 120.060716514,
+    "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+    "userTsxHash": "fcd4ab933d9251ad4379e93ec3ed3e2ae94b1dc16f636742453a0aa2657cd145",
+    "copperHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "head": {
+    "status": "passed",
+    "connected": 74,
+    "requested": 74,
+    "physicalFindings": 0,
+    "seconds": 37.353918542,
+    "fixtureHash": "105613d37efe526b45cf46c470c1ddd56ff6dc4a94c9be470b281b2c261f7518",
+    "userTsxHash": "fcd4ab933d9251ad4379e93ec3ed3e2ae94b1dc16f636742453a0aa2657cd145",
+    "copperHash": "8c2cbb4e1798c074cf9366b110c84ea325d0bea1edc1b5f03c1a23fa33f9ab5d"
+  },
+  "declaredPairLengthLimits": {
+    "passed": 5,
+    "total": 5,
+    "toleranceMm": 0.1
+  },
+  "coupling": "Not declared by unchanged STM32 TSX; do not describe this as passing a coupling limit. The separate explicit-coupling control remains blocked.",
+  "bgaBefore": {
+    "constructorRevision": "508c01b9865d0f32d27356a14c6310c5e290cc4b",
+    "nativeNets": 40,
+    "suppliedTraces": 32,
+    "baselineError": "TypeError: undefined is not an object (evaluating 'this.input.pointPairs.filter')"
+  },
+  "bgaAfter": {
+    "nativeNets": 40,
+    "newBranches": 97,
+    "suppliedTracesPreserved": 32,
+    "test": "tests/stm32mp157-native-connections.test.ts"
+  },
+  "stitchBeforeControl": "The existing endpoint assertion fails when only the constructor z assignment is restored to its pre-fix value. The blue emitted endpoints both land on layer 2.",
+  "stitchAfter": "The blue output endpoints land on required layers 7 and 2. This is a layer-index diagram, not a physical stackup drawing.",
+  "am3352Gallery": {
+    "run": 49864141647,
+    "head": "cb07f22d8a9898b22859525dc4e284ba9fcfa590",
+    "freshAccepted": 11,
+    "imagesVisuallyInspected": 11,
+    "identicalToPreviousPngs": 11
+  },
+  "imageSha256": {
+    "bga-native-before.png": "e68f91ad0c09dafb2dc2bb18c30b3d9f4fbf4401877e2c457269937bc8840368",
+    "bga-native-after.png": "80504d184cb4ce8c82da5651fffbcdf0935d3030f5d876308ec8e6afd92bd17f",
+    "stitch-layer-before.png": "b97dfd9543e12456776393a6fe933d0f0aa84e4fdd4d4379ed3332d1c34772e8",
+    "stitch-layer-after.png": "79b068f168cc7491f03642e1c4e54f84b86a7d3e8ec8210b361eb0a56432a711",
+    "stitch-layer-before.svg": "e38eb4ccc8008cae4a353ef70354486de4195ca84dac1dfd8c031f6d6d21c3d5",
+    "stm32-core-before.png": "0efd1712eb6eef9f123c88103a6786508458ecb87188481d33eff38210fa60bf",
+    "stm32-core-after.png": "3f0caf3b5d277ddeeebea4bc87ee73d2ca6f3a6ad0b5e883b2c2f919a3d257ea",
+    "stm32-core-before.svg": "9b84d3f7f2931408b5a38a1dd3bd35549ccaf4b30f2c265bb351c6fc7688b2a1",
+    "stm32-core-after.svg": "0ee3ba460e9d7c7c92addd88e7864de878426e75150335f9d2131102128ba295"
+  }
+}
