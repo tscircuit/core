@@ -1,4 +1,4 @@
-name: Verify final STM32 user requests on actual integration packages
+name: Verify merged-base integration on all unchanged native boards
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -11,7 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 5
-      matrix: {circuit: [stmp157], control: [unchanged_tsx, explicit_coupling]}
+      matrix:
+        circuit: [stmp157, a13, h3, a64, butterstick, h616, orangecrab, glider, imx6, icepi]
+        control: [unchanged_tsx]
+        include:
+          - {circuit: stmp157, control: explicit_coupling}
     env: {CIRCUIT: '${{ matrix.circuit }}', MODE: '${{ matrix.control }}'}
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +32,7 @@ jobs:
           from pathlib import Path
           import json
           for side in ['base','head']:
-              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@06c1392'
+              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@bb26fbb'
               router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49795879915-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
               deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
@@ -69,7 +73,14 @@ jobs:
           const board=process.env.CIRCUIT!,base=JSON.parse(readFileSync('../results/base/public.json','utf8'))
           mkdirSync('../numeric',{recursive:true})
           for(const side of ['base','head']){
-            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/'+board+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+board+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8'))
+            if(row.connected!==row.requested){
+              const out={side,board,...Object.fromEntries(['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','fixtureHash','userTsxHash','packages'].map(k=>[k,row[k]])),authoredConstraintsValidated:false}
+              console.log('ACTUAL_PACKAGE_DDR:'+JSON.stringify(out));writeFileSync('../numeric/'+side+'.json',JSON.stringify(out))
+              if(side==='head'&&(row.connected<base.connected||row.physicalFindings||row.geometryErrors||board==='stmp157'))throw Error('Connectivity or physical regression')
+              continue
+            }
+            const input=JSON.parse(readFileSync(root+'/'+board+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+board+'/circuit.json','utf8')).filter(t=>t.type==='pcb_trace')
             const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(r=>r.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
             const goalInput={...input,differentialPairs:input.differentialPairs?.map(pair=>({...pair,traceGap:0.127,maxUncoupledLength:7.5}))};const goalCoupling=pairCouplingReports(goalInput,traces);const out={side,board,goalCoupling:goalCoupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)})),...Object.fromEntries(['sdk','fixtureHash','userTsxHash','timeoutSeconds','bunVersion','status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','copperHash','packages'].map(k=>[k,row[k]])),matching:matching.map(r=>({matched:r.matched,tolerance:r.toleranceMm})),coupling:coupling.map(r=>({matched:r.matched,uncoupled:r.conductors.map(c=>c.uncoupledLengthMm)})),assessment:row.constraints.reduce((a,c)=>(a[c.status]=(a[c.status]??0)+1,a),{})}
             console.log('ACTUAL_PACKAGE_DDR:'+JSON.stringify(out));writeFileSync('../numeric/'+side+'.json',JSON.stringify(out))
