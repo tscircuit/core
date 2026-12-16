@@ -94,7 +94,7 @@ jobs:
               path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
 
           PY
-      - name: Run both unchanged native boards through Core
+      - name: Run full Core controls with physical through-via spans
         working-directory: analysis
         run: |
           mkdir -p "$GITHUB_WORKSPACE/results"
@@ -104,6 +104,32 @@ jobs:
           from pathlib import Path
           import sys
           for line in Path(sys.argv[1]).read_text().splitlines():
-              if any(x in line for x in ['PUBLISHED_DDR_RESULT:', 'BGA_CONTROL_', 'BGA_FINISH_ERROR:', 'NATIVE_STAGE:']): print(line)
+              if 'PUBLISHED_DDR_RESULT:' in line: print(line)
           PY2
           done
+          python3 - <<'PY2'
+          from pathlib import Path
+          import os
+          for side in ['base','head']:
+              path=Path('../results')/side/os.environ['CIRCUIT']/'render.log'
+              for line in path.read_text().splitlines():
+                  if any(tag in line for tag in ['NATIVE_STAGE:','BGA_CONTROL_','BGA_FINISH_ERROR:','TERMINAL_COST_PIPELINE:']): print('BGA_CORE_'+side+':'+line)
+          PY2
+      - name: Require complete connectivity and physical DRC plus native timing and coupling
+        working-directory: analysis
+        run: |
+          cat > assess-bga-controls.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{pairCouplingReports}from'../bus-base/lib/pair-coupling'
+          import{pairLengthReports,busLengthReports}from'../bus-base/lib/route-lengths'
+          const circuit=process.env.CIRCUIT!
+          let rejected=false
+          for(const side of ['base','head']){
+            const root='../results/'+side,row=JSON.parse(readFileSync(root+'/public.json','utf8')),input=JSON.parse(readFileSync(root+'/'+circuit+'/phase-1-start.srj.json','utf8')),traces=JSON.parse(readFileSync(root+'/'+circuit+'/circuit.json','utf8')).filter(trace=>trace.type==='pcb_trace')
+            const matching=[...pairLengthReports(input,traces),...busLengthReports(input,traces)].filter(report=>report.toleranceMm!==null),coupling=pairCouplingReports(input,traces)
+            console.log('BGA_CORE_LIMITS:'+JSON.stringify({side,circuit,connected:row.connected,requested:row.requested,physical:row.physicalFindings,matching:matching.map(report=>({matched:report.matched,tolerance:report.toleranceMm})),coupling:coupling.map(report=>({matched:report.matched,uncoupled:report.conductors.map(conductor=>conductor.uncoupledLengthMm)}))}))
+            if(side==='head'&&(row.connected!==row.requested||row.physicalFindings!==0||row.geometryErrors!==0||matching.some(report=>!report.matched)||coupling.some(report=>!report.matched)))rejected=true
+          }
+          if(rejected)throw Error('Candidate did not complete the original board and its authored checks')
+          TS
+          bun assess-bga-controls.ts

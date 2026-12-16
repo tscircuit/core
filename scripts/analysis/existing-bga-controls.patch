@@ -1,218 +1,222 @@
 --- /dev/null
 +++ b/lib/route-bga-controls.ts
-@@ -0,0 +1,213 @@
-+import { BgaEscapeRoutingSolver } from "@tscircuit/bga-escape-routing-solver";
-+import { getCopperLayerNames } from "@tscircuit/fanout-solver";
-+import { effectiveCarrierLayers } from "./effective-carrier-layers";
-+import { finishSurfaceTiming } from "./finish-surface-timing";
-+import type { FlexibleSignalState } from "./flexible-signal-state";
-+import { joinSignalEscapes } from "./join-signal-escapes";
-+import type { RepairedBusDogbones } from "./repair-bus-dogbones";
+@@ -0,0 +1,217 @@
++import { BgaEscapeRoutingSolver } from "@tscircuit/bga-escape-routing-solver"
++import { getCopperLayerNames } from "@tscircuit/fanout-solver"
++import { effectiveCarrierLayers } from "./effective-carrier-layers"
++import { finishSurfaceTiming } from "./finish-surface-timing"
++import type { FlexibleSignalState } from "./flexible-signal-state"
++import { joinSignalEscapes } from "./join-signal-escapes"
++import type { RepairedBusDogbones } from "./repair-bus-dogbones"
 +import type {
-+	Obstacle,
-+	SimpleRouteJson,
-+	SolverOptions,
-+	Trace,
-+	Wire,
-+} from "./types";
++  Obstacle,
++  SimpleRouteJson,
++  SolverOptions,
++  Trace,
++  Wire,
++} from "./types"
 +
 +function getLattice(
-+	input: SimpleRouteJson,
++  input: SimpleRouteJson,
 +): { center: Obstacle["center"]; pitch: number } | null {
-+	const groups = Map.groupBy(
-+		input.obstacles.filter((pad) => pad.shape === "circle" && pad.componentId),
-+		(pad) =>
-+			JSON.stringify([pad.componentId, pad.width, pad.height, pad.layers]),
-+	);
-+	const pads = [...groups.values()].sort((a, b) => b.length - a.length)[0];
-+	if (!pads || pads.length < 4) return null;
-+	const xs = [
-+		...new Set(pads.map((pad) => Number(pad.center.x.toFixed(8)))),
-+	].sort((a, b) => a - b);
-+	const ys = [
-+		...new Set(pads.map((pad) => Number(pad.center.y.toFixed(8)))),
-+	].sort((a, b) => a - b);
-+	if (xs.length < 2 || ys.length < 2) return null;
-+	const pitch =
-+		Math.round(
-+			Math.min(
-+				...xs.slice(1).map((x, i) => x - xs[i]),
-+				...ys.slice(1).map((y, i) => y - ys[i]),
-+			) * 1e6,
-+		) / 1e6;
-+	if (pitch <= 0) return null;
-+	const center = pads[0].center;
-+	if (
-+		pads.some((pad) =>
-+			[pad.center.x - center.x, pad.center.y - center.y].some(
-+				(offset) =>
-+					Math.abs(offset / pitch - Math.round(offset / pitch)) > 1e-6,
-+			),
-+		)
-+	)
-+		return null;
-+	return { center, pitch };
++  const groups = Map.groupBy(
++    input.obstacles.filter((pad) => pad.shape === "circle" && pad.componentId),
++    (pad) =>
++      JSON.stringify([pad.componentId, pad.width, pad.height, pad.layers]),
++  )
++  const pads = [...groups.values()].sort((a, b) => b.length - a.length)[0]
++  if (!pads || pads.length < 4) return null
++  const xs = [
++    ...new Set(pads.map((pad) => Number(pad.center.x.toFixed(8)))),
++  ].sort((a, b) => a - b)
++  const ys = [
++    ...new Set(pads.map((pad) => Number(pad.center.y.toFixed(8)))),
++  ].sort((a, b) => a - b)
++  if (xs.length < 2 || ys.length < 2) return null
++  const pitch =
++    Math.round(
++      Math.min(
++        ...xs.slice(1).map((x, i) => x - xs[i]),
++        ...ys.slice(1).map((y, i) => y - ys[i]),
++      ) * 1e6,
++    ) / 1e6
++  if (pitch <= 0) return null
++  const center = pads[0].center
++  if (
++    pads.some((pad) =>
++      [pad.center.x - center.x, pad.center.y - center.y].some(
++        (offset) =>
++          Math.abs(offset / pitch - Math.round(offset / pitch)) > 1e-6,
++      ),
++    )
++  )
++    return null
++  return { center, pitch }
 +}
 +
 +function splitCarrier(
-+	trace: Trace,
++  trace: Trace,
 +): { carrier: Trace; escapes: Trace[] } | null {
-+	const firstVia = trace.route.findIndex((point) => point.route_type === "via");
-+	if (firstVia < 0)
-+		return {
-+			carrier: trace,
-+			escapes: [trace.route[0], trace.route.at(-1)!].map((point, end) => ({
-+				...trace,
-+				pcb_trace_id: `${trace.pcb_trace_id}_escape_${end}`,
-+				route: [point],
-+			})),
-+		};
-+	const start = firstVia + 1;
-+	let end = start;
-+	while (end < trace.route.length && trace.route[end].route_type === "wire")
-+		end++;
-+	if (end - start < 2) return null;
-+	const carrier = { ...trace, route: trace.route.slice(start, end) };
-+	const suffix = trace.route
-+		.slice(end - 1)
-+		.toReversed()
-+		.map((point) => {
-+			if (point.route_type === "wire") return point;
-+			return {
-+				...point,
-+				from_layer: point.to_layer,
-+				to_layer: point.from_layer,
-+			};
-+		});
-+	return {
-+		carrier,
-+		escapes: [trace.route.slice(0, start + 1), suffix].map((route, end) => ({
-+			...trace,
-+			pcb_trace_id: `${trace.pcb_trace_id}_escape_${end}`,
-+			route,
-+		})),
-+	};
++  const firstVia = trace.route.findIndex((point) => point.route_type === "via")
++  if (firstVia < 0)
++    return {
++      carrier: trace,
++      escapes: [trace.route[0], trace.route.at(-1)!].map((point, end) => ({
++        ...trace,
++        pcb_trace_id: `${trace.pcb_trace_id}_escape_${end}`,
++        route: [point],
++      })),
++    }
++  const start = firstVia + 1
++  let end = start
++  while (end < trace.route.length && trace.route[end].route_type === "wire")
++    end++
++  if (end - start < 2) return null
++  const carrier = { ...trace, route: trace.route.slice(start, end) }
++  const suffix = trace.route
++    .slice(end - 1)
++    .toReversed()
++    .map((point) => {
++      if (point.route_type === "wire") return point
++      return {
++        ...point,
++        from_layer: point.to_layer,
++        to_layer: point.from_layer,
++      }
++    })
++  return {
++    carrier,
++    escapes: [trace.route.slice(0, start + 1), suffix].map((route, end) => ({
++      ...trace,
++      pcb_trace_id: `${trace.pcb_trace_id}_escape_${end}`,
++      route,
++    })),
++  }
 +}
 +
 +/** Private full-board control: reuse the existing BGA solver around matched copper. */
 +export function* routeBgaControls({
-+	native,
-+	previous,
-+	options,
++  native,
++  previous,
++  options,
 +}: {
-+	native: SimpleRouteJson;
-+	previous: FlexibleSignalState;
-+	options: SolverOptions;
++  native: SimpleRouteJson
++  previous: FlexibleSignalState
++  options: SolverOptions
 +}): Generator<void, RepairedBusDogbones | null> {
-+	if (native.layerCount < 4) return null;
-+	const completed = [...previous.retained, ...previous.traces];
-+	const completedNames = new Set(
-+		completed.map((trace) => trace.connection_name),
-+	);
-+	const connections = native.connections.filter(
-+		(connection) => !completedNames.has(connection.name),
-+	);
-+	if (
-+		!connections.length ||
-+		connections.some((connection) => connection.pointsToConnect.length !== 2)
-+	)
-+		return null;
-+	const layers = effectiveCarrierLayers(native, connections[0]);
-+	if (!layers.some((layer) => /^inner\d+$/.test(layer))) return null;
-+	if (
-+		connections.some(
-+			(connection) =>
-+				JSON.stringify(effectiveCarrierLayers(native, connection)) !==
-+				JSON.stringify(layers),
-+		)
-+	)
-+		return null;
-+	const bga = getLattice(native);
-+	if (!bga) return null;
-+	const fixed = completed.map((trace) =>
-+		joinSignalEscapes(
-+			trace,
-+			previous.escapes.filter(
-+				(escape) => escape.connection_name === trace.connection_name,
-+			),
-+		),
-+	);
-+	const physical = getCopperLayerNames(native.layerCount);
-+	const solver = new BgaEscapeRoutingSolver({
-+		board: {
-+			bounds: native.bounds,
-+			layerCount: native.layerCount,
-+			minTraceWidth: native.minTraceWidth,
-+			minBoardEdgeClearance: native.minBoardEdgeClearance,
-+			minPadEdgeToPadEdgeClearance: native.minPadEdgeToPadEdgeClearance,
-+			minViaHoleEdgeToViaHoleEdgeClearance:
-+				native.minViaHoleEdgeToViaHoleEdgeClearance,
-+			traceClearance:
-+				native.minTraceToPadEdgeClearance ??
-+				native.defaultObstacleMargin ??
-+				0.075,
-+			viaToPadClearance:
-+				native.minViaEdgeToPadEdgeClearance ??
-+				native.minTraceToPadEdgeClearance ??
-+				0.075,
-+			via: {
-+				padDiameter: native.minViaPadDiameter ?? 0.6,
-+				holeDiameter: native.minViaHoleDiameter ?? 0.3,
-+			},
-+			obstacles: native.obstacles.map((pad) => ({ ...pad, type: "rect" })),
-+			connections,
-+			fixedTraces: [...(native.traces ?? []), ...fixed] as never,
-+		},
-+		bga,
-+		pointPairs: connections,
-+		signalLayers: layers.map((layer) => physical.indexOf(layer)),
-+	});
-+	while (!solver.solved && !solver.failed) {
-+		solver.step();
-+		yield;
-+	}
-+	console.log(
-+		"BGA_CONTROL_SOLVE:" +
-+			JSON.stringify({
-+				solved: solver.solved,
-+				error: solver.error,
-+				stats: solver.stats,
-+			}),
-+	);
-+	if (!solver.solved) return null;
-+	const split = solver.getOutput().map(splitCarrier);
-+	if (split.some((piece) => !piece)) return null;
-+	const carriers = split.map((piece) => piece!.carrier);
-+	const escapes = [
-+		...previous.escapes,
-+		...split.flatMap((piece) => piece!.escapes),
-+	];
-+	const all = [...completed, ...carriers];
-+	const pending: SimpleRouteJson = {
-+		...native,
-+		traces: [...(native.traces ?? []), ...escapes],
-+		connections: native.connections.map((connection) => {
-+			const carrier = all.find(
-+				(trace) => trace.connection_name === connection.name,
-+			)!;
-+			return {
-+				...connection,
-+				pointsToConnect: [carrier.route[0], carrier.route.at(-1)!] as Wire[],
-+			};
-+		}),
-+	};
-+	const finished = yield* finishSurfaceTiming(
-+		{ native, pending, retained: completed, traces: carriers, escapes },
-+		options,
-+		{ preserveTiming: true },
-+	);
-+	console.log("BGA_CONTROL_FINISH:" + JSON.stringify({ accepted: !!finished }));
-+	if (!finished) return null;
-+	return {
-+		input: finished.pending,
-+		traces: [...finished.retained, ...finished.traces],
-+		escapes: finished.escapes,
-+	};
++  if (native.layerCount < 4) return null
++  const completed = [...previous.retained, ...previous.traces]
++  const completedNames = new Set(
++    completed.map((trace) => trace.connection_name),
++  )
++  const connections = native.connections.filter(
++    (connection) => !completedNames.has(connection.name),
++  )
++  if (
++    !connections.length ||
++    connections.some((connection) => connection.pointsToConnect.length !== 2)
++  )
++    return null
++  const layers = effectiveCarrierLayers(native, connections[0])
++  if (!layers.some((layer) => /^inner\d+$/.test(layer))) return null
++  if (
++    connections.some(
++      (connection) =>
++        JSON.stringify(effectiveCarrierLayers(native, connection)) !==
++        JSON.stringify(layers),
++    )
++  )
++    return null
++  const bga = getLattice(native)
++  if (!bga) return null
++  const fixed = completed.map((trace) =>
++    joinSignalEscapes(
++      trace,
++      previous.escapes.filter(
++        (escape) => escape.connection_name === trace.connection_name,
++      ),
++    ),
++  )
++  const physical = getCopperLayerNames(native.layerCount)
++  const solver = new BgaEscapeRoutingSolver({
++    board: {
++      bounds: native.bounds,
++      layerCount: native.layerCount,
++      minTraceWidth: native.minTraceWidth,
++      minBoardEdgeClearance: native.minBoardEdgeClearance,
++      minPadEdgeToPadEdgeClearance: native.minPadEdgeToPadEdgeClearance,
++      minViaHoleEdgeToViaHoleEdgeClearance:
++        native.minViaHoleEdgeToViaHoleEdgeClearance,
++      traceClearance:
++        native.minTraceToPadEdgeClearance ??
++        native.defaultObstacleMargin ??
++        0.075,
++      viaToPadClearance:
++        native.minViaEdgeToPadEdgeClearance ??
++        native.minTraceToPadEdgeClearance ??
++        0.075,
++      via: {
++        padDiameter: native.minViaPadDiameter ?? 0.6,
++        holeDiameter: native.minViaHoleDiameter ?? 0.3,
++      },
++      obstacles: native.obstacles.map((pad) => ({ ...pad, type: "rect" })),
++      connections,
++      fixedTraces: [...(native.traces ?? []), ...fixed].map((trace) => ({
++        ...trace,
++        connection_name:
++          trace.connection_name ?? trace.source_trace_id ?? trace.pcb_trace_id,
++      })),
++    },
++    bga,
++    pointPairs: connections,
++    signalLayers: layers.map((layer) => physical.indexOf(layer)),
++  })
++  while (!solver.solved && !solver.failed) {
++    solver.step()
++    yield
++  }
++  console.log(
++    "BGA_CONTROL_SOLVE:" +
++      JSON.stringify({
++        solved: solver.solved,
++        error: solver.error,
++        stats: solver.stats,
++      }),
++  )
++  if (!solver.solved) return null
++  const split = solver.getOutput().map(splitCarrier)
++  if (split.some((piece) => !piece)) return null
++  const carriers = split.map((piece) => piece!.carrier)
++  const escapes = [
++    ...previous.escapes,
++    ...split.flatMap((piece) => piece!.escapes),
++  ]
++  const all = [...completed, ...carriers]
++  const pending: SimpleRouteJson = {
++    ...native,
++    traces: [...(native.traces ?? []), ...escapes],
++    connections: native.connections.map((connection) => {
++      const carrier = all.find(
++        (trace) => trace.connection_name === connection.name,
++      )!
++      return {
++        ...connection,
++        pointsToConnect: [carrier.route[0], carrier.route.at(-1)!] as Wire[],
++      }
++    }),
++  }
++  const finished = yield* finishSurfaceTiming(
++    { native, pending, retained: completed, traces: carriers, escapes },
++    options,
++    { preserveTiming: true },
++  )
++  console.log("BGA_CONTROL_FINISH:" + JSON.stringify({ accepted: !!finished }))
++  if (!finished) return null
++  return {
++    input: finished.pending,
++    traces: [...finished.retained, ...finished.traces],
++    escapes: finished.escapes,
++  }
 +}
 --- a/lib/route-fresh-surface-buses.ts
 +++ b/lib/route-fresh-surface-buses.ts
@@ -240,3 +244,41 @@
    minViaEdgeToPadEdgeClearance?: number
    minBoardEdgeClearance?: number
    outline?: Point[]
+--- a/lib/vector-scene.ts
++++ b/lib/vector-scene.ts
+@@ -1,3 +1,7 @@
++import {
++  getCopperLayerNames,
++  getRouteViaSpanLayers,
++} from "@tscircuit/fanout-solver"
+ import { getConnectionCopperOwners } from "./get-connection-copper-owners"
+ import {
+   applyToPoint,
+@@ -105,19 +109,20 @@
+               },
+       })
+   }
+-  const layers = Array.from({ length: input.layerCount }, (_, i) =>
+-    i === 0 ? "top" : i === input.layerCount - 1 ? "bottom" : `inner${i}`,
+-  )
++  const layers = getCopperLayerNames(input.layerCount)
+   for (const t of input.traces ?? [])
+     for (let i = 0; i < t.route.length; i++) {
+       const p = t.route[i],
+         q = t.route[i + 1],
+         owners = [t.connection_name ?? "", t.source_trace_id ?? ""]
+       if (p.route_type === "via") {
+-        const a = layers.indexOf(p.from_layer),
+-          b = layers.indexOf(p.to_layer)
+-        for (const layer of p.layers ??
+-          layers.slice(Math.min(a, b), Math.max(a, b) + 1))
++        for (const layer of getRouteViaSpanLayers({
++          fromLayer: p.from_layer,
++          toLayer: p.to_layer,
++          layers: p.layers,
++          layerNames: layers,
++          allowBlindAndBuriedVias: input.allowBlindAndBuriedVias ?? true,
++        }))
+           result.push({
+             a: p,
+             b: p,
