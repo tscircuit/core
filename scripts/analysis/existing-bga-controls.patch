@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/lib/route-bga-controls.ts
-@@ -0,0 +1,284 @@
+@@ -0,0 +1,301 @@
 +import { chamferOrdinaryCorners } from "./chamfer-ordinary-corners"
 +import { fixedCopper, VectorScene, type Copper } from "./vector-scene"
 +import { reduceOrdinaryTurns } from "./reduce-ordinary-turns"
@@ -11,7 +11,7 @@
 +import { finishSurfaceTiming } from "./finish-surface-timing"
 +import type { FlexibleSignalState } from "./flexible-signal-state"
 +import { joinSignalEscapes } from "./join-signal-escapes"
-+import type { RepairedBusDogbones } from "./repair-bus-dogbones"
++import { signalWidth, type RepairedBusDogbones } from "./repair-bus-dogbones"
 +import type {
 +  Obstacle,
 +  SimpleRouteJson,
@@ -20,7 +20,7 @@
 +  Wire,
 +} from "./types"
 +
-+function getLattice(
++function getBgaLattice(
 +  input: SimpleRouteJson,
 +): { center: Obstacle["center"]; pitch: number } | null {
 +  const groups = Map.groupBy(
@@ -155,12 +155,23 @@
 +  const completedNames = new Set(
 +    completed.map((trace) => trace.connection_name),
 +  )
-+  const connections = native.connections.filter(
-+    (connection) => !completedNames.has(connection.name),
-+  )
++  const connections = native.connections
++    .filter((connection) => !completedNames.has(connection.name))
++    .map((connection) => ({
++      ...connection,
++      nominalTraceWidth: signalWidth(native, connection),
++    }))
 +  if (
 +    !connections.length ||
-+    connections.some((connection) => connection.pointsToConnect.length !== 2)
++    connections.some(
++      (connection) =>
++        connection.pointsToConnect.length !== 2 ||
++        connection.pointsToConnect.some(
++          (point) =>
++            (point.layer !== "top" && point.layer !== "bottom") ||
++            !(point.pcb_port_id ?? point.pointId),
++        ),
++    )
 +  )
 +    return null
 +  const layers = effectiveCarrierLayers(native, connections[0])
@@ -173,7 +184,7 @@
 +    )
 +  )
 +    return null
-+  const bga = getLattice(native)
++  const bga = getBgaLattice(native)
 +  if (!bga) return null
 +  const fixed = completed.map((trace) =>
 +    joinSignalEscapes(
@@ -230,7 +241,13 @@
 +      }),
 +  )
 +  if (!solver.solved) return null
-+  const routed = solver.getOutput()
++  const routed: Trace[] = solver.getOutput().map((trace) => ({
++    ...trace,
++    route: trace.route.map((point) => {
++      if (point.route_type !== "via") return point
++      return { ...point, layers: point.layers ?? physical }
++    }),
++  }))
 +  for (const [index, trace] of routed.entries()) {
 +    const copper = fixedCopper({
 +      ...native,
@@ -311,41 +328,3 @@
    minViaEdgeToPadEdgeClearance?: number
    minBoardEdgeClearance?: number
    outline?: Point[]
---- a/lib/vector-scene.ts
-+++ b/lib/vector-scene.ts
-@@ -1,3 +1,7 @@
-+import {
-+  getCopperLayerNames,
-+  getRouteViaSpanLayers,
-+} from "@tscircuit/fanout-solver"
- import { getConnectionCopperOwners } from "./get-connection-copper-owners"
- import {
-   applyToPoint,
-@@ -105,19 +109,20 @@
-               },
-       })
-   }
--  const layers = Array.from({ length: input.layerCount }, (_, i) =>
--    i === 0 ? "top" : i === input.layerCount - 1 ? "bottom" : `inner${i}`,
--  )
-+  const layers = getCopperLayerNames(input.layerCount)
-   for (const t of input.traces ?? [])
-     for (let i = 0; i < t.route.length; i++) {
-       const p = t.route[i],
-         q = t.route[i + 1],
-         owners = [t.connection_name ?? "", t.source_trace_id ?? ""]
-       if (p.route_type === "via") {
--        const a = layers.indexOf(p.from_layer),
--          b = layers.indexOf(p.to_layer)
--        for (const layer of p.layers ??
--          layers.slice(Math.min(a, b), Math.max(a, b) + 1))
-+        for (const layer of getRouteViaSpanLayers({
-+          fromLayer: p.from_layer,
-+          toLayer: p.to_layer,
-+          layers: p.layers,
-+          layerNames: layers,
-+          allowBlindAndBuriedVias: input.allowBlindAndBuriedVias ?? true,
-+        }))
-           result.push({
-             a: p,
-             b: p,

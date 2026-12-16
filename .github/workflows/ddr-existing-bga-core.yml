@@ -54,6 +54,7 @@ jobs:
           python3 - <<'PY2'
           from pathlib import Path
           p=Path('bus-head/lib/finish-surface-timing.ts');s=p.read_text();s=s.replace('  } catch {\n    return null','  } catch(error) {\n    console.log("BGA_FINISH_ERROR:"+String(error));\n    return null');p.write_text(s)
+          p=Path('bus-head/lib/bus-lanes-pipeline-solver.ts');s=p.read_text().replace('} catch (error) {','} catch (error) {console.log("BGA_PIPELINE_ERROR:"+String(error));');p.write_text(s)
           PY2
       - name: Observe native stage boundaries
         run: python3 analysis/scripts/analysis/observe-native-stages.py bus-head
@@ -94,7 +95,7 @@ jobs:
               path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
 
           PY
-      - name: Run full Core controls after ordinary wire-run cleanup
+      - name: Run complete Core request with the existing BGA adapter
         working-directory: analysis
         run: |
           mkdir -p "$GITHUB_WORKSPACE/results"
@@ -113,7 +114,7 @@ jobs:
           for side in ['base','head']:
               path=Path('../results')/side/os.environ['CIRCUIT']/'render.log'
               for line in path.read_text().splitlines():
-                  if any(tag in line for tag in ['NATIVE_STAGE:','BGA_CONTROL_','BGA_FINISH_ERROR:','TERMINAL_COST_PIPELINE:']): print('BGA_CORE_'+side+':'+line)
+                  if any(tag in line for tag in ['NATIVE_STAGE:','BGA_CONTROL_','BGA_FINISH_ERROR:','BGA_PIPELINE_ERROR:','TERMINAL_COST_PIPELINE:']): print('BGA_CORE_'+side+':'+line)
           PY2
       - name: Require complete connectivity and physical DRC plus native timing and coupling
         working-directory: analysis
