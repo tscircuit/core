@@ -42,8 +42,11 @@ jobs:
               path=Path('.runtime')/side/'node_modules/@tscircuit/core/dist/index.js';text=path.read_text()
               if side=='head':
                   start=text.index('function* negotiateLanes(');end=text.index('  const candidates = new RouteCandidatePool',start);part=text[start:end]
-                  before='for (const bus of input.buses ?? []) {'
-                  after='for (const bus of (input.buses ?? []).filter(hasBusLengthConstraints)) {'
+                  before='const limit = ('
+                  after='const limit = hasBusLengthConstraints(bus) ? ('
+                  assert part.count(before)==1;part=part.replace(before,after)
+                  before=')\n    );\n    for (const member'
+                  after=')\n    ) : Infinity;\n    for (const member'
                   assert part.count(before)==1;part=part.replace(before,after)
                   text=text[:start]+part+text[end:]
               text+='\n              const branchOwnershipStep=BusLanesPipelineSolver.prototype._step;\n              BusLanesPipelineSolver.prototype._step=function(){const result=branchOwnershipStep.call(this);if(this.failed||this.iterations%10000===0)console.log("BRANCH_OWNERSHIP_STATE:"+JSON.stringify({phase:this.phase,connections:this.routingInput.connections.length,iterations:this.iterations,failed:this.failed,error:this.failureCode,routed:this.child?.traces?.length,fixed:this.routingInput.traces?.length}));return result;};\n'
