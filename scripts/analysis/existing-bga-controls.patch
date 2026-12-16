@@ -1,0 +1,2558 @@
+--- /dev/null
++++ b/lib/route-bga-controls.ts
+@@ -0,0 +1,213 @@
++import { BgaEscapeRoutingSolver } from "@tscircuit/bga-escape-routing-solver";
++import { getCopperLayerNames } from "@tscircuit/fanout-solver";
++import { effectiveCarrierLayers } from "./effective-carrier-layers";
++import { finishSurfaceTiming } from "./finish-surface-timing";
++import type { FlexibleSignalState } from "./flexible-signal-state";
++import { joinSignalEscapes } from "./join-signal-escapes";
++import type { RepairedBusDogbones } from "./repair-bus-dogbones";
++import type {
++	Obstacle,
++	SimpleRouteJson,
++	SolverOptions,
++	Trace,
++	Wire,
++} from "./types";
++
++function getLattice(
++	input: SimpleRouteJson,
++): { center: Obstacle["center"]; pitch: number } | null {
++	const groups = Map.groupBy(
++		input.obstacles.filter((pad) => pad.shape === "circle" && pad.componentId),
++		(pad) =>
++			JSON.stringify([pad.componentId, pad.width, pad.height, pad.layers]),
++	);
++	const pads = [...groups.values()].sort((a, b) => b.length - a.length)[0];
++	if (!pads || pads.length < 4) return null;
++	const xs = [
++		...new Set(pads.map((pad) => Number(pad.center.x.toFixed(8)))),
++	].sort((a, b) => a - b);
++	const ys = [
++		...new Set(pads.map((pad) => Number(pad.center.y.toFixed(8)))),
++	].sort((a, b) => a - b);
++	if (xs.length < 2 || ys.length < 2) return null;
++	const pitch =
++		Math.round(
++			Math.min(
++				...xs.slice(1).map((x, i) => x - xs[i]),
++				...ys.slice(1).map((y, i) => y - ys[i]),
++			) * 1e6,
++		) / 1e6;
++	if (pitch <= 0) return null;
++	const center = pads[0].center;
++	if (
++		pads.some((pad) =>
++			[pad.center.x - center.x, pad.center.y - center.y].some(
++				(offset) =>
++					Math.abs(offset / pitch - Math.round(offset / pitch)) > 1e-6,
++			),
++		)
++	)
++		return null;
++	return { center, pitch };
++}
++
++function splitCarrier(
++	trace: Trace,
++): { carrier: Trace; escapes: Trace[] } | null {
++	const firstVia = trace.route.findIndex((point) => point.route_type === "via");
++	if (firstVia < 0)
++		return {
++			carrier: trace,
++			escapes: [trace.route[0], trace.route.at(-1)!].map((point, end) => ({
++				...trace,
++				pcb_trace_id: `${trace.pcb_trace_id}_escape_${end}`,
++				route: [point],
++			})),
++		};
++	const start = firstVia + 1;
++	let end = start;
++	while (end < trace.route.length && trace.route[end].route_type === "wire")
++		end++;
++	if (end - start < 2) return null;
++	const carrier = { ...trace, route: trace.route.slice(start, end) };
++	const suffix = trace.route
++		.slice(end - 1)
++		.toReversed()
++		.map((point) => {
++			if (point.route_type === "wire") return point;
++			return {
++				...point,
++				from_layer: point.to_layer,
++				to_layer: point.from_layer,
++			};
++		});
++	return {
++		carrier,
++		escapes: [trace.route.slice(0, start + 1), suffix].map((route, end) => ({
++			...trace,
++			pcb_trace_id: `${trace.pcb_trace_id}_escape_${end}`,
++			route,
++		})),
++	};
++}
++
++/** Private full-board control: reuse the existing BGA solver around matched copper. */
++export function* routeBgaControls({
++	native,
++	previous,
++	options,
++}: {
++	native: SimpleRouteJson;
++	previous: FlexibleSignalState;
++	options: SolverOptions;
++}): Generator<void, RepairedBusDogbones | null> {
++	if (native.layerCount < 4) return null;
++	const completed = [...previous.retained, ...previous.traces];
++	const completedNames = new Set(
++		completed.map((trace) => trace.connection_name),
++	);
++	const connections = native.connections.filter(
++		(connection) => !completedNames.has(connection.name),
++	);
++	if (
++		!connections.length ||
++		connections.some((connection) => connection.pointsToConnect.length !== 2)
++	)
++		return null;
++	const layers = effectiveCarrierLayers(native, connections[0]);
++	if (!layers.some((layer) => /^inner\d+$/.test(layer))) return null;
++	if (
++		connections.some(
++			(connection) =>
++				JSON.stringify(effectiveCarrierLayers(native, connection)) !==
++				JSON.stringify(layers),
++		)
++	)
++		return null;
++	const bga = getLattice(native);
++	if (!bga) return null;
++	const fixed = completed.map((trace) =>
++		joinSignalEscapes(
++			trace,
++			previous.escapes.filter(
++				(escape) => escape.connection_name === trace.connection_name,
++			),
++		),
++	);
++	const physical = getCopperLayerNames(native.layerCount);
++	const solver = new BgaEscapeRoutingSolver({
++		board: {
++			bounds: native.bounds,
++			layerCount: native.layerCount,
++			minTraceWidth: native.minTraceWidth,
++			minBoardEdgeClearance: native.minBoardEdgeClearance,
++			minPadEdgeToPadEdgeClearance: native.minPadEdgeToPadEdgeClearance,
++			minViaHoleEdgeToViaHoleEdgeClearance:
++				native.minViaHoleEdgeToViaHoleEdgeClearance,
++			traceClearance:
++				native.minTraceToPadEdgeClearance ??
++				native.defaultObstacleMargin ??
++				0.075,
++			viaToPadClearance:
++				native.minViaEdgeToPadEdgeClearance ??
++				native.minTraceToPadEdgeClearance ??
++				0.075,
++			via: {
++				padDiameter: native.minViaPadDiameter ?? 0.6,
++				holeDiameter: native.minViaHoleDiameter ?? 0.3,
++			},
++			obstacles: native.obstacles.map((pad) => ({ ...pad, type: "rect" })),
++			connections,
++			fixedTraces: [...(native.traces ?? []), ...fixed] as never,
++		},
++		bga,
++		pointPairs: connections,
++		signalLayers: layers.map((layer) => physical.indexOf(layer)),
++	});
++	while (!solver.solved && !solver.failed) {
++		solver.step();
++		yield;
++	}
++	console.log(
++		"BGA_CONTROL_SOLVE:" +
++			JSON.stringify({
++				solved: solver.solved,
++				error: solver.error,
++				stats: solver.stats,
++			}),
++	);
++	if (!solver.solved) return null;
++	const split = solver.getOutput().map(splitCarrier);
++	if (split.some((piece) => !piece)) return null;
++	const carriers = split.map((piece) => piece!.carrier);
++	const escapes = [
++		...previous.escapes,
++		...split.flatMap((piece) => piece!.escapes),
++	];
++	const all = [...completed, ...carriers];
++	const pending: SimpleRouteJson = {
++		...native,
++		traces: [...(native.traces ?? []), ...escapes],
++		connections: native.connections.map((connection) => {
++			const carrier = all.find(
++				(trace) => trace.connection_name === connection.name,
++			)!;
++			return {
++				...connection,
++				pointsToConnect: [carrier.route[0], carrier.route.at(-1)!] as Wire[],
++			};
++		}),
++	};
++	const finished = yield* finishSurfaceTiming(
++		{ native, pending, retained: completed, traces: carriers, escapes },
++		options,
++		{ preserveTiming: true },
++	);
++	console.log("BGA_CONTROL_FINISH:" + JSON.stringify({ accepted: !!finished }));
++	if (!finished) return null;
++	return {
++		input: finished.pending,
++		traces: [...finished.retained, ...finished.traces],
++		escapes: finished.escapes,
++	};
++}
+--- a/lib/route-fresh-surface-buses.ts
++++ b/lib/route-fresh-surface-buses.ts
+@@ -1,1051 +1,1069 @@
+-import { hasSharedPairNets } from "./has-shared-pair-nets"
+-import { hasBusLengthConstraints } from "./route-lengths"
+-import { planNativePairSeed } from "./plan-native-pair-seed"
+-import { routeSurfaceOrdinarySignals } from "./route-surface-ordinary-signals"
+-import { finishSurfaceTiming } from "./finish-surface-timing"
+-import { insertNativeSurfaceSignal } from "./insert-native-surface-signal"
+-import { surfaceBusShortcutCandidates } from "./surface-bus-shortcuts"
+-import { insertSurfaceSignal } from "./insert-surface-signal"
+-import { surfaceBridgeEligible } from "./route-surface-bridge"
+-import { routeAlternateSignalDogbones } from "./alternate-signal-dogbones"
+-import { CopperConflictIndex } from "./copper-conflict-index"
+-import { generatedEscapeHolesConflict } from "./expanded-signal-sites"
++import { routeBgaControls } from "./route-bga-controls";
++import { hasSharedPairNets } from "./has-shared-pair-nets";
++import { hasBusLengthConstraints } from "./route-lengths";
++import { planNativePairSeed } from "./plan-native-pair-seed";
++import { routeSurfaceOrdinarySignals } from "./route-surface-ordinary-signals";
++import { finishSurfaceTiming } from "./finish-surface-timing";
++import { insertNativeSurfaceSignal } from "./insert-native-surface-signal";
++import { surfaceBusShortcutCandidates } from "./surface-bus-shortcuts";
++import { insertSurfaceSignal } from "./insert-surface-signal";
++import { surfaceBridgeEligible } from "./route-surface-bridge";
++import { routeAlternateSignalDogbones } from "./alternate-signal-dogbones";
++import { CopperConflictIndex } from "./copper-conflict-index";
++import { generatedEscapeHolesConflict } from "./expanded-signal-sites";
+ import {
+-  expandSignalSitePocket,
+-  findViaAwareSignalPocket,
+-} from "./find-signal-site-pocket"
+-import { signalLayers, type FlexibleSignalState } from "./flexible-signal-state"
+-import { negotiateSignalSites } from "./negotiate-signal-sites"
+-import { negotiateSurfaceRoutes } from "./negotiate-surface-routes"
+-import { pairCouplingReports } from "./pair-coupling"
+-import { prepareSurfaceTimingBanks } from "./prepare-surface-timing-banks"
++	expandSignalSitePocket,
++	findViaAwareSignalPocket,
++} from "./find-signal-site-pocket";
+ import {
+-  type PairCorridorPlan,
+-  planSharedPairCorridors,
+-} from "./plan-shared-pair-corridors"
+-import { retargetGeneratedEscape } from "./retarget-generated-escape"
++	signalLayers,
++	type FlexibleSignalState,
++} from "./flexible-signal-state";
++import { negotiateSignalSites } from "./negotiate-signal-sites";
++import { negotiateSurfaceRoutes } from "./negotiate-surface-routes";
++import { pairCouplingReports } from "./pair-coupling";
++import { prepareSurfaceTimingBanks } from "./prepare-surface-timing-banks";
+ import {
+-  ownedSignalEscapes,
+-  signalDogboneOptions,
+-  type RepairedBusDogbones,
+-} from "./repair-bus-dogbones"
+-import { runBoundedRouting } from "./run-bounded-routing"
+-import { fixedCopper } from "./vector-scene"
++	type PairCorridorPlan,
++	planSharedPairCorridors,
++} from "./plan-shared-pair-corridors";
++import { retargetGeneratedEscape } from "./retarget-generated-escape";
++import {
++	ownedSignalEscapes,
++	signalDogboneOptions,
++	type RepairedBusDogbones,
++} from "./repair-bus-dogbones";
++import { runBoundedRouting } from "./run-bounded-routing";
++import { fixedCopper } from "./vector-scene";
+ import type {
+-  ConnectionName,
+-  SimpleRouteJson,
+-  SolverOptions,
+-  Trace,
+-  Wire,
+-} from "./types"
++	ConnectionName,
++	SimpleRouteJson,
++	SolverOptions,
++	Trace,
++	Wire,
++} from "./types";
+ 
+ export interface SurfaceRoutingSeed {
+-  phase: "timing" | "controls"
+-  state: FlexibleSignalState
+-  controlOrdersComplete?: boolean
++	phase: "timing" | "controls";
++	state: FlexibleSignalState;
++	controlOrdersComplete?: boolean;
+ }
+ export interface SurfaceSeedOptions {
+-  maxControlAttempts?: number
+-  maxControlIterations?: number
++	maxControlAttempts?: number;
++	maxControlIterations?: number;
+ }
+ 
+ /** Choose fresh surface sites before committing independent control dogbones.
+  * Complete results still pass matching and physical coupling; partial computed
+  * seeds expose compatible copper to a later joint surface negotiation. */
+ export function* routeFreshSurfaceBuses(
+-  native: SimpleRouteJson,
+-  allocation: SimpleRouteJson,
+-  originalEscapes: Trace[],
+-  terminalLayers: ReadonlyMap<ConnectionName, string[]>,
+-  options: SolverOptions,
++	native: SimpleRouteJson,
++	allocation: SimpleRouteJson,
++	originalEscapes: Trace[],
++	terminalLayers: ReadonlyMap<ConnectionName, string[]>,
++	options: SolverOptions,
+ ): Generator<void, RepairedBusDogbones | null> {
+-  const needsCoupledRouting = native.differentialPairs?.some(
+-    (pair) =>
+-      pair.traceGap !== undefined || pair.maxUncoupledLength !== undefined,
+-  )
+-  const needsBusMatching = native.buses?.some(
+-    (bus) => bus.connectionNames.length > 1 && bus.maxLengthSkew !== undefined,
+-  )
+-  if (!needsCoupledRouting && !needsBusMatching) {
+-    const joint = yield* negotiateSurfaceRoutes(native, {
+-      native,
+-      pending: native,
+-      retained: [],
+-      traces: [],
+-      escapes: [],
+-    })
+-    if (!joint) return null
+-    const finished = yield* finishSurfaceTiming(joint, options)
+-    if (!finished) return null
+-    return {
+-      input: finished.pending,
+-      traces: [...finished.retained, ...finished.traces],
+-      escapes: finished.escapes,
+-    }
+-  }
+-  const seeds = routeFreshSurfaceSeeds(
+-    native,
+-    allocation,
+-    originalEscapes,
+-    terminalLayers,
+-    options,
+-  )
+-  let next = seeds.next()
+-  let matchedTiming: FlexibleSignalState | undefined
+-  try {
+-    while (!next.done) {
+-      const candidate = next.value
+-      if (candidate?.phase === "timing") {
+-        matchedTiming = candidate.state
+-      }
+-      if (
+-        candidate &&
+-        carrierCount(candidate.state) === native.connections.length
+-      ) {
+-        const finished = yield* finishSurfaceTiming(candidate.state, options, {
+-          preserveTiming: true,
+-        })
+-        if (finished)
+-          return {
+-            input: finished.pending,
+-            traces: [...finished.retained, ...finished.traces],
+-            escapes: finished.escapes,
+-          }
+-      }
+-      // Keep joint site negotiation first when the native bridge cannot
+-      // seed control routes. Other controls can supply a useful warm start.
+-      const needsJointSites =
+-        candidate?.phase === "timing" &&
+-        native.connections.every(
+-          (connection) =>
+-            candidate.state.native.connections.some(
+-              (timed) => timed.name === connection.name,
+-            ) || !surfaceBridgeEligible(native, connection),
+-        )
+-      if (candidate && (candidate.controlOrdersComplete || needsJointSites)) {
+-        if (matchedTiming && candidate.controlOrdersComplete) {
+-          const timing = yield* prepareSurfaceTimingBanks(
+-            native,
+-            candidate.state,
+-            matchedTiming,
+-            { solverOptions: options },
+-          )
+-          if (timing) {
+-            const joint = yield* negotiateSurfaceRoutes(
+-              native,
+-              mergeTimingCheckpoint(native, candidate.state, timing),
+-              {
+-                frozenConnectionNames: new Set(
+-                  timing.native.connections.map(
+-                    (connection) => connection.name,
+-                  ),
+-                ),
+-              },
+-            )
+-            if (joint) {
+-              const finished = yield* finishSurfaceTiming(joint, options, {
+-                preserveTiming: true,
+-              })
+-              if (finished)
+-                return {
+-                  input: finished.pending,
+-                  traces: [...finished.retained, ...finished.traces],
+-                  escapes: finished.escapes,
+-                }
+-            }
+-          }
+-        }
+-        const joint = yield* negotiateSurfaceRoutes(native, candidate.state)
+-        if (joint) {
+-          const finished = yield* finishSurfaceTiming(joint, options, {
+-            preserveTiming: true,
+-          })
+-          if (finished)
+-            return {
+-              input: finished.pending,
+-              traces: [...finished.retained, ...finished.traces],
+-              escapes: finished.escapes,
+-            }
+-        }
+-      }
+-      yield
+-      next = seeds.next()
+-    }
+-  } finally {
+-    if (!next.done) seeds.return(null)
+-  }
+-  return null
++	const needsCoupledRouting = native.differentialPairs?.some(
++		(pair) =>
++			pair.traceGap !== undefined || pair.maxUncoupledLength !== undefined,
++	);
++	const needsBusMatching = native.buses?.some(
++		(bus) => bus.connectionNames.length > 1 && bus.maxLengthSkew !== undefined,
++	);
++	if (!needsCoupledRouting && !needsBusMatching) {
++		const joint = yield* negotiateSurfaceRoutes(native, {
++			native,
++			pending: native,
++			retained: [],
++			traces: [],
++			escapes: [],
++		});
++		if (!joint) return null;
++		const finished = yield* finishSurfaceTiming(joint, options);
++		if (!finished) return null;
++		return {
++			input: finished.pending,
++			traces: [...finished.retained, ...finished.traces],
++			escapes: finished.escapes,
++		};
++	}
++	const seeds = routeFreshSurfaceSeeds(
++		native,
++		allocation,
++		originalEscapes,
++		terminalLayers,
++		options,
++	);
++	let next = seeds.next();
++	let matchedTiming: FlexibleSignalState | undefined;
++	try {
++		while (!next.done) {
++			const candidate = next.value;
++			if (candidate?.phase === "timing") {
++				matchedTiming = candidate.state;
++				const bga = yield* routeBgaControls({
++					native,
++					previous: candidate.state,
++					options,
++				});
++				if (bga) return bga;
++			}
++			if (
++				candidate &&
++				carrierCount(candidate.state) === native.connections.length
++			) {
++				const finished = yield* finishSurfaceTiming(candidate.state, options, {
++					preserveTiming: true,
++				});
++				if (finished)
++					return {
++						input: finished.pending,
++						traces: [...finished.retained, ...finished.traces],
++						escapes: finished.escapes,
++					};
++			}
++			// Keep joint site negotiation first when the native bridge cannot
++			// seed control routes. Other controls can supply a useful warm start.
++			const needsJointSites =
++				candidate?.phase === "timing" &&
++				native.connections.every(
++					(connection) =>
++						candidate.state.native.connections.some(
++							(timed) => timed.name === connection.name,
++						) || !surfaceBridgeEligible(native, connection),
++				);
++			if (candidate && (candidate.controlOrdersComplete || needsJointSites)) {
++				if (matchedTiming && candidate.controlOrdersComplete) {
++					const timing = yield* prepareSurfaceTimingBanks(
++						native,
++						candidate.state,
++						matchedTiming,
++						{ solverOptions: options },
++					);
++					if (timing) {
++						const joint = yield* negotiateSurfaceRoutes(
++							native,
++							mergeTimingCheckpoint(native, candidate.state, timing),
++							{
++								frozenConnectionNames: new Set(
++									timing.native.connections.map(
++										(connection) => connection.name,
++									),
++								),
++							},
++						);
++						if (joint) {
++							const finished = yield* finishSurfaceTiming(joint, options, {
++								preserveTiming: true,
++							});
++							if (finished)
++								return {
++									input: finished.pending,
++									traces: [...finished.retained, ...finished.traces],
++									escapes: finished.escapes,
++								};
++						}
++					}
++				}
++				const joint = yield* negotiateSurfaceRoutes(native, candidate.state);
++				if (joint) {
++					const finished = yield* finishSurfaceTiming(joint, options, {
++						preserveTiming: true,
++					});
++					if (finished)
++						return {
++							input: finished.pending,
++							traces: [...finished.retained, ...finished.traces],
++							escapes: finished.escapes,
++						};
++				}
++			}
++			yield;
++			next = seeds.next();
++		}
++	} finally {
++		if (!next.done) seeds.return(null);
++	}
++	return null;
+ }
+ 
+ /** Keep computed untimed choices as candidates while replacing complete owned
+  * timing tuples. The joint negotiator rechecks those controls against the new
+  * timing copper before admitting them to its candidate pool. */
+ function mergeTimingCheckpoint(
+-  native: SimpleRouteJson,
+-  previous: FlexibleSignalState,
+-  timing: FlexibleSignalState,
++	native: SimpleRouteJson,
++	previous: FlexibleSignalState,
++	timing: FlexibleSignalState,
+ ): FlexibleSignalState {
+-  const timingNames = new Set(
+-    timing.native.connections.map((connection) => connection.name),
+-  )
+-  const untimed = [...previous.retained, ...previous.traces].filter(
+-    (trace) => !timingNames.has(trace.connection_name!),
+-  )
+-  const carriers = [...timing.retained, ...timing.traces, ...untimed]
+-  const escapes = [
+-    ...timing.escapes,
+-    ...previous.escapes.filter(
+-      (trace) => !timingNames.has(trace.connection_name!),
+-    ),
+-  ]
+-  return {
+-    native,
+-    pending: carrierInput(native, carriers, escapes),
+-    escapes,
+-    retained: timing.retained,
+-    traces: [...timing.traces, ...untimed],
+-  }
++	const timingNames = new Set(
++		timing.native.connections.map((connection) => connection.name),
++	);
++	const untimed = [...previous.retained, ...previous.traces].filter(
++		(trace) => !timingNames.has(trace.connection_name!),
++	);
++	const carriers = [...timing.retained, ...timing.traces, ...untimed];
++	const escapes = [
++		...timing.escapes,
++		...previous.escapes.filter(
++			(trace) => !timingNames.has(trace.connection_name!),
++		),
++	];
++	return {
++		native,
++		pending: carrierInput(native, carriers, escapes),
++		escapes,
++		retained: timing.retained,
++		traces: [...timing.traces, ...untimed],
++	};
+ }
+ 
+ /** Emit a strictly matched timing checkpoint before controls, then compatible
+  * control prefixes after each ordering pass. Preserve the greatest computed
+  * partial so a failed insertion does not discard its physical route choices. */
+ export function* routeFreshSurfaceSeeds(
+-  native: SimpleRouteJson,
+-  allocation: SimpleRouteJson,
+-  originalEscapes: Trace[],
+-  terminalLayers: ReadonlyMap<ConnectionName, string[]>,
+-  options: SolverOptions,
+-  seedOptions: SurfaceSeedOptions = {},
++	native: SimpleRouteJson,
++	allocation: SimpleRouteJson,
++	originalEscapes: Trace[],
++	terminalLayers: ReadonlyMap<ConnectionName, string[]>,
++	options: SolverOptions,
++	seedOptions: SurfaceSeedOptions = {},
+ ): Generator<void | SurfaceRoutingSeed, FlexibleSignalState | null> {
+-  const pairNames = new Set(
+-    native.differentialPairs?.flatMap((pair) => pair.connectionNames),
+-  )
+-  const timingNames = new Set(
+-    native.buses
+-      ?.filter(hasBusLengthConstraints)
+-      .flatMap((bus) => bus.connectionNames),
+-  )
+-  for (const pair of native.differentialPairs ?? [])
+-    if (
+-      pair.maxUncoupledLength !== undefined ||
+-      pair.connectionNames.some((name) => timingNames.has(name))
+-    )
+-      for (const name of pair.connectionNames) timingNames.add(name)
+-  const timing = scopeInput(native, timingNames)
+-  const timingPairs = new Set(
+-    timing.differentialPairs?.flatMap((pair) => pair.connectionNames),
+-  )
+-  const controls = native.connections.filter(
+-    (connection) =>
+-      !timingNames.has(connection.name) && !pairNames.has(connection.name),
+-  )
+-  controls.sort(
+-    (first, second) =>
+-      (terminalLayers.get(first.name)?.length ?? 1) -
+-      (terminalLayers.get(second.name)?.length ?? 1),
+-  )
+-  const firstNativeControl = controls.find((connection) =>
+-    surfaceBridgeEligible(native, connection),
+-  )
+-  const pairEscapes = originalEscapes.filter((trace) =>
+-    timingPairs.has(trace.connection_name!),
+-  )
+-  const timingAllocation: SimpleRouteJson = {
+-    ...timing,
+-    connections: allocation.connections.filter((connection) =>
+-      timingNames.has(connection.name),
+-    ),
+-    traces: [...(native.traces ?? []), ...pairEscapes],
+-  }
+-  let pairAllocation = timingAllocation
+-  if (hasSharedPairNets(native))
+-    pairAllocation = { ...allocation, traces: timingAllocation.traces }
+-  const plans = freshPairPlans({
+-    native,
+-    allocation: pairAllocation,
+-    escapes: pairEscapes,
+-    terminalLayers,
+-  })
+-  let plan = plans.next()
+-  let greatest: FlexibleSignalState | null = null
+-  try {
+-    while (!plan.done) {
+-      if (!plan.value) {
+-        yield
+-        plan = plans.next()
+-        continue
+-      }
+-      const paired: Trace[] = plan.value.traces
+-      const ordinaryNames = new Set(
+-        timing.connections
+-          .filter((connection) => !timingPairs.has(connection.name))
+-          .map((connection) => connection.name),
+-      )
+-      const selectedEscapes = plan.value.escapes.map((escape) => {
+-        const carrier = paired.find(
+-          (trace) => trace.connection_name === escape.connection_name,
+-        )!
+-        return retargetGeneratedEscape(escape, (carrier.route[0] as Wire).layer)
+-      })
+-      let state: FlexibleSignalState | null = {
+-        native: timing,
+-        pending: {
+-          ...timingAllocation,
+-          connections: timingAllocation.connections.filter((connection) =>
+-            ordinaryNames.has(connection.name),
+-          ),
+-          traces: [...(native.traces ?? []), ...selectedEscapes, ...paired],
+-        },
+-        escapes: selectedEscapes,
+-        retained: paired,
+-        traces: [],
+-      }
+-      if (ordinaryNames.size)
+-        state = yield* routeSurfaceOrdinarySignals(state, ordinaryNames, {
+-          maxSteps: plan.value.nativeSeed
+-            ? 2000000
+-            : paired.length && !plan.value.provisional
+-              ? 250000
+-              : 1500000,
+-        })
+-      if (!state) {
+-        plan = plans.next()
+-        continue
+-      }
+-      if (firstNativeControl) {
+-        state =
+-          native.allowedLayers?.length === 1
+-            ? yield* insertOrdinarySignal(
+-                native,
+-                allocation,
+-                state,
+-                firstNativeControl.name,
+-                false,
+-              )
+-            : yield* insertNativeSurfaceSignal(
+-                native,
+-                state,
+-                firstNativeControl.name,
+-              )
+-        if (!state) {
+-          plan = plans.next()
+-          continue
+-        }
+-      }
+-      for (const pair of native.differentialPairs ?? []) {
+-        if (pair.connectionNames.every((name) => timingNames.has(name)))
+-          continue
+-        state = yield* insertFreshPair(native, state, pair)
+-        if (!state) break
+-      }
+-      if (!state) {
+-        plan = plans.next()
+-        continue
+-      }
+-      const shortcuts = yield* surfaceBusShortcutCandidates(state)
+-      // A shorter candidate may consume its own tuning corridor. Each actual
+-      // checkpoint is finished independently before controls occupy that space.
+-      for (const checkpoint of shortcuts.toReversed()) {
+-        const finished = yield* finishSurfaceTiming(checkpoint, options)
+-        if (!finished) continue
+-        if (!greatest || carrierCount(finished) > carrierCount(greatest))
+-          greatest = finished
+-        yield { phase: "timing", state: finished }
+-        const controlWork = insertSurfaceControlCandidates(
+-          native,
+-          allocation,
+-          finished,
+-          controls.map((connection) => connection.name),
+-          {
+-            maxAttempts: seedOptions.maxControlAttempts ?? 3,
+-            maxIterations: seedOptions.maxControlIterations,
+-            allowPocketRepair: false,
+-          },
+-        )
+-        let control = controlWork.next()
+-        try {
+-          while (!control.done) {
+-            if (control.value) {
+-              const candidate = control.value.state
+-              if (!greatest || carrierCount(candidate) > carrierCount(greatest))
+-                greatest = candidate
+-              if (
+-                control.value.completedOrder ||
+-                carrierCount(candidate) === native.connections.length
+-              )
+-                yield { phase: "controls", state: candidate }
+-            } else yield
+-            control = controlWork.next()
+-          }
+-          if (control.value) {
+-            if (
+-              !greatest ||
+-              carrierCount(control.value) > carrierCount(greatest)
+-            )
+-              greatest = control.value
+-            yield {
+-              phase: "controls",
+-              state: control.value,
+-              controlOrdersComplete: true,
+-            }
+-          }
+-          if (
+-            control.value &&
+-            carrierCount(control.value) === native.connections.length
+-          )
+-            return control.value
+-        } finally {
+-          if (!control.done) controlWork.return(finished)
+-        }
+-      }
+-      plan = plans.next()
+-    }
+-  } finally {
+-    if (!plan.done) plans.return(undefined)
+-  }
+-  return greatest
++	const pairNames = new Set(
++		native.differentialPairs?.flatMap((pair) => pair.connectionNames),
++	);
++	const timingNames = new Set(
++		native.buses
++			?.filter(hasBusLengthConstraints)
++			.flatMap((bus) => bus.connectionNames),
++	);
++	for (const pair of native.differentialPairs ?? [])
++		if (
++			pair.maxUncoupledLength !== undefined ||
++			pair.connectionNames.some((name) => timingNames.has(name))
++		)
++			for (const name of pair.connectionNames) timingNames.add(name);
++	const timing = scopeInput(native, timingNames);
++	const timingPairs = new Set(
++		timing.differentialPairs?.flatMap((pair) => pair.connectionNames),
++	);
++	const controls = native.connections.filter(
++		(connection) =>
++			!timingNames.has(connection.name) && !pairNames.has(connection.name),
++	);
++	controls.sort(
++		(first, second) =>
++			(terminalLayers.get(first.name)?.length ?? 1) -
++			(terminalLayers.get(second.name)?.length ?? 1),
++	);
++	const firstNativeControl = controls.find((connection) =>
++		surfaceBridgeEligible(native, connection),
++	);
++	const pairEscapes = originalEscapes.filter((trace) =>
++		timingPairs.has(trace.connection_name!),
++	);
++	const timingAllocation: SimpleRouteJson = {
++		...timing,
++		connections: allocation.connections.filter((connection) =>
++			timingNames.has(connection.name),
++		),
++		traces: [...(native.traces ?? []), ...pairEscapes],
++	};
++	let pairAllocation = timingAllocation;
++	if (hasSharedPairNets(native))
++		pairAllocation = { ...allocation, traces: timingAllocation.traces };
++	const plans = freshPairPlans({
++		native,
++		allocation: pairAllocation,
++		escapes: pairEscapes,
++		terminalLayers,
++	});
++	let plan = plans.next();
++	let greatest: FlexibleSignalState | null = null;
++	try {
++		while (!plan.done) {
++			if (!plan.value) {
++				yield;
++				plan = plans.next();
++				continue;
++			}
++			const paired: Trace[] = plan.value.traces;
++			const ordinaryNames = new Set(
++				timing.connections
++					.filter((connection) => !timingPairs.has(connection.name))
++					.map((connection) => connection.name),
++			);
++			const selectedEscapes = plan.value.escapes.map((escape) => {
++				const carrier = paired.find(
++					(trace) => trace.connection_name === escape.connection_name,
++				)!;
++				return retargetGeneratedEscape(
++					escape,
++					(carrier.route[0] as Wire).layer,
++				);
++			});
++			let state: FlexibleSignalState | null = {
++				native: timing,
++				pending: {
++					...timingAllocation,
++					connections: timingAllocation.connections.filter((connection) =>
++						ordinaryNames.has(connection.name),
++					),
++					traces: [...(native.traces ?? []), ...selectedEscapes, ...paired],
++				},
++				escapes: selectedEscapes,
++				retained: paired,
++				traces: [],
++			};
++			if (ordinaryNames.size)
++				state = yield* routeSurfaceOrdinarySignals(state, ordinaryNames, {
++					maxSteps: plan.value.nativeSeed
++						? 2000000
++						: paired.length && !plan.value.provisional
++							? 250000
++							: 1500000,
++				});
++			if (!state) {
++				plan = plans.next();
++				continue;
++			}
++			if (firstNativeControl) {
++				state =
++					native.allowedLayers?.length === 1
++						? yield* insertOrdinarySignal(
++								native,
++								allocation,
++								state,
++								firstNativeControl.name,
++								false,
++							)
++						: yield* insertNativeSurfaceSignal(
++								native,
++								state,
++								firstNativeControl.name,
++							);
++				if (!state) {
++					plan = plans.next();
++					continue;
++				}
++			}
++			for (const pair of native.differentialPairs ?? []) {
++				if (pair.connectionNames.every((name) => timingNames.has(name)))
++					continue;
++				state = yield* insertFreshPair(native, state, pair);
++				if (!state) break;
++			}
++			if (!state) {
++				plan = plans.next();
++				continue;
++			}
++			const shortcuts = yield* surfaceBusShortcutCandidates(state);
++			// A shorter candidate may consume its own tuning corridor. Each actual
++			// checkpoint is finished independently before controls occupy that space.
++			for (const checkpoint of shortcuts.toReversed()) {
++				const finished = yield* finishSurfaceTiming(checkpoint, options);
++				if (!finished) continue;
++				if (!greatest || carrierCount(finished) > carrierCount(greatest))
++					greatest = finished;
++				yield { phase: "timing", state: finished };
++				const controlWork = insertSurfaceControlCandidates(
++					native,
++					allocation,
++					finished,
++					controls.map((connection) => connection.name),
++					{
++						maxAttempts: seedOptions.maxControlAttempts ?? 3,
++						maxIterations: seedOptions.maxControlIterations,
++						allowPocketRepair: false,
++					},
++				);
++				let control = controlWork.next();
++				try {
++					while (!control.done) {
++						if (control.value) {
++							const candidate = control.value.state;
++							if (!greatest || carrierCount(candidate) > carrierCount(greatest))
++								greatest = candidate;
++							if (
++								control.value.completedOrder ||
++								carrierCount(candidate) === native.connections.length
++							)
++								yield { phase: "controls", state: candidate };
++						} else yield;
++						control = controlWork.next();
++					}
++					if (control.value) {
++						if (
++							!greatest ||
++							carrierCount(control.value) > carrierCount(greatest)
++						)
++							greatest = control.value;
++						yield {
++							phase: "controls",
++							state: control.value,
++							controlOrdersComplete: true,
++						};
++					}
++					if (
++						control.value &&
++						carrierCount(control.value) === native.connections.length
++					)
++						return control.value;
++				} finally {
++					if (!control.done) controlWork.return(finished);
++				}
++			}
++			plan = plans.next();
++		}
++	} finally {
++		if (!plan.done) plans.return(undefined);
++	}
++	return greatest;
+ }
+ 
+ function carrierCount(state: FlexibleSignalState) {
+-  return state.retained.length + state.traces.length
++	return state.retained.length + state.traces.length;
+ }
+ 
+ interface SurfacePairPlan {
+-  traces: Trace[]
+-  escapes: Trace[]
+-  nativeSeed: boolean
+-  provisional: boolean
++	traces: Trace[];
++	escapes: Trace[];
++	nativeSeed: boolean;
++	provisional: boolean;
+ }
+ 
+ /** Native endpoints are an additional plan; retain all existing handoff/layer
+  * alternatives if ordinary routing cannot complete around this pair. */
+ function* freshPairPlans({
+-  native,
+-  allocation,
+-  escapes,
+-  terminalLayers,
++	native,
++	allocation,
++	escapes,
++	terminalLayers,
+ }: {
+-  native: SimpleRouteJson
+-  allocation: SimpleRouteJson
+-  escapes: Trace[]
+-  terminalLayers: ReadonlyMap<ConnectionName, string[]>
++	native: SimpleRouteJson;
++	allocation: SimpleRouteJson;
++	escapes: Trace[];
++	terminalLayers: ReadonlyMap<ConnectionName, string[]>;
+ }): Generator<SurfacePairPlan | void> {
+-  const paired = yield* planNativePairSeed(native)
+-  if (paired)
+-    yield { traces: paired, escapes: [], nativeSeed: true, provisional: false }
+-  const original = priorityPairPlans({
+-    allocation,
+-    terminalLayers,
+-    nativeInput: native,
+-    generatedEscapes: escapes,
+-  })
+-  let next = original.next()
+-  try {
+-    while (!next.done) {
+-      const plan = next.value
+-      if (plan) {
+-        yield {
+-          ...plan,
+-          escapes: plan.escapes.filter((escape) => {
+-            const trace = plan.traces.find(
+-              (trace) => trace.connection_name === escape.connection_name,
+-            )
+-            const handoff = escape.route.at(-1)
+-            return (
+-              trace &&
+-              handoff &&
+-              [trace.route[0], trace.route.at(-1)!].some(
+-                (point) =>
+-                  Math.hypot(point.x - handoff.x, point.y - handoff.y) < 1e-8,
+-              )
+-            )
+-          }),
+-          nativeSeed: false,
+-        }
+-      } else yield undefined
+-      next = original.next()
+-    }
+-  } finally {
+-    if (!next.done) original.return(undefined)
+-  }
++	const paired = yield* planNativePairSeed(native);
++	if (paired)
++		yield { traces: paired, escapes: [], nativeSeed: true, provisional: false };
++	const original = priorityPairPlans({
++		allocation,
++		terminalLayers,
++		nativeInput: native,
++		generatedEscapes: escapes,
++	});
++	let next = original.next();
++	try {
++		while (!next.done) {
++			const plan = next.value;
++			if (plan) {
++				yield {
++					...plan,
++					escapes: plan.escapes.filter((escape) => {
++						const trace = plan.traces.find(
++							(trace) => trace.connection_name === escape.connection_name,
++						);
++						const handoff = escape.route.at(-1);
++						return (
++							trace &&
++							handoff &&
++							[trace.route[0], trace.route.at(-1)!].some(
++								(point) =>
++									Math.hypot(point.x - handoff.x, point.y - handoff.y) < 1e-8,
++							)
++						);
++					}),
++					nativeSeed: false,
++				};
++			} else yield undefined;
++			next = original.next();
++		}
++	} finally {
++		if (!next.done) original.return(undefined);
++	}
+ }
+ 
+ function* priorityPairPlans({
+-  allocation,
+-  terminalLayers,
+-  nativeInput,
+-  generatedEscapes,
++	allocation,
++	terminalLayers,
++	nativeInput,
++	generatedEscapes,
+ }: {
+-  allocation: SimpleRouteJson
+-  terminalLayers: ReadonlyMap<ConnectionName, string[]>
+-  nativeInput: SimpleRouteJson
+-  generatedEscapes: readonly Trace[]
++	allocation: SimpleRouteJson;
++	terminalLayers: ReadonlyMap<ConnectionName, string[]>;
++	nativeInput: SimpleRouteJson;
++	generatedEscapes: readonly Trace[];
+ }): Generator<PairCorridorPlan | undefined> {
+-  // Keep preferences first, but expose allowed alternatives to the same joint
+-  // search so incompatible preferred corridors cannot starve other layers.
+-  const preferredFirst = new Map(
+-    allocation.connections.map((connection) => [
+-      connection.name,
+-      [
+-        connection.pointsToConnect[0].layer,
+-        ...(terminalLayers.get(connection.name) ?? []).filter(
+-          (layer) => layer !== connection.pointsToConnect[0].layer,
+-        ),
+-      ],
+-    ]),
+-  )
+-  yield* planSharedPairCorridors({
+-    input: allocation,
+-    terminalLayers: preferredFirst,
+-    freshDogbones: true,
+-    preferPackageOnlyTuning: true,
+-    nativeInput,
+-    generatedEscapes,
+-  })
++	// Keep preferences first, but expose allowed alternatives to the same joint
++	// search so incompatible preferred corridors cannot starve other layers.
++	const preferredFirst = new Map(
++		allocation.connections.map((connection) => [
++			connection.name,
++			[
++				connection.pointsToConnect[0].layer,
++				...(terminalLayers.get(connection.name) ?? []).filter(
++					(layer) => layer !== connection.pointsToConnect[0].layer,
++				),
++			],
++		]),
++	);
++	yield* planSharedPairCorridors({
++		input: allocation,
++		terminalLayers: preferredFirst,
++		freshDogbones: true,
++		preferPackageOnlyTuning: true,
++		nativeInput,
++		generatedEscapes,
++	});
+ }
+ 
+ function scopeInput(
+-  input: SimpleRouteJson,
+-  names: ReadonlySet<string>,
++	input: SimpleRouteJson,
++	names: ReadonlySet<string>,
+ ): SimpleRouteJson {
+-  return {
+-    ...input,
+-    connections: input.connections.filter((connection) =>
+-      names.has(connection.name),
+-    ),
+-    buses: input.buses
+-      ?.map((bus) => ({
+-        ...bus,
+-        connectionNames: bus.connectionNames.filter((name) => names.has(name)),
+-        lengthMatchingPaths: bus.lengthMatchingPaths?.filter((path) =>
+-          names.has(path.connectionName),
+-        ),
+-      }))
+-      .filter((bus) => bus.connectionNames.length),
+-    differentialPairs: input.differentialPairs?.filter((pair) =>
+-      pair.connectionNames.every((name) => names.has(name)),
+-    ),
+-  }
++	return {
++		...input,
++		connections: input.connections.filter((connection) =>
++			names.has(connection.name),
++		),
++		buses: input.buses
++			?.map((bus) => ({
++				...bus,
++				connectionNames: bus.connectionNames.filter((name) => names.has(name)),
++				lengthMatchingPaths: bus.lengthMatchingPaths?.filter((path) =>
++					names.has(path.connectionName),
++				),
++			}))
++			.filter((bus) => bus.connectionNames.length),
++		differentialPairs: input.differentialPairs?.filter((pair) =>
++			pair.connectionNames.every((name) => names.has(name)),
++		),
++	};
+ }
+ 
+ function carrierInput(
+-  native: SimpleRouteJson,
+-  traces: Trace[],
+-  escapes: Trace[],
++	native: SimpleRouteJson,
++	traces: Trace[],
++	escapes: Trace[],
+ ): SimpleRouteJson {
+-  const byName = new Map(traces.map((trace) => [trace.connection_name, trace]))
+-  return {
+-    ...native,
+-    connections: native.connections.map((connection) => {
+-      const trace = byName.get(connection.name)
+-      return trace
+-        ? {
+-            ...connection,
+-            pointsToConnect: [trace.route[0], trace.route.at(-1)!] as Wire[],
+-          }
+-        : connection
+-    }),
+-    traces: [...(native.traces ?? []), ...escapes],
+-  }
++	const byName = new Map(traces.map((trace) => [trace.connection_name, trace]));
++	return {
++		...native,
++		connections: native.connections.map((connection) => {
++			const trace = byName.get(connection.name);
++			return trace
++				? {
++						...connection,
++						pointsToConnect: [trace.route[0], trace.route.at(-1)!] as Wire[],
++					}
++				: connection;
++		}),
++		traces: [...(native.traces ?? []), ...escapes],
++	};
+ }
+ 
+ export interface SurfaceControlCandidate {
+-  state: FlexibleSignalState
+-  completedOrder: boolean
++	state: FlexibleSignalState;
++	completedOrder: boolean;
+ }
+ 
+ /** Preserve compatible partial progress under an explicit insertion budget.
+  * Each ordering attempt still starts from the unchanged timing checkpoint. */
+ export function* insertSurfaceControlCandidates(
+-  full: SimpleRouteJson,
+-  allocation: SimpleRouteJson,
+-  previous: FlexibleSignalState,
+-  names: string[],
+-  options: {
+-    maxAttempts?: number
+-    maxIterations?: number
+-    allowPocketRepair?: boolean
+-  } = {},
++	full: SimpleRouteJson,
++	allocation: SimpleRouteJson,
++	previous: FlexibleSignalState,
++	names: string[],
++	options: {
++		maxAttempts?: number;
++		maxIterations?: number;
++		allowPocketRepair?: boolean;
++	} = {},
+ ): Generator<void | SurfaceControlCandidate, FlexibleSignalState> {
+-  const work = surfaceControlCandidates(
+-    full,
+-    allocation,
+-    previous,
+-    names,
+-    options.maxAttempts ?? 5,
+-    options.allowPocketRepair ?? true,
+-  )
+-  let next = work.next()
+-  let greatest = previous
+-  let iterations = 0
+-  try {
+-    while (!next.done && iterations++ < (options.maxIterations ?? Infinity)) {
+-      if (next.value && carrierCount(next.value.state) > carrierCount(greatest))
+-        greatest = next.value.state
+-      yield next.value
+-      next = work.next()
+-    }
+-    if (next.done && carrierCount(next.value) > carrierCount(greatest))
+-      greatest = next.value
+-    return greatest
+-  } finally {
+-    if (!next.done) work.return(greatest)
+-  }
++	const work = surfaceControlCandidates(
++		full,
++		allocation,
++		previous,
++		names,
++		options.maxAttempts ?? 5,
++		options.allowPocketRepair ?? true,
++	);
++	let next = work.next();
++	let greatest = previous;
++	let iterations = 0;
++	try {
++		while (!next.done && iterations++ < (options.maxIterations ?? Infinity)) {
++			if (next.value && carrierCount(next.value.state) > carrierCount(greatest))
++				greatest = next.value.state;
++			yield next.value;
++			next = work.next();
++		}
++		if (next.done && carrierCount(next.value) > carrierCount(greatest))
++			greatest = next.value;
++		return greatest;
++	} finally {
++		if (!next.done) work.return(greatest);
++	}
+ }
+ 
+ /** Complete-only compatibility wrapper for callers that do not consume seeds. */
+ export function* insertSurfaceControls(
+-  full: SimpleRouteJson,
+-  allocation: SimpleRouteJson,
+-  previous: FlexibleSignalState,
+-  names: string[],
++	full: SimpleRouteJson,
++	allocation: SimpleRouteJson,
++	previous: FlexibleSignalState,
++	names: string[],
+ ): Generator<void, FlexibleSignalState | null> {
+-  const work = insertSurfaceControlCandidates(full, allocation, previous, names)
+-  let next = work.next()
+-  try {
+-    while (!next.done) {
+-      yield
+-      next = work.next()
+-    }
+-    const expected = new Set([
+-      ...previous.retained.map((trace) => trace.connection_name!),
+-      ...previous.traces.map((trace) => trace.connection_name!),
+-      ...names,
+-    ])
+-    return carrierCount(next.value) === expected.size ? next.value : null
+-  } finally {
+-    if (!next.done) work.return(previous)
+-  }
++	const work = insertSurfaceControlCandidates(
++		full,
++		allocation,
++		previous,
++		names,
++	);
++	let next = work.next();
++	try {
++		while (!next.done) {
++			yield;
++			next = work.next();
++		}
++		const expected = new Set([
++			...previous.retained.map((trace) => trace.connection_name!),
++			...previous.traces.map((trace) => trace.connection_name!),
++			...names,
++		]);
++		return carrierCount(next.value) === expected.size ? next.value : null;
++	} finally {
++		if (!next.done) work.return(previous);
++	}
+ }
+ 
+ function* surfaceControlCandidates(
+-  full: SimpleRouteJson,
+-  allocation: SimpleRouteJson,
+-  previous: FlexibleSignalState,
+-  names: string[],
+-  maxAttempts: number,
+-  allowPocketRepair: boolean,
++	full: SimpleRouteJson,
++	allocation: SimpleRouteJson,
++	previous: FlexibleSignalState,
++	names: string[],
++	maxAttempts: number,
++	allowPocketRepair: boolean,
+ ): Generator<void | SurfaceControlCandidate, FlexibleSignalState> {
+-  const original = names.filter(
+-      (name) =>
+-        ![...previous.retained, ...previous.traces].some(
+-          (trace) => trace.connection_name === name,
+-        ),
+-    ),
+-    visited = new Set<string>()
+-  let order = original
+-  let greatest = previous
+-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+-    let state = previous
+-    const pending = new Set(order)
+-    for (let round = 0; pending.size && round <= names.length; round++) {
+-      const fingerprint = JSON.stringify([
+-        order,
+-        [...pending],
+-        [...state.retained, ...state.traces]
+-          .sort((a, b) => a.connection_name!.localeCompare(b.connection_name!))
+-          .map((trace) => [
+-            trace.connection_name,
+-            trace.route,
+-            state.escapes
+-              .filter(
+-                (escape) => escape.connection_name === trace.connection_name,
+-              )
+-              .map((escape) => escape.route),
+-          ]),
+-      ])
+-      if (visited.has(fingerprint)) break
+-      visited.add(fingerprint)
+-      let progress = false
+-      for (const name of [...pending]) {
+-        const result = yield* insertOrdinarySignal(
+-          full,
+-          allocation,
+-          state,
+-          name,
+-          false,
+-        )
+-        if (!result) continue
+-        state = result
+-        if (carrierCount(state) > carrierCount(greatest)) greatest = state
+-        yield { state, completedOrder: false }
+-        pending.delete(name)
+-        progress = true
+-        yield
+-      }
+-      if (!pending.size) return state
+-      if (!allowPocketRepair) break
+-      if (progress) continue
+-      if (attempt + 1 < maxAttempts || !allowPocketRepair) break
+-      for (const name of pending) {
+-        const result = yield* insertOrdinarySignal(
+-          full,
+-          allocation,
+-          state,
+-          name,
+-          true,
+-        )
+-        if (!result) continue
+-        state = result
+-        if (carrierCount(state) > carrierCount(greatest)) greatest = state
+-        yield { state, completedOrder: false }
+-        pending.delete(name)
+-        progress = true
+-        yield
+-        break
+-      }
+-      if (!progress) break
+-    }
+-    yield { state, completedOrder: true }
+-    const failed = [...pending].reverse(),
+-      failedNames = new Set(failed)
+-    order = [...failed, ...original.filter((name) => !failedNames.has(name))]
+-    yield
+-  }
+-  return greatest
++	const original = names.filter(
++			(name) =>
++				![...previous.retained, ...previous.traces].some(
++					(trace) => trace.connection_name === name,
++				),
++		),
++		visited = new Set<string>();
++	let order = original;
++	let greatest = previous;
++	for (let attempt = 0; attempt < maxAttempts; attempt++) {
++		let state = previous;
++		const pending = new Set(order);
++		for (let round = 0; pending.size && round <= names.length; round++) {
++			const fingerprint = JSON.stringify([
++				order,
++				[...pending],
++				[...state.retained, ...state.traces]
++					.sort((a, b) => a.connection_name!.localeCompare(b.connection_name!))
++					.map((trace) => [
++						trace.connection_name,
++						trace.route,
++						state.escapes
++							.filter(
++								(escape) => escape.connection_name === trace.connection_name,
++							)
++							.map((escape) => escape.route),
++					]),
++			]);
++			if (visited.has(fingerprint)) break;
++			visited.add(fingerprint);
++			let progress = false;
++			for (const name of [...pending]) {
++				const result = yield* insertOrdinarySignal(
++					full,
++					allocation,
++					state,
++					name,
++					false,
++				);
++				if (!result) continue;
++				state = result;
++				if (carrierCount(state) > carrierCount(greatest)) greatest = state;
++				yield { state, completedOrder: false };
++				pending.delete(name);
++				progress = true;
++				yield;
++			}
++			if (!pending.size) return state;
++			if (!allowPocketRepair) break;
++			if (progress) continue;
++			if (attempt + 1 < maxAttempts || !allowPocketRepair) break;
++			for (const name of pending) {
++				const result = yield* insertOrdinarySignal(
++					full,
++					allocation,
++					state,
++					name,
++					true,
++				);
++				if (!result) continue;
++				state = result;
++				if (carrierCount(state) > carrierCount(greatest)) greatest = state;
++				yield { state, completedOrder: false };
++				pending.delete(name);
++				progress = true;
++				yield;
++				break;
++			}
++			if (!progress) break;
++		}
++		yield { state, completedOrder: true };
++		const failed = [...pending].reverse(),
++			failedNames = new Set(failed);
++		order = [...failed, ...original.filter((name) => !failedNames.has(name))];
++		yield;
++	}
++	return greatest;
+ }
+ 
+ function* insertOrdinarySignal(
+-  full: SimpleRouteJson,
+-  allocation: SimpleRouteJson,
+-  previous: FlexibleSignalState,
+-  name: string,
+-  allowPocketRepair = true,
++	full: SimpleRouteJson,
++	allocation: SimpleRouteJson,
++	previous: FlexibleSignalState,
++	name: string,
++	allowPocketRepair = true,
+ ): Generator<void, FlexibleSignalState | null> {
+-  const carriers = [...previous.retained, ...previous.traces]
+-  const names = new Set([
+-    ...carriers.map((trace) => trace.connection_name!),
+-    name,
+-  ])
+-  const native = scopeInput(full, names)
+-  const pairs = new Set(
+-    native.differentialPairs?.flatMap((pair) => pair.connectionNames),
+-  )
+-  const input = carrierInput(native, carriers, previous.escapes)
+-  const state: FlexibleSignalState = {
+-    native,
+-    pending: {
+-      ...input,
+-      connections: input.connections.map((connection) =>
+-        connection.name === name
+-          ? (allocation.connections.find((item) => item.name === name) ??
+-            connection)
+-          : connection,
+-      ),
+-      traces: [
+-        ...(native.traces ?? []),
+-        ...previous.escapes,
+-        ...carriers.filter((trace) => pairs.has(trace.connection_name!)),
+-      ],
+-    },
+-    escapes: previous.escapes,
+-    retained: carriers.filter((trace) => pairs.has(trace.connection_name!)),
+-    traces: carriers.filter((trace) => !pairs.has(trace.connection_name!)),
+-  }
+-  const direct = yield* negotiateSignalSites(state, new Set([name]))
+-  if (direct) return direct
+-  if (!allowPocketRepair) return null
+-  const bridge = yield* insertSurfaceSignal(state, name)
+-  if (bridge) return bridge
+-  return allowPocketRepair
+-    ? yield* repairOrdinaryPocket(state, new Set([name]))
+-    : null
++	const carriers = [...previous.retained, ...previous.traces];
++	const names = new Set([
++		...carriers.map((trace) => trace.connection_name!),
++		name,
++	]);
++	const native = scopeInput(full, names);
++	const pairs = new Set(
++		native.differentialPairs?.flatMap((pair) => pair.connectionNames),
++	);
++	const input = carrierInput(native, carriers, previous.escapes);
++	const state: FlexibleSignalState = {
++		native,
++		pending: {
++			...input,
++			connections: input.connections.map((connection) =>
++				connection.name === name
++					? (allocation.connections.find((item) => item.name === name) ??
++						connection)
++					: connection,
++			),
++			traces: [
++				...(native.traces ?? []),
++				...previous.escapes,
++				...carriers.filter((trace) => pairs.has(trace.connection_name!)),
++			],
++		},
++		escapes: previous.escapes,
++		retained: carriers.filter((trace) => pairs.has(trace.connection_name!)),
++		traces: carriers.filter((trace) => !pairs.has(trace.connection_name!)),
++	};
++	const direct = yield* negotiateSignalSites(state, new Set([name]));
++	if (direct) return direct;
++	if (!allowPocketRepair) return null;
++	const bridge = yield* insertSurfaceSignal(state, name);
++	if (bridge) return bridge;
++	return allowPocketRepair
++		? yield* repairOrdinaryPocket(state, new Set([name]))
++		: null;
+ }
+ 
+ function* repairOrdinaryPocket(
+-  state: FlexibleSignalState,
+-  initialClosure: ReadonlySet<string>,
++	state: FlexibleSignalState,
++	initialClosure: ReadonlySet<string>,
+ ): Generator<void, FlexibleSignalState | null> {
+-  const pairs = new Set(
+-    state.native.differentialPairs?.flatMap((pair) => pair.connectionNames),
+-  )
+-  let current = state
+-  const closure = new Set(initialClosure)
+-  const visited = new Set<string>()
+-  for (let round = 0; round < 6; round++) {
+-    const viaPocket = yield* findViaAwareSignalPocket(current, closure)
+-    const carrierPocket = yield* expandSignalSitePocket(current)
+-    for (const released of [...viaPocket, ...carrierPocket])
+-      if (!pairs.has(released)) closure.add(released)
+-    const expanded = round > 0
+-    const fingerprint = JSON.stringify([
+-      expanded,
+-      [...closure]
+-        .sort()
+-        .map((released) => [
+-          released,
+-          [...current.retained, ...current.traces].find(
+-            (trace) => trace.connection_name === released,
+-          )?.route,
+-          current.escapes
+-            .filter((escape) => escape.connection_name === released)
+-            .map((escape) => escape.route),
+-        ]),
+-    ])
+-    // A changed partial assignment can open another handoff even when its
+-    // member set repeats. Stop only when the same physical state and domain
+-    // breadth recur; the separate round bound keeps this repair finite.
+-    if (visited.has(fingerprint)) break
+-    visited.add(fingerprint)
+-    const repaired = yield* runBoundedRouting(
+-      negotiateSignalSites(current, closure, false, expanded, {
+-        retainExistingRoutes: true,
+-      }),
+-      150000,
+-    )
+-    if (repaired) return repaired
+-    const partial = yield* runBoundedRouting(
+-      negotiateSignalSites(current, closure, true, true, {
+-        retainExistingRoutes: true,
+-      }),
+-      150000,
+-    )
+-    if (!partial) continue
+-    const partialCount = partial.retained.length + partial.traces.length
+-    if (partialCount === state.native.connections.length) return partial
+-    current = partial
+-  }
+-  return null
++	const pairs = new Set(
++		state.native.differentialPairs?.flatMap((pair) => pair.connectionNames),
++	);
++	let current = state;
++	const closure = new Set(initialClosure);
++	const visited = new Set<string>();
++	for (let round = 0; round < 6; round++) {
++		const viaPocket = yield* findViaAwareSignalPocket(current, closure);
++		const carrierPocket = yield* expandSignalSitePocket(current);
++		for (const released of [...viaPocket, ...carrierPocket])
++			if (!pairs.has(released)) closure.add(released);
++		const expanded = round > 0;
++		const fingerprint = JSON.stringify([
++			expanded,
++			[...closure]
++				.sort()
++				.map((released) => [
++					released,
++					[...current.retained, ...current.traces].find(
++						(trace) => trace.connection_name === released,
++					)?.route,
++					current.escapes
++						.filter((escape) => escape.connection_name === released)
++						.map((escape) => escape.route),
++				]),
++		]);
++		// A changed partial assignment can open another handoff even when its
++		// member set repeats. Stop only when the same physical state and domain
++		// breadth recur; the separate round bound keeps this repair finite.
++		if (visited.has(fingerprint)) break;
++		visited.add(fingerprint);
++		const repaired = yield* runBoundedRouting(
++			negotiateSignalSites(current, closure, false, expanded, {
++				retainExistingRoutes: true,
++			}),
++			150000,
++		);
++		if (repaired) return repaired;
++		const partial = yield* runBoundedRouting(
++			negotiateSignalSites(current, closure, true, true, {
++				retainExistingRoutes: true,
++			}),
++			150000,
++		);
++		if (!partial) continue;
++		const partialCount = partial.retained.length + partial.traces.length;
++		if (partialCount === state.native.connections.length) return partial;
++		current = partial;
++	}
++	return null;
+ }
+ 
+ function* insertFreshPair(
+-  full: SimpleRouteJson,
+-  previous: FlexibleSignalState,
+-  pair: NonNullable<SimpleRouteJson["differentialPairs"]>[number],
++	full: SimpleRouteJson,
++	previous: FlexibleSignalState,
++	pair: NonNullable<SimpleRouteJson["differentialPairs"]>[number],
+ ): Generator<void, FlexibleSignalState | null> {
+-  const carriers = [...previous.retained, ...previous.traces]
+-  const members = full.connections.filter((connection) =>
+-    pair.connectionNames.includes(connection.name),
+-  )
+-  if (members.length !== 2) return null
+-  const layers = signalLayers(full, members[0]).filter((layer) =>
+-    members.every((member) => signalLayers(full, member).includes(layer)),
+-  )
+-  const oldPairNames = new Set(
+-    previous.native.differentialPairs?.flatMap(
+-      (existing) => existing.connectionNames,
+-    ),
+-  )
+-  const clearance =
+-    full.minTraceToPadEdgeClearance ?? full.defaultObstacleMargin ?? 0.075
+-  const conflicts = new CopperConflictIndex()
+-  layers.sort(
+-    (first, second) =>
+-      Number(
+-        !members.every((member) =>
+-          member.pointsToConnect.every((point) => point.layer === first),
+-        ),
+-      ) -
+-      Number(
+-        !members.every((member) =>
+-          member.pointsToConnect.every((point) => point.layer === second),
+-        ),
+-      ),
+-  )
+-  const nativeLayers = layers.filter((layer) =>
+-    members.every((member) =>
+-      member.pointsToConnect.every((point) => point.layer === layer),
+-    ),
+-  )
+-  const alternateLayers = layers.filter(
+-    (layer) => !nativeLayers.includes(layer),
+-  )
+-  // Give a native surface repair an early, finite opportunity. Trying every
+-  // native repair before a clear alternate plane can consume the whole request.
+-  const phases = [
+-    ...nativeLayers.map((layer) => ({
+-      layer,
+-      releaseOrdinary: false,
+-      firstCandidateOnly: true,
+-    })),
+-    ...nativeLayers.map((layer) => ({
+-      layer,
+-      releaseOrdinary: true,
+-      firstCandidateOnly: true,
+-    })),
+-    ...alternateLayers.map((layer) => ({
+-      layer,
+-      releaseOrdinary: false,
+-      firstCandidateOnly: false,
+-    })),
+-    ...nativeLayers.map((layer) => ({
+-      layer,
+-      releaseOrdinary: true,
+-      firstCandidateOnly: false,
+-    })),
+-    ...alternateLayers.map((layer) => ({
+-      layer,
+-      releaseOrdinary: true,
+-      firstCandidateOnly: false,
+-    })),
+-  ]
+-  const triedSoft = new Set<string>()
+-  for (const { layer, releaseOrdinary, firstCandidateOnly } of phases) {
+-    if (
+-      releaseOrdinary &&
+-      [...carriers, ...previous.escapes].every((trace) =>
+-        oldPairNames.has(trace.connection_name!),
+-      )
+-    )
+-      continue
+-
+-    const nativeLayer = members.every((member) =>
+-      member.pointsToConnect.every((point) => point.layer === layer),
+-    )
+-    for (
+-      let orientation = 0;
+-      orientation < (nativeLayer ? 1 : 4);
+-      orientation++
+-    ) {
+-      const local: SimpleRouteJson = {
+-        ...full,
+-        connections: members,
+-        buses: [],
+-        differentialPairs: [pair],
+-        traces: [
+-          ...(full.traces ?? []),
+-          ...previous.escapes.filter(
+-            (trace) =>
+-              !releaseOrdinary || oldPairNames.has(trace.connection_name!),
+-          ),
+-          ...carriers.filter(
+-            (trace) =>
+-              !releaseOrdinary || oldPairNames.has(trace.connection_name!),
+-          ),
+-        ],
+-      }
+-      let escapes: Trace[] = []
+-      if (!nativeLayer) {
+-        try {
+-          const generated = routeAlternateSignalDogbones(
+-            local,
+-            signalDogboneOptions(
+-              local,
+-              new Map(members.map((member) => [member.name, layer])),
+-            ),
+-            orientation,
+-          )
+-          local.connections =
+-            generated.connections as SimpleRouteJson["connections"]
+-          escapes = ownedSignalEscapes(full, generated.traces)
+-          if (
+-            generatedEscapeHolesConflict(full, escapes, local.traces ?? []) ||
+-            escapes.some((owned, index) =>
+-              generatedEscapeHolesConflict(
+-                full,
+-                [owned],
+-                escapes.slice(index + 1),
+-              ),
+-            )
+-          )
+-            continue
+-          local.traces = [...local.traces!, ...escapes]
+-        } catch {
+-          yield
+-          continue
+-        }
+-      }
+-      const plans = planSharedPairCorridors({
+-        input: local,
+-        terminalLayers: new Map(
+-          members.map((member) => [member.name, [layer]]),
+-        ),
+-        freshDogbones: true,
+-        preferPackageOnlyTuning: true,
+-      })
+-      let planned = plans.next()
+-      try {
+-        while (!planned.done) {
+-          if (
+-            planned.value &&
+-            !planned.value.provisional &&
+-            pairCouplingReports(local, planned.value.traces).every(
+-              (report) => report.matched,
+-            )
+-          ) {
+-            const key = JSON.stringify([
+-              escapes.map((escape) => escape.route),
+-              planned.value.traces.map((trace) => trace.route),
+-            ])
+-            if (releaseOrdinary && triedSoft.has(key)) {
+-              yield
+-              planned = plans.next()
+-              continue
+-            }
+-            if (releaseOrdinary) triedSoft.add(key)
+-            const joined = [...carriers, ...planned.value.traces]
+-            const native = scopeInput(
+-              full,
+-              new Set(joined.map((trace) => trace.connection_name!)),
+-            )
+-            const allEscapes = [...previous.escapes, ...escapes]
+-            const pairNames = new Set(
+-              native.differentialPairs?.flatMap((item) => item.connectionNames),
+-            )
+-            const state: FlexibleSignalState = {
+-              native,
+-              pending: carrierInput(native, joined, allEscapes),
+-              escapes: allEscapes,
+-              retained: joined.filter((trace) =>
+-                pairNames.has(trace.connection_name!),
+-              ),
+-              traces: joined.filter(
+-                (trace) => !pairNames.has(trace.connection_name!),
+-              ),
+-            }
+-            if (!releaseOrdinary) return state
+-            const pairCopper = fixedCopper({
+-              ...full,
+-              obstacles: [],
+-              traces: [...escapes, ...planned.value.traces],
+-            })
+-            const blockers = new Set(
+-              carriers
+-                .filter((trace) => !oldPairNames.has(trace.connection_name!))
+-                .filter(
+-                  (trace) =>
+-                    conflicts.firstConflict(
+-                      pairCopper,
+-                      fixedCopper({
+-                        ...full,
+-                        obstacles: [],
+-                        traces: [
+-                          trace,
+-                          ...previous.escapes.filter(
+-                            (escape) =>
+-                              escape.connection_name === trace.connection_name,
+-                          ),
+-                        ],
+-                      }),
+-                      clearance - 1e-8,
+-                    ) ||
+-                    generatedEscapeHolesConflict(
+-                      full,
+-                      escapes,
+-                      previous.escapes.filter(
+-                        (owned) =>
+-                          owned.connection_name === trace.connection_name,
+-                      ),
+-                    ),
+-                )
+-                .map((trace) => trace.connection_name!),
+-            )
+-            if (!blockers.size) return state
+-            const repair = repairOrdinaryPocket(state, blockers)
+-            const repaired = firstCandidateOnly
+-              ? yield* runBoundedRouting(repair, 150000)
+-              : yield* repair
+-            if (repaired) return repaired
+-          }
+-          if (firstCandidateOnly && planned.value) break
+-          yield
+-          planned = plans.next()
+-        }
+-      } finally {
+-        if (!planned.done) plans.return(undefined)
+-      }
+-    }
+-  }
+-  return null
+-}
++	const carriers = [...previous.retained, ...previous.traces];
++	const members = full.connections.filter((connection) =>
++		pair.connectionNames.includes(connection.name),
++	);
++	if (members.length !== 2) return null;
++	const layers = signalLayers(full, members[0]).filter((layer) =>
++		members.every((member) => signalLayers(full, member).includes(layer)),
++	);
++	const oldPairNames = new Set(
++		previous.native.differentialPairs?.flatMap(
++			(existing) => existing.connectionNames,
++		),
++	);
++	const clearance =
++		full.minTraceToPadEdgeClearance ?? full.defaultObstacleMargin ?? 0.075;
++	const conflicts = new CopperConflictIndex();
++	layers.sort(
++		(first, second) =>
++			Number(
++				!members.every((member) =>
++					member.pointsToConnect.every((point) => point.layer === first),
++				),
++			) -
++			Number(
++				!members.every((member) =>
++					member.pointsToConnect.every((point) => point.layer === second),
++				),
++			),
++	);
++	const nativeLayers = layers.filter((layer) =>
++		members.every((member) =>
++			member.pointsToConnect.every((point) => point.layer === layer),
++		),
++	);
++	const alternateLayers = layers.filter(
++		(layer) => !nativeLayers.includes(layer),
++	);
++	// Give a native surface repair an early, finite opportunity. Trying every
++	// native repair before a clear alternate plane can consume the whole request.
++	const phases = [
++		...nativeLayers.map((layer) => ({
++			layer,
++			releaseOrdinary: false,
++			firstCandidateOnly: true,
++		})),
++		...nativeLayers.map((layer) => ({
++			layer,
++			releaseOrdinary: true,
++			firstCandidateOnly: true,
++		})),
++		...alternateLayers.map((layer) => ({
++			layer,
++			releaseOrdinary: false,
++			firstCandidateOnly: false,
++		})),
++		...nativeLayers.map((layer) => ({
++			layer,
++			releaseOrdinary: true,
++			firstCandidateOnly: false,
++		})),
++		...alternateLayers.map((layer) => ({
++			layer,
++			releaseOrdinary: true,
++			firstCandidateOnly: false,
++		})),
++	];
++	const triedSoft = new Set<string>();
++	for (const { layer, releaseOrdinary, firstCandidateOnly } of phases) {
++		if (
++			releaseOrdinary &&
++			[...carriers, ...previous.escapes].every((trace) =>
++				oldPairNames.has(trace.connection_name!),
++			)
++		)
++			continue;
++
++		const nativeLayer = members.every((member) =>
++			member.pointsToConnect.every((point) => point.layer === layer),
++		);
++		for (
++			let orientation = 0;
++			orientation < (nativeLayer ? 1 : 4);
++			orientation++
++		) {
++			const local: SimpleRouteJson = {
++				...full,
++				connections: members,
++				buses: [],
++				differentialPairs: [pair],
++				traces: [
++					...(full.traces ?? []),
++					...previous.escapes.filter(
++						(trace) =>
++							!releaseOrdinary || oldPairNames.has(trace.connection_name!),
++					),
++					...carriers.filter(
++						(trace) =>
++							!releaseOrdinary || oldPairNames.has(trace.connection_name!),
++					),
++				],
++			};
++			let escapes: Trace[] = [];
++			if (!nativeLayer) {
++				try {
++					const generated = routeAlternateSignalDogbones(
++						local,
++						signalDogboneOptions(
++							local,
++							new Map(members.map((member) => [member.name, layer])),
++						),
++						orientation,
++					);
++					local.connections =
++						generated.connections as SimpleRouteJson["connections"];
++					escapes = ownedSignalEscapes(full, generated.traces);
++					if (
++						generatedEscapeHolesConflict(full, escapes, local.traces ?? []) ||
++						escapes.some((owned, index) =>
++							generatedEscapeHolesConflict(
++								full,
++								[owned],
++								escapes.slice(index + 1),
++							),
++						)
++					)
++						continue;
++					local.traces = [...local.traces!, ...escapes];
++				} catch {
++					yield;
++					continue;
++				}
++			}
++			const plans = planSharedPairCorridors({
++				input: local,
++				terminalLayers: new Map(
++					members.map((member) => [member.name, [layer]]),
++				),
++				freshDogbones: true,
++				preferPackageOnlyTuning: true,
++			});
++			let planned = plans.next();
++			try {
++				while (!planned.done) {
++					if (
++						planned.value &&
++						!planned.value.provisional &&
++						pairCouplingReports(local, planned.value.traces).every(
++							(report) => report.matched,
++						)
++					) {
++						const key = JSON.stringify([
++							escapes.map((escape) => escape.route),
++							planned.value.traces.map((trace) => trace.route),
++						]);
++						if (releaseOrdinary && triedSoft.has(key)) {
++							yield;
++							planned = plans.next();
++							continue;
++						}
++						if (releaseOrdinary) triedSoft.add(key);
++						const joined = [...carriers, ...planned.value.traces];
++						const native = scopeInput(
++							full,
++							new Set(joined.map((trace) => trace.connection_name!)),
++						);
++						const allEscapes = [...previous.escapes, ...escapes];
++						const pairNames = new Set(
++							native.differentialPairs?.flatMap((item) => item.connectionNames),
++						);
++						const state: FlexibleSignalState = {
++							native,
++							pending: carrierInput(native, joined, allEscapes),
++							escapes: allEscapes,
++							retained: joined.filter((trace) =>
++								pairNames.has(trace.connection_name!),
++							),
++							traces: joined.filter(
++								(trace) => !pairNames.has(trace.connection_name!),
++							),
++						};
++						if (!releaseOrdinary) return state;
++						const pairCopper = fixedCopper({
++							...full,
++							obstacles: [],
++							traces: [...escapes, ...planned.value.traces],
++						});
++						const blockers = new Set(
++							carriers
++								.filter((trace) => !oldPairNames.has(trace.connection_name!))
++								.filter(
++									(trace) =>
++										conflicts.firstConflict(
++											pairCopper,
++											fixedCopper({
++												...full,
++												obstacles: [],
++												traces: [
++													trace,
++													...previous.escapes.filter(
++														(escape) =>
++															escape.connection_name === trace.connection_name,
++													),
++												],
++											}),
++											clearance - 1e-8,
++										) ||
++										generatedEscapeHolesConflict(
++											full,
++											escapes,
++											previous.escapes.filter(
++												(owned) =>
++													owned.connection_name === trace.connection_name,
++											),
++										),
++								)
++								.map((trace) => trace.connection_name!),
++						);
++						if (!blockers.size) return state;
++						const repair = repairOrdinaryPocket(state, blockers);
++						const repaired = firstCandidateOnly
++							? yield* runBoundedRouting(repair, 150000)
++							: yield* repair;
++						if (repaired) return repaired;
++					}
++					if (firstCandidateOnly && planned.value) break;
++					yield;
++					planned = plans.next();
++				}
++			} finally {
++				if (!planned.done) plans.return(undefined);
++			}
++		}
++	}
++	return null;
++}
+--- a/lib/types.ts
++++ b/lib/types.ts
+@@ -1,168 +1,169 @@
+ /** Board-space geometry: right-handed XY, +X right, +Y up; positions and widths in mm. */
+ export interface Point {
+-  x: number
+-  y: number
++	x: number;
++	y: number;
+ }
+ export interface Terminal extends Point {
+-  layer: string
+-  pcb_port_id?: string
+-  pointId?: string
+-  layers?: string[]
++	layer: string;
++	pcb_port_id?: string;
++	pointId?: string;
++	layers?: string[];
+ }
+ export interface Connection {
+-  /** Electrical net shared by independently named terminal paths. */
+-  netConnectionName?: ConnectionName
+-  /** Internal carrier branch of this original multi-terminal connection. */
+-  parentConnectionName?: ConnectionName
+-  name: string
+-  source_trace_id?: string
+-  pointsToConnect: Terminal[]
+-  nominalTraceWidth?: number
+-  width?: number
++	/** Electrical net shared by independently named terminal paths. */
++	netConnectionName?: ConnectionName;
++	/** Internal carrier branch of this original multi-terminal connection. */
++	parentConnectionName?: ConnectionName;
++	name: string;
++	source_trace_id?: string;
++	pointsToConnect: Terminal[];
++	nominalTraceWidth?: number;
++	width?: number;
+ }
+-export type ConnectionName = Connection["name"]
+-export type PcbPortId = NonNullable<Terminal["pcb_port_id"]>
++export type ConnectionName = Connection["name"];
++export type PcbPortId = NonNullable<Terminal["pcb_port_id"]>;
+ export interface BusLengthMatchingPath {
+-  connectionName: ConnectionName
+-  pcbPortIds: [string, string]
+-  /** Physical endpoints remain available after the connection is completed. */
+-  from?: Terminal
+-  to?: Terminal
++	connectionName: ConnectionName;
++	pcbPortIds: [string, string];
++	/** Physical endpoints remain available after the connection is completed. */
++	from?: Terminal;
++	to?: Terminal;
+ }
+ export interface LengthSkewConstraint {
+-  names: ConnectionName[]
+-  tolerance: number
+-  skewReference?: "range" | "mean" | "references"
+-  referenceNames?: ConnectionName[]
++	names: ConnectionName[];
++	tolerance: number;
++	skewReference?: "range" | "mean" | "references";
++	referenceNames?: ConnectionName[];
+ }
+ export interface Bus {
+-  busId: string
+-  name?: string
+-  connectionNames: string[]
+-  /** Maximum total planar copper per member, including supplied fanouts, in mm. */
+-  maxLength?: number
+-  /** Minimum total planar copper per member, including supplied fanouts, in mm. */
+-  minLength?: number
+-  maxLengthSkew?: number
+-  /** Measure skew as a range (default) or maximum deviation from the mean. */
+-  skewReference?: LengthSkewConstraint["skewReference"]
+-  referenceConnectionNames?: ConnectionName[]
+-  lengthMatchingPaths?: BusLengthMatchingPath[]
+-  traceWidth?: number
+-  preferredLayer?: string
+-  preferredLayers?: string[]
+-  allowedLayers?: string[]
++	busId: string;
++	name?: string;
++	connectionNames: string[];
++	/** Maximum total planar copper per member, including supplied fanouts, in mm. */
++	maxLength?: number;
++	/** Minimum total planar copper per member, including supplied fanouts, in mm. */
++	minLength?: number;
++	maxLengthSkew?: number;
++	/** Measure skew as a range (default) or maximum deviation from the mean. */
++	skewReference?: LengthSkewConstraint["skewReference"];
++	referenceConnectionNames?: ConnectionName[];
++	lengthMatchingPaths?: BusLengthMatchingPath[];
++	traceWidth?: number;
++	preferredLayer?: string;
++	preferredLayers?: string[];
++	allowedLayers?: string[];
+ }
+ export interface Wire extends Point {
+-  route_type: "wire"
+-  layer: string
+-  width: number
++	route_type: "wire";
++	layer: string;
++	width: number;
+ }
+ export interface Via extends Point {
+-  route_type: "via"
+-  from_layer: string
+-  to_layer: string
+-  layers?: string[]
+-  via_diameter?: number
+-  via_hole_diameter?: number
++	route_type: "via";
++	from_layer: string;
++	to_layer: string;
++	layers?: string[];
++	via_diameter?: number;
++	via_hole_diameter?: number;
+ }
+ export interface Trace {
+-  /** Ending vertex indices of chords generated by the smooth tuner. */
+-  curvedSegments?: number[]
+-  /** Inclusive handoff vertex indices; independently tune only outside this shared corridor. */
+-  coupledSection?: [number, number]
+-  type: "pcb_trace"
+-  pcb_trace_id: string
+-  connection_name?: string
+-  source_trace_id?: string
+-  route: (Wire | Via)[]
++	/** Ending vertex indices of chords generated by the smooth tuner. */
++	curvedSegments?: number[];
++	/** Inclusive handoff vertex indices; independently tune only outside this shared corridor. */
++	coupledSection?: [number, number];
++	type: "pcb_trace";
++	pcb_trace_id: string;
++	connection_name?: string;
++	source_trace_id?: string;
++	route: (Wire | Via)[];
+ }
+ export interface Obstacle {
+-  type?: string
+-  componentId?: string
+-  shape?: "circle"
+-  ccwRotationDegrees?: number
+-  center: Point
+-  width: number
+-  height: number
+-  layers: string[]
+-  connectedTo: string[]
++	type?: string;
++	componentId?: string;
++	shape?: "circle";
++	ccwRotationDegrees?: number;
++	center: Point;
++	width: number;
++	height: number;
++	layers: string[];
++	connectedTo: string[];
+ }
+ /** Structural SimpleRouteJson boundary; unknown routing primitives are rejected. */
+-export type PcbTraceId = Trace["pcb_trace_id"]
++export type PcbTraceId = Trace["pcb_trace_id"];
+ 
+ export interface SimpleRouteJson {
+-  layerCount: number
+-  /** Allowed signal carrier layers; fixed copper and pad dogbones may use other physical layers. */
+-  allowedLayers?: string[]
+-  minTraceWidth: number
+-  minViaPadDiameter?: number
+-  minViaHoleDiameter?: number
+-  minViaHoleEdgeToViaHoleEdgeClearance?: number
+-  /** Whether drilled holes may overlap SMT pads (requires suitable fabrication). */
+-  allowViaInPad?: boolean
+-  allowBlindAndBuriedVias?: boolean
+-  bounds: { minX: number; maxX: number; minY: number; maxY: number }
+-  connections: Connection[]
+-  obstacles: Obstacle[]
+-  traces?: Trace[]
+-  buses?: Bus[]
+-  defaultObstacleMargin?: number
+-  minTraceToPadEdgeClearance?: number
+-  minViaEdgeToPadEdgeClearance?: number
+-  minBoardEdgeClearance?: number
+-  outline?: Point[]
+-  differentialPairs?: Array<{
+-    connectionNames: [string, string]
+-    lengthTolerance: number
+-    traceGap?: number
+-    maxUncoupledLength?: number
+-  }>
+-  /** Connections, buses and DRC tolerances of the later routing requests on
+-   * this board, in their order. Obstacles and fixed copper come from this
+-   * request. */
+-  pendingRoutingAccess?: PendingRoutingAccess[]
+-  /** The route the previous request on this board planned for this one. The
+-   * caller hands it over unchanged; it is used only when its key is this
+-   * request's key. */
+-  plannedRoute?: PlannedRoute
++	layerCount: number;
++	/** Allowed signal carrier layers; fixed copper and pad dogbones may use other physical layers. */
++	allowedLayers?: string[];
++	minTraceWidth: number;
++	minViaPadDiameter?: number;
++	minViaHoleDiameter?: number;
++	minViaHoleEdgeToViaHoleEdgeClearance?: number;
++	/** Whether drilled holes may overlap SMT pads (requires suitable fabrication). */
++	allowViaInPad?: boolean;
++	allowBlindAndBuriedVias?: boolean;
++	bounds: { minX: number; maxX: number; minY: number; maxY: number };
++	connections: Connection[];
++	obstacles: Obstacle[];
++	traces?: Trace[];
++	buses?: Bus[];
++	defaultObstacleMargin?: number;
++	minTraceToPadEdgeClearance?: number;
++	minPadEdgeToPadEdgeClearance?: number;
++	minViaEdgeToPadEdgeClearance?: number;
++	minBoardEdgeClearance?: number;
++	outline?: Point[];
++	differentialPairs?: Array<{
++		connectionNames: [string, string];
++		lengthTolerance: number;
++		traceGap?: number;
++		maxUncoupledLength?: number;
++	}>;
++	/** Connections, buses and DRC tolerances of the later routing requests on
++	 * this board, in their order. Obstacles and fixed copper come from this
++	 * request. */
++	pendingRoutingAccess?: PendingRoutingAccess[];
++	/** The route the previous request on this board planned for this one. The
++	 * caller hands it over unchanged; it is used only when its key is this
++	 * request's key. */
++	plannedRoute?: PlannedRoute;
+ }
+ export type PendingRoutingAccess = Pick<
+-  SimpleRouteJson,
+-  "connections" | "buses"
++	SimpleRouteJson,
++	"connections" | "buses"
+ > & {
+-  /** Tolerances of that request which differ from this request's. */
+-  drcTolerances?: RoutingDrcTolerances
+-}
++	/** Tolerances of that request which differ from this request's. */
++	drcTolerances?: RoutingDrcTolerances;
++};
+ export type RoutingDrcTolerances = Partial<
+-  Pick<
+-    SimpleRouteJson,
+-    | "minTraceWidth"
+-    | "minViaPadDiameter"
+-    | "minViaHoleDiameter"
+-    | "minViaHoleEdgeToViaHoleEdgeClearance"
+-    | "minTraceToPadEdgeClearance"
+-    | "minBoardEdgeClearance"
+-  >
+->
++	Pick<
++		SimpleRouteJson,
++		| "minTraceWidth"
++		| "minViaPadDiameter"
++		| "minViaHoleDiameter"
++		| "minViaHoleEdgeToViaHoleEdgeClearance"
++		| "minTraceToPadEdgeClearance"
++		| "minBoardEdgeClearance"
++	>
++>;
+ /** Names one routing problem (see `getRoutingRequestKey`). Two requests with
+  * the same key have the same routes. */
+-export type RoutingRequestKey = string
++export type RoutingRequestKey = string;
+ /** A route planned for a later request, with the key of the request it
+  * routes. */
+ export interface PlannedRoute {
+-  requestKey: RoutingRequestKey
+-  traces: Trace[]
++	requestKey: RoutingRequestKey;
++	traces: Trace[];
+ }
+ export interface SolverOptions {
+-  /** Recover narrow passages analytically after all raster layers fail. */
+-  analyticFallback?: boolean
+-  /** Reject paired tuning that folds back into a generated terminal via land. */
+-  protectPairedTerminalVias?: boolean
+-  /** Candidate budget for tuning the original paired corridor. */
+-  originalCorridorTuningCandidates?: number
+-  smoothTuning?: boolean
+-  denseSearch?: boolean
+-  maxLaneIterations?: number
+-  maxSearchIterations?: number
++	/** Recover narrow passages analytically after all raster layers fail. */
++	analyticFallback?: boolean;
++	/** Reject paired tuning that folds back into a generated terminal via land. */
++	protectPairedTerminalVias?: boolean;
++	/** Candidate budget for tuning the original paired corridor. */
++	originalCorridorTuningCandidates?: number;
++	smoothTuning?: boolean;
++	denseSearch?: boolean;
++	maxLaneIterations?: number;
++	maxSearchIterations?: number;
+ }
