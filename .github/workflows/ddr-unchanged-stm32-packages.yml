@@ -32,7 +32,7 @@ jobs:
           from pathlib import Path
           import json
           for side in ['base','head']:
-              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@c7c86de'
+              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@06a87a8'
               router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49845423237-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
               deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
