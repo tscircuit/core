@@ -18,7 +18,10 @@ import {
 import { Bus } from "lib/components/primitive-components/Bus"
 import { DifferentialPair } from "lib/components/primitive-components/DifferentialPair"
 import type { ISubcircuit } from "lib/components/primitive-components/Group/Subcircuit/ISubcircuit"
+import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
+import type { Net } from "lib/components/primitive-components/Net"
 import type { Trace } from "lib/components/primitive-components/Trace/Trace"
+import { isWithinRoutingDisabledComponent } from "lib/utils/autorouting/isWithinRoutingDisabledComponent"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { findFloatingCopper } from "../copper-pour-connectivity/find-floating-copper"
 import { getObstaclesFromCircuitJson } from "../obstacles/getObstaclesFromCircuitJson"
@@ -577,8 +580,44 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   // For cross-boundary traces, add breakout points as additional
   // waypoints so the autorouter routes through the boundary.
   const sourceTraces = db.source_trace.list()
-  const differentialPairs: DifferentialPair[] =
+  const routingScope = subcircuitComponent as
+    | PrimitiveComponent
+    | undefined
+  const routingDisabledSourceTraceIds = new Set<string>()
+  const enabledSourceTraceIds = new Set<string>()
+  for (const trace of subcircuitComponent?.selectAll<Trace>("trace") ?? []) {
+    const sourceTraceId = trace.source_trace_id
+    if (!sourceTraceId || !routingScope) continue
+    if (isWithinRoutingDisabledComponent(trace, routingScope)) {
+      routingDisabledSourceTraceIds.add(sourceTraceId)
+    } else {
+      enabledSourceTraceIds.add(sourceTraceId)
+    }
+  }
+  for (const sourceTraceId of enabledSourceTraceIds) {
+    routingDisabledSourceTraceIds.delete(sourceTraceId)
+  }
+  const routingDisabledSourceNetIds = new Set<string>()
+  const enabledSourceNetIds = new Set<string>()
+  for (const net of subcircuitComponent?.selectAll<Net>("net") ?? []) {
+    const sourceNetId = net.source_net_id
+    if (!sourceNetId || !routingScope) continue
+    if (isWithinRoutingDisabledComponent(net, routingScope)) {
+      routingDisabledSourceNetIds.add(sourceNetId)
+    } else {
+      enabledSourceNetIds.add(sourceNetId)
+    }
+  }
+  for (const sourceNetId of enabledSourceNetIds) {
+    routingDisabledSourceNetIds.delete(sourceNetId)
+  }
+  const differentialPairs: DifferentialPair[] = (
     subcircuitComponent?.selectAll<DifferentialPair>("differentialpair") ?? []
+  ).filter(
+    (differentialPair) =>
+      !routingScope ||
+      !isWithinRoutingDisabledComponent(differentialPair, routingScope),
+  )
   const differentialPairSourceTraceIds = getDifferentialPairSourceTraceIds({
     differentialPairs,
     sourceTraces,
@@ -661,6 +700,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     .filter(
       (trace) =>
         !sourceTraceIdsAlreadyPreservedAsSrjTraces.has(trace.source_trace_id),
+    )
+    .filter(
+      (trace) =>
+        !routingDisabledSourceTraceIds.has(trace.source_trace_id),
     )
     .filter(
       (trace) =>
@@ -773,6 +816,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const source_nets = db.source_net
     .list()
     .filter((e) => !subcircuit_id || e.subcircuit_id === subcircuit_id)
+    .filter((net) => !routingDisabledSourceNetIds.has(net.source_net_id))
 
   const connectionsFromNets: SimpleRouteConnection[] = []
   const connectionFromNetId = new Map<string, SimpleRouteConnection>()
@@ -817,6 +861,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   )
   const sourceTracesEligibleForNetConnections = db.source_trace
     .list()
+    .filter(
+      (trace) =>
+        !routingDisabledSourceTraceIds.has(trace.source_trace_id),
+    )
     .filter(
       (trace) => !planeTerminatedSourceTraceLayers.has(trace.source_trace_id),
     )
@@ -1149,7 +1197,12 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     connections: allConns,
   })
 
-  const buses: Bus[] = subcircuitComponent?.selectAll<Bus>("bus") ?? []
+  const buses: Bus[] = (
+    subcircuitComponent?.selectAll<Bus>("bus") ?? []
+  ).filter(
+    (bus) =>
+      !routingScope || !isWithinRoutingDisabledComponent(bus, routingScope),
+  )
 
   const srjDifferentialPairs: SimpleRouteDifferentialPair[] | undefined =
     getDifferentialPairsForSimpleRouteJson({

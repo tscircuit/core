@@ -9,6 +9,7 @@ import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
 import { getSavedAutoroutingPhaseTraces } from "./get-saved-autorouting-phase-traces"
 import { getTracesCoveredBySavedPhase } from "./get-traces-covered-by-saved-phase"
 import { getPresetAutoroutingConfig } from "lib/utils/autorouting/getPresetAutoroutingConfig"
+import { isWithinRoutingDisabledComponent } from "lib/utils/autorouting/isWithinRoutingDisabledComponent"
 import type { AutoroutingPhase } from "../AutoroutingPhase"
 import { getSavedFanoutTraces } from "../Breakout/get-saved-fanout-traces"
 import type { Breakout } from "../Breakout/Breakout"
@@ -344,11 +345,20 @@ function getDrcTolerancesFromAutoroutingPhaseProps(
 export function Group_getRoutingPhasePlans(
   group: Group<z.ZodType>,
 ): RoutingPhasePlan[] {
-  const traces = group.selectAll("trace") as Trace[]
-  const nets = group.selectAll("net") as Net[]
-  const buses = group.selectAll("bus") as Bus[]
+  const allTraces = group.selectAll("trace") as Trace[]
+  const traces = allTraces.filter(
+    (trace) => !isWithinRoutingDisabledComponent(trace, group),
+  )
+  const nets = (group.selectAll("net") as Net[]).filter(
+    (net) => !isWithinRoutingDisabledComponent(net, group),
+  )
+  const buses = (group.selectAll("bus") as Bus[]).filter(
+    (bus) => !isWithinRoutingDisabledComponent(bus, group),
+  )
   const breakouts = (group.selectAll("group") as Group<z.ZodType>[]).filter(
-    (candidate): candidate is Breakout => candidate.isRoutingDirective,
+    (candidate): candidate is Breakout =>
+      candidate.isRoutingDirective &&
+      !isWithinRoutingDisabledComponent(candidate, group),
   )
   const breakoutByTrace = new Map<Trace, Breakout>()
   const breakoutByNet = new Map<Net, Breakout>()
@@ -384,13 +394,18 @@ export function Group_getRoutingPhasePlans(
     portsBySelectorBySubcircuit: new Map(),
   }
   const selectedTracesByPhaseIndex = new Map(
-    Array.from(phasePropsByPhaseIndex, ([phaseIndex, phaseProps]) => [
-      phaseIndex,
-      resolvePhaseConnectionTraces(
-        { group, traces, phaseProps },
+    Array.from(phasePropsByPhaseIndex, ([phaseIndex, phaseProps]) => {
+      const resolvedTraces = resolvePhaseConnectionTraces(
+        { group, traces: allTraces, phaseProps },
         selectionContext,
-      ),
-    ]),
+      )
+      return [
+        phaseIndex,
+        new Set(
+          [...resolvedTraces].filter((trace) => traces.includes(trace)),
+        ),
+      ]
+    }),
   )
   // A saved path's selector supplies a port frame. Its copper can also
   // satisfy a source trace that was never named by a saved path selector.
