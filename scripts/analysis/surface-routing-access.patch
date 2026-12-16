@@ -1,0 +1,150 @@
+diff --git a/lib/get-surface-routing-access.ts b/lib/get-surface-routing-access.ts
+new file mode 100644
+index 0000000..8de33e6
+--- /dev/null
++++ b/lib/get-surface-routing-access.ts
+@@ -0,0 +1,29 @@
++import { GridVisibilitySearch, type GridRoutingAccess } from "./grid-visibility"
++import type { SimpleRouteJson } from "./types"
++import type { Copper, VectorScene } from "./vector-scene"
++
++/** Reuse the existing continuous occupancy and request-local grid caches. */
++export function getSurfaceRoutingAccess({
++  scene,
++  softCopper,
++  bounds,
++  step,
++}: {
++  scene: VectorScene
++  softCopper: Copper[]
++  bounds: SimpleRouteJson["bounds"]
++  step: number
++}): GridRoutingAccess {
++  const search = new GridVisibilitySearch(
++    scene,
++    scene.connection.pointsToConnect[0],
++    scene.connection.pointsToConnect[1],
++    softCopper,
++    0,
++    undefined,
++    { bounds, step },
++  )
++  const access = search.getRoutingAccess()
++  search.cancel()
++  return access
++}
+diff --git a/lib/route-surface-bridge-on-carriers.ts b/lib/route-surface-bridge-on-carriers.ts
+index 45ed160..e7684c6 100644
+--- a/lib/route-surface-bridge-on-carriers.ts
++++ b/lib/route-surface-bridge-on-carriers.ts
+@@ -9,9 +9,14 @@ import {
+   type SurfaceBridgeOptions,
+   type SurfaceBridgeRoute,
+ } from "./route-surface-bridge"
+-import type { Connection, SimpleRouteJson } from "./types"
++import type { Connection, SimpleRouteJson, Wire } from "./types"
+ import { fixedCopper } from "./vector-scene"
+ 
++const carrierInputs = new WeakMap<
++  SimpleRouteJson,
++  Map<Wire["layer"], SimpleRouteJson>
++>()
++
+ /** Search the permitted carrier choices without changing the native request. */
+ export function* routeSurfaceBridgeOnCarriers({
+   input,
+@@ -51,11 +56,23 @@ export function* routeSurfaceBridgeOnCarriers({
+         ],
+       }
+     }
+-    const candidate = yield* routeSurfaceBridge(
+-      { ...input, allowedLayers },
+-      connection,
+-      { ...options, history },
+-    )
++    const views =
++      carrierInputs.get(input) ?? new Map<Wire["layer"], SimpleRouteJson>()
++    carrierInputs.set(input, views)
++    let carrierInput = views.get(carrier)
++    if (!carrierInput) {
++      carrierInput = { ...input, allowedLayers }
++      views.set(carrier, carrierInput)
++    } else {
++      for (const key of Object.keys(carrierInput))
++        if (!Object.hasOwn(input, key))
++          Reflect.deleteProperty(carrierInput, key)
++      Object.assign(carrierInput, input, { allowedLayers })
++    }
++    const candidate = yield* routeSurfaceBridge(carrierInput, connection, {
++      ...options,
++      history,
++    })
+     if (!candidate) continue
+     if (carriers.length === 1) return candidate
+     const joined = joinSignalEscapes(candidate.carrier, candidate.escapes)
+diff --git a/lib/route-surface-bridge.ts b/lib/route-surface-bridge.ts
+index cec2c23..8975ff8 100644
+--- a/lib/route-surface-bridge.ts
++++ b/lib/route-surface-bridge.ts
+@@ -1,3 +1,5 @@
++import type { GridRoutingAccess } from "./grid-visibility"
++import { getSurfaceRoutingAccess } from "./get-surface-routing-access"
+ import { getConnectedCopperTerminals } from "./get-connected-copper-terminals"
+ import { getSurfaceTerminalAttachments } from "./get-surface-terminal-attachments"
+ import { effectiveCarrierLayers } from "./effective-carrier-layers"
+@@ -348,7 +350,15 @@ export function* routeSurfaceBridge(
+     const index = cell * 8 + direction,
+       cache = edges[layer]
+     if (cache[index]) return cache[index] === 1
+-    const clear = scenes[layer].visible(point(cell), point(next))
++    const access = routingAccess[layer]
++    let clear: boolean
++    if (access) {
++      const accessCell =
++        (cell % columns) + Math.floor(cell / columns) * access.nx
++      clear =
++        scenes[layer].boardEdgeIsClear(point(cell), point(next)) &&
++        access.hardEdgeIsClear(accessCell, routingNeighbors[layer][direction])
++    } else clear = scenes[layer].visible(point(cell), point(next))
+     cache[index] = clear ? 1 : 2
+     cache[next * 8 + ((direction + 4) % 8)] = cache[index]
+     return clear
+@@ -431,6 +441,25 @@ export function* routeSurfaceBridge(
+       ? [new Uint8Array(size * 8), new Uint8Array(size * 8)]
+       : [],
+     softLands = hasSoft ? new Uint8Array(size) : undefined
++  const routingAccess: GridRoutingAccess[] = []
++  if (step >= 0.01)
++    for (const [plane, scene] of scenes.entries())
++      routingAccess.push(
++        getSurfaceRoutingAccess({
++          scene,
++          softCopper: softScenes[plane]?.copper ?? [],
++          bounds: envelope,
++          step,
++        }),
++      )
++  const routingNeighbors = routingAccess.map((access) =>
++    directions.map(
++      ([dx, dy]) =>
++        access.neighbors.find(
++          (neighbor) => neighbor.dx === dx && neighbor.dy === dy,
++        )!,
++    ),
++  )
+   const edgeCostFactor = (
+     layer: number,
+     cell: number,
+@@ -465,7 +494,11 @@ export function* routeSurfaceBridge(
+     const index = cell * 8 + direction,
+       cache = softEdges[layer]
+     if (!cache[index]) {
+-      cache[index] = softScenes[layer].visible(point(cell), point(next)) ? 1 : 2
++      const access = routingAccess[layer]
++      const clear = access
++        ? access.softEdgeIsClear(point(cell), point(next))
++        : softScenes[layer].visible(point(cell), point(next))
++      cache[index] = clear ? 1 : 2
+       cache[next * 8 + ((direction + 4) % 8)] = cache[index]
+     }
+     return (cache[index] === 1 ? 1 : 1 + softPenalty) + historic
