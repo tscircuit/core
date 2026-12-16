@@ -78,8 +78,7 @@ export class Via extends PrimitiveComponent<typeof viaProps> {
     })
   }
   _getLayers(): LayerRef[] {
-    const { layers, fromLayer = "top", toLayer = "bottom" } =
-      this._parsedProps
+    const { layers, fromLayer = "top", toLayer = "bottom" } = this._parsedProps
     if (layers && layers.length > 0) return layers as LayerRef[]
     // Unattached vias have no board stack; resolve their span after attachment
     // when creating layer ports.
@@ -95,8 +94,7 @@ export class Via extends PrimitiveComponent<typeof viaProps> {
     return {
       fromLayer: fromLayer ?? (hasExplicitLayers ? layers[0] : "bottom"),
       toLayer:
-        toLayer ??
-        (hasExplicitLayers ? layers[layers.length - 1] : "top"),
+        toLayer ?? (hasExplicitLayers ? layers[layers.length - 1] : "top"),
     } as { fromLayer: LayerRef; toLayer: LayerRef }
   }
 
