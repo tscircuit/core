@@ -62,7 +62,7 @@ jobs:
           python3 - <<'PY2'
           from pathlib import Path
           import json
-          p=Path('candidate-core/package.json');j=json.loads(p.read_text());j['dependencies']['@tscircuit/capacity-autorouter']='https://npm-releases.tscircuit.com/npm-tarballs/49743845782-1/tscircuit-capacity-autorouter-0.0.1182.tgz';p.write_text(json.dumps(j,indent=2)+'\n')
+          p=Path('candidate-core/package.json');j=json.loads(p.read_text());j['devDependencies']['@tscircuit/capacity-autorouter']='https://npm-releases.tscircuit.com/npm-tarballs/49743845782-1/tscircuit-capacity-autorouter-0.0.1182.tgz';p.write_text(json.dumps(j,indent=2)+'\n')
           PY2
       - name: Build both Bus sources and the same Core source
         run: |
