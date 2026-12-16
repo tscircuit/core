@@ -46,9 +46,8 @@ jobs:
           for side in ['base','head']:
               path=Path('bus-'+side+'/lib/index.ts');path.write_text(path.read_text()+'\n'+observation)
           PY
-      - name: Isolate BGA control routing from the same spacing memo on both sides
+      - name: Compare the existing BGA adapter without the separate spacing memo
         run: |
-          for side in base head; do (cd bus-$side && git apply ../analysis/scripts/analysis/shared-spacing-report-cache.patch); done
           (cd bus-head && git apply ../analysis/scripts/analysis/existing-bga-controls.patch)
           (cd bus-head && bun add -d github:tscircuit/bga-escape-routing-solver#b1523e3923a2e7f1f02e2091034844cb2d40cede --backend copyfile --ignore-scripts)
           python3 - <<'PY2'
@@ -95,7 +94,7 @@ jobs:
               path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
 
           PY
-      - name: Validate ordinary BGA wire runs with the existing planar router
+      - name: Complete primary routes and 25 real copper-contact branches
         working-directory: analysis
         run: |
           mkdir -p "$GITHUB_WORKSPACE/results"
