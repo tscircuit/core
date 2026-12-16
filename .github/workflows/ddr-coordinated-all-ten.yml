@@ -1,4 +1,4 @@
-name: Verify connected-component planning on all ten Core DDR boards
+name: Verify final coordinated routing and terminal-layer stitching on all ten boards
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -90,8 +90,8 @@ jobs:
           import json
           for side in ['base','head']:
               root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
-              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182','@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
-              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':'0.0.1182'}}))
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49794750963-1/tscircuit-capacity-autorouter-0.0.1182.tgz'),'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':'0.0.2536','@tscircuit/capacity-autorouter':('0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49794750963-1/tscircuit-capacity-autorouter-0.0.1182.tgz')}}))
               (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
               (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
           PY
@@ -108,6 +108,19 @@ jobs:
               gap='0.0889'if circuit=='h3'else'0.127'
               path.write_text(text.replace(before,before+'        pcbTraceGap={'+gap+'}\n        maxUncoupledLength={7.5}\n'))
 
+          PY
+      - name: Verify independent executed autorouter package files
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          entries=[Path('.runtime')/side/'node_modules/@tscircuit/capacity-autorouter/dist/index.js'for side in ['base','head']]
+          assert entries[0].stat().st_ino!=entries[1].stat().st_ino
+          hashes=[hashlib.sha256(p.read_bytes()).hexdigest()for p in entries]
+          assert hashes[0]!=hashes[1]
+          for side,p,digest in zip(['base','head'],entries,hashes):
+              print('EXECUTED_AUTOROUTER:'+json.dumps({'side':side,'sha256':digest,'inode':p.stat().st_ino}))
           PY
       - name: Complete primary routes and all successive native terminal branches
         working-directory: analysis
@@ -157,8 +170,4 @@ jobs:
           name: connected-component-${{ matrix.circuit }}
           path: |
             results/*/public.json
-            results/*/*/assessment.json
-            results/*/*/render.log
-            results/*/*/phase-*-start.srj.json
-            results/*/*/circuit.json
           retention-days: 7
