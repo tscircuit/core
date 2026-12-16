@@ -107,5 +107,5 @@ jobs:
         run: |
           COMMON_VALIDATOR_RUNTIME=.runtime/head bun scripts/analysis/run-next-published-ddr.ts .runtime/head stmp157 "$GITHUB_WORKSPACE/results/capture" > "$GITHUB_WORKSPACE/capture.log" 2>&1
           test -s "$GITHUB_WORKSPACE/seed.json"
-      - name: Test existing BGA modes on the actual matched pair seed and ball lattice
+      - name: Test existing BGA modes with explicit native clearance and through-via rules
         run: bun analysis/scripts/analysis/diagnose-existing-bga-after-pairs.ts "$GITHUB_WORKSPACE/seed.json"
