@@ -1,3 +1,4 @@
+import { preparePendingRoutingTraces } from "lib/utils/autorouting/prepare-pending-routing-traces"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
@@ -1431,6 +1432,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         .map((trace) => trace.pcb_trace_id),
     )
     const fixedTraceIds = new Set(manualPcbTraceIds)
+    let pendingRoutingTraces: SimplifiedPcbTrace[] = []
     let previousStageOutputSimpleRouteJson: SimpleRouteJson | undefined
     const skippedRemainingPhases = new Set<RoutingPhasePlan>()
 
@@ -1592,6 +1594,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           ),
         }
       }
+
+      const pendingPlan = preparePendingRoutingTraces({
+        input: simpleRouteJson,
+        traces: pendingRoutingTraces,
+      })
+      simpleRouteJson = pendingPlan.input
+      pendingRoutingTraces = []
 
       const getPrecomputedRoutingResult = usesPreviousStageOutput
         ? undefined
@@ -1981,6 +1990,14 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           }
           traces = await runAutorouter(autorouter)
         }
+
+        traces = getAccumulatedPcbTracesWithStageOutputReplacements({
+          accumulatedPcbTraces: pendingPlan.used,
+          stageOutputPcbTraces: traces,
+        })
+        pendingRoutingTraces.push(
+          ...(autorouter?.getPendingRoutingTraces?.() ?? []),
+        )
 
         let transformedSimpleRouteJson =
           precomputedOutputSimpleRouteJson ??

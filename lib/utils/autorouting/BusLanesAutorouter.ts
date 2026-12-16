@@ -113,6 +113,10 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     this.isRouting = false
     this.cancelScheduledTick?.()
   }
+  getPendingRoutingTraces(): SimplifiedPcbTrace[] {
+    return this.solver.pendingRoutingPlan?.traces ?? []
+  }
+
   solveSync(): SimplifiedPcbTrace[] {
     this.solver.solve()
     if (this.solver.failed)
