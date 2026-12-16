@@ -37,7 +37,8 @@ jobs:
           import{createHash}from'node:crypto'
           const inputPath='../capture/head/stmp157/phase-2-start.srj.json'
           const raw=readFileSync(inputPath,'utf8'),input=JSON.parse(raw)
-          for(const side of ['index','candidate-4293']){
+          const side=process.argv[2]
+          {
             const file='./node_modules/@tscircuit/capacity-autorouter/dist/'+side+'.js'
             const runtime=await import(file),solver=new runtime.AutoroutingPipelineSolver9_PreloadedTraceGraph(structuredClone(input))
             const start=performance.now();let previous=''
@@ -51,7 +52,19 @@ jobs:
           }
           TS
           cd runtime
-          bun probe.ts
+          for side in index candidate-4293; do bun probe.ts "$side"; done
+      - name: Check the existing via-contact fix without changing benchmark acceptance
+        run: |
+          cd runtime
+          bun add -d https://pkg.pr.new/@tscircuit/checks@c8eb81d --backend copyfile --ignore-scripts
+          cat > contacts.ts <<'TS'
+          import{readFileSync}from'node:fs'
+          import{checkTracesAreContiguous}from'@tscircuit/checks'
+          const json=JSON.parse(readFileSync('../capture/head/stmp157/circuit.json','utf8'))
+          const errors=checkTracesAreContiguous(json)
+          console.log('EXISTING_CHECKS591_CONTACTS:'+JSON.stringify({errors:errors.length,codes:errors.map(e=>e.pcb_trace_error_id),scope:'exact captured emitted copper checked with existing PR591; no fixture changes'}))
+          TS
+          bun contacts.ts
       - name: Retain the exact built implementation for local diagnosis
         if: always()
         uses: actions/upload-artifact@v4
@@ -60,5 +73,7 @@ jobs:
           path: |
             candidate/package/dist/index.js
             candidate/package/package.json
+            runtime/node_modules/@tscircuit/checks/dist/index.js
+            runtime/node_modules/@tscircuit/checks/package.json
             completed-*.json
           retention-days: 7
