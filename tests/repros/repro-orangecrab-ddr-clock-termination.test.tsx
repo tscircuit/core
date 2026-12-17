@@ -3,6 +3,7 @@ import {
   checkDifferentNetViaSpacing,
   checkEachPcbTraceNonOverlapping,
   checkPadTraceClearance,
+  checkPcbTraceSelfShorts,
   checkTracesAreContiguous,
   checkViaPadClearance,
   checkViasInPads,
@@ -57,6 +58,7 @@ test("routes the real OrangeCrab clock trunks and termination branches", async (
   expect(circuit.db.pcb_bus_length_skew_error.list()).toEqual([])
   const json = circuit.getCircuitJson()
   const physicalErrors = [
+    ...checkPcbTraceSelfShorts(json),
     ...checkEachPcbTraceNonOverlapping(json, { minClearance: 0.089 }),
     ...checkPadTraceClearance(json, { minClearance: 0.089 }),
     ...checkViaTraceClearance(json, { minClearance: 0.089 }),
