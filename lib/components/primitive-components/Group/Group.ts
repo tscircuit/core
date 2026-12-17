@@ -113,6 +113,7 @@ import {
 } from "./Group_doInitialSchematicSheetRender"
 import { Group_doInitialSchematicTraceRender } from "./Group_doInitialSchematicTraceRender/Group_doInitialSchematicTraceRender"
 import { Group_doInitialSimulationSpiceEngineRender } from "./Group_doInitialSimulationSpiceEngineRender"
+import { inferPinDifferentialPairs } from "./infer-pin-differential-pairs"
 import { Group_doInitialSourceAddConnectivityMapKey } from "./Group_doInitialSourceAddConnectivityMapKey"
 import { Group_doInitialStandaloneSubcircuitPcbDesignRuleChecks } from "./Group_doInitialStandaloneSubcircuitPcbDesignRuleChecks"
 import { Group_getFanoutPourNetMap } from "./Group_getFanoutPourNetMap"
@@ -779,6 +780,11 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         }),
       )
     }
+  }
+
+  override doInitialSourceDesignRuleChecks(): void {
+    super.doInitialSourceDesignRuleChecks()
+    if (this.isSubcircuit) inferPinDifferentialPairs(this)
   }
 
   doInitialSourceAddConnectivityMapKey(): void {
