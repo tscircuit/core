@@ -13,14 +13,11 @@ jobs:
       max-parallel: 10
       matrix:
         circuit: [orangecrab, h3, a64, stmp157, a13, h616, butterstick, glider, imx6, icepi]
-        side: [before, after]
+        side: [after]
         include:
-          - side: before
-            core: 4c7f1b6b6c2bd69a42e8da30e4ddb413452d671a
-            autorouter: 50129786020
           - side: after
-            core: 69c77b06227150334ffb9973942c7be782abbd44
-            autorouter: 50135665463
+            core: 0292637f0218f8b3b62752bb63e918a7fc3b636a
+            autorouter: 50140800483
     env:
       CIRCUIT: ${{ matrix.circuit }}
       CORE_SHA: ${{ matrix.core }}
@@ -31,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 4be8f318a1f7a2cdac80a18ab184f1f677282d26
+          ref: e834bbfc3f212ff65bbc33eec197960793aa1cf1
           path: bus-validator
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -62,6 +59,11 @@ jobs:
           import { busLengthReports, pairLengthReports } from "./bus-validator/lib/route-lengths"
           const board = process.env.CIRCUIT!
           const result = await Bun.file("results/public.json").json()
+          const assessmentFile = Bun.file(`results/${board}/assessment.json`)
+          if (await assessmentFile.exists()) {
+            const assessment = await assessmentFile.json()
+            console.log("ROUTING_CI_FINDINGS:" + JSON.stringify(assessment.findings))
+          }
           if (result.connected === result.requested) {
             const input = await Bun.file(`results/${board}/phase-1-start.srj.json`).json()
             const copper = (await Bun.file(`results/${board}/circuit.json`).json()).filter((entry) => entry.type === "pcb_trace")
