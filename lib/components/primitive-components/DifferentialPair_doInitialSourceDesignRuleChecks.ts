@@ -287,6 +287,11 @@ function getUsbCoupledHopIndex(
     )
   const dp = contactOrder(positive, "DP")
   const dm = contactOrder(negative, "DM")
+  if (contactOrder(positive, "DM") && contactOrder(negative, "DP")) {
+    throw new Error(
+      `Differential pair "${pair.name}" positiveConnection must use USB-C DP and negativeConnection must use DM`,
+    )
+  }
   if (!dp || !dm) return
   if (dp !== dm)
     throw new Error(

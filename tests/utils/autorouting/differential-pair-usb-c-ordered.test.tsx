@@ -3,7 +3,12 @@ import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimp
 import part from "tests/fixtures/assets/usb-c-C165948.circuit.json"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-async function renderPair(dp: string[], dm: string[]) {
+async function renderPair(
+  dp: string[],
+  dm: string[],
+  positiveConnection = "DP",
+  negativeConnection = "DM",
+) {
   const { circuit } = getTestFixture()
   circuit.add(
     <board
@@ -27,8 +32,8 @@ async function renderPair(dp: string[], dm: string[]) {
       <trace name="DP" path={dp} />
       <trace name="DM" path={dm} />
       <differentialpair
-        positiveConnection="DP"
-        negativeConnection="DM"
+        positiveConnection={positiveConnection}
+        negativeConnection={negativeConnection}
         pcbTraceGap={0.12}
         maxLengthSkew={0.05}
         maxUncoupledLength={0.5}
@@ -82,4 +87,15 @@ test("rejects crossed USB-C contact order", async () => {
       ["J1.DM2", "J1.DM1", "U1.pin2"],
     ),
   ).rejects.toThrow("same order")
+})
+
+test("rejects reversed polarity on USB-C data paths", async () => {
+  await expect(
+    renderPair(
+      ["J1.DP1", "J1.DP2", "U1.pin3"],
+      ["J1.DM1", "J1.DM2", "U1.pin2"],
+      "DM",
+      "DP",
+    ),
+  ).rejects.toThrow("positiveConnection must use USB-C DP")
 })
