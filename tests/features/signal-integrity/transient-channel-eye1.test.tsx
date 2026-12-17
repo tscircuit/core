@@ -16,7 +16,7 @@ test("the eye window follows the transient channel simulation lifecycle", async 
         name="eye"
         simulationRef="LINK"
         startTime="4UI"
-        endTime={80e-9}
+        endTime={80e-6}
       />
       <chip
         name="DRIVER"
@@ -32,21 +32,13 @@ test("the eye window follows the transient channel simulation lifecycle", async 
       />
       <simulation.ibismodel
         componentRef=".DRIVER"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="DRIVER"
         ibisPinNameToPortLabel={{ "1": "DATA" }}
       />
       <simulation.ibismodel
         componentRef=".RECEIVER"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="RECEIVER"
         ibisPinNameToPortLabel={{ "1": "DATA" }}
       />

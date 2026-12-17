@@ -36,21 +36,13 @@ test("eye diagrams skip quiet and disabled channels", async () => {
       />
       <simulation.ibismodel
         componentRef=".DRIVER"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="DRIVER"
         ibisPinNameToPortLabel={{ "1": "DATA", "2": "QUIET", "3": "DISABLED" }}
       />
       <simulation.ibismodel
         componentRef=".RECEIVER"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="RECEIVER"
         ibisPinNameToPortLabel={{ "1": "DATA", "2": "QUIET", "3": "DISABLED" }}
       />

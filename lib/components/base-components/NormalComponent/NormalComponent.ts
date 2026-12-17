@@ -1970,6 +1970,29 @@ export class NormalComponent<
     }
   }
 
+  /**
+   * Port arrangement for the schematic box when the user gave none and the
+   * pin numbers are not sparse. Returning undefined keeps the generic layout,
+   * which splits the pins between the left and right sides.
+   */
+  _getDefaultSchematicBoxPortArrangement(
+    _pinCount: number,
+  ): PortArrangement | undefined {
+    return undefined
+  }
+
+  /**
+   * Schematic box width when the user gave no schWidth. Returning undefined
+   * keeps the generic sizing, which leaves room for two facing columns of
+   * pin labels.
+   */
+  _getDefaultSchematicBoxWidth(_params: {
+    pinLabels: Record<string, string | readonly string[]>
+    schPortArrangement: PortArrangement | null | undefined
+  }): number | undefined {
+    return undefined
+  }
+
   _getSchematicBoxDimensions(): SchematicBoxDimensions | null {
     if (this.schematicBoxDimensions) return this.schematicBoxDimensions
     return this._computeSchematicBoxDimensions()
@@ -2009,7 +2032,8 @@ export class NormalComponent<
     }
     const schPortArrangement =
       this._getSchematicPortArrangement() ??
-      this._getImplicitSparseSchematicPortArrangement(pinCount)
+      this._getImplicitSparseSchematicPortArrangement(pinCount) ??
+      this._getDefaultSchematicBoxPortArrangement(pinCount)
 
     // Validate physical aliases against the original package map before its
     // numeric layout representation loses physical-name metadata.
@@ -2025,7 +2049,12 @@ export class NormalComponent<
     }
 
     return getAllDimensionsForSchematicBox({
-      schWidth: props.schWidth,
+      schWidth:
+        props.schWidth ??
+        this._getDefaultSchematicBoxWidth({
+          pinLabels: allPinLabels,
+          schPortArrangement,
+        }),
       schHeight: props.schHeight,
       schPinSpacing: pinSpacing,
       numericSchPinStyle: getNumericSchPinStyle(
@@ -2276,6 +2305,23 @@ export class NormalComponent<
       standard: source_component.standard,
       pin_count: source_component.pin_count,
       footprinterString,
+      // The values a parts engine searches by. A field the component does
+      // not have is undefined, and JSON.stringify leaves it out of the key.
+      resistance: source_component.resistance,
+      capacitance: source_component.capacitance,
+      max_voltage_rating: source_component.max_voltage_rating,
+      max_resistance: source_component.max_resistance,
+      inductance: source_component.inductance,
+      voltage: source_component.voltage,
+      frequency: source_component.frequency,
+      load_capacitance: source_component.load_capacitance,
+      color: source_component.color,
+      transistor_type: source_component.transistor_type,
+      mosfet_mode: source_component.mosfet_mode,
+      channel_type: source_component.channel_type,
+      gender: source_component.gender,
+      pitch: source_component.pitch,
+      is_right_angle: source_component.is_right_angle,
     })
   }
 

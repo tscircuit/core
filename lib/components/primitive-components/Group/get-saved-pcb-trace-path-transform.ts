@@ -1,5 +1,6 @@
 import type { fanoutTracePath } from "@tscircuit/props"
 import { resolveSavedTraceRouteWidths } from "lib/utils/autorouting/resolve-saved-trace-route-widths"
+import { transformPcbTraceRoute } from "lib/utils/pcb-trace-route-point-utils"
 import { applyToPoint, compose, translate } from "transformation-matrix"
 import type { z } from "zod"
 import type { Port } from "../Port"
@@ -34,8 +35,7 @@ export function getSavedPcbRouteInBoardFrame(
   route: SavedPcbTracePath["route"],
 ) {
   const transform = getSavedPcbTracePathTransform(group, port)
-  return resolveSavedTraceRouteWidths(route).map((point) => ({
-    ...point,
-    ...applyToPoint(transform, point),
-  }))
+  return transformPcbTraceRoute(resolveSavedTraceRouteWidths(route), (point) =>
+    applyToPoint(transform, point),
+  )
 }
