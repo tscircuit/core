@@ -6,11 +6,7 @@ import { getTestFixture } from "tests/fixtures/get-test-fixture"
 // side, the stiffener has to mirror with the pads and move to the top face.
 // The pcbsoldermaskopening elements use the same local geometry, and they
 // already mirror correctly, so they are the reference.
-//
-// This test records the incorrect result on purpose: the stiffeners keep the
-// layer they were drawn on and sit where they would be if J1 were on the top
-// side.
-test("repro: pcbstiffener inside a bottom-side footprint is not mirrored", async () => {
+test("pcbstiffener inside a bottom-side footprint mirrors with the footprint", async () => {
   const { circuit } = getTestFixture()
   circuit.add(
     <board width="30mm" height="20mm" material="flex" thickness={0.15}>
@@ -92,22 +88,20 @@ test("repro: pcbstiffener inside a bottom-side footprint is not mirrored", async
   if (polygonOpening!.shape !== "polygon")
     throw new Error("Expected polygon opening")
 
-  // Expected "top": the stiffeners keep the face they were drawn on.
-  expect(rect.layer).toBe("bottom")
-  expect(polygon.layer).toBe("bottom")
+  // The footprint was authored for the top side, so the stiffener drawn on
+  // its bottom face ends up on the top face once the part is flipped.
+  expect(rect.layer).toBe("top")
+  expect(polygon.layer).toBe("top")
 
-  // The pad is mirrored to (1.768, 1.866). The rect stiffener drawn at the
-  // same local point is at (5.232, 3.866), which is where the pad would be
-  // if J1 were on the top side.
-  expect(pad.x).toBeCloseTo(1.768)
-  expect(pad.y).toBeCloseTo(1.866)
-  expect(rect.center.x).toBeCloseTo(5.232)
-  expect(rect.center.y).toBeCloseTo(3.866)
+  // The board is centered at the origin, so board-relative stiffener
+  // coordinates and world coordinates are the same here.
+  expect(rect.center.x).toBeCloseTo(pad.x)
+  expect(rect.center.y).toBeCloseTo(pad.y)
+  expect(rect.rotation).toBeCloseTo(rectOpening!.ccw_rotation)
 
-  // The polygon is not mirrored either. Its first point should match the
-  // first point of the soldermask opening, (3.134, 1.5).
-  expect(polygonOpening!.points[0]!.x).toBeCloseTo(3.134)
-  expect(polygonOpening!.points[0]!.y).toBeCloseTo(1.5)
-  expect(polygon.outline[0]!.x).toBeCloseTo(4.866)
-  expect(polygon.outline[0]!.y).toBeCloseTo(2.5)
+  expect(polygon.outline).toHaveLength(3)
+  polygon.outline.forEach((point, i) => {
+    expect(point.x).toBeCloseTo(polygonOpening!.points[i]!.x)
+    expect(point.y).toBeCloseTo(polygonOpening!.points[i]!.y)
+  })
 })
