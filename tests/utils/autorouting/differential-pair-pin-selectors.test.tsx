@@ -63,9 +63,12 @@ test("USB-C data ties stay direct and only the two receiver traces form a pair",
         (c) => c.name === trace.source_trace_id,
       )!
       expect(connection.pointsToConnect).toHaveLength(2)
-      expect(connection.path).toEqual(
-        connection.pointsToConnect.map((p) => p.pointId),
+      const ids = trace.connected_source_port_ids.map(
+        (source_port_id) =>
+          circuit.db.pcb_port.getWhere({ source_port_id })!.pcb_port_id,
       )
+      expect(connection.path).toEqual(ids)
+      expect(connection.pointsToConnect.map((p) => p.pointId)).toEqual(ids)
     }
     expect(srj.differentialPairs).toMatchObject([
       {
