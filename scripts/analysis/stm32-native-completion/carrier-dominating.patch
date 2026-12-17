@@ -1,0 +1,115 @@
+--- a/lib/bga-escape-routing/BgaTrackSearch.ts
++++ b/lib/bga-escape-routing/BgaTrackSearch.ts
+@@ -28,6 +28,8 @@
+   private readonly viaCost: number
+   private endColumn = 0
+   private endRow = 0
++  private alternatePath?: number[]
++  private reservedEscapeCostLimit = Infinity
+   path?: number[]
+   active = false
+   failure?: "no_path" | "frontier_limit"
+@@ -42,6 +44,12 @@
+   }
+ 
+   start(endpoints: TrackEndpoints): void {
++    this.alternatePath = undefined
++    this.reservedEscapeCostLimit = Infinity
++    this.resetSearch(endpoints)
++  }
++
++  private resetSearch(endpoints: TrackEndpoints): void {
+     const { grid } = this.copper
+     this.endpoints = endpoints
+     this.costs.fill(Infinity)
+@@ -64,23 +72,49 @@
+       return
+     const cost = this.costs[from]! + distance
+     if (cost >= this.costs[cell]! - 1e-6) return
+-    this.costs[cell] = cost
+-    this.parents[cell] = from
+     const dx = Math.abs(x - this.endColumn)
+     const dy = Math.abs(y - this.endRow)
+     const planarDistance =
+       Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)
++    if (cost + planarDistance > this.reservedEscapeCostLimit) return
++    this.costs[cell] = cost
++    this.parents[cell] = from
+     // Weighted octile A* favors progress across open routing layers.
+     this.frontier.push(cell, cost + 1.125 * planarDistance)
+   }
+ 
++  private tryReservedEscapes(path: number[]): boolean {
++    const { grid } = this.copper
++    const { startViaSite, endViaSite, end } = this.endpoints
++    if (startViaSite === undefined || endViaSite === undefined) return false
++
++    let newViaCount = 0
++    for (let index = 1; index < path.length; index++) {
++      const next = path[index]!
++      if (Math.abs(next - path[index - 1]!) < grid.layerSize) continue
++      const site = next % grid.layerSize
++      if (site !== startViaSite && site !== endViaSite) newViaCount++
++    }
++    if (!newViaCount) return false
++
++    // Try the planned pair of escapes without lengthening the trunk. The
++    // search cost already contains the price of each unreserved transition.
++    this.reservedEscapeCostLimit =
++      this.costs[end]! - newViaCount * this.viaCost + 1e-6
++    this.alternatePath = path
++    this.resetSearch(this.endpoints)
++    return true
++  }
++
+   /** Yield between batches so a long A* search can be cancelled or visualized. */
+   step(): void {
+     const { grid } = this.copper
+     const { start, end, owner } = this.endpoints
++    const usingReservedEscapes = this.alternatePath !== undefined
+     for (let work = 0; work < 4096 && this.frontier.length > 0; work++) {
+       // Bound the separately allocated priority-queue entries as well as the grid.
+       if (this.frontier.length > 262_144) {
++        if (usingReservedEscapes) break
+         this.failure = "frontier_limit"
+         return
+       }
+@@ -92,7 +126,9 @@
+         while (path[path.length - 1] !== start) {
+           path.push(this.parents[path[path.length - 1]!]!)
+         }
+-        this.path = path.reverse()
++        path.reverse()
++        if (!usingReservedEscapes && this.tryReservedEscapes(path)) return
++        this.path = path
+         this.active = false
+         return
+       }
+@@ -117,7 +153,11 @@
+       const terminalVia =
+         site === this.endpoints.startViaSite ||
+         site === this.endpoints.endViaSite
+-      if (!terminalVia && !this.copper.canPlaceVia(site, owner)) continue
++      if (
++        !terminalVia &&
++        (usingReservedEscapes || !this.copper.canPlaceVia(site, owner))
++      )
++        continue
+       for (const layer of grid.signalLayers) {
+         if (layer === z) continue
+         this.enqueue(cell, {
+@@ -128,6 +168,14 @@
+         })
+       }
+     }
++    if (
++      usingReservedEscapes &&
++      (!this.frontier.length || this.frontier.length > 262_144)
++    ) {
++      this.path = this.alternatePath
++      this.active = false
++      return
++    }
+     if (this.frontier.length) return
+     // An exhausted search ends; start() resets it for the next endpoints.
+     this.failure = "no_path"

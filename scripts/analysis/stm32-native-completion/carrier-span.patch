@@ -1,0 +1,13 @@
+--- a/lib/bga-escape-routing/BgaTrackSearch.ts
++++ b/lib/bga-escape-routing/BgaTrackSearch.ts
+@@ -37,8 +37,8 @@
+     this.costs = new Float64Array(grid.cellCount)
+     this.parents = new Int32Array(grid.cellCount)
+     this.visited = new Uint8Array(grid.cellCount)
+-    // Price an added drill at two pitches of planar travel.
+-    this.viaCost = 2 * cellsPerBallPitch
++    // A new through drill consumes space on each available signal layer.
++    this.viaCost = grid.signalLayers.length * cellsPerBallPitch
+   }
+ 
+   start(endpoints: TrackEndpoints): void {

@@ -1,0 +1,103 @@
+--- a/lib/bga-escape-routing/BgaTrackSearch.ts
++++ b/lib/bga-escape-routing/BgaTrackSearch.ts
+@@ -28,6 +28,7 @@
+   private readonly viaCost: number
+   private endColumn = 0
+   private endRow = 0
++  private reservedEscapeCostLimit = Infinity
+   path?: number[]
+   active = false
+   failure?: "no_path" | "frontier_limit"
+@@ -41,7 +42,11 @@
+     this.viaCost = 2 * cellsPerBallPitch
+   }
+ 
+-  start(endpoints: TrackEndpoints): void {
++  start(
++    endpoints: TrackEndpoints,
++    useReservedEscapes = endpoints.startViaSite !== undefined &&
++      endpoints.endViaSite !== undefined,
++  ): void {
+     const { grid } = this.copper
+     this.endpoints = endpoints
+     this.costs.fill(Infinity)
+@@ -52,11 +57,26 @@
+     this.wires = this.copper.wires.get(endpoints.width)!
+     this.endColumn = endpoints.end % grid.columns
+     this.endRow = Math.floor(endpoints.end / grid.columns) % grid.rows
++    const startColumn = endpoints.start % grid.columns
++    const startRow = Math.floor(endpoints.start / grid.columns) % grid.rows
++    this.reservedEscapeCostLimit = Infinity
++    if (useReservedEscapes) {
++      // Spend up to the cost of one extra drill on a trunk that can use
++      // both planned escape barrels without making any new holes.
++      this.reservedEscapeCostLimit =
++        this.planarDistance(startColumn, startRow) + 1e-6
++    }
+     this.path = undefined
+     this.failure = undefined
+     this.active = true
+   }
+ 
++  private planarDistance(column: number, row: number): number {
++    const dx = Math.abs(column - this.endColumn)
++    const dy = Math.abs(row - this.endRow)
++    return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)
++  }
++
+   private enqueue(from: number, move: GridStep): void {
+     const { cell, distance, x, y } = move
+     const owner = this.wires[cell]
+@@ -64,12 +84,10 @@
+       return
+     const cost = this.costs[from]! + distance
+     if (cost >= this.costs[cell]! - 1e-6) return
++    const planarDistance = this.planarDistance(x, y)
++    if (cost + planarDistance > this.reservedEscapeCostLimit) return
+     this.costs[cell] = cost
+     this.parents[cell] = from
+-    const dx = Math.abs(x - this.endColumn)
+-    const dy = Math.abs(y - this.endRow)
+-    const planarDistance =
+-      Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)
+     // Weighted octile A* favors progress across open routing layers.
+     this.frontier.push(cell, cost + 1.125 * planarDistance)
+   }
+@@ -78,9 +96,14 @@
+   step(): void {
+     const { grid } = this.copper
+     const { start, end, owner } = this.endpoints
++    const usingReservedEscapes = this.reservedEscapeCostLimit !== Infinity
+     for (let work = 0; work < 4096 && this.frontier.length > 0; work++) {
+       // Bound the separately allocated priority-queue entries as well as the grid.
+       if (this.frontier.length > 262_144) {
++        if (usingReservedEscapes) {
++          this.start(this.endpoints, false)
++          return
++        }
+         this.failure = "frontier_limit"
+         return
+       }
+@@ -117,7 +140,10 @@
+       const terminalVia =
+         site === this.endpoints.startViaSite ||
+         site === this.endpoints.endViaSite
+-      if (!terminalVia && !this.copper.canPlaceVia(site, owner)) continue
++      if (!terminalVia) {
++        if (usingReservedEscapes || !this.copper.canPlaceVia(site, owner))
++          continue
++      }
+       for (const layer of grid.signalLayers) {
+         if (layer === z) continue
+         this.enqueue(cell, {
+@@ -129,6 +155,10 @@
+       }
+     }
+     if (this.frontier.length) return
++    if (usingReservedEscapes) {
++      this.start(this.endpoints, false)
++      return
++    }
+     // An exhausted search ends; start() resets it for the next endpoints.
+     this.failure = "no_path"
+     this.active = false
