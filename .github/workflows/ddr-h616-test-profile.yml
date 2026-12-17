@@ -1,4 +1,4 @@
-name: Profile the H616 regression at its existing test limit
+name: Verify the merged H616 fix on three CI runners
 on:
   push:
     branches: [analysis/ddr-stm32-native-completion-20261215]
@@ -10,34 +10,17 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - {side: base, ref: 87040b8e93f90b9c46a719570372450339118aea}
-          - {side: head, ref: 19d9f69b94ee9d12292cd80f16abc1482fe6ea07}
+      matrix: {runner: [1, 2, 3]}
     steps:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: ${{ matrix.ref }}
+          ref: 7e5b62882ca2d2dcdab0a3040b48a08961f98101
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with: {bun-version: '1.4.5'}
       - run: bun install --backend copyfile
-      - name: Time routing and validation separately
+      - name: Verify the full test at its original limit
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('tests/repros/h616-user-buses.test.ts')
-          s=p.read_text().replace('}, 300_000)', '}, 120_000)')
-          assert '}, 120_000)' in s
-          s=s.replace('  solver.solve()', '  const started = performance.now()\n  solver.solve()\n  console.log("H616_SOLVE_MS", performance.now() - started, solver.iterations)')
-          s=s.replace('  expect(input).toEqual(before)', '  console.log("H616_VALIDATION_ELAPSED_MS", performance.now() - started)\n  expect(input).toEqual(before)')
-          p.write_text(s)
-          PY
+          lscpu | awk '/Model name|^CPU\(s\)/{print}'
           bun test tests/repros/h616-user-buses.test.ts
-      - name: Read the CPU profile
-        if: always()
-        run: |
-          for path in *.md; do
-            case "$path" in *CPU*|*cpu*) sed -n '1,100p' "$path" ;; esac
-          done
