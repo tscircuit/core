@@ -578,7 +578,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   // waypoints so the autorouter routes through the boundary.
   const sourceTraces = db.source_trace.list()
   const differentialPairs: DifferentialPair[] =
-    subcircuitComponent?.selectAll<DifferentialPair>("differentialpair") ?? []
+    subcircuitComponent
+      ?.selectAll<DifferentialPair>("differentialpair")
+      .filter((pair) => !pair.skipRouting) ?? []
   const differentialPairSourceTraceIds = getDifferentialPairSourceTraceIds({
     differentialPairs,
     sourceTraces,
@@ -623,14 +625,14 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   >()
   for (const sourceTrace of sourceTraces) {
     const portCount = sourceTrace.connected_source_port_ids.length
-    const hasWidthOnPair =
+    const hasExplicitPairPath =
       portCount === 2 &&
       (sourceTrace.min_trace_thickness !== undefined ||
         pairKeys.has(sourceTrace.subcircuit_connectivity_map_key))
     const hasOrderedChain =
       portCount > 2 &&
       writtenPathSourceTraceIds.has(sourceTrace.source_trace_id)
-    if (!hasWidthOnPair && !hasOrderedChain) continue
+    if (!hasExplicitPairPath && !hasOrderedChain) continue
     // The path lists ports only. A `net.X` entry attaches the chain to that
     // net through the net connection; it is not a position in the chain.
     const path = sourceTrace.connected_source_port_ids.flatMap(
@@ -1176,7 +1178,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       sourceTraces: db.source_trace.list(),
       subcircuitId: subcircuit_id,
     }) ?? []
-  // Pin-inferred pairs and restored boards have no live DifferentialPair component.
+  // Restored boards have no live DifferentialPair component.
   for (const bus of pairBuses) {
     const pair = bus.differential_pair!
     if (differentialPairSourceTraceIds.has(pair.positive_source_trace_id))

@@ -45,6 +45,7 @@ const resolvePointToPointConnection = (
       sourceTraceName: connectionSelector,
     }
   }
+  let selectedPortId: string | undefined
   const connectivityMapKeys = new Set<string>()
 
   if (matchingSourceTraces.length > 0) {
@@ -58,7 +59,9 @@ const resolvePointToPointConnection = (
       type: "port",
     })
     if (selectedPort?.source_port_id) {
-      const sourcePort = db.source_port.get(selectedPort.source_port_id)
+      selectedPortId = selectedPort.source_port_id
+      differentialPair.resolvedPortTraces.set(connectionSelector, undefined)
+      const sourcePort = db.source_port.get(selectedPortId)
       if (sourcePort?.subcircuit_connectivity_map_key) {
         connectivityMapKeys.add(sourcePort.subcircuit_connectivity_map_key)
       }
@@ -69,18 +72,46 @@ const resolvePointToPointConnection = (
   const connectivityMapKey = connectivityMapKeys.values().next().value
   if (!connectivityMapKey) return undefined
 
-  const sourcePorts = db.source_port
+  let traces = subcircuitSourceTraces.filter(
+    (trace) => trace.subcircuit_connectivity_map_key === connectivityMapKey,
+  )
+  let sourcePorts = db.source_port
     .list()
     .filter(
-      (sourcePort) =>
-        sourcePort.subcircuit_connectivity_map_key === connectivityMapKey,
+      (port) => port.subcircuit_connectivity_map_key === connectivityMapKey,
     )
-  return {
-    sourceTraceIds: subcircuitSourceTraces
-      .filter(
-        (trace) => trace.subcircuit_connectivity_map_key === connectivityMapKey,
+  if (selectedPortId) {
+    // A reversible connector ties two contacts on each signal. Count only
+    // the terminals of external paths, including branches at the far end.
+    const contacts = new Set([selectedPortId])
+    traces = traces.filter((trace) => {
+      const [a, b] = trace.connected_source_port_ids
+      if (!a || !b || trace.connected_source_port_ids.length !== 2) return true
+      const component = db.source_port.get(a)?.source_component_id
+      if (
+        !component ||
+        component !== db.source_port.get(b)?.source_component_id
       )
-      .map((trace) => trace.source_trace_id),
+        return true
+      if (a === selectedPortId) contacts.add(b)
+      if (b === selectedPortId) contacts.add(a)
+      return false
+    })
+    const terminals = new Set(
+      traces.flatMap((t) => t.connected_source_port_ids),
+    )
+    sourcePorts = sourcePorts.filter((p) => terminals.has(p.source_port_id))
+    if (!sourcePorts.some((p) => contacts.has(p.source_port_id)))
+      return undefined
+    if (sourcePorts.length === 2 && traces.length === 1) {
+      differentialPair.resolvedPortTraces.set(
+        connectionSelector,
+        traces[0]!.source_trace_id,
+      )
+    }
+  }
+  return {
+    sourceTraceIds: traces.map((trace) => trace.source_trace_id),
     sourcePorts,
     sourceTraceName:
       matchingSourceTraces.length > 0 ? connectionSelector : undefined,
@@ -145,6 +176,8 @@ export const DifferentialPair_doInitialSourceDesignRuleChecks = (
     })
   }
 
+  differentialPair.resolvedPortTraces.clear()
+  differentialPair.skipRouting = false
   const memberTraceIds: SourceTrace["source_trace_id"][] = []
   const pointToPointTraceIds: Partial<
     Record<ConnectionPolarity, SourceTrace["source_trace_id"]>
@@ -203,6 +236,21 @@ export const DifferentialPair_doInitialSourceDesignRuleChecks = (
       subcircuit_id:
         differentialPair.getSubcircuit().subcircuit_id ?? undefined,
     })
+  }
+  if (
+    differentialPair.resolvedPortTraces.size === 2 &&
+    (!pointToPointTraceIds.positive ||
+      !pointToPointTraceIds.negative ||
+      db.source_bus
+        .list()
+        .some(
+          ({ differential_pair: pair }) =>
+            pair?.positive_source_trace_id === pointToPointTraceIds.positive &&
+            pair?.negative_source_trace_id === pointToPointTraceIds.negative,
+        ))
+  ) {
+    differentialPair.skipRouting = true
+    return
   }
   // Export resolved membership for Circuit JSON consumers such as net inspection.
   // Both polarities must resolve; existing validation still handles invalid selectors.

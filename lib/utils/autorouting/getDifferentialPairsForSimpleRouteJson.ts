@@ -85,12 +85,19 @@ export const getDifferentialPairSourceTraceOrThrow = ({
       : null
   const selectedSourcePortId: SourcePortId | undefined =
     selectedPort?.source_port_id ?? undefined
-  const matchingSourceTraces = selectedSourcePortId
-    ? getDifferentialPairSourceTracesByPortId(
-        differentialPairSourceTraces,
-        selectedSourcePortId,
+  const resolvedId = differentialPair.resolvedPortTraces?.get(
+    traceNameOrPortSelector,
+  )
+  const matchingSourceTraces = resolvedId
+    ? differentialPairSourceTraces.filter(
+        (trace) => trace.source_trace_id === resolvedId,
       )
-    : sourceTracesWithMatchingName
+    : selectedSourcePortId
+      ? getDifferentialPairSourceTracesByPortId(
+          differentialPairSourceTraces,
+          selectedSourcePortId,
+        )
+      : sourceTracesWithMatchingName
 
   if (matchingSourceTraces.length === 0) {
     throw new Error(
