@@ -39,7 +39,7 @@
     "@tsci/tscircuit.ti": "github:tscircuit/ti#57e314be4b2b06bc546d4def7453e619604d1157",
     "@tscircuit/alphabet": "0.0.25",
     "@tscircuit/bga-fanout-solver": "github:tscircuit/bga-fanout-solver#247c835cb8d69b65e53891dcf869731079415b39",
-    "@tscircuit/bus-lanes-solver": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@a3967bc5aebe6abdb9be5f66a632ff1eaca0a812",
+    "@tscircuit/bus-lanes-solver": "https://pkg.pr.new/tscircuit/bus-lanes-solver/@tscircuit/bus-lanes-solver@cb4822d740cb0120516a0e5573870d0bc3cbdd39",
     "@tscircuit/cableprinter": "^0.0.6",
     "@tscircuit/capacity-autorouter": "https://npm-releases.tscircuit.com/npm-tarballs/50140780318-1/tscircuit-capacity-autorouter-0.0.1182.tgz",
     "@tscircuit/checks": "https://pkg.pr.new/tscircuit/checks/@tscircuit/checks@c2ec59aec2dd6f4139709c42a5d57e86c17e794a",
