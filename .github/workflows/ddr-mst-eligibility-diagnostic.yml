@@ -1,0 +1,52 @@
+name: Capture the current Glider and ButterStick routing phases
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-mst-eligibility-diagnostic.yml]
+permissions: {contents: read}
+jobs:
+  route:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        circuit: [butterstick, glider]
+        side: [after]
+        include:
+          - side: after
+            core: 69c77b06227150334ffb9973942c7be782abbd44
+            autorouter: 50135665463
+    env:
+      CIRCUIT: ${{ matrix.circuit }}
+      CORE_SHA: ${{ matrix.core }}
+      AUTOROUTER_RUN: ${{ matrix.autorouter }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Install and verify the pinned SDK runtime
+        run: |
+          mkdir runtime
+          cd runtime
+          bun -e '
+            const core = "https://pkg.pr.new/tscircuit/core/@tscircuit/core@" + process.env.CORE_SHA
+            const router = "https://npm-releases.tscircuit.com/npm-tarballs/" + process.env.AUTOROUTER_RUN + "-1/tscircuit-capacity-autorouter-0.0.1182.tgz"
+            const checks = "https://pkg.pr.new/tscircuit/checks/@tscircuit/checks@c2ec59aec2dd6f4139709c42a5d57e86c17e794a"
+            const overrides = {"@tscircuit/core":core,"@tscircuit/capacity-autorouter":router,"@tscircuit/checks":checks}
+            await Bun.write("package.json",JSON.stringify({type:"module",private:true,overrides,dependencies:{tscircuit:"0.0.3365",...overrides,"@tscircuit/props":"0.0.754","circuit-json":"0.0.572","@tscircuit/core-ddr-benchmark":"github:ShiboSoftwareDev/core-ddr-benchmark#d5787f9b202a0578ef93776e730c96608988e46a"}}))
+            await Bun.write("index.ts","export { RootCircuit } from \"tscircuit\"\n")
+            await Bun.write("tsconfig.json",JSON.stringify({compilerOptions:{jsx:"react-jsx",moduleResolution:"Bundler"}}))
+          '
+          bun install --backend copyfile --ignore-scripts
+      - name: Route the unchanged native TSX circuit
+        run: |
+          COMMON_VALIDATOR_RUNTIME=runtime bun scripts/analysis/run-next-published-ddr.ts runtime "$CIRCUIT" results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: current-phase-${{ matrix.circuit }}
+          path: results/${{ matrix.circuit }}/phase-2-start.srj.json
+          if-no-files-found: error
+          retention-days: 7
