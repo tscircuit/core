@@ -62,7 +62,7 @@ test.each([
   }).simpleRouteJson
   expect(live.differentialPairs).toEqual([
     {
-      connectionNames: bus.source_trace_ids,
+      connectionNames: [bus.source_trace_ids[0]!, bus.source_trace_ids[1]!],
       lengthTolerance: 0.05,
       traceGap: 0.12,
       maxUncoupledLength: 0.5,
