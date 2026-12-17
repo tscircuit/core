@@ -1,6 +1,7 @@
 import type { SourcePort, SourceTrace } from "circuit-json"
 import type { DifferentialPair } from "./DifferentialPair"
 import type { Port } from "./Port/Port"
+import type { Trace } from "./Trace/Trace"
 
 type ConnectionPolarity = "positive" | "negative"
 type SourceComponentId = NonNullable<SourcePort["source_component_id"]>
@@ -9,6 +10,7 @@ type ResolvedPointToPointConnection = {
   sourceTraceIds: SourceTrace["source_trace_id"][]
   sourcePorts: SourcePort[]
   sourceTraceName?: string
+  ordered?: boolean
 }
 
 const resolvePointToPointConnection = (
@@ -26,23 +28,29 @@ const resolvePointToPointConnection = (
     (sourceTrace) => sourceTrace.name === connectionSelector,
   )
 
-  // A named two-terminal trunk may share its net with termination taps. Its
+  // A named trunk or ordered path may share its net with termination taps. Its
   // differential constraint applies to that path, not to every net branch.
   const namedSourceTrace = matchingSourceTraces[0]
-  if (
-    matchingSourceTraces.length === 1 &&
-    namedSourceTrace?.connected_source_port_ids.length === 2
-  ) {
-    return {
-      sourceTraceIds: [namedSourceTrace.source_trace_id],
-      sourcePorts: db.source_port
-        .list()
-        .filter((sourcePort) =>
-          namedSourceTrace.connected_source_port_ids.includes(
-            sourcePort.source_port_id,
-          ),
-        ),
-      sourceTraceName: connectionSelector,
+  if (matchingSourceTraces.length === 1 && namedSourceTrace) {
+    const ids = namedSourceTrace.connected_source_port_ids
+    const ordered =
+      ids.length > 2 &&
+      new Set(ids).size === ids.length &&
+      subcircuit
+        .selectAll<Trace>("trace")
+        .some(
+          (trace) =>
+            trace.source_trace_id === namedSourceTrace.source_trace_id &&
+            trace._parsedProps.name === connectionSelector &&
+            "path" in trace.props,
+        )
+    if (ids.length === 2 || ordered) {
+      return {
+        sourceTraceIds: [namedSourceTrace.source_trace_id],
+        sourcePorts: ids.map((id) => db.source_port.get(id)!).filter(Boolean),
+        sourceTraceName: connectionSelector,
+        ordered,
+      }
     }
   }
   const connectivityMapKeys = new Set<string>()
@@ -146,8 +154,8 @@ export const DifferentialPair_doInitialSourceDesignRuleChecks = (
   }
 
   const memberTraceIds: SourceTrace["source_trace_id"][] = []
-  const pointToPointTraceIds: Partial<
-    Record<ConnectionPolarity, SourceTrace["source_trace_id"]>
+  const members: Partial<
+    Record<ConnectionPolarity, ResolvedPointToPointConnection>
   > = {}
   let resolvedPolarityCount = 0
   for (const connectionPolarity of ["positive", "negative"] as const) {
@@ -165,12 +173,11 @@ export const DifferentialPair_doInitialSourceDesignRuleChecks = (
     memberTraceIds.push(...resolvedConnection.sourceTraceIds)
 
     const terminalSourcePorts = resolvedConnection.sourcePorts
-    if (terminalSourcePorts.length === 2) {
+    if (terminalSourcePorts.length === 2 || resolvedConnection.ordered) {
       // A conductor may consist of multiple source traces joined through a net.
       // One resolved member identifies its polarity; source_trace_ids retains
       // every fragment for connectivity consumers.
-      pointToPointTraceIds[connectionPolarity] =
-        resolvedConnection.sourceTraceIds[0]
+      members[connectionPolarity] = resolvedConnection
       continue
     }
     let warningSourceComponentId = ""
@@ -207,17 +214,35 @@ export const DifferentialPair_doInitialSourceDesignRuleChecks = (
   // Export resolved membership for Circuit JSON consumers such as net inspection.
   // Both polarities must resolve; existing validation still handles invalid selectors.
   if (resolvedPolarityCount === 2 && memberTraceIds.length > 0) {
+    const { positive, negative } = members
+    const isOrdered = positive?.ordered && negative?.ordered
+    const validPair =
+      positive &&
+      negative &&
+      positive.sourcePorts.length === negative.sourcePorts.length
+    const coupledHopIndex = isOrdered
+      ? getUsbCoupledHopIndex(
+          differentialPair,
+          positive.sourcePorts,
+          negative.sourcePorts,
+        )
+      : undefined
     db.source_bus.insert({
       name: differentialPair.name,
       source_trace_ids: [...new Set(memberTraceIds)],
-      max_length_skew: differentialPair._parsedProps.maxLengthSkew,
+      max_length_skew:
+        differentialPair._parsedProps.maxLengthSkew ??
+        (isOrdered ? 0.1 : undefined),
       target_differential_impedance:
         differentialPair._parsedProps.targetDifferentialImpedance,
-      ...(pointToPointTraceIds.positive && pointToPointTraceIds.negative
+      ...(validPair
         ? {
             differential_pair: {
-              positive_source_trace_id: pointToPointTraceIds.positive,
-              negative_source_trace_id: pointToPointTraceIds.negative,
+              positive_source_trace_id: positive.sourceTraceIds[0]!,
+              negative_source_trace_id: negative.sourceTraceIds[0]!,
+              ...(coupledHopIndex !== undefined && {
+                coupled_hop_index: coupledHopIndex,
+              }),
               trace_gap: differentialPair._parsedProps.pcbTraceGap,
               max_uncoupled_length:
                 differentialPair._parsedProps.maxUncoupledLength,
@@ -228,4 +253,44 @@ export const DifferentialPair_doInitialSourceDesignRuleChecks = (
         differentialPair.getSubcircuit().subcircuit_id ?? undefined,
     })
   }
+}
+
+// The first hop joins the reversible contacts. Only the second hop runs
+// from the connector to the receiver. Other ordered chains keep every hop.
+function getUsbCoupledHopIndex(
+  pair: DifferentialPair,
+  positive: SourcePort[],
+  negative: SourcePort[],
+) {
+  if (positive.length !== 3 || negative.length !== 3) return
+  const connectorId = positive[0]!.source_component_id
+  const receiverId = positive[2]!.source_component_id
+  if (
+    !connectorId ||
+    !receiverId ||
+    receiverId === connectorId ||
+    negative[2]!.source_component_id !== receiverId ||
+    positive[2]!.source_port_id === negative[2]!.source_port_id ||
+    [positive[1], negative[0], negative[1]].some(
+      (port) => port?.source_component_id !== connectorId,
+    )
+  )
+    return
+  const connector = pair.root!.db.source_component.get(connectorId)
+  if (connector?.ftype !== "simple_connector" || connector.standard !== "usb_c")
+    return
+  const contactOrder = (ports: SourcePort[], signal: string) =>
+    ["12", "21"].find((order) =>
+      [...order].every((side, i) =>
+        ports[i]!.port_hints?.includes(signal + side),
+      ),
+    )
+  const dp = contactOrder(positive, "DP")
+  const dm = contactOrder(negative, "DM")
+  if (!dp || !dm) return
+  if (dp !== dm)
+    throw new Error(
+      `Differential pair "${pair.name}" must list USB-C DP and DM contacts in the same order`,
+    )
+  return 1
 }

@@ -64,6 +64,7 @@ test("exports the declared order of both differential pair paths", async () => {
       ],
     }
   `)
+  expect(circuit.db.source_bus.list()[0]?.max_length_skew).toBe(0.1)
   const restored = getSimpleRouteJsonFromCircuitJson({
     circuitJson: circuit.getCircuitJson(),
   }).simpleRouteJson

@@ -111,6 +111,8 @@ export type SimpleRouteConnection = {
 export type SimpleRouteDifferentialPair = {
   connectionNames: [SrjConnectionName, SrjConnectionName]
   lengthTolerance: number
+  /** Zero-based hop to couple when other hops are local contact ties. */
+  coupledHopIndex?: number
   traceGap?: number
   maxUncoupledLength?: number
 }

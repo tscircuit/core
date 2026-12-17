@@ -585,7 +585,31 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     subcircuitId: subcircuit_id,
   })
   const exposedBridgeSourceTraceIds = new Set<SourceTrace["source_trace_id"]>()
+  // Only validated pairs identify ordered multi-port traces in serialized
+  // data. An arbitrary list of connected ports does not imply a path.
+  const orderedPairs = db.source_bus.list().flatMap((bus) => {
+    const pair = bus.differential_pair
+    if (!pair || (subcircuit_id && bus.subcircuit_id !== subcircuit_id))
+      return []
+    const positive = sourceTraceById.get(pair.positive_source_trace_id)
+    const negative = sourceTraceById.get(pair.negative_source_trace_id)
+    if (
+      !positive?.name ||
+      !negative?.name ||
+      positive.connected_source_port_ids.length < 3 ||
+      positive.connected_source_port_ids.length !==
+        negative.connected_source_port_ids.length
+    )
+      return []
+    return [{ bus, pair, positive, negative }]
+  })
   const writtenPathSourceTraceIds = new Set<SourceTrace["source_trace_id"]>()
+  if (!subcircuitComponent) {
+    for (const { positive, negative } of orderedPairs) {
+      writtenPathSourceTraceIds.add(positive.source_trace_id)
+      writtenPathSourceTraceIds.add(negative.source_trace_id)
+    }
+  }
   for (const trace of subcircuitComponent?.selectAll<Trace>("trace") ?? []) {
     const sourceTraceId = trace.source_trace_id
     if (!sourceTraceId) continue
@@ -1151,13 +1175,48 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   const buses: Bus[] = subcircuitComponent?.selectAll<Bus>("bus") ?? []
 
-  const srjDifferentialPairs: SimpleRouteDifferentialPair[] | undefined =
+  let srjDifferentialPairs: SimpleRouteDifferentialPair[] | undefined =
     getDifferentialPairsForSimpleRouteJson({
       srjConnections: allConns,
       differentialPairs,
       sourceTraces: db.source_trace.list(),
       subcircuitId: subcircuit_id,
     })
+
+  for (const { bus, pair, positive, negative } of orderedPairs) {
+    const findPath = (trace: SourceTrace) =>
+      allConns.find(
+        (connection) =>
+          connection.source_trace_id === trace.source_trace_id &&
+          connection.path?.length === trace.connected_source_port_ids.length,
+      )
+    const p = findPath(positive)
+    const n = findPath(negative)
+    if (!p || !n) continue
+    let constraint = srjDifferentialPairs?.find(
+      ({ connectionNames }) =>
+        connectionNames[0] === p.name && connectionNames[1] === n.name,
+    )
+    if (!subcircuitComponent && !constraint) {
+      constraint = {
+        connectionNames: [p.name, n.name],
+        lengthTolerance: bus.max_length_skew ?? 0.1,
+        ...(pair.trace_gap !== undefined && { traceGap: pair.trace_gap }),
+        ...(pair.max_uncoupled_length !== undefined && {
+          maxUncoupledLength: pair.max_uncoupled_length,
+        }),
+      }
+      srjDifferentialPairs ??= []
+      srjDifferentialPairs.push(constraint)
+    }
+    if (
+      constraint &&
+      "coupled_hop_index" in pair &&
+      typeof pair.coupled_hop_index === "number"
+    ) {
+      constraint.coupledHopIndex = pair.coupled_hop_index
+    }
+  }
 
   const srjBuses = getBusesForSimpleRouteJson({
     srjConnections: allConns,
