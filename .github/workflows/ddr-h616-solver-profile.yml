@@ -1,0 +1,39 @@
+name: Measure the H616 routing hotspot on the CI runtime
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h616-solver-profile.yml]
+permissions: {contents: read}
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 19d9f69b94ee9d12292cd80f16abc1482fe6ea07
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.5'}
+      - run: bun install --backend copyfile
+      - name: Profile the original H616 solver call
+        run: |
+          cat > profile-h616.ts <<'TS'
+          import { readFileSync } from "node:fs"
+          import { gunzipSync } from "node:zlib"
+          import { BusLanesPipelineSolver } from "./lib/bus-lanes-pipeline-solver"
+          const input = JSON.parse(gunzipSync(readFileSync("tests/fixtures/h616-user-buses/input.srj.json.gz")).toString())
+          const solver = new BusLanesPipelineSolver(input, { reserveEscapeSites: "auto", hasLaterBusRequest: false })
+          const start = performance.now()
+          let phase = ""
+          while (!solver.solved && !solver.failed) {
+            solver.step()
+            if (solver.phase === phase) continue
+            phase = solver.phase
+            console.log("PHASE", phase, Math.round(performance.now() - start), solver.iterations)
+          }
+          console.log("RESULT", solver.solved, solver.error, solver.traces.length, Math.round(performance.now() - start))
+          TS
+          bun --cpu-prof-md --cpu-prof-dir=profile profile-h616.ts
+          find profile -type f -name '*.md' -exec head -120 {} \;
