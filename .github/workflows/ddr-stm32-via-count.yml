@@ -1,0 +1,61 @@
+name: Count vias on the verified STM32 DDR route
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-stm32-via-count.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    env: {CIRCUIT: stmp157}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 4734f166ce4019386bb89870d828a62fe11713b4, path: validator, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - run: cd validator && bun install --backend copyfile --ignore-scripts
+      - name: Install independently resolved published and actual preview packages
+        working-directory: analysis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for side in ['head']:
+              core='0.0.2536'if side=='base'else'https://pkg.pr.new/tscircuit/core/@tscircuit/core@1cb421f5de335df6ef337251dd6f93d240e8d781'
+              router='0.0.1182'if side=='base'else'https://npm-releases.tscircuit.com/npm-tarballs/49891529193-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
+              root=Path('.runtime')/side;root.mkdir(parents=True,exist_ok=True)
+              deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','graphics-debug':'0.0.99','@resvg/resvg-js':'2.6.2','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#d5787f9b202a0578ef93776e730c96608988e46a'}
+              (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':deps['@tscircuit/checks']}}))
+              (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+              (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PY
+          for side in head; do
+            for attempt in 1 2 3 4 5 6; do
+              if (cd .runtime/$side && bun install --backend copyfile --ignore-scripts); then break; fi
+              if [ "$attempt" = 6 ]; then exit 1; fi
+              sleep 10
+            done
+          done
+      - name: Verify the original public TSX including the explicit STM32 request
+        working-directory: analysis
+        run: |
+          python3 - <<'PYAPI'
+          from pathlib import Path
+          import hashlib
+          for side in ['head']:
+              p=Path('.runtime')/side/'node_modules/@tscircuit/core-ddr-benchmark/user-circuits/stmp157.tsx'
+              assert hashlib.sha256(p.read_bytes()).hexdigest()=='e403ae7b334bfd6e218bedd497248ffc9677eb61a38a2b486b6790adbe25def7'
+          print('Authored TSX includes coupling; no runtime input rewriting')
+          PYAPI
+      - name: Run each board with the same 120-second routing budget
+        working-directory: analysis
+        run: |
+          for side in head; do COMMON_VALIDATOR_RUNTIME=.runtime/head bun scripts/analysis/run-next-published-ddr.ts .runtime/$side "$CIRCUIT" "$GITHUB_WORKSPACE/results/$side" > "$GITHUB_WORKSPACE/$side.log" 2>&1; done
+      - name: Verify the copper hash and tabulate vias by route and authored bus
+        working-directory: analysis
+        env:
+          EXPECTED_COPPER_HASH: bf5c011de4419ac2c6e11bc417705fa65c2d29866149ed153f7d5a26694b0783
+        run: python3 scripts/analysis/stm32-native-completion/count-stm32-vias.py ../results/head
