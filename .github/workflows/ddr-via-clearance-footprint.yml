@@ -1,0 +1,103 @@
+name: Compare routing by via clearance footprint
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-via-clearance-footprint.yml]
+permissions: {contents: read}
+jobs:
+  investigate:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: {circuit: [stmp157, butterstick], side: [footprint]}
+    env: {CIRCUIT: '${{ matrix.circuit }}', SIDE: '${{ matrix.side }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: analysis, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/core, ref: 1cb421f5de335df6ef337251dd6f93d240e8d781, path: candidate-core, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: tscircuit/bus-lanes-solver, ref: 7e5b62882ca2d2dcdab0a3040b48a08961f98101, path: candidate-bus, persist-credentials: false}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Build the actual pinned source stack independently
+        run: |
+          (cd candidate-bus && bun install --backend copyfile --ignore-scripts)
+          if [ "$SIDE" != current ]; then
+            (cd candidate-bus/node_modules/@tscircuit/bga-escape-routing-solver && patch -p1 < "$GITHUB_WORKSPACE/analysis/scripts/analysis/stm32-native-completion/carrier-$SIDE.patch")
+          fi
+          (cd candidate-bus && bun run build > ../bus-build.log 2>&1 || { cat ../bus-build.log; exit 1; })
+          (cd candidate-core && bun install --backend copyfile --ignore-scripts)
+          cp candidate-bus/dist/index.js candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+          cp candidate-bus/dist/index.d.ts candidate-core/node_modules/@tscircuit/bus-lanes-solver/dist/index.d.ts
+          (cd candidate-core && bun run build > ../core-build.log 2>&1 || { cat ../core-build.log; exit 1; })
+          sha256sum candidate-core/dist/index.js candidate-bus/dist/index.js
+          (cd candidate-bus && bun -e 'const entry=Bun.resolveSync("@tscircuit/bga-escape-routing-solver",process.cwd()); console.log("BGA_RUNTIME_ENTRY",entry,await Bun.file(entry).exists())')
+      - name: Install the public SDK with exact routing packages
+        working-directory: analysis
+        run: |
+          python3 - <<'PYSETUP'
+          from pathlib import Path
+          import json
+          root=Path('.runtime/head');root.mkdir(parents=True,exist_ok=True)
+          core='0.0.2536';router='https://npm-releases.tscircuit.com/npm-tarballs/49891529193-1/tscircuit-capacity-autorouter-0.0.1182.tgz'
+          deps={'tscircuit':'0.0.3365','@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':'https://pkg.pr.new/@tscircuit/checks@c8eb81d','@tscircuit/props':'0.0.754','circuit-json':'0.0.572','@tscircuit/core-ddr-benchmark':'github:ShiboSoftwareDev/core-ddr-benchmark#d5787f9b202a0578ef93776e730c96608988e46a'}
+          (root/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':deps,'overrides':{'@tscircuit/core':core,'@tscircuit/capacity-autorouter':router,'@tscircuit/checks':deps['@tscircuit/checks']}}))
+          (root/'index.ts').write_text('export {RootCircuit} from "tscircuit"\n')
+          (root/'tsconfig.json').write_text(json.dumps({'compilerOptions':{'jsx':'react-jsx','module':'ESNext','moduleResolution':'Bundler','target':'ESNext'}}))
+          PYSETUP
+          (cd .runtime/head && bun install --backend copyfile --ignore-scripts)
+          cp ../candidate-core/dist/index.js .runtime/head/node_modules/@tscircuit/core/dist/index.js
+      - name: Request coupling through the public TSX props and retain the 120s budget
+        working-directory: analysis
+        run: |
+          COMMON_VALIDATOR_RUNTIME=.runtime/head bun scripts/analysis/run-next-published-ddr.ts .runtime/head "$CIRCUIT" "$GITHUB_WORKSPACE/results/head" > "$GITHUB_WORKSPACE/head.log" 2>&1
+      - name: Report numeric progress and final routing constraints
+        if: always()
+        working-directory: analysis
+        run: |
+          python3 - <<'PYREPORT'
+          from pathlib import Path
+          import json
+          report=Path('../results/head/public.json')
+          if report.exists():
+              j=json.loads(report.read_text());print('COUPLED_CORE_RESULT:'+json.dumps({k:j[k]for k in ['status','connected','requested','physicalFindings','geometryErrors','seconds','peakMiB','phases','failures','userTsxHash','copperHash','packages']}))
+          import collections, math, os
+          path=Path('../results/head')/os.environ['CIRCUIT']/'circuit.json'
+          copper=json.loads(path.read_text())
+          vias=[v for v in copper if v['type']=='pcb_via']
+          per_trace=collections.Counter(v.get('pcb_trace_id') for v in vias)
+          traces=[t for t in copper if t['type']=='pcb_trace']
+          lens=0
+          for t in traces:
+              for a,b in zip(t['route'],t['route'][1:]):
+                  if a['route_type']==b['route_type']=='wire' and a['layer']==b['layer']:
+                      lens+=math.hypot(a['x']-b['x'],a['y']-b['y'])
+          print('PLANNED_CARRIER_RESULT:'+json.dumps({'side':os.environ['SIDE'],'board':os.environ['CIRCUIT'],'drills':len({(round(v['x'],6),round(v['y'],6)) for v in vias}),'planarMm':lens,'pcbTraces':len(traces),'viasPerTrace':dict(sorted(collections.Counter(per_trace.get(t['pcb_trace_id'],0) for t in traces).items())),'bgaTraceViaCounts':{t['pcb_trace_id']:per_trace.get(t['pcb_trace_id'],0) for t in traces if '_bga_' in t['pcb_trace_id']}}))
+          PYREPORT
+      - name: Check declared bus and pair constraints on completed boards
+        working-directory: analysis
+        run: |
+          cat > check-native-via-constraints.ts <<'TS'
+          import { readFileSync } from 'node:fs'
+          import { pairCouplingReports } from '../candidate-bus/lib/pair-coupling'
+          import { busLengthReports, pairLengthReports } from '../candidate-bus/lib/route-lengths'
+          const board = process.env.CIRCUIT!
+          const report = JSON.parse(readFileSync('../results/head/public.json', 'utf8'))
+          if (report.connected !== report.requested) process.exit(0)
+          const path = '../results/head/' + board
+          const input = JSON.parse(readFileSync(path + '/phase-1-start.srj.json', 'utf8'))
+          const traces = JSON.parse(readFileSync(path + '/circuit.json', 'utf8')).filter(t => t.type === 'pcb_trace')
+          const matching = [...busLengthReports(input, traces), ...pairLengthReports(input, traces)].filter(r => r.toleranceMm !== null)
+          const coupling = pairCouplingReports(input, traces).filter(r => r.maxUncoupledLengthMm !== null)
+          console.log('VIA_PLAN_CONSTRAINTS:' + JSON.stringify({matching: matching.map(r => ({pass: r.matched, skew: r.skewMm, limit: r.toleranceMm})), coupling: coupling.map(r => ({pass: r.matched, uncoupled: r.conductors.map(c => c.uncoupledLengthMm), limit: r.maxUncoupledLengthMm}))}))
+          if (report.geometryErrors || report.physicalFindings || matching.some(r => !r.matched) || coupling.some(r => !r.matched)) throw Error('Completed route violates an authored constraint')
+          TS
+          bun check-native-via-constraints.ts
+      - name: Independently measure all five declared skew and coupling constraints
+        if: matrix.circuit == 'stmp157'
+        working-directory: analysis
+        env: {REQUIRE_FULL_COUPLING: 'true'}
+        run: bun scripts/analysis/stm32-native-completion/assess-coupled-core.ts ../results/head ../candidate-bus

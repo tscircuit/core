@@ -1,0 +1,17 @@
+--- a/lib/bga-escape-routing/BgaTrackSearch.ts
++++ b/lib/bga-escape-routing/BgaTrackSearch.ts
+@@ -37,8 +37,12 @@
+     this.costs = new Float64Array(grid.cellCount)
+     this.parents = new Int32Array(grid.cellCount)
+     this.visited = new Uint8Array(grid.cellCount)
+-    // Price an added drill at two pitches of planar travel.
+-    this.viaCost = 2 * cellsPerBallPitch
++    // Each through drill blocks its pad and clearance on every signal layer.
++    const viaClearanceWidth = copper.via.padDiameter + 2 * copper.clearance
++    this.viaCost = Math.max(
++      2 * cellsPerBallPitch,
++      (grid.signalLayers.length * viaClearanceWidth) / grid.step,
++    )
+   }
+ 
+   start(endpoints: TrackEndpoints): void {
