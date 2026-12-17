@@ -85,7 +85,7 @@ test("diode fabrication CSV records the cathode landing on named pads", async ()
   expect(csv).toMatchInlineSnapshot(`
     "Designator,Mid X,Mid Y,Layer,Rotation
     D_TOP,-0.300,-3.650,top,180
-    D_VM_TVS,-0.300,3.650,bottom,0"
+    D_VM_TVS,-0.300,3.650,bottom,180"
   `)
   addTvsBoardFrameAnnotations(circuit.firstChild as Board)
   await circuit.renderUntilSettled()
