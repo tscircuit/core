@@ -64,5 +64,13 @@ test("exports the declared order of both differential pair paths", async () => {
       ],
     }
   `)
+  const restored = getSimpleRouteJsonFromCircuitJson({
+    circuitJson: circuit.getCircuitJson(),
+  }).simpleRouteJson
+  expect(restored.differentialPairs).toEqual(simpleRouteJson.differentialPairs)
+  expect(restored.connections.map((connection) => connection.path)).toEqual(
+    simpleRouteJson.connections.map((connection) => connection.path),
+  )
+  expect(circuit.db.source_property_ignored_warning.list()).toHaveLength(0)
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
