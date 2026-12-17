@@ -1,0 +1,41 @@
+name: Check the existing H616 pair probe fix on Bus 371
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h616-upstream-probe.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 19d9f69b94ee9d12292cd80f16abc1482fe6ea07
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 62590ad10221e91ad709f528771f3e90aca69c99
+          path: probe-fix
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.5'}
+      - run: |
+          cd bus
+          bun install --backend copyfile
+          cp lib/resite-uncoupled-pair-dogbones.ts "$RUNNER_TEMP/original-pair-probe.ts"
+          mkdir -p "$RUNNER_TEMP/verification"
+          for mode in current upstream; do
+            if [ "$mode" = upstream ]; then
+              cp ../probe-fix/lib/resite-uncoupled-pair-dogbones.ts lib/resite-uncoupled-pair-dogbones.ts
+            fi
+            echo "H616_MODE $mode"
+            set +e
+            bun test tests/repros/h616-user-buses.test.ts
+            code=$?
+            set -e
+            echo "H616_MODE_RESULT $mode $code"
+          done
