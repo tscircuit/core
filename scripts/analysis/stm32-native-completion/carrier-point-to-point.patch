@@ -1,0 +1,32 @@
+--- a/lib/bga-escape-routing/BgaTrackSearch.ts
++++ b/lib/bga-escape-routing/BgaTrackSearch.ts
+@@ -25,7 +25,7 @@
+   private readonly frontier = new FlatQueue<number>()
+   private endpoints!: TrackEndpoints
+   private wires!: Int32Array
+-  private readonly viaCost: number
++  private viaCost = 0
+   private endColumn = 0
+   private endRow = 0
+   path?: number[]
+@@ -37,13 +37,18 @@
+     this.costs = new Float64Array(grid.cellCount)
+     this.parents = new Int32Array(grid.cellCount)
+     this.visited = new Uint8Array(grid.cellCount)
+-    // Price an added drill at two pitches of planar travel.
+-    this.viaCost = 2 * cellsPerBallPitch
+   }
+ 
+   start(endpoints: TrackEndpoints): void {
+     const { grid } = this.copper
+     this.endpoints = endpoints
++    const connection = this.copper.board.connections[endpoints.owner - 1]!
++    // A point-to-point lane owns the full clearance cost of each new drill.
++    // A branched net can share drills across several paths.
++    this.viaCost = 2 * cellsPerBallPitch
++    if (connection.pointsToConnect.length === 2) {
++      this.viaCost = Math.max(2, grid.signalLayers.length) * cellsPerBallPitch
++    }
+     this.costs.fill(Infinity)
+     this.visited.fill(0)
+     this.costs[endpoints.start] = 0
