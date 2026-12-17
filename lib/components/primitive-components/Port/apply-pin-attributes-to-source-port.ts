@@ -79,9 +79,6 @@ export const applyPinAttributesToSourcePort = (
   sourcePortProps: SourcePinAttributes,
   attributes: PinAttributeMap,
 ): void => {
-  if (attributes.differentialPair) {
-    sourcePortProps.differential_pair = attributes.differentialPair
-  }
   if (attributes.isInput !== undefined) {
     sourcePortProps.is_input = attributes.isInput
   }

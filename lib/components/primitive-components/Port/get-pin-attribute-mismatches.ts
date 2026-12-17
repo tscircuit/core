@@ -59,11 +59,7 @@ export const getPinAttributeMismatches = (
             Number.EPSILON *
               8 *
               Math.max(1, Math.abs(importedValue), Math.abs(declaredValue))
-          : typeof importedValue === "object" &&
-              typeof declaredValue === "object"
-            ? importedValue.name === declaredValue.name &&
-              importedValue.polarity === declaredValue.polarity
-            : importedValue === declaredValue
+          : importedValue === declaredValue
       if (
         importedValue !== undefined &&
         declaredValue !== undefined &&
