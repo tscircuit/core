@@ -1,6 +1,6 @@
 # Bottom diode pin-1 frame in fabrication export
 
-This branch asserts the corrected `bottom,180` result. [Visual repro #6258](https://github.com/tscircuit/core/pull/6258) records the faulty landing; [repair #6259](https://github.com/tscircuit/core/pull/6259) is stacked directly on it.
+This branch asserts the corrected `bottom,180` result. [Visual repro #6258](https://github.com/tscircuit/core/pull/6258) is merged into main and records the faulty landing; [repair #6259](https://github.com/tscircuit/core/pull/6259) now targets main.
 
 The repro uses the actual public SMAJ16A / C20419815 import and its original CAD model from NEMA8 controller v1.0.55. `D_VM_TVS` retains its reported placement **(-0.300, 3.650), bottom, 180 degrees**, pin 1/cathode on **VM**, pin 2/anode on **GND**. The complete component import is retained; unrelated controller components are reduced to a direct VM connection. A top placement is added as a positive control. [Fixture provenance and exact sources](../../../tests/fixtures/nema8-tvs/README.md).
 
