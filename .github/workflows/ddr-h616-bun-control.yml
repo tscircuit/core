@@ -1,0 +1,39 @@
+name: Compare H616 on the two Bun releases using the same runner
+on:
+  push:
+    branches: [analysis/ddr-stm32-native-completion-20261215]
+    paths: [.github/workflows/ddr-h616-bun-control.yml]
+permissions: {contents: read}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        order: ['1.4.3 1.4.5', '1.4.5 1.4.3']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 19d9f69b94ee9d12292cd80f16abc1482fe6ea07
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.5'}
+      - run: |
+          cp "$(command -v bun)" "$RUNNER_TEMP/bun-1.4.5"
+          bun install --backend copyfile
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.3'}
+      - name: Recheck the same routing test on each runtime
+        env: {ORDER: '${{ matrix.order }}'}
+        run: |
+          cp "$(command -v bun)" "$RUNNER_TEMP/bun-1.4.3"
+          lscpu | awk '/Model name|^CPU\(s\)/{print}'
+          for version in $ORDER; do
+            set +e
+            "$RUNNER_TEMP/bun-$version" test tests/repros/h616-user-buses.test.ts
+            code=$?
+            set -e
+            echo "H616_BUN_RESULT $version $code"
+          done
