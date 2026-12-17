@@ -216,11 +216,11 @@ const getSourceComponentIdForPoint = (
     (obstacle) =>
       obstacle.componentId &&
       obstacle.layers.includes(point.layer) &&
-      ((point.pointId && obstacle.connectedTo.includes(point.pointId)) ||
-        (point.x >= obstacle.center.x - obstacle.width / 2 &&
-          point.x <= obstacle.center.x + obstacle.width / 2 &&
-          point.y >= obstacle.center.y - obstacle.height / 2 &&
-          point.y <= obstacle.center.y + obstacle.height / 2)),
+      // connectedTo includes every port on the net, not just this pad's port.
+      point.x >= obstacle.center.x - obstacle.width / 2 &&
+      point.x <= obstacle.center.x + obstacle.width / 2 &&
+      point.y >= obstacle.center.y - obstacle.height / 2 &&
+      point.y <= obstacle.center.y + obstacle.height / 2,
   )
   return matchingObstacle?.componentId
 }
