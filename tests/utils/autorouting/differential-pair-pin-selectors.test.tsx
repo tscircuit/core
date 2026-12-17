@@ -23,7 +23,15 @@ test("USB-C data ties stay direct and only the two receiver traces form a pair",
         pcbX={-8}
         pcbRotation={-90}
       />
+      <differentialpair
+        positiveConnection="J1.DP2"
+        negativeConnection="J1.DM2"
+      />
       <chip name="U1" doNotPlace footprint="soic8" pcbX={8} />
+      <differentialpair
+        positiveConnection="U1.pin3"
+        negativeConnection="U1.pin2"
+      />
       <trace from="J1.DP1" to="J1.DP2" />
       <trace from="J1.DM1" to="J1.DM2" />
       <trace from="J1.DP2" to="U1.pin3" />
