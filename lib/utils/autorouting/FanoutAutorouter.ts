@@ -542,9 +542,22 @@ export class FanoutAutorouter implements GenericLocalAutorouter {
       )
     }
     const output = fanoutSolver.getOutput()
-    const fanoutSimpleRouteJson =
-      output.simpleRouteJson as unknown as SimpleRouteJson
-    const fanoutTraces = output.fanoutTraces as unknown as SimplifiedPcbTrace[]
+    const planeConnections = new Set(
+      output.planeTerminations.map((plane) => plane.connectionName),
+    )
+    const fanoutSimpleRouteJson = {
+      ...output.simpleRouteJson,
+      traces: output.simpleRouteJson.traces?.map((trace) =>
+        planeConnections.has(trace.connection_name)
+          ? { ...trace, isFixed: true }
+          : trace,
+      ),
+    } as unknown as SimpleRouteJson
+    const fanoutTraces = output.fanoutTraces.map((trace) =>
+      planeConnections.has(trace.connection_name)
+        ? { ...trace, isFixed: true }
+        : trace,
+    ) as unknown as SimplifiedPcbTrace[]
     return {
       downstreamSimpleRouteJson: createDownstreamSimpleRouteJson({
         fanoutSimpleRouteJson,
