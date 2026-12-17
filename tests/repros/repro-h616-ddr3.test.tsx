@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { checkPcbTraceSelfShorts } from "@tscircuit/checks"
 import H616Ddr3 from "tests/fixtures/h616-ddr3"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
@@ -6,6 +7,9 @@ test("H616 DDR3 routes all 53 native nets with the declared bus constraints", as
   const { circuit } = getTestFixture()
   circuit.add(<H616Ddr3 />)
   await circuit.renderUntilSettled()
+  const json = circuit.getCircuitJson()
+  expect(json.filter((element) => element.type.endsWith("_error"))).toEqual([])
+  expect(checkPcbTraceSelfShorts(json)).toEqual([])
   await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
     width: 1200,
     height: 1000,
@@ -13,9 +17,4 @@ test("H616 DDR3 routes all 53 native nets with the declared bus constraints", as
     shouldDrawRatsNest: false,
     showDebugObjects: false,
   })
-  expect(
-    circuit
-      .getCircuitJson()
-      .filter((element) => element.type.endsWith("_error")),
-  ).toEqual([])
 }, 130000)
