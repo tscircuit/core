@@ -6,6 +6,7 @@ import type {
   PcbBoard,
   PcbPanel,
   PcbPort,
+  PcbTrace,
   PcbTraceHint,
   PcbVia,
   SourcePort,
@@ -322,6 +323,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     })
   }
 
+  const isFixedFootprintTrace = (trace: PcbTrace): boolean =>
+    !trace.source_trace_id &&
+    !preservedSrjTraceByPcbTraceId.has(trace.pcb_trace_id) &&
+    (!ignoreExistingTopLevelPcbRouteState || Boolean(trace.pcb_component_id))
+
   const obstacles = getObstaclesFromCircuitJson(
     [
       ...(board ? [board] : []),
@@ -333,7 +339,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       ...db.pcb_plated_hole.list(),
       ...db.pcb_hole.list(),
       // Footprint copper primitives such as solder-jumper bridges are fixed.
-      ...db.pcb_trace.list().filter((trace) => !trace.source_trace_id),
+      ...db.pcb_trace.list().filter(isFixedFootprintTrace),
       ...db.pcb_via
         .list()
         .filter(
@@ -1112,7 +1118,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const retainedCopperElements = subcircuitElements.filter((element) => {
     if (element.type === "pcb_trace") {
       return (
-        !element.source_trace_id ||
+        isFixedFootprintTrace(element) ||
         preservedSrjTraceByPcbTraceId.has(element.pcb_trace_id)
       )
     }
