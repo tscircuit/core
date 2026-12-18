@@ -117,9 +117,9 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     const generatedTraceIds = new Set(
       this.solver.traces.map((trace) => trace.pcb_trace_id),
     )
-    return this.solver.getOutput().traces.filter((trace) =>
-      generatedTraceIds.has(trace.pcb_trace_id),
-    )
+    return this.solver
+      .getOutput()
+      .traces.filter((trace) => generatedTraceIds.has(trace.pcb_trace_id))
   }
   solveSync(): SimplifiedPcbTrace[] {
     this.solver.solve()
