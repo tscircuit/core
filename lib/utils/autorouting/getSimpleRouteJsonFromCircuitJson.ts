@@ -6,7 +6,6 @@ import type {
   PcbBoard,
   PcbPanel,
   PcbPort,
-  PcbTraceHint,
   PcbVia,
   SourcePort,
   SourceTrace,
@@ -25,7 +24,6 @@ import { getObstaclesFromCircuitJson } from "../obstacles/getObstaclesFromCircui
 import type {
   PcbGroupId,
   SimpleRouteConnection,
-  SimpleRouteDifferentialPair,
   SimpleRouteJson,
   SingleLayerConnectionPoint,
 } from "./SimpleRouteJson"
@@ -37,74 +35,14 @@ import {
   getBusesForSimpleRouteJson,
   getPlaneTerminatedSourceTraceLayers,
 } from "./getBusesForSimpleRouteJson"
-import { getDifferentialPairSourceTraceIds } from "./getDifferentialPairSourceTraceIds"
 import { getDifferentialPairsForSimpleRouteJson } from "./getDifferentialPairsForSimpleRouteJson"
 import { getPreservedRoutedSubcircuitTraces } from "./getPreservedRoutedSubcircuitTraces"
+import { getResolvedDifferentialPairs } from "./getResolvedDifferentialPairs"
 import { getUnbrokenCopperPourObstacles } from "./getUnbrokenCopperPourObstacles"
 import { reduceNetConnectionPointsForDifferentialPairPaths } from "./reduceNetConnectionPointsForDifferentialPairPaths"
 
-/**
- * Converts PCB trace-hint route points to SRJ connection points. Both inputs
- * use circuit-world millimeters in a right-handed frame (+X right, +Y up,
- * +Z toward the top layer); the values are points and no transform is applied.
- */
-const getSrjConnectionPointsFromPcbTraceHints = (
-  connectedPcbPorts: readonly PcbPort[],
-  pcbTraceHints: readonly PcbTraceHint[],
-) => {
-  const connectedPcbPortById = new Map(
-    connectedPcbPorts.map((pcbPort) => [pcbPort.pcb_port_id, pcbPort]),
-  )
-
-  return pcbTraceHints.flatMap((pcbTraceHint) => {
-    const pcbPort = connectedPcbPortById.get(pcbTraceHint.pcb_port_id)
-    if (!pcbPort) return []
-
-    const layer = pcbPort.layers?.[0] ?? "top"
-    return pcbTraceHint.route.map((routePoint) => ({
-      x: routePoint.x,
-      y: routePoint.y,
-      layer,
-    }))
-  })
-}
-
-const getOwningPcbBoardForSubcircuit = (
-  db: CircuitJsonUtilObjects,
-  subcircuitId: string,
-): { board: PcbBoard | null; subcircuitIsBoard: boolean } => {
-  const visitedSubcircuitIds = new Set<string>()
-  let currentSubcircuitId: string | null = subcircuitId
-  let isRequestedSubcircuit = true
-
-  while (
-    currentSubcircuitId &&
-    !visitedSubcircuitIds.has(currentSubcircuitId)
-  ) {
-    visitedSubcircuitIds.add(currentSubcircuitId)
-    const sourceGroup = db.source_group.getWhere({
-      subcircuit_id: currentSubcircuitId,
-    })
-    const sourceBoard = sourceGroup
-      ? db.source_board.getWhere({
-          source_group_id: sourceGroup.source_group_id,
-        })
-      : undefined
-    if (sourceBoard) {
-      return {
-        board:
-          db.pcb_board.getWhere({
-            source_board_id: sourceBoard.source_board_id,
-          }) ?? null,
-        subcircuitIsBoard: isRequestedSubcircuit,
-      }
-    }
-    currentSubcircuitId = sourceGroup?.parent_subcircuit_id ?? null
-    isRequestedSubcircuit = false
-  }
-
-  return { board: null, subcircuitIsBoard: false }
-}
+import { getOwningPcbBoardForSubcircuit } from "./getOwningPcbBoardForSubcircuit"
+import { getSrjConnectionPointsFromPcbTraceHints } from "./getSrjConnectionPointsFromPcbTraceHints"
 
 /**
  * This function can only be called in the PcbTraceRender phase or later
@@ -577,29 +515,28 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   // For cross-boundary traces, add breakout points as additional
   // waypoints so the autorouter routes through the boundary.
   const sourceTraces = db.source_trace.list()
-  const differentialPairs: DifferentialPair[] =
-    subcircuitComponent
-      ?.selectAll<DifferentialPair>("differentialpair")
-      .filter((pair) => !pair.skipRouting) ?? []
-  const differentialPairSourceTraceIds = getDifferentialPairSourceTraceIds({
-    differentialPairs,
+  const resolvedPairs = getResolvedDifferentialPairs({
+    differentialPairs:
+      subcircuitComponent?.selectAll<DifferentialPair>("differentialpair") ??
+      [],
+    sourceBuses: db.source_bus.list(),
     sourceTraces,
     subcircuitId: subcircuit_id,
-  })
-  const pairBuses = db.source_bus
-    .list()
-    .filter(
-      (bus) =>
-        bus.differential_pair &&
-        (!subcircuit_id || bus.subcircuit_id === subcircuit_id),
-    )
-  const pairKeys = new Set(
-    pairBuses
-      .flatMap((bus) =>
-        bus.source_trace_ids.map(
-          (id) => sourceTraceById.get(id)?.subcircuit_connectivity_map_key,
-        ),
-      )
+  }).filter(
+    ({ positive, negative }) =>
+      !sourceTraceIdsAlreadyPreservedAsSrjTraces.has(
+        positive.source_trace_id,
+      ) ||
+      !sourceTraceIdsAlreadyPreservedAsSrjTraces.has(negative.source_trace_id),
+  )
+  // Keep externally connected pins routable as separate PCB traces even when
+  // they share a net with a differential pair member.
+  const differentialPairConnectivityKeys = new Set(
+    resolvedPairs
+      .flatMap(({ positive, negative }) => [
+        positive.subcircuit_connectivity_map_key,
+        negative.subcircuit_connectivity_map_key,
+      ])
       .filter(Boolean),
   )
   const exposedBridgeSourceTraceIds = new Set<SourceTrace["source_trace_id"]>()
@@ -628,7 +565,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     const hasExplicitPairPath =
       portCount === 2 &&
       (sourceTrace.min_trace_thickness !== undefined ||
-        pairKeys.has(sourceTrace.subcircuit_connectivity_map_key))
+        differentialPairConnectivityKeys.has(
+          sourceTrace.subcircuit_connectivity_map_key,
+        ))
     const hasOrderedChain =
       portCount > 2 &&
       writtenPathSourceTraceIds.has(sourceTrace.source_trace_id)
@@ -655,11 +594,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     ...sourceTraces
       .filter(
         (trace) =>
-          (differentialPairSourceTraceIds.has(trace.source_trace_id) &&
-            trace.connected_source_port_ids.length === 2) ||
-          ((trace.max_length !== undefined ||
+          (trace.max_length !== undefined ||
             trace.max_via_count !== undefined) &&
-            trace.connected_source_port_ids.length >= 2),
+          trace.connected_source_port_ids.length >= 2,
       )
       .map((trace) => trace.source_trace_id),
     ...orderedPathsBySourceTraceId.keys(),
@@ -1171,39 +1108,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   const buses: Bus[] = subcircuitComponent?.selectAll<Bus>("bus") ?? []
 
-  const srjDifferentialPairs: SimpleRouteDifferentialPair[] =
-    getDifferentialPairsForSimpleRouteJson({
-      srjConnections: allConns,
-      differentialPairs,
-      sourceTraces: db.source_trace.list(),
-      subcircuitId: subcircuit_id,
-    }) ?? []
-  // Restored boards have no live DifferentialPair component.
-  for (const bus of pairBuses) {
-    const pair = bus.differential_pair!
-    if (differentialPairSourceTraceIds.has(pair.positive_source_trace_id))
-      continue
-    const resolve = (id: string) => {
-      const trace = sourceTraceById.get(id)
-      return (
-        allConns.find((c) => c.source_trace_id === id) ??
-        routableConnectionsFromNets.find(
-          (c) =>
-            trace?.connected_source_net_ids.includes(c.name) &&
-            c.pointsToConnect.length === 2,
-        )
-      )
-    }
-    const positive = resolve(pair.positive_source_trace_id)
-    const negative = resolve(pair.negative_source_trace_id)
-    if (!positive || !negative || positive === negative) continue
-    srjDifferentialPairs.push({
-      connectionNames: [positive.name, negative.name],
-      lengthTolerance: bus.max_length_skew ?? 0.1,
-      traceGap: pair.trace_gap,
-      maxUncoupledLength: pair.max_uncoupled_length,
-    })
-  }
+  const srjDifferentialPairs = getDifferentialPairsForSimpleRouteJson({
+    srjConnections: allConns,
+    resolvedPairs,
+    sourceTraces,
+  })
 
   const srjBuses = getBusesForSimpleRouteJson({
     srjConnections: allConns,
@@ -1273,9 +1182,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       bounds,
       obstacles,
       connections: allConns,
-      differentialPairs: srjDifferentialPairs.length
-        ? srjDifferentialPairs
-        : undefined,
+      differentialPairs: srjDifferentialPairs,
       ...(srjBuses ? { buses: srjBuses } : {}),
       traces:
         preservedRoutedSubcircuitTraces.length > 0

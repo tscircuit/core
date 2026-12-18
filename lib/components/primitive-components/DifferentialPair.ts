@@ -11,11 +11,6 @@ import { DifferentialPair_doInitialSourceDesignRuleChecks } from "./Differential
 export class DifferentialPair extends PrimitiveComponent<
   typeof differentialPairProps
 > {
-  // A component may declare its pins even when the pair is unused or
-  // already declared by the other endpoint.
-  skipRouting = false
-  readonly resolvedPortTraces = new Map<string, string | undefined>()
-
   override get config(): BaseComponentConfig {
     return {
       componentName: "DifferentialPair",
