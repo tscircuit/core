@@ -1,0 +1,176 @@
+name: Repeat the Glider and iCEPi via comparison in balanced order
+
+on:
+  push:
+    branches: [analysis/bus-via-handoffs-core-ddr-20261218]
+    paths: [.github/workflows/bus-via-handoffs-core-ddr-controls.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  board:
+    runs-on: blacksmith-8vcpu-ubuntu-2404-arm
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        circuit: [glider, icepi]
+    env:
+      CIRCUIT: ${{ matrix.circuit }}
+      CORE_SHA: 49afb83b27284d6a2d14484796b780a42e213a0d
+      BUS_MAIN_SHA: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f
+      BUS_PR_SHA: b2896338c562f643a94eff4fd5713ac20862c8be
+      BENCHMARK_SHA: 0be007f833505cfbe2743316b054341d057963eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/check-coupling.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CORE_SHA }}
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: ${{ env.BUS_PR_SHA }}
+          fetch-depth: 2
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ShiboSoftwareDev/core-ddr-benchmark
+          ref: ${{ env.BENCHMARK_SHA }}
+          path: benchmark
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install Core and build both solvers against a single dependency resolution
+        run: |
+          (cd core && bun install --backend copyfile --ignore-scripts)
+          (cd benchmark && bun install --backend copyfile --ignore-scripts)
+          (
+            cd bus
+            test "$(git rev-parse HEAD^)" = "$BUS_MAIN_SHA"
+            git diff --exit-code "$BUS_MAIN_SHA" "$BUS_PR_SHA" -- package.json
+            bun install --backend copyfile --ignore-scripts
+            for side in base head; do
+              revision="$BUS_MAIN_SHA"
+              if [ "$side" = head ]; then revision="$BUS_PR_SHA"; fi
+              git checkout --detach "$revision"
+              bun run build > "../bus-build-$side.log" 2>&1 || { cat "../bus-build-$side.log"; exit 1; }
+              mv dist "../bus-$side"
+            done
+          )
+          sha256sum bus-{base,head}/index.js
+      - name: Run base and head twice each with identical rules and timeout
+        run: |
+          mkdir -p reports
+          order=(base head head base)
+          if [ "$CIRCUIT" = icepi ]; then order=(head base base head); fi
+          attempt=0
+          bus_package=core/node_modules/@tscircuit/bus-lanes-solver
+          for side in "${order[@]}"; do
+            attempt=$((attempt+1))
+            position="$side-$attempt"
+            cp "bus-$side/index.js" "$bus_package/dist/index.js"
+            cp "bus-$side/index.d.ts" "$bus_package/dist/index.d.ts"
+            cmp "bus-$side/index.js" "$bus_package/dist/index.js"
+            (cd core && bun -e 'const path=Bun.resolveSync("@tscircuit/bus-lanes-solver", process.cwd()); console.log("Bus entry",path); if(!path.endsWith("/@tscircuit/bus-lanes-solver/dist/index.js")) process.exit(1)')
+            sha256sum "$bus_package/dist/index.js"
+            status=0
+            bun benchmark/scripts/run.ts --core "$PWD/core" --out "$PWD/results/$position" --circuit "$CIRCUIT" --timeout 120 || status=$?
+            SIDE="$side" POSITION="$position" BENCHMARK_STATUS="$status" python3 - <<'PY'
+          import collections, hashlib, json, os
+          from pathlib import Path
+
+          side = os.environ["SIDE"]
+          circuit = os.environ["CIRCUIT"]
+          position = os.environ["POSITION"]
+          folder = Path("results") / position
+          report = json.loads((folder / "results.json").read_text())
+          case, = report["cases"]
+          assessment = case["assessment"] or {}
+          progress = case["progress"] or {}
+          directory = folder / circuit
+          copper_hash = None
+          via_histogram = None
+          if (directory / "circuit.json").exists():
+              circuit_json = json.loads((directory / "circuit.json").read_text())
+              copper = [e for e in circuit_json if e.get("type") in ("pcb_trace", "pcb_via")]
+              copper_hash = hashlib.sha256(json.dumps(copper, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+              vias_per_trace = collections.Counter(e.get("pcb_trace_id") for e in copper if e["type"] == "pcb_via")
+              via_histogram = dict(collections.Counter(vias_per_trace[e["pcb_trace_id"]] for e in copper if e["type"] == "pcb_trace"))
+
+          def count_statuses(checks):
+              return dict(collections.Counter(check.get("status","unknown") for check in checks))
+
+          timing = {
+              "length": count_statuses(assessment.get("ddrConstraints") or []),
+              "package": count_statuses((assessment.get("ddrPackageMatching") or {}).get("constraints") or []),
+              "delay": count_statuses((assessment.get("ddrDelayMatching") or {}).get("constraints") or []),
+          }
+          phases = []
+          for index, phase in enumerate(progress.get("phases", []), 1):
+              phase_file = directory / f"phase-{index}-start.srj.json"
+              srj = json.loads(phase_file.read_text()) if phase_file.exists() else {}
+              physical = srj.get("layerCount")
+              phases.append({
+                  **{key:phase.get(key) for key in ("phase","stage","solver","status","connections","durationMs")},
+                  "layerCount": physical,
+                  "allowedLayers": srj.get("allowedLayers"),
+                  "busCount":len(srj.get("buses",[])),
+                  "pairsWithCouplingLimit":sum(pair.get("maxUncoupledLength") is not None for pair in srj.get("differentialPairs",[])),
+                  "connectionsByTerminalCount": dict(collections.Counter(len(c.get("pointsToConnect",[])) for c in srj.get("connections",[]))),
+                  "inputSha256": hashlib.sha256(phase_file.read_bytes()).hexdigest() if phase_file.exists() else None,
+              })
+          bus_handoff_vias = None
+          bus_handoff_hash = None
+          for index, phase in enumerate(phases):
+              if "BusLanes" not in (phase["solver"] or "") or phase["status"] != "completed":
+                  continue
+              handoff = directory / f"phase-{index+2}-start.srj.json"
+              if not handoff.exists():
+                  continue
+              exported = json.loads(handoff.read_text()).get("traces") or []
+              bus_handoff_vias = sum(point.get("route_type")=="via" for trace in exported for point in trace.get("route",[]))
+              bus_handoff_hash = hashlib.sha256(json.dumps(exported,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+              break
+          numeric = {
+              "position":position, "busHandoffVias":bus_handoff_vias, "busHandoffCopperSha256":bus_handoff_hash,
+              "side":side, "board":circuit, "status":case["status"],
+              "connected":assessment.get("connectedNets"),
+              "requested":assessment.get("requestedNets"),
+              "vias":assessment.get("vias"), "viaHistogram":via_histogram,
+              "findings":assessment.get("findings"),
+              "geometryErrorCount":len(assessment.get("geometryErrors", [])),
+              "timing":timing, "wallMs":case["wallMs"], "peakRssMb":case["peakRssMb"],
+              "renderCompleted":progress.get("renderCompleted"), "routingErrorCount":len(progress.get("errors",[])),
+              "phases":phases, "copperSha256":copper_hash,
+              "core":report["coreCommit"], "benchmark":os.environ["BENCHMARK_SHA"],
+              "benchmarkRevision":report["benchmarkRevision"], "fixtureSha256":report["fixtureHashes"][circuit],
+              "dependencies":report["dependencies"], "timeoutSeconds":report["timeoutSeconds"], "bun":report["bunVersion"],
+              "busSource":os.environ["BUS_MAIN_SHA" if side=="base" else "BUS_PR_SHA"],
+              "busBundleSha256":hashlib.sha256(Path("bus-"+side,"index.js").read_bytes()).hexdigest(),
+              "runnerExit":int(os.environ["BENCHMARK_STATUS"]),
+          }
+          Path("reports", position+".json").write_text(json.dumps(numeric, indent=2)+"\n")
+          print("DDR_RESULT "+json.dumps(numeric,separators=(",",":")))
+          PY
+            if [ -f "results/$position/$CIRCUIT/circuit.json" ]; then
+              bun scripts/check-coupling.ts "results/$position/$CIRCUIT" > "reports/$position.coupling.json"
+              cat "reports/$position.coupling.json"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bus-via-ddr-repeat-${{ matrix.circuit }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
