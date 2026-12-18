@@ -21,7 +21,7 @@ jobs:
       CIRCUIT: ${{ matrix.circuit }}
       CORE_SHA: 49afb83b27284d6a2d14484796b780a42e213a0d
       BUS_MAIN_SHA: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f
-      BUS_PR_SHA: 8d6e00d22e3d2a74fbd3ae21ddc8a003aace543c
+      BUS_PR_SHA: 28d462039b4b916d7db8ad7204e7bf827bdd38a9
       BENCHMARK_SHA: 0be007f833505cfbe2743316b054341d057963eb
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
         with:
           repository: tscircuit/bus-lanes-solver
           ref: ${{ env.BUS_PR_SHA }}
-          fetch-depth: 5
+          fetch-depth: 6
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
           (cd benchmark && bun install --backend copyfile --ignore-scripts)
           (
             cd bus
-            test "$(git rev-parse HEAD~4)" = "$BUS_MAIN_SHA"
+            test "$(git rev-parse HEAD~5)" = "$BUS_MAIN_SHA"
             git diff --exit-code "$BUS_MAIN_SHA" "$BUS_PR_SHA" -- package.json
             bun install --backend copyfile --ignore-scripts
             for side in base head; do
@@ -129,6 +129,8 @@ jobs:
               "vias":assessment.get("vias"), "viaHistogram":via_histogram,
               "findings":assessment.get("findings"),
               "geometryErrorCount":len(assessment.get("geometryErrors", [])),
+              "lengthLimits":[[c.get(k) for k in ["actualSkewMm","maxLengthSkew","status","severity"]] for c in assessment.get("ddrConstraints",[])],
+              "delayLimits":[[c.get(k) for k in ["pcbSkewPs","maxSkewPs","status"]] for c in (assessment.get("ddrDelayMatching") or {}).get("constraints",[])],
               "timing":timing, "wallMs":case["wallMs"], "peakRssMb":case["peakRssMb"],
               "renderCompleted":progress.get("renderCompleted"), "routingErrorCount":len(progress.get("errors",[])),
               "phases":phases, "copperSha256":copper_hash,
@@ -142,6 +144,32 @@ jobs:
           Path("reports", side+".json").write_text(json.dumps(numeric, indent=2)+"\n")
           print("DDR_RESULT "+json.dumps(numeric,separators=(",",":")))
           PY
+            SIDE="$side" bun - <<'JS'
+          import {pairCouplingReports} from "./bus/lib/pair-coupling"
+          import {busLengthReports,pairLengthReports} from "./bus/lib/route-lengths"
+          const {SIDE:side,CIRCUIT:board}=process.env
+          const dir='results/'+side+'/'+board
+          const progress=await Bun.file(dir+'/progress.json').json()
+          for(const [i,phase] of progress.phases.entries()){
+            if(phase.status!=='completed'||!phase.solver?.includes('BusLanes'))continue
+            const prefix=dir+'/phase-'+(i+1)
+            const input=await Bun.file(prefix+'-start.srj.json').json()
+            const output=await Bun.file(prefix+'-end.srj.json').json()
+            const ids=new Set((input.traces??[]).map(t=>t.pcb_trace_id))
+            const traces=(output.traces??[]).filter(t=>!ids.has(t.pcb_trace_id))
+            const missing=input.connections.filter(c=>!traces.some(t=>t.connection_name===c.name)).length
+            const data={side,board,i,missing,traces:traces.length}
+            if(!missing){
+              function skew(r){return [r.skewMm,r.toleranceMm,r.matched,r.aboveMinimumLength,r.withinLengthLimit]}
+              data.buses=busLengthReports(input,traces).map(skew)
+              data.pairs=pairLengthReports(input,traces).map(skew)
+              data.coupled=pairCouplingReports(input,traces).map(r=>[r.matched,r.maxUncoupledLengthMm,...r.conductors.map(c=>c.uncoupledLengthMm)])
+              data.vias=traces.map(t=>t.route.filter(p=>p.route_type==='via').length)
+            }
+            console.log("PAIR_RESULT "+JSON.stringify(data))
+            await Bun.write('reports/'+side+'-pairs-'+i+'.json',JSON.stringify(data))
+          }
+          JS
           done
       - uses: actions/upload-artifact@v4
         if: always()
