@@ -18,6 +18,7 @@ import type { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
 import { getAxisAlignedSizeFromRotatedRect } from "lib/utils/pcb/get-axis-aligned-size-from-rotated-rect"
 import { getPolygonSolderPasteContours } from "lib/utils/pcb/get-polygon-solder-paste-contours"
+import { isTransformReflected } from "lib/utils/is-transform-reflected"
 
 export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
   pcb_smtpad_id: string | null = null
@@ -171,7 +172,9 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         ? 0
         : normalizedRotationDegrees
     const transformRotationBeforeFlip = finalRotationDegrees
-    const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
+    // Footprint flips and bottom-side group flips are both reflections; use
+    // the transform itself so the two cancel when combined.
+    const isFlipped = isTransformReflected(globalTransform)
     const pcbLayer = this.resolvePcbLayer()
 
     if (isFlipped) {
@@ -488,7 +491,19 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
       primitiveContainer?.props?.layer !== undefined
         ? primitiveContainer?._parsedProps.layer
         : undefined
-    return primitiveContainerLayer ?? maybeFlipLayer("top")
+    // An authored component side normally wins over the footprint's original
+    // side, but enclosing group reflections must still swap that side.
+    if (primitiveContainerLayer !== undefined) {
+      if (!this._isPcbLayerFlippedByAncestorGroup()) {
+        return primitiveContainerLayer
+      }
+      return primitiveContainerLayer === "top"
+        ? "bottom"
+        : primitiveContainerLayer === "bottom"
+          ? "top"
+          : primitiveContainerLayer
+    }
+    return maybeFlipLayer("top")
   }
 
   getAvailablePcbLayers(): LayerRef[] {

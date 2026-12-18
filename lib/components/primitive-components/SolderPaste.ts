@@ -11,6 +11,7 @@ import type {
 import { applyToPoint, decomposeTSR } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import type { SmtPad } from "./SmtPad"
+import { isTransformReflected } from "lib/utils/is-transform-reflected"
 
 type PcbSolderPasteId = PcbSolderPaste["pcb_solder_paste_id"]
 type PcbSolderPasteWithCenter =
@@ -114,7 +115,10 @@ export class SolderPaste extends PrimitiveComponent<typeof solderPasteProps> {
     // Remove the horizontal reflection when decomposing. A centered rectangle
     // is invariant under that reflection, while its world rotation is not.
     const rotation =
-      (decomposeTSR(transform, false, isFlipped).rotation.angle * 180) / Math.PI
+      (decomposeTSR(transform, false, isTransformReflected(transform)).rotation
+        .angle *
+        180) /
+      Math.PI
     const base = {
       ...center,
       pcb_smtpad_id: this.smtPad?.pcb_smtpad_id ?? undefined,
