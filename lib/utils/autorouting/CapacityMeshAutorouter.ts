@@ -128,13 +128,6 @@ export const getAutorouterSolverName = ({
   return pipeline9SolverName
 }
 
-function getCapacityAutorouterCacheProvider(
-  platformConfig?: Pick<PlatformConfig, "localCacheEngine">,
-): CacheProvider | null {
-  if (!platformConfig?.localCacheEngine) return null
-  return getCacheProviderForLocalCacheEngine(platformConfig.localCacheEngine)
-}
-
 export class TscircuitAutorouter implements GenericLocalAutorouter {
   input: SimpleRouteJson
   isRouting = false
@@ -201,8 +194,9 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     ) {
       throw new AutorouterError("autorouterThreads must be a positive integer")
     }
-    const solverCacheProvider =
-      getCapacityAutorouterCacheProvider(platformConfig)
+    const solverCacheProvider = platformConfig?.localCacheEngine
+      ? getCacheProviderForLocalCacheEngine(platformConfig.localCacheEngine)
+      : null
 
     const solverOptions = {
       capacityDepth,
@@ -458,17 +452,11 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
    */
   private emitEvent(event: AutorouterEvent): void {
     if (event.type === "complete") {
-      for (const handler of this.eventHandlers.complete) {
-        handler(event as AutorouterCompleteEvent)
-      }
+      for (const handler of this.eventHandlers.complete) handler(event)
     } else if (event.type === "error") {
-      for (const handler of this.eventHandlers.error) {
-        handler(event as AutorouterErrorEvent)
-      }
+      for (const handler of this.eventHandlers.error) handler(event)
     } else if (event.type === "progress") {
-      for (const handler of this.eventHandlers.progress) {
-        handler(event as AutorouterProgressEvent)
-      }
+      for (const handler of this.eventHandlers.progress) handler(event)
     }
   }
 
@@ -491,13 +479,20 @@ export class TscircuitAutorouter implements GenericLocalAutorouter {
     return this.solver.getOutputSimplifiedPcbTraces() as SimplifiedPcbTrace[]
   }
 
+  getPostProcessingErrors() {
+    const solver = this.solver as Pick<
+      GenericLocalAutorouter,
+      "getPostProcessingErrors"
+    >
+    return solver.getPostProcessingErrors?.() ?? []
+  }
+
   getComputeCostSummary(): AutorouterComputeCostSummary | undefined {
-    // Duck-type the upcoming autorouter API without requiring a package update.
-    return (
-      this.solver as {
-        getComputeCostSummary?(): AutorouterComputeCostSummary | undefined
-      }
-    ).getComputeCostSummary?.()
+    const solver = this.solver as Pick<
+      GenericLocalAutorouter,
+      "getComputeCostSummary"
+    >
+    return solver.getComputeCostSummary?.()
   }
 
   /**
