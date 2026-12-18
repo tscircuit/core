@@ -180,20 +180,25 @@ export const getObstaclesFromCircuitJson = (
           connectedTo: withNetId([element.pcb_smtpad_id]),
         })
       } else if (element.shape === "pill" || element.shape === "rotated_pill") {
+        const rotatedRect: RotatedRect = {
+          center: { x: element.x, y: element.y },
+          width: element.width,
+          height: element.height,
+          rotation: element.shape === "rotated_pill" ? element.ccw_rotation : 0,
+        }
+        const axisAlignedRect = getAxisAlignedRectFromRotatedRect(rotatedRect)
+        const rect = axisAlignedRect ?? rotatedRect
         obstacles.push({
           circuitJsonMetadata: pcbSmtPadCircuitJsonMetadata,
           componentId: pcbComponentId,
           type: "rect",
           layers: [element.layer],
-          center: {
-            x: element.x,
-            y: element.y,
-          },
-          width: element.width,
-          height: element.height,
-          ...(element.shape === "rotated_pill"
-            ? { ccwRotationDegrees: element.ccw_rotation }
-            : {}),
+          center: rect.center,
+          width: rect.width,
+          height: rect.height,
+          ccwRotationDegrees: axisAlignedRect
+            ? undefined
+            : rotatedRect.rotation,
           connectedTo: withNetId([element.pcb_smtpad_id]),
         })
       } else if (element.shape === "polygon") {

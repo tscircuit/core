@@ -296,7 +296,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     if (!via.pcb_trace_id) return false
     const preservedTrace = preservedSrjTraceByPcbTraceId.get(via.pcb_trace_id)
     if (!preservedTrace) return false
-    const pcbViaLayerNames = new Set(via.layers)
+    const pcbViaLayerNames = new Set<string>(via.layers)
 
     return preservedTrace.route.some((routePoint) => {
       // Both positions are circuit-world points in mm copied from the same
@@ -308,12 +308,13 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       ) {
         return false
       }
-      const routeViaLayerNames = new Set(
-        getViaSpanLayers({
-          fromLayer: routePoint.from_layer as LayerRef,
-          toLayer: routePoint.to_layer as LayerRef,
-          layerCount: board?.num_layers ?? 2,
-        }),
+      const routeViaLayerNames = new Set<string>(
+        routePoint.layers ??
+          getViaSpanLayers({
+            fromLayer: routePoint.from_layer as LayerRef,
+            toLayer: routePoint.to_layer as LayerRef,
+            layerCount: board?.num_layers ?? 2,
+          }),
       )
       return (
         routeViaLayerNames.size === pcbViaLayerNames.size &&
@@ -414,19 +415,36 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     }
   }
 
-  // Set offBoardConnectsTo and netIsAssignable for obstacles that are part of internal connections
+  const connectedSourcePortIds = new Set(
+    db.source_trace.list().flatMap((trace) => trace.connected_source_port_ids),
+  )
+  const assignedInternalConnectionIds = new Set(
+    internalConnections
+      .filter((connection) =>
+        connection.source_port_ids.some((sourcePortId) =>
+          connectedSourcePortIds.has(sourcePortId),
+        ),
+      )
+      .map((connection) => connection.source_component_internal_connection_id),
+  )
+
+  // Internal bridges belong only to their own physical pads. Electrical-net
+  // aliases on connectedTo also name remote pads and cannot grant ownership.
   for (const obstacle of obstacles) {
-    for (const connectedId of obstacle.connectedTo) {
-      const sourcePortId = pcbElementIdToSourcePortId.get(connectedId)
-      if (sourcePortId) {
-        const internalConnectionId =
-          sourcePortIdToInternalConnectionId.get(sourcePortId)
-        if (internalConnectionId) {
-          obstacle.offBoardConnectsTo = [internalConnectionId]
-          obstacle.netIsAssignable = true
-          break
-        }
-      }
+    const pcbElementId =
+      obstacle.circuitJsonMetadata?.pcb_smtpad_id ??
+      obstacle.circuitJsonMetadata?.pcb_plated_hole_id
+    if (!pcbElementId) continue
+    const sourcePortId = pcbElementIdToSourcePortId.get(pcbElementId)
+    if (!sourcePortId) continue
+    const internalConnectionId =
+      sourcePortIdToInternalConnectionId.get(sourcePortId)
+    if (!internalConnectionId) continue
+    obstacle.offBoardConnectsTo = [internalConnectionId]
+    // A bridge already wired into the circuit has a determined net. Only an
+    // unused bridge may be claimed for a new autorouted connection.
+    if (!assignedInternalConnectionIds.has(internalConnectionId)) {
+      obstacle.netIsAssignable = true
     }
   }
 
@@ -684,6 +702,18 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       const isPlaneTerminatedSourceTrace = planeTerminatedSourceTraceLayers.has(
         trace.source_trace_id,
       )
+      const planeLayer = planeTerminatedSourceTraceLayers.get(
+        trace.source_trace_id,
+      )
+      // A plated terminal already crossing its declared plane is connected
+      // through its existing barrel; routing another drop would duplicate work.
+      if (
+        planeLayer &&
+        connectedPcbPorts.length === 1 &&
+        connectedPcbPorts[0]!.layers.some((layer) => layer === planeLayer)
+      )
+        return null
+
       if (
         connectedPcbPorts.length < 2 &&
         !(isPlaneTerminatedSourceTrace && connectedPcbPorts.length === 1)
@@ -739,6 +769,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           sharedConnMap.getNetConnectedToId(trace.source_trace_id) ??
           "",
         source_trace_id: trace.source_trace_id,
+        ...(isPlaneTerminatedSourceTrace &&
+        trace.connected_source_net_ids.length === 1
+          ? { netConnectionName: trace.connected_source_net_ids[0] }
+          : {}),
         ...(trace.max_length !== undefined && { maxLength: trace.max_length }),
         ...(trace.max_via_count !== undefined && {
           maxViaCount: trace.max_via_count,

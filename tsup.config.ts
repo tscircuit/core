@@ -29,6 +29,7 @@ export default defineConfig({
     "@tscircuit/bus-lanes-solver",
     "@tscircuit/fanout-solver",
     "@tscircuit/implicit-copper-pour-solver",
+    "@tscircuit/infgrid-ijump-astar",
     "@tscircuit/jlcpcb-manufacturing-specs",
     "@tscircuit/schematic-trace-solver",
     "@tscircuit/via-stitch-solver",

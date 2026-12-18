@@ -127,6 +127,7 @@ import {
   Group_applyDrcTolerancesToSimpleRouteJson,
   Group_filterSimpleRouteJsonForPhase,
   Group_hasPhasedAutorouting,
+  getPendingRoutingAccessForPhases,
   connectionIsInRoutingPhase,
 } from "./Group_phasedAutoroutingUtils"
 import { Group_syncFanoutExitsWithGlobalConnections } from "./Group_syncFanoutExitsWithGlobalConnections"
@@ -1195,6 +1196,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuitComponent: this,
         fanoutPourNetMap,
       })
+    const declaredConnections = simpleRouteJson.connections
     let baseSimpleRouteJson = simpleRouteJson
 
     const emitFanoutBoundsConflictWarning = (
@@ -1579,6 +1581,19 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       simpleRouteJson.allowViaInPad =
         phaseAutorouterConfig.allowViaInPad ?? simpleRouteJson.allowViaInPad
 
+      if (localAutorouterStrategy.name === "bus_lanes") {
+        const laterPhases = routingPhasePlans.slice(
+          routingPhasePlans.indexOf(routingPhasePlan) + 1,
+        )
+        simpleRouteJson = {
+          ...simpleRouteJson,
+          pendingRoutingAccess: getPendingRoutingAccessForPhases(
+            baseSimpleRouteJson,
+            laterPhases,
+          ),
+        }
+      }
+
       const getPrecomputedRoutingResult = usesPreviousStageOutput
         ? undefined
         : routingPhasePlan.getPrecomputedRoutingResult
@@ -1606,11 +1621,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       const simplificationHasNoTraceInput = Boolean(
         isTraceSimplificationPhase && simpleRouteJson.traces?.length === 0,
       )
+      const phaseHasNoRoutingWork =
+        simpleRouteJson.connections.length === 0 &&
+        !preservesExistingTraceInput &&
+        !getPrecomputedRoutingResult
       if (
-        (hasPhasedAutorouting || isReroutePhase || usesPreviousStageOutput) &&
-        ((simpleRouteJson.connections.length === 0 &&
-          !preservesExistingTraceInput &&
-          !getPrecomputedRoutingResult) ||
+        phaseHasNoRoutingWork ||
+        ((hasPhasedAutorouting || isReroutePhase || usesPreviousStageOutput) &&
           simplificationHasNoTraceInput)
       ) {
         if (phaseStageIndex === 0) {
@@ -1930,6 +1947,14 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           } else {
             autorouter = localAutorouterStrategy.create({
               simpleRouteJson,
+              fixedConnections: declaredConnections.filter((connection) =>
+                simpleRouteJson.traces?.some(
+                  (trace) =>
+                    trace.connection_name === connection.name ||
+                    (trace.source_trace_id !== undefined &&
+                      trace.source_trace_id === connection.source_trace_id),
+                ),
+              ),
               hasLaterBusRequest: routingStages
                 .slice(routingStageIndex + 1)
                 .some((stage) => stage.strategy.name === "bus_lanes"),

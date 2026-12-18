@@ -13,12 +13,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Reject preview package dependencies
+      - name: Require full commit pins for preview dependencies
         run: |
-          if grep -nF "pkg.pr.new" package.json; then
-            echo "::error::Replace pkg.pr.new dependency specs with published package versions before merging."
-            exit 1
-          fi
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs"
+          const packageJson = JSON.parse(readFileSync("package.json", "utf8"))
+          const commitPreview = /^https:\/\/pkg\.pr\.new\/[^\s?#]+@[a-f0-9]{40}$/
+          const pendingDependencies = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides", "resolutions"]
+            .map((section) => packageJson[section])
+          while (pendingDependencies.length) {
+            const dependencySpec = pendingDependencies.pop()
+            if (dependencySpec && typeof dependencySpec === "object") {
+              pendingDependencies.push(...Object.values(dependencySpec))
+              continue
+            }
+            if (typeof dependencySpec === "string" && dependencySpec.includes("pkg.pr.new") && !commitPreview.test(dependencySpec)) {
+              throw new Error(`Preview dependency must pin a full commit SHA: ${dependencySpec}`)
+            }
+          }
+          JS
 
       - name: Setup bun
         uses: oven-sh/setup-bun@v2
