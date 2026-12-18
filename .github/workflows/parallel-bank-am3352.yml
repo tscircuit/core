@@ -21,13 +21,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f
+          ref: 3e33aca355b9245b08db3f343afd83676348ebc2
           path: base
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 8d6e00d22e3d2a74fbd3ae21ddc8a003aace543c
+          ref: 6ca1d3b45e838cc77ad0e976f025e22be39cbf61
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: 8d6e00d22e3d2a74fbd3ae21ddc8a003aace543c
+          ref: 6ca1d3b45e838cc77ad0e976f025e22be39cbf61
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
@@ -83,6 +83,12 @@ jobs:
       - name: Validate all eleven completed boards before rendering any gallery image
         working-directory: analysis
         run: bun scripts/analysis/export-bank-am3352-gallery.ts
+      - name: Compare completed renders with the reviewed layouts
+        run: |
+          sha256sum gallery/*-solved.png
+          for p in gallery/*-solved.png; do
+            cmp "$p" "analysis/analysis/parallel-bank/am3352/${p##*/}" || echo "Changed image $p"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: bank-accepted-am3352-gallery
