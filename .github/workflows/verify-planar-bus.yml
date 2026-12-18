@@ -12,17 +12,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [planar]
+        suite: [planar, am3352]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7c01360e55a846a97d8ff345a4a3b0178e8e18ba
+          ref: af80b8079d2ce8a7f25274b3276960ae80a9752f
           path: core
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: tscircuit/bus-lanes-solver
-          ref: ab96da6813eed2f99b1c37b0cc9491517633f377
+          ref: d8d7ac4c08e709ca5ee46d4f31c969d1e30cfd9e
           path: solver
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
