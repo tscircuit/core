@@ -1,0 +1,59 @@
+name: Isolate AM3352 routing changes across Bus Lanes releases
+on:
+  push:
+    branches: [analysis/parallel-bank-ddr-20261218]
+    paths: [.github/workflows/am3352-bus-versions.yml]
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [published86, source86, source88, originalNegotiation, originalSimplifier]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 715af19f945b0c3b752cbca5e2e0625881e1ff09
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.revision != 'published86'
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 0e5cd6244f344a819a3c3adaf56c0d911ecf7b70
+          path: solver
+          fetch-depth: 18
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Isolate source changes in an independent build
+        env:
+          REV: ${{ matrix.revision }}
+        run: |
+          (cd core && bun install --backend copyfile)
+          if [ "$REV" != published86 ]; then
+            cd solver
+            case "$REV" in
+              source86) git checkout --detach 0e56f1a84fad9c6195e90bfd2ade06c349b1cba3 ;;
+              source88) git checkout --detach 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f ;;
+              originalNegotiation) git restore --source=5d770a8d25c16a4772d63e5de0be94a8f6d54a6f lib/negotiate-surface-routes.ts ;;
+              originalSimplifier) git restore --source=5d770a8d25c16a4772d63e5de0be94a8f6d54a6f lib/simplify-matched-traces.ts ;;
+            esac
+            git diff --stat
+            bun install --backend copyfile
+            bun run build
+            cd ..
+            target="core/node_modules/@tscircuit/bus-lanes-solver"
+            mv "$target" published
+            mkdir "$target"
+            cp -R solver/package.json solver/dist "$target/"
+          fi
+          sha256sum core/node_modules/@tscircuit/bus-lanes-solver/dist/index.js
+      - name: Run the unmodified integration test
+        working-directory: core
+        run: bun test tests/features/autorouter-bus-lanes-am3352.test.tsx --timeout 30000
+
