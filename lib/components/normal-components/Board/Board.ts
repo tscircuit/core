@@ -181,9 +181,15 @@ export class Board
   }
 
   get boardThickness() {
+    if (this._parsedProps.thickness !== undefined) {
+      return this._parsedProps.thickness
+    }
+    // A flex board is a thin polyimide circuit, not a rigid core. 0.12mm is a
+    // typical 2-layer flex and what the pcbbend docs use.
+    if (this._parsedProps.material === "flex") return 0.12
     // 1.6mm is the standard board thickness and has a JLC stackup for every
     // layer count.
-    return this._parsedProps.thickness ?? 1.6
+    return 1.6
   }
 
   /**
