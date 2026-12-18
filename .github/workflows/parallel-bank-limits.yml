@@ -76,7 +76,7 @@ jobs:
             start=s.index('      if (\n        twoViaNames.has(targets[index].name)')
             s=s[:start]+s[s.index('      if (!clearOfHard',start):]
           s=s.replace('  const preferredVias =','  console.log("SURFACE_START",targets.length, paired.size, frozen.size, twoViaNames.size)\n  const preferredVias =')
-          s=s.replace('    remember(index, value)\n    searches.set', '    const added = value.joined.route.filter(p=>p.route_type==="via").length; if (added>2 || value.joined.route[0].layer!==connection.pointsToConnect[0].layer) console.log("SURFACE_SEARCH",index, settings.maxVias,added, value.joined.route[0].layer!==connection.pointsToConnect[0].layer,reverse)\n    remember(index, value)\n    searches.set')
+          s=s.replace('    remember(index, value)\n    searches.set', '    const added = value.joined.route.filter(p=>p.route_type==="via").length; if (added>2 || (value.joined.route[0] as Wire).layer!==connection.pointsToConnect[0].layer) console.log("SURFACE_SEARCH",index, settings.maxVias,added, (value.joined.route[0] as Wire).layer!==connection.pointsToConnect[0].layer,reverse)\n    remember(index, value)\n    searches.set')
           s=s.replace('    const viaLimits:', '    console.log("SURFACE_CLOSURE",component.length)\n    const viaLimits:')
           s=s.replace('      if (!clearOfHard(index, value))','      if (value.joined.route.filter(p=>p.route_type==="via").length>2)console.log("SURFACE_PRIOR",index)\n      if (!clearOfHard(index, value))')
           f.write_text(s)
