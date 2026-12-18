@@ -37,6 +37,7 @@ test("a flex board without a thickness is 0.12mm thick and folds as a thin board
       fov: 35,
       backgroundColor: "#f2f3f5",
       ambient: 0.45,
+      grid: undefined,
     },
   })
 })
