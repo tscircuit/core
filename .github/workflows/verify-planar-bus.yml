@@ -1,0 +1,53 @@
+name: Verify the pinned Bus Lanes build on Core's original tests
+on:
+  push:
+    branches: [analysis/parallel-bank-ddr-20261218]
+    paths: [.github/workflows/verify-planar-bus.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [planar, am3352]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7c01360e55a846a97d8ff345a4a3b0178e8e18ba
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: 4acf8f8d8782d474a3a647a7545e5d4d1a5a73e1
+          path: solver
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Build the candidate and verify the files used by Core
+        run: |
+          (cd solver && bun install --backend copyfile && bun run build)
+          (cd core && bun install --backend copyfile)
+          target="core/node_modules/@tscircuit/bus-lanes-solver"
+          mv "$target" published
+          mkdir "$target"
+          cp -R solver/package.json solver/dist "$target/"
+          sha256sum published/dist/index.js solver/dist/index.js "$target/dist/index.js"
+          cd core
+          bun -e "console.log(Bun.resolveSync('@tscircuit/bus-lanes-solver', process.cwd()))"
+      - name: Run unchanged tests and require the checked-in snapshots
+        working-directory: core
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          if [ "$SUITE" = am3352 ]; then
+            bun test tests/features/autorouter-bus-lanes-am3352.test.tsx --timeout 30000
+          else
+            bun test tests/repros/repro-bus-target-length-ignored.test.tsx tests/features/autorouter-single-layer-routing.test.tsx tests/repros/length-matched-bus-complete-phase-control.test.tsx tests/features/autorouter-bus-lanes.test.tsx tests/repros/repro-bus-length-match-to-completed-clock.test.tsx tests/utils/autorouting/bus-lanes-plated-hole-length.test.ts tests/repros/repro-bus-lanes-plated-hole-passage.test.tsx --timeout 30000
+          fi
+          git diff --exit-code --stat -- tests
+
