@@ -16,7 +16,11 @@ import { type Options, selectAll, selectOne } from "css-select"
 import Debug from "debug"
 import type { IsolatedCircuit } from "lib/IsolatedCircuit"
 import type { RootCircuit } from "lib/RootCircuit"
-import { Renderable } from "lib/components/base-components/Renderable"
+import {
+  Renderable,
+  type RenderPhase,
+} from "lib/components/base-components/Renderable"
+import { removeDetachedComponentRecords } from "./remove-detached-component-records"
 import type { BoardI } from "lib/components/normal-components/Board/BoardI"
 import type { IGroup } from "lib/components/primitive-components/Group/IGroup"
 import type { ISubcircuit } from "lib/components/primitive-components/Group/Subcircuit/ISubcircuit"
@@ -1156,6 +1160,24 @@ export abstract class PrimitiveComponent<
     this.childrenPendingRemoval.push(component)
     component.shouldBeRemoved = true
     this._clearSelectorCachesUpTree()
+  }
+
+  override runRenderPhaseForChildren(phase: RenderPhase): void {
+    if (phase === "ReactSubtreesRender" && this.childrenPendingRemoval.length) {
+      this.childrenPendingRemoval = this.childrenPendingRemoval.filter(
+        (child) => {
+          if (child.parent !== this || this.children.includes(child))
+            return false
+          // Keep the root reachable until outstanding effects have emitted their end events.
+          if (child._hasIncompleteAsyncEffects()) return true
+          removeDetachedComponentRecords(child)
+          child.shouldBeRemoved = false
+          child.parent = null
+          return false
+        },
+      )
+    }
+    super.runRenderPhaseForChildren(phase)
   }
 
   private _clearSelectorCachesUpTree(): void {
