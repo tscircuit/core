@@ -2047,9 +2047,12 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             })
           }
         }
-        // A transformed routing problem hands completed copper to the next
-        // stage; preserve it instead of treating it as a rerouting seed.
-        if (localAutorouterStrategy.preserveOutputTraces) {
+        // Follow-up solvers can finish the same phase before its completed
+        // copper becomes fixed input for later phases.
+        if (
+          localAutorouterStrategy.preserveOutputTraces ||
+          (hasPhasedAutorouting && phaseStageIndex === phaseStageCount - 1)
+        ) {
           for (const trace of traces) fixedTraceIds.add(trace.pcb_trace_id)
         }
         let stageOutputTraces = traces
