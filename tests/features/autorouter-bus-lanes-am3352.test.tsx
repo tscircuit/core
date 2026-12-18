@@ -16,11 +16,20 @@ test("bus_lanes routes AM3352 DDR3 from original pads without a custom algorithm
   expect(json.filter((e) => e.type === "pcb_trace")).toHaveLength(47)
   const traces = json.filter((e) => e.type === "pcb_trace")
   expect(new Set(traces.map((t) => t.source_trace_id)).size).toBe(47)
+  let signalVias = 0
   for (const trace of traces) {
     const vias = trace.route.flatMap((p, i) =>
       p.route_type === "via" ? [i] : [],
     )
+    if (vias.length === 0) {
+      expect(trace.route.length).toBeGreaterThanOrEqual(2)
+      expect(
+        trace.route.every((p) => p.route_type === "wire" && p.layer === "top"),
+      ).toBe(true)
+      continue
+    }
     expect(vias).toHaveLength(2)
+    signalVias += vias.length
     const carrier = trace.route.slice(vias[0] + 1, vias[1])
     expect(carrier.every((p) => p.route_type === "wire")).toBe(true)
     expect(
@@ -29,6 +38,8 @@ test("bus_lanes routes AM3352 DDR3 from original pads without a custom algorithm
       ).size,
     ).toBe(1)
   }
+  // The original 47 two-via routes used 94 drills.
+  expect(signalVias).toBeLessThanOrEqual(84)
   // Differential pairs also export source_bus membership in Circuit JSON.
   expect(
     json
@@ -87,9 +98,8 @@ test("bus_lanes routes AM3352 DDR3 from original pads without a custom algorithm
     expect(gaps.min).toBeGreaterThanOrEqual(0.0999)
     expect(gaps.max).toBeLessThanOrEqual(0.155)
   }
-  // Signal layers are explicit: the top layer contains only local dogbones.
   // Write snapshots only after every connectivity, DRC, and quality gate passes.
-  for (const layer of ["inner1", "inner2", "bottom"] as const)
+  for (const layer of ["top", "inner1", "inner2", "bottom"] as const)
     await expect(circuit).toMatchPcbSnapshot(
       import.meta.path.replace(".test.tsx", `-${layer}.test.tsx`),
       {
