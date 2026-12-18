@@ -1,6 +1,18 @@
 import type * as Props from "@tscircuit/props"
 import type { Attributes } from "react"
 
+type Pin1SilkscreenComponentProps = {
+  pin1Mark?: boolean | "auto" | "dot" | "none"
+  omitPin1Mark?: boolean
+}
+
+type Pin1SilkscreenArtworkProps = {
+  name?: string
+  isPin1Mark?: boolean
+  isPin1Marker?: boolean
+  pin1For?: string
+}
+
 export interface TscircuitElements {
   antenna: Props.AntennaProps
   resistor: Props.ResistorProps
@@ -21,9 +33,9 @@ export interface TscircuitElements {
   jumper: Props.JumperProps
   interconnect: Props.InterconnectProps
   solderjumper: Props.SolderJumperProps
-  bug: Props.ChipProps
+  bug: Props.ChipProps & Pin1SilkscreenComponentProps
   potentiometer: Props.PotentiometerProps
-  chip: Props.ChipProps
+  chip: Props.ChipProps & Pin1SilkscreenComponentProps
   pinout: Props.PinoutProps
   powersource: Props.PowerSourceProps
   schematicsection: Props.SchematicSectionProps
@@ -49,7 +61,7 @@ export interface TscircuitElements {
   port: Props.PortProps
   group: Props.GroupProps
   netlabel: Props.NetLabelProps
-  opamp: Props.OpAmpProps
+  opamp: Props.OpAmpProps & Pin1SilkscreenComponentProps
   cadmodel: Exclude<Props.CadModelPropsInput, null | string>
   cadassembly: Props.CadAssemblyProps
   net: Props.NetProps
@@ -64,15 +76,17 @@ export interface TscircuitElements {
   custom: any
   component: Props.ComponentProps
   crystal: Props.CrystalProps
-  footprint: Props.FootprintProps & { name?: string }
-  silkscreentext: Props.SilkscreenTextProps
-  silkscreengraphic: Props.SilkscreenGraphicProps
+  footprint: Props.FootprintProps & {
+    name?: string
+  } & Pin1SilkscreenComponentProps
+  silkscreentext: Props.SilkscreenTextProps & Pin1SilkscreenArtworkProps
+  silkscreengraphic: Props.SilkscreenGraphicProps & Pin1SilkscreenArtworkProps
   coppertext: Props.CopperTextProps
   cutout: Props.CutoutProps
-  silkscreenpath: Props.SilkscreenPathProps
-  silkscreenline: Props.SilkscreenLineProps
-  silkscreenrect: Props.SilkscreenRectProps
-  silkscreencircle: Props.SilkscreenCircleProps
+  silkscreenpath: Props.SilkscreenPathProps & Pin1SilkscreenArtworkProps
+  silkscreenline: Props.SilkscreenLineProps & Pin1SilkscreenArtworkProps
+  silkscreenrect: Props.SilkscreenRectProps & Pin1SilkscreenArtworkProps
+  silkscreencircle: Props.SilkscreenCircleProps & Pin1SilkscreenArtworkProps
   tracehint: Props.TraceHintProps
   courtyardcircle: Props.CourtyardCircleProps
   courtyardoutline: Props.CourtyardOutlineProps
