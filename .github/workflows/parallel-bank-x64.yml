@@ -21,7 +21,7 @@ jobs:
       CIRCUIT: ${{ matrix.circuit }}
       CORE_SHA: 49afb83b27284d6a2d14484796b780a42e213a0d
       BUS_MAIN_SHA: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f
-      BUS_PR_SHA: 06fbfbc0a301dd486d502264ce2bc4b8e76af684
+      BUS_PR_SHA: 3e33aca355b9245b08db3f343afd83676348ebc2
       BENCHMARK_SHA: 0be007f833505cfbe2743316b054341d057963eb
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
         with:
           repository: tscircuit/bus-lanes-solver
           ref: ${{ env.BUS_PR_SHA }}
-          fetch-depth: 7
+          fetch-depth: 8
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
           (cd benchmark && bun install --backend copyfile --ignore-scripts)
           (
             cd bus
-            test "$(git rev-parse HEAD~6)" = "$BUS_MAIN_SHA"
+            test "$(git rev-parse HEAD~7)" = "$BUS_MAIN_SHA"
             git diff --exit-code "$BUS_MAIN_SHA" "$BUS_PR_SHA" -- package.json
             bun install --backend copyfile --ignore-scripts
             for side in base head; do
