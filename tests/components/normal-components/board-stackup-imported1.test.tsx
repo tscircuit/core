@@ -4,7 +4,7 @@ import {
   getImportedBoardCircuitJson,
 } from "tests/fixtures/get-board-stackup-fixture"
 
-test("an imported board without a preset emits no stackup", async () => {
+test("an imported board without a preset resolves its default stackup", async () => {
   const circuit = await getBoardStackupFixture({
     circuitJson: getImportedBoardCircuitJson({
       num_layers: 4,
@@ -14,5 +14,6 @@ test("an imported board without a preset emits no stackup", async () => {
   })
   const stackups = circuit.db.pcb_stackup.list()
   expect(circuit.db.pcb_board.list()).toHaveLength(1)
-  expect(stackups).toHaveLength(0)
+  expect(stackups).toHaveLength(1)
+  expect(stackups[0]!.layers).toHaveLength(7)
 })
