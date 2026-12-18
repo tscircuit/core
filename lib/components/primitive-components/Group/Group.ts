@@ -2051,7 +2051,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         // copper becomes fixed input for later phases.
         if (
           localAutorouterStrategy.preserveOutputTraces ||
-          (hasPhasedAutorouting && phaseStageIndex === phaseStageCount - 1)
+          (routingPhasePlan.autoroutingPhase &&
+            phaseStageIndex === phaseStageCount - 1)
         ) {
           for (const trace of traces) fixedTraceIds.add(trace.pcb_trace_id)
         }
