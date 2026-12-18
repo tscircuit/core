@@ -143,19 +143,23 @@ const getCourtyardGeometry = (footprint: AnyCircuitElement[]) => {
       (pad.port_hints ?? []).map((hint) => hint.trim().toLowerCase()),
     )
     if (pinNumber === null) return []
+    const bounds = getPcbElementBounds(pad)
+    const spanX = bounds ? Math.max(0, bounds.maxX - bounds.minX) : 0
+    const spanY = bounds ? Math.max(0, bounds.maxY - bounds.minY) : 0
     // Plated-hole and ordinary SMT records already carry the pin position.
     // An asymmetric copper land must not move that anchor. Polygon SMT pads
     // have no x/y anchor, matching analyzePcbPin1Location's bounds fallback.
     if (pad.type === "pcb_plated_hole" || pad.shape !== "polygon") {
-      return [{ pinNumber, x: pad.x, y: pad.y }]
+      return [{ pinNumber, x: pad.x, y: pad.y, spanX, spanY }]
     }
-    const bounds = getPcbElementBounds(pad)
     if (!bounds) return []
     return [
       {
         pinNumber,
         x: (bounds.minX + bounds.maxX) / 2,
         y: (bounds.minY + bounds.maxY) / 2,
+        spanX,
+        spanY,
       },
     ]
   })
@@ -175,9 +179,10 @@ const getCourtyardGeometry = (footprint: AnyCircuitElement[]) => {
 
 /**
  * Compare top-view footprint polygons in mm (+X right, +Y top).
- * Numbered pin center points must agree on one rigid translation after rotation.
- * If they disagree, area alone can prove that a courtyard is too small, but
- * cannot prove containment. No averaged translation or courtyard fitting is used.
+ * Aligns on the centroid of matching numbered pin centers after pin-1 frame
+ * rotation and accepts per-pin pitch differences up to half of the smaller pad
+ * span on each axis so compatible land patterns (e.g. IPC vs supplier 0603)
+ * still run polygon containment, while swapped pins fall back to area bounds.
  */
 export const compareReferenceCourtyard = (
   localFootprint: AnyCircuitElement[],
@@ -203,10 +208,24 @@ export const compareReferenceCourtyard = (
         referenceToLocalRotation,
         referencePinCenter,
       )
+      const rotatedReferenceSpanX =
+        Math.abs(referenceToLocalRotation.a) * referencePinCenter.spanX +
+        Math.abs(referenceToLocalRotation.c) * referencePinCenter.spanY
+      const rotatedReferenceSpanY =
+        Math.abs(referenceToLocalRotation.b) * referencePinCenter.spanX +
+        Math.abs(referenceToLocalRotation.d) * referencePinCenter.spanY
       return [
         {
           x: localPinCenter.x - rotatedReferenceCenter.x,
           y: localPinCenter.y - rotatedReferenceCenter.y,
+          toleranceX: Math.max(
+            1e-6,
+            0.5 * Math.min(localPinCenter.spanX, rotatedReferenceSpanX),
+          ),
+          toleranceY: Math.max(
+            1e-6,
+            0.5 * Math.min(localPinCenter.spanY, rotatedReferenceSpanY),
+          ),
         },
       ]
     },
@@ -215,13 +234,18 @@ export const compareReferenceCourtyard = (
   const referenceCourtyard = referenceGeometry.polygons.reduce(
     (union, polygon) => BooleanOperations.unify(union, polygon),
   )
-  const translation = pinDisplacements[0]
-  // One nanometre in mm permits floating-point placement roundoff, not a fit
-  // between different pad layouts or manufacturing tolerances.
+  const translation = {
+    x:
+      pinDisplacements.reduce((sum, pin) => sum + pin.x, 0) /
+      pinDisplacements.length,
+    y:
+      pinDisplacements.reduce((sum, pin) => sum + pin.y, 0) /
+      pinDisplacements.length,
+  }
   const hasRigidPinAlignment = pinDisplacements.every(
     (pin) =>
-      Math.abs(pin.x - translation.x) <= 1e-6 &&
-      Math.abs(pin.y - translation.y) <= 1e-6,
+      Math.abs(pin.x - translation.x) <= pin.toleranceX + 1e-6 &&
+      Math.abs(pin.y - translation.y) <= pin.toleranceY + 1e-6,
   )
   if (!hasRigidPinAlignment) {
     const localCourtyard = localGeometry.polygons.reduce((union, polygon) =>
