@@ -1,15 +1,19 @@
 import { expect, test } from "bun:test"
 import { pcb_stackup } from "circuit-json"
-import { getBoardStackupFixture } from "tests/fixtures/get-board-stackup-fixture"
+import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("jlcpcb_economy resolves the sourced JLC04161H-3313 construction", async () => {
-  const circuit = await getBoardStackupFixture({
-    width: 20,
-    height: 20,
-    layers: 4,
-    thickness: "1.6mm",
-    fabricatorPreset: "jlcpcb_economy",
-  })
+  const { circuit } = getTestFixture()
+  circuit.add(
+    <board
+      width={20}
+      height={20}
+      layers={4}
+      thickness="1.6mm"
+      fabricatorPreset="jlcpcb_economy"
+    />,
+  )
+  await circuit.renderUntilSettled()
   const stackups = circuit.db.pcb_stackup.list()
   expect(stackups).toHaveLength(1)
   const stackup = stackups[0]!
@@ -37,8 +41,10 @@ test("jlcpcb_economy resolves the sourced JLC04161H-3313 construction", async ()
       material_name: "3313 RC57%",
       thickness: 0.0994,
       relative_permittivity: 4.1,
-      dielectric_properties_frequency_hz: 1e9,
       loss_tangent: 0.015,
+      dielectric_characteristics: [
+        { frequency_hz: 1e9, relative_permittivity: 4.1, loss_tangent: 0.015 },
+      ],
     },
     {
       layer_type: "copper",
@@ -53,8 +59,10 @@ test("jlcpcb_economy resolves the sourced JLC04161H-3313 construction", async ()
       material_name: "NP-155F core",
       thickness: 1.265,
       relative_permittivity: 4.42,
-      dielectric_properties_frequency_hz: 1e9,
       loss_tangent: 0.015,
+      dielectric_characteristics: [
+        { frequency_hz: 1e9, relative_permittivity: 4.42, loss_tangent: 0.015 },
+      ],
     },
     {
       layer_type: "copper",
@@ -69,8 +77,10 @@ test("jlcpcb_economy resolves the sourced JLC04161H-3313 construction", async ()
       material_name: "3313 RC57%",
       thickness: 0.0994,
       relative_permittivity: 4.1,
-      dielectric_properties_frequency_hz: 1e9,
       loss_tangent: 0.015,
+      dielectric_characteristics: [
+        { frequency_hz: 1e9, relative_permittivity: 4.1, loss_tangent: 0.015 },
+      ],
     },
     {
       layer_type: "copper",
