@@ -92,7 +92,11 @@ export function getResolvedDifferentialPairs({
         )
       return trace
     })
-    if (positive && negative)
+    if (
+      positive &&
+      negative &&
+      !pairs.some((p) => p.positive === positive && p.negative === negative)
+    )
       pairs.push({
         name: declaration.name,
         positive,

@@ -15,7 +15,7 @@ import {
   getRerouteSimpleRouteJson,
   reconnectReroutedSimpleRouteJsonRegion,
 } from "@tscircuit/capacity-autorouter"
-import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
+import { ensureRouteStartsAtSourceTraceStart } from "./ensure-route-starts-at-source-trace-start"
 import { type Box, getBoundsFromPoints } from "@tscircuit/math-utils"
 import {
   type AutorouterConfig,
@@ -74,13 +74,9 @@ import {
   GROUND_NET_REGEX,
   POWER_NET_REGEX,
 } from "lib/utils/gnd-power-net-regex"
-import { getRoutePointPosition } from "lib/utils/pcb-trace-route-point-utils"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/public-exports"
-import {
-  reversePcbTraceRoute,
-  getReversedPcbTraceRouteIndices,
-} from "lib/utils/reverse-pcb-trace-route"
+import { getReversedPcbTraceRouteIndices } from "lib/utils/reverse-pcb-trace-route"
 import { getPinsFromPortArrangement } from "lib/utils/schematic/getSizeOfSidesFromPortArrangement"
 import { z } from "zod"
 import { NormalComponent } from "../../base-components/NormalComponent/NormalComponent"
@@ -175,43 +171,23 @@ type GroupAutoroutingResult = {
   }>
 }
 
-const getDistanceToPoint = (
-  routePoint: PcbTrace["route"][number],
-  targetPoint: { x: number; y: number },
-) => {
-  const position = getRoutePointPosition(routePoint)
-  return Math.hypot(position.x - targetPoint.x, position.y - targetPoint.y)
-}
-
-const platformAllowsLegacyAutorouters = (group: Group<z.ZodType>): boolean => {
+const getDisabledLegacyAutorouterPreset = (
+  group: Group<z.ZodType>,
+  includePhases = true,
+): LegacyAutorouterPreset | null => {
   const platform = group.root?.platform
-  return (
-    platform !== undefined &&
+  if (
+    platform &&
     "allowLegacyAutorouters" in platform &&
     platform.allowLegacyAutorouters === true
   )
-}
+    return null
 
-const getDisabledLegacyGroupAutorouterPreset = (
-  group: Group<z.ZodType>,
-): LegacyAutorouterPreset | null => {
-  if (platformAllowsLegacyAutorouters(group)) return null
-
-  const resolvedGroupAutorouter =
+  const preset = getLegacyAutorouterPreset(
     (group._parsedProps as SubcircuitGroupProps).autorouter ??
-    group.getInheritedProperty("autorouter")
-  return getLegacyAutorouterPreset(resolvedGroupAutorouter)
-}
-
-const getDisabledLegacyAutorouterPreset = (
-  group: Group<z.ZodType>,
-): LegacyAutorouterPreset | null => {
-  if (platformAllowsLegacyAutorouters(group)) return null
-
-  const legacyGroupAutorouterPreset =
-    getDisabledLegacyGroupAutorouterPreset(group)
-  if (legacyGroupAutorouterPreset) return legacyGroupAutorouterPreset
-
+      group.getInheritedProperty("autorouter"),
+  )
+  if (preset || !includePhases) return preset
   const routingPhaseAutorouters = (
     group.selectAll("autoroutingphase") as Array<{
       _parsedProps: { autorouter?: AutorouterProp }
@@ -224,36 +200,6 @@ const getDisabledLegacyAutorouterPreset = (
   }
 
   return null
-}
-
-const ensureRouteStartsAtSourceTraceStart = ({
-  db,
-  route,
-  routeThicknessMode,
-  sourceTraceId,
-}: {
-  db: CircuitJsonUtilObjects
-  route: PcbTrace["route"]
-  routeThicknessMode?: PcbTrace["route_thickness_mode"]
-  sourceTraceId?: string
-}) => {
-  if (!sourceTraceId || route.length < 2) return route
-
-  const sourceTrace = db.source_trace.get(sourceTraceId)
-  const firstSourcePortId = sourceTrace?.connected_source_port_ids[0]
-  if (!firstSourcePortId) return route
-
-  const firstPcbPort = db.pcb_port
-    .list()
-    .find((port) => port.source_port_id === firstSourcePortId)
-  if (!firstPcbPort) return route
-
-  const firstPoint = route[0]
-  const lastPoint = route[route.length - 1]
-  return getDistanceToPoint(lastPoint, firstPcbPort) <
-    getDistanceToPoint(firstPoint, firstPcbPort)
-    ? reversePcbTraceRoute(route, routeThicknessMode)
-    : route
 }
 
 export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
@@ -2060,7 +2006,17 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         const computeCostSummary = cachedResult
           ? cachedResult.computeCostSummary
           : autorouter?.getComputeCostSummary?.()
-        if (!cachedResult && cacheKey) {
+        const errors = autorouter?.getPostProcessingErrors?.() ?? []
+        for (const [index, error] of errors.entries()) {
+          db.pcb_autorouting_error.insert({
+            pcb_error_id: `pcb_autorouting_error_post_processing_${this.subcircuit_id}_${routingStageIndex}_${index}`,
+            subcircuit_id: this.subcircuit_id ?? undefined,
+            error_type: "pcb_autorouting_error",
+            message: `Best-effort routing: ${error.message}`,
+          })
+        }
+        // The cache stores only copper. A fallback would lose its diagnostics.
+        if (!cachedResult && cacheKey && errors.length === 0) {
           await cacheLocalAutoroutingPhaseResult({
             cacheEngine,
             cacheKey,
@@ -3138,7 +3094,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
    * or if using a "fullview" or "rip and replace" autorouting mode
    */
   _shouldUseTraceByTraceRouting(): boolean {
-    if (getDisabledLegacyGroupAutorouterPreset(this)) return false
+    if (getDisabledLegacyAutorouterPreset(this, false)) return false
     // Inherit from parent if not set by props
     const autorouter = this._getAutorouterConfig()
     return autorouter.groupMode === "sequential-trace"
