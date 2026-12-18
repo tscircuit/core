@@ -1,0 +1,93 @@
+name: Verify Bus Lanes 382 with all ten Core test shards
+on:
+  push:
+    branches: [analysis/parallel-bank-ddr-20261218]
+    paths: [.github/workflows/verify-core-bus-lanes.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: af80b8079d2ce8a7f25274b3276960ae80a9752f
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: d8d7ac4c08e709ca5ee46d4f31c969d1e30cfd9e
+          path: solver
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Build the candidate and verify the files used by Core
+        run: |
+          (cd solver && bun install --backend copyfile && bun run build)
+          (cd core && bun install --backend copyfile)
+          target="core/node_modules/@tscircuit/bus-lanes-solver"
+          mv "$target" published
+          mkdir "$target"
+          cp -R solver/package.json solver/dist "$target/"
+          sha256sum published/dist/index.js solver/dist/index.js "$target/dist/index.js"
+          cd core
+          bun -e "console.log(Bun.resolveSync('@tscircuit/bus-lanes-solver', process.cwd()))"
+      - name: Generate test plans
+        working-directory: core
+        env:
+          TEST_PLAN_NODE_COUNT: ${{ strategy.job-total }}
+        run: bun run scripts/generate-test-plan.ts
+
+      - name: Run tests for node ${{ matrix.node }}
+        working-directory: core
+        shell: bash
+        run: |
+          if [ ! -f ".github/test-plans/node${{ matrix.node }}-testplan.txt" ]; then
+            echo "ERROR: No test plan found for node ${{ matrix.node }}"
+            exit 1
+          fi
+
+          mapfile -t test_files < .github/test-plans/node${{ matrix.node }}-testplan.txt
+          if [ ${#test_files[@]} -eq 0 ]; then
+            echo "ERROR: No test files in plan for node ${{ matrix.node }}"
+            exit 1
+          fi
+
+          echo "Running ${#test_files[@]} test files for node ${{ matrix.node }}"
+          attempt=1
+          while [ $attempt -le 4 ]; do
+            # Each retry keeps its log so crashes do not erase the evidence.
+            if bun test "${test_files[@]}" --timeout 30000 2>&1 | tee ".github/test-plans/node${{ matrix.node }}-attempt${attempt}.log"; then
+              code=0
+            else
+              code=$?
+            fi
+
+            if [ $code -eq 0 ]; then
+              break
+            fi
+
+            if [ $code -ne 139 ] && [ $code -ne 132 ]; then
+              exit $code
+            fi
+
+            if [ $attempt -eq 4 ]; then
+              echo "Segmentation fault or illegal instruction detected after $attempt attempts (exit=$code)."
+              exit $code
+            fi
+
+            attempt=$((attempt + 1))
+            echo "Segfault (139) or illegal instruction (132) detected, retrying ($attempt/4)..."
+          done
+
+
+      - name: Require unchanged test files and snapshots
+        working-directory: core
+        run: git diff --exit-code --stat -- tests
