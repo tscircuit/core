@@ -21,7 +21,7 @@ jobs:
       CIRCUIT: ${{ matrix.circuit }}
       CORE_SHA: 49afb83b27284d6a2d14484796b780a42e213a0d
       BUS_MAIN_SHA: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f
-      BUS_PR_SHA: 28d462039b4b916d7db8ad7204e7bf827bdd38a9
+      BUS_PR_SHA: 06fbfbc0a301dd486d502264ce2bc4b8e76af684
       BENCHMARK_SHA: 0be007f833505cfbe2743316b054341d057963eb
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
         with:
           repository: tscircuit/bus-lanes-solver
           ref: ${{ env.BUS_PR_SHA }}
-          fetch-depth: 6
+          fetch-depth: 7
           path: bus
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
           (cd benchmark && bun install --backend copyfile --ignore-scripts)
           (
             cd bus
-            test "$(git rev-parse HEAD~5)" = "$BUS_MAIN_SHA"
+            test "$(git rev-parse HEAD~6)" = "$BUS_MAIN_SHA"
             git diff --exit-code "$BUS_MAIN_SHA" "$BUS_PR_SHA" -- package.json
             bun install --backend copyfile --ignore-scripts
             for side in base head; do
@@ -68,7 +68,7 @@ jobs:
           mkdir -p reports
           order=(base head)
           case "$CIRCUIT" in
-            a64|orangecrab|h616|glider|icepi) order=(head base) ;;
+            h3|stmp157|a13|butterstick|imx6) order=(head base) ;;
           esac
           bus_package=core/node_modules/@tscircuit/bus-lanes-solver
           for side in "${order[@]}"; do
@@ -129,6 +129,7 @@ jobs:
               "vias":assessment.get("vias"), "viaHistogram":via_histogram,
               "findings":assessment.get("findings"),
               "geometryErrorCount":len(assessment.get("geometryErrors", [])),
+              "errors":[("two-via" if "two-via" in e else "bank" if "parallel lane corridor" in e else "other") for e in progress.get("errors",[])],
               "lengthLimits":[[c.get(k) for k in ["actualSkewMm","maxLengthSkew","status","severity"]] for c in assessment.get("ddrConstraints",[])],
               "delayLimits":[[c.get(k) for k in ["pcbSkewPs","maxSkewPs","status"]] for c in (assessment.get("ddrDelayMatching") or {}).get("constraints",[])],
               "timing":timing, "wallMs":case["wallMs"], "peakRssMb":case["peakRssMb"],
