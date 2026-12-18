@@ -1,0 +1,193 @@
+name: Isolate multi-terminal timing at the same 120 s limit
+
+on:
+  push:
+    branches: [analysis/parallel-bank-ddr-20261218]
+    paths: [.github/workflows/parallel-bank-branches.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  board:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        circuit: [butterstick]
+        test: [reversed, negotiation, policy]
+    env:
+      TEST: ${{ matrix.test }}
+      CIRCUIT: ${{ matrix.circuit }}
+      CORE_SHA: 49afb83b27284d6a2d14484796b780a42e213a0d
+      BUS_MAIN_SHA: 5d770a8d25c16a4772d63e5de0be94a8f6d54a6f
+      BUS_PR_SHA: 06fbfbc0a301dd486d502264ce2bc4b8e76af684
+      BENCHMARK_SHA: 0be007f833505cfbe2743316b054341d057963eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CORE_SHA }}
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tscircuit/bus-lanes-solver
+          ref: ${{ env.BUS_PR_SHA }}
+          fetch-depth: 7
+          path: bus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ShiboSoftwareDev/core-ddr-benchmark
+          ref: ${{ env.BENCHMARK_SHA }}
+          path: benchmark
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.3'
+      - name: Install Core and build both solvers against a single dependency resolution
+        run: |
+          (cd core && bun install --backend copyfile --ignore-scripts)
+          (cd benchmark && bun install --backend copyfile --ignore-scripts)
+          (
+            cd bus
+            test "$(git rev-parse HEAD~6)" = "$BUS_MAIN_SHA"
+            git diff --exit-code "$BUS_MAIN_SHA" "$BUS_PR_SHA" -- package.json
+            bun install --backend copyfile --ignore-scripts
+            for side in base head; do
+              revision="$BUS_MAIN_SHA"
+              if [ "$side" = head ]; then revision="$BUS_PR_SHA"; fi
+              git checkout --detach "$revision"
+              if [ "$side" = head ] && [ "$TEST" = policy ]; then
+                git restore --source="$BUS_MAIN_SHA" lib/negotiate-surface-routes.ts
+              fi
+              if [ "$side" = head ] && [ "$TEST" = negotiation ]; then
+                git checkout --detach "$BUS_MAIN_SHA"
+                git restore --source="$BUS_PR_SHA" lib/negotiate-surface-routes.ts
+              fi
+              git diff --stat "$BUS_MAIN_SHA"
+              bun run build > "../bus-build-$side.log" 2>&1 || { cat "../bus-build-$side.log"; exit 1; }
+              mv dist "../bus-$side"
+            done
+          )
+          sha256sum bus-{base,head}/index.js
+      - name: Run the unchanged benchmark twice with only the Bus Lanes bundle swapped
+        run: |
+          mkdir -p reports
+          order=(base head)
+          case "$CIRCUIT" in
+            butterstick) order=(head base) ;;
+          esac
+          if [ "$TEST" != reversed ]; then order=(head); fi
+          bus_package=core/node_modules/@tscircuit/bus-lanes-solver
+          for side in "${order[@]}"; do
+            cp "bus-$side/index.js" "$bus_package/dist/index.js"
+            cp "bus-$side/index.d.ts" "$bus_package/dist/index.d.ts"
+            cmp "bus-$side/index.js" "$bus_package/dist/index.js"
+            (cd core && bun -e 'const path=Bun.resolveSync("@tscircuit/bus-lanes-solver", process.cwd()); console.log("Bus entry",path); if(!path.endsWith("/@tscircuit/bus-lanes-solver/dist/index.js")) process.exit(1)')
+            sha256sum "$bus_package/dist/index.js"
+            status=0
+            bun benchmark/scripts/run.ts --core "$PWD/core" --out "$PWD/results/$side" --circuit "$CIRCUIT" --timeout 120 || status=$?
+            SIDE="$side" BENCHMARK_STATUS="$status" python3 - <<'PY'
+          import collections, hashlib, json, os
+          from pathlib import Path
+
+          side = os.environ["SIDE"]
+          circuit = os.environ["CIRCUIT"]
+          folder = Path("results") / side
+          report = json.loads((folder / "results.json").read_text())
+          case, = report["cases"]
+          assessment = case["assessment"] or {}
+          progress = case["progress"] or {}
+          directory = folder / circuit
+          copper_hash = None
+          via_histogram = None
+          if (directory / "circuit.json").exists():
+              circuit_json = json.loads((directory / "circuit.json").read_text())
+              copper = [e for e in circuit_json if e.get("type") in ("pcb_trace", "pcb_via")]
+              copper_hash = hashlib.sha256(json.dumps(copper, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+              vias_per_trace = collections.Counter(e.get("pcb_trace_id") for e in copper if e["type"] == "pcb_via")
+              via_histogram = dict(collections.Counter(vias_per_trace[e["pcb_trace_id"]] for e in copper if e["type"] == "pcb_trace"))
+
+          def count_statuses(checks):
+              return dict(collections.Counter(check.get("status","unknown") for check in checks))
+
+          timing = {
+              "length": count_statuses(assessment.get("ddrConstraints") or []),
+              "package": count_statuses((assessment.get("ddrPackageMatching") or {}).get("constraints") or []),
+              "delay": count_statuses((assessment.get("ddrDelayMatching") or {}).get("constraints") or []),
+          }
+          phases = []
+          for index, phase in enumerate(progress.get("phases", []), 1):
+              phase_file = directory / f"phase-{index}-start.srj.json"
+              srj = json.loads(phase_file.read_text()) if phase_file.exists() else {}
+              physical = srj.get("layerCount")
+              phases.append({
+                  **{key:phase.get(key) for key in ("phase","stage","solver","status","connections","durationMs")},
+                  "layerCount": physical,
+                  "allowedLayers": srj.get("allowedLayers"),
+                  "busCount":len(srj.get("buses",[])),
+                  "pairsWithCouplingLimit":sum(pair.get("maxUncoupledLength") is not None for pair in srj.get("differentialPairs",[])),
+                  "connectionsByTerminalCount": dict(collections.Counter(len(c.get("pointsToConnect",[])) for c in srj.get("connections",[]))),
+                  "inputSha256": hashlib.sha256(phase_file.read_bytes()).hexdigest() if phase_file.exists() else None,
+              })
+          numeric = {
+              "control":os.environ["TEST"], "side":side, "board":circuit, "status":case["status"],
+              "connected":assessment.get("connectedNets"),
+              "requested":assessment.get("requestedNets"),
+              "vias":assessment.get("vias"), "viaHistogram":via_histogram,
+              "findings":assessment.get("findings"),
+              "geometryErrorCount":len(assessment.get("geometryErrors", [])),
+              "errors":[("two-via" if "two-via" in e else "bank" if "parallel lane corridor" in e else "other") for e in progress.get("errors",[])],
+              "lengthLimits":[[c.get(k) for k in ["actualSkewMm","maxLengthSkew","status","severity"]] for c in assessment.get("ddrConstraints",[])],
+              "delayLimits":[[c.get(k) for k in ["pcbSkewPs","maxSkewPs","status"]] for c in (assessment.get("ddrDelayMatching") or {}).get("constraints",[])],
+              "timing":timing, "wallMs":case["wallMs"], "peakRssMb":case["peakRssMb"],
+              "renderCompleted":progress.get("renderCompleted"), "routingErrorCount":len(progress.get("errors",[])),
+              "phases":phases, "copperSha256":copper_hash,
+              "core":report["coreCommit"], "benchmark":os.environ["BENCHMARK_SHA"],
+              "benchmarkRevision":report["benchmarkRevision"], "fixtureSha256":report["fixtureHashes"][circuit],
+              "dependencies":report["dependencies"], "timeoutSeconds":report["timeoutSeconds"], "bun":report["bunVersion"],
+              "busSource":os.environ["BUS_MAIN_SHA" if side=="base" else "BUS_PR_SHA"] if os.environ["TEST"]=="reversed" else "experimental variant",
+              "busBundleSha256":hashlib.sha256(Path("bus-"+side,"index.js").read_bytes()).hexdigest(),
+              "runnerExit":int(os.environ["BENCHMARK_STATUS"]),
+          }
+          Path("reports", side+".json").write_text(json.dumps(numeric, indent=2)+"\n")
+          print("DDR_RESULT "+json.dumps(numeric,separators=(",",":")))
+          PY
+            SIDE="$side" bun - <<'JS'
+          import {pairCouplingReports} from "./bus/lib/pair-coupling"
+          import {busLengthReports,pairLengthReports} from "./bus/lib/route-lengths"
+          const {SIDE:side,CIRCUIT:board}=process.env
+          const dir='results/'+side+'/'+board
+          const progress=await Bun.file(dir+'/progress.json').json()
+          for(const [i,phase] of progress.phases.entries()){
+            if(phase.status!=='completed'||!phase.solver?.includes('BusLanes'))continue
+            const prefix=dir+'/phase-'+(i+1)
+            const input=await Bun.file(prefix+'-start.srj.json').json()
+            const output=await Bun.file(prefix+'-end.srj.json').json()
+            const ids=new Set((input.traces??[]).map(t=>t.pcb_trace_id))
+            const traces=(output.traces??[]).filter(t=>!ids.has(t.pcb_trace_id))
+            const missing=input.connections.filter(c=>!traces.some(t=>t.connection_name===c.name)).length
+            const data={side,board,i,missing,traces:traces.length}
+            if(!missing){
+              data.routeTiming = traces.map(t=>[input.connections.findIndex(c=>c.name===t.connection_name), +t.route.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-t.route[i].x,p.y-t.route[i].y),0).toFixed(5)]).sort((a,b)=>a[0]-b[0])
+              function skew(r){return [r.skewMm,r.toleranceMm,r.matched,r.aboveMinimumLength,r.withinLengthLimit]}
+              data.buses=busLengthReports(input,traces).map(skew)
+              data.pairs=pairLengthReports(input,traces).map(skew)
+              data.coupled=pairCouplingReports(input,traces).map(r=>[r.matched,r.maxUncoupledLengthMm,...r.conductors.map(c=>c.uncoupledLengthMm)])
+              data.vias=traces.map(t=>t.route.filter(p=>p.route_type==='via').length)
+            }
+            console.log("PAIR_RESULT "+JSON.stringify(data))
+            await Bun.write('reports/'+side+'-pairs-'+i+'.json',JSON.stringify(data))
+          }
+          JS
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-terminal-${{ matrix.test }}-${{ matrix.circuit }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
