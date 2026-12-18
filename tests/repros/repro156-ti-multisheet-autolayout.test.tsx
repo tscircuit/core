@@ -22,5 +22,8 @@ test("repro156: TI wireless subcircuits PCB autolayout", async () => {
   const footprintOverlapErrors = circuit.db.pcb_footprint_overlap_error.list()
   expect(footprintOverlapErrors).toHaveLength(0)
 
-  expect(circuit).toMatchPcbSnapshot(import.meta.path)
+  // Allow the one-pixel rasterization difference observed in CI.
+  expect(circuit).toMatchPcbSnapshot(import.meta.path, {
+    diffThresholdPercent: 0.0003,
+  })
 }, 30_000)
