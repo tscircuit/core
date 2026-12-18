@@ -11,12 +11,16 @@ test("autoroutingphase supports net phases nested groups and configured phase au
   const routedConnectionCountsByPhase: number[] = []
   const routedConnectionCenterYByPhase: number[] = []
   const preservedTraceCountsByPhase: number[] = []
+  const preservedTraceFixedByPhase: boolean[][] = []
   const phaseReservationObstacleCountsByPhase: number[] = []
 
   const createPhaseAutorouter = () =>
     createBasicAutorouter(async (simpleRouteJson: SimpleRouteJson) => {
       routedConnectionCountsByPhase.push(simpleRouteJson.connections.length)
       preservedTraceCountsByPhase.push(simpleRouteJson.traces?.length ?? 0)
+      preservedTraceFixedByPhase.push(
+        simpleRouteJson.traces?.map((trace) => trace.isFixed === true) ?? [],
+      )
       phaseReservationObstacleCountsByPhase.push(
         simpleRouteJson.obstacles.filter((obstacle) =>
           obstacle.obstacleId?.includes("_phase_obstacle_"),
@@ -111,6 +115,12 @@ test("autoroutingphase supports net phases nested groups and configured phase au
 
   expect(routedConnectionCountsByPhase).toEqual([1, 1, 1, 1])
   expect(preservedTraceCountsByPhase).toEqual([0, 1, 2, 3])
+  expect(preservedTraceFixedByPhase).toEqual([
+    [],
+    [true],
+    [true, true],
+    [true, true, true],
+  ])
   expect(phaseReservationObstacleCountsByPhase).toEqual([0, 0, 0, 0])
   expect(routedConnectionCenterYByPhase[0]).toBeGreaterThan(0)
   expect(routedConnectionCenterYByPhase[1]).toBeCloseTo(0, 1)

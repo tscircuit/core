@@ -77,7 +77,7 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
         }
         if (this.solver.solved) {
           this.isRouting = false
-          this.emit({ type: "complete", traces: this.solver.traces })
+          this.emit({ type: "complete", traces: this.getCompletedTraces() })
           return
         }
         this.emit({
@@ -113,10 +113,18 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     this.isRouting = false
     this.cancelScheduledTick?.()
   }
+  private getCompletedTraces(): SimplifiedPcbTrace[] {
+    const generatedTraceIds = new Set(
+      this.solver.traces.map((trace) => trace.pcb_trace_id),
+    )
+    return this.solver
+      .getOutput()
+      .traces.filter((trace) => generatedTraceIds.has(trace.pcb_trace_id))
+  }
   solveSync(): SimplifiedPcbTrace[] {
     this.solver.solve()
     if (this.solver.failed)
       throw new Error(this.solver.error ?? "Bus lanes routing failed")
-    return this.solver.traces
+    return this.getCompletedTraces()
   }
 }

@@ -2,6 +2,7 @@ import type { BusLanesPipelineOptions } from "@tscircuit/bus-lanes-solver"
 import { DogboneAutorouter } from "@tscircuit/dogbone-solver"
 import type { SolverEndedEvent } from "lib/events"
 import { BusLanesAutorouter } from "./BusLanesAutorouter"
+import { getBusLanesInputFromSrj } from "./get-bus-lanes-input-from-srj"
 import type {
   AutorouterProp,
   AutoroutingPhaseProps,
@@ -31,6 +32,7 @@ export interface LocalAutorouterStrategyContext {
   fanoutBounds?: SimpleRouteBounds
   fanoutRoutingLayers?: string[]
   hasLaterBusRequest?: boolean
+  fixedConnections?: SimpleRouteJson["connections"]
   allowBlindAndBuriedVias?: boolean
   componentNamesById?: ReadonlyMap<string, string>
   onSolverStarted?: (details: {
@@ -146,10 +148,23 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
       preserveOutputTraces: true,
       cacheable: false,
       getSolverName: () => "BusLanesPipelineSolver",
-      create: ({ simpleRouteJson, hasLaterBusRequest, onSolverStarted }) => {
+      create: ({
+        simpleRouteJson,
+        hasLaterBusRequest,
+        fixedConnections,
+        onSolverStarted,
+      }) => {
         const options: BusLanesPipelineOptions = {
           reserveEscapeSites: "auto",
           hasLaterBusRequest,
+        }
+        if (fixedConnections?.length) {
+          options.singleCarrier = {
+            fixedConnections: getBusLanesInputFromSrj({
+              ...simpleRouteJson,
+              connections: fixedConnections,
+            }).connections,
+          }
         }
         onSolverStarted?.({
           solverName: "BusLanesPipelineSolver",

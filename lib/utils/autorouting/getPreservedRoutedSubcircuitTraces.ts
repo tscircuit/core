@@ -2,9 +2,11 @@ import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import type {
   LayerRef,
   PcbTrace,
+  PcbVia,
   PcbTraceRoutePointThroughPad,
 } from "circuit-json"
 import type { SimplifiedPcbTrace } from "./SimpleRouteJson"
+import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 
 type PreservedTrace = PcbTrace & {
   connection_name?: string
@@ -52,9 +54,15 @@ const getPhysicalConnectionIdsForPreservedTrace = (trace: PreservedTrace) => {
   return Array.from(physicallyConnectedIds)
 }
 
-const getSimpleRouteForPreservedTrace = (
-  trace: PreservedTrace,
-): SimplifiedPcbTrace["route"] =>
+const getSimpleRouteForPreservedTrace = ({
+  trace,
+  physicalVias,
+  layerCount,
+}: {
+  trace: PreservedTrace
+  physicalVias: readonly PcbVia[]
+  layerCount: number
+}): SimplifiedPcbTrace["route"] =>
   trace.route.map((routePoint) => {
     if (routePoint.route_type === "wire") {
       return {
@@ -67,6 +75,29 @@ const getSimpleRouteForPreservedTrace = (
     }
 
     if (routePoint.route_type === "via") {
+      const physicalVia = physicalVias.find(
+        (via) =>
+          via.x === routePoint.x &&
+          via.y === routePoint.y &&
+          via.layers.some(
+            (layer) => layer === getLayerName(routePoint.from_layer),
+          ) &&
+          via.layers.some(
+            (layer) => layer === getLayerName(routePoint.to_layer),
+          ),
+      )
+      const logicalLayers = getViaSpanLayers({
+        fromLayer: routePoint.from_layer,
+        toLayer: routePoint.to_layer,
+        layerCount,
+      })
+      // Omit redundant spans for older routers. Explicit metadata is needed
+      // when the manufactured barrel crosses more layers than the transition.
+      const physicalLayers = physicalVia?.layers
+      const hasDifferentPhysicalSpan =
+        physicalLayers &&
+        (physicalLayers.length !== logicalLayers.length ||
+          physicalLayers.some((layer) => !logicalLayers.includes(layer)))
       const preservedViaRoutePoint = routePoint as PreservedViaRoutePoint
       const viaDiameter =
         preservedViaRoutePoint.outer_diameter ??
@@ -80,6 +111,7 @@ const getSimpleRouteForPreservedTrace = (
         y: routePoint.y,
         from_layer: getLayerName(routePoint.from_layer),
         to_layer: getLayerName(routePoint.to_layer),
+        ...(hasDifferentPhysicalSpan ? { layers: [...physicalLayers] } : {}),
         ...(viaDiameter !== undefined ? { via_diameter: viaDiameter } : {}),
         ...(viaHoleDiameter !== undefined
           ? { via_hole_diameter: viaHoleDiameter }
@@ -129,7 +161,13 @@ export const getPreservedRoutedSubcircuitTraces = ({
         source_trace_id: trace.source_trace_id,
         connection_name: connectionName,
         connectsTo: getPhysicalConnectionIdsForPreservedTrace(preservedTrace),
-        route: getSimpleRouteForPreservedTrace(preservedTrace),
+        route: getSimpleRouteForPreservedTrace({
+          trace: preservedTrace,
+          physicalVias: scopedDb.pcb_via
+            .list()
+            .filter((via) => via.pcb_trace_id === trace.pcb_trace_id),
+          layerCount: scopedDb.pcb_board.list()[0]?.num_layers ?? 2,
+        }),
       }
     })
     .filter((trace) => trace.route.length >= 2)

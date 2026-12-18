@@ -203,7 +203,29 @@ export type SimpleRouteJson = Omit<
   availableJumperTypes?: Array<"1206x4" | "0603">
   differentialPairs?: SimpleRouteDifferentialPair[]
   buses?: SimpleRouteBus[]
+  pendingRoutingAccess?: SimpleRoutePendingRoutingAccess[]
 }
+
+export type SimpleRouteRoutingDrcTolerances = Partial<
+  Pick<
+    SimpleRouteJson,
+    | "minTraceWidth"
+    | "minViaHoleEdgeToViaHoleEdgeClearance"
+    | "minPlatedHoleDrillEdgeToDrillEdgeClearance"
+    | "minTraceToPadEdgeClearance"
+    | "minTraceToHoleEdgeClearance"
+    | "minPadEdgeToPadEdgeClearance"
+    | "minBoardEdgeClearance"
+    | "minViaEdgeToPadEdgeClearance"
+    | "minViaHoleDiameter"
+    | "minViaPadDiameter"
+  >
+>
+
+export type SimpleRoutePendingRoutingAccess = Pick<
+  SimpleRouteJson,
+  "connections" | "buses" | "differentialPairs"
+> & { drcTolerances?: SimpleRouteRoutingDrcTolerances }
 
 // declare module "autorouting-dataset" {
 //   export type Obstacle = SimpleRouteJson["obstacles"][number]

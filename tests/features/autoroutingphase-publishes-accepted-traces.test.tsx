@@ -138,7 +138,9 @@ test("accepted phase traces render while the next routing phase is pending", asy
     }
     expect(child._asyncAutoroutingResult).toBeNull()
     expect(board._areChildSubcircuitsRouted()).toBeFalse()
-    expect(secondPhaseInputTraces).toEqual(firstPhaseSnapshot)
+    expect(secondPhaseInputTraces).toEqual(
+      firstPhaseSnapshot.map((trace) => ({ ...trace, isFixed: true })),
+    )
     expect(renderingSettled).toBeFalse()
     expect(circuit.isDoneRendering()).toBeFalse()
     expect(firstPhaseTraces).toEqual(firstPhaseSnapshot)

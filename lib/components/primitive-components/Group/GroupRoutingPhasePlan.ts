@@ -8,23 +8,13 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
   SimpleRouteBounds,
+  SimpleRouteRoutingDrcTolerances,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import type { AutoroutingPhase } from "../AutoroutingPhase"
 import type { Net } from "../Net"
 import type { Trace } from "../Trace/Trace"
 
-export interface RoutingPhaseDrcTolerances {
-  minTraceWidth?: number
-  minViaHoleEdgeToViaHoleEdgeClearance?: number
-  minPlatedHoleDrillEdgeToDrillEdgeClearance?: number
-  minTraceToPadEdgeClearance?: number
-  minTraceToHoleEdgeClearance?: number
-  minPadEdgeToPadEdgeClearance?: number
-  minBoardEdgeClearance?: number
-  minViaEdgeToPadEdgeClearance?: number
-  minViaHoleDiameter?: number
-  minViaPadDiameter?: number
-}
+export type RoutingPhaseDrcTolerances = SimpleRouteRoutingDrcTolerances
 
 export interface PrecomputedRoutingResult {
   traces: SimplifiedPcbTrace[]
