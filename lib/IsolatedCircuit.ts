@@ -16,6 +16,7 @@ import { isAssemblyDeviceContainer } from "./components/base-components/is-assem
 
 export class IsolatedCircuit {
   firstChild: PrimitiveComponent | null = null
+  private _implicitRoot: Group | null = null
   children: PrimitiveComponent[]
   db: CircuitJsonUtilObjects
   root: IsolatedCircuit | null = null
@@ -123,6 +124,13 @@ export class IsolatedCircuit {
     } else {
       component = componentOrElm as PrimitiveComponent
     }
+    if (this._implicitRoot && component.lowercaseComponentName !== "panel") {
+      this._implicitRoot.add(component)
+      this._implicitRoot._normalComponentNameMap = null
+      return
+    }
+    // Re-evaluate explicit roots and panel constraints when a sibling is added.
+    this.firstChild = null
     this.children.push(component)
   }
 
@@ -198,6 +206,7 @@ export class IsolatedCircuit {
     const group = new Group({ subcircuit: true })
     group.parent = this as any
     group.addAll(this.children)
+    this._implicitRoot = group
     this.children = [group]
     this.firstChild = group
   }
