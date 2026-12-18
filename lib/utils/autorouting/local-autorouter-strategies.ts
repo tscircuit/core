@@ -15,11 +15,40 @@ import {
 } from "./CapacityMeshAutorouter"
 import { FanoutAutorouter, type FanoutAutorouterMode } from "./FanoutAutorouter"
 import type { GenericLocalAutorouter } from "./GenericLocalAutorouter"
+import type { PcbComponentTransform } from "./get-pcb-component-transforms-by-id"
+import { RotatedDogboneAutorouter } from "./RotatedDogboneAutorouter"
 import type { SimpleRouteBounds, SimpleRouteJson } from "./SimpleRouteJson"
 import {
   type NormalizedAutorouterConfig,
   getPresetAutoroutingConfig,
 } from "./getPresetAutoroutingConfig"
+
+const hasNonOrthogonalDogboneComponent = (
+  simpleRouteJson: SimpleRouteJson,
+  componentTransformsById?: ReadonlyMap<string, PcbComponentTransform>,
+): boolean => {
+  if (!componentTransformsById) return false
+  for (const connection of simpleRouteJson.connections) {
+    for (const point of connection.pointsToConnect) {
+      if (!point.pcb_port_id) continue
+      const pad = simpleRouteJson.obstacles.find(
+        (obstacle) =>
+          Boolean(obstacle.componentId) &&
+          Math.hypot(obstacle.center.x - point.x, obstacle.center.y - point.y) <
+            1e-6,
+      )
+      const rotation = pad?.componentId
+        ? (componentTransformsById.get(pad.componentId)?.rotation ?? 0)
+        : 0
+      const mod90 = ((rotation % 90) + 90) % 90
+      if (mod90 > 1e-6 && Math.abs(mod90 - 90) > 1e-6) {
+        return true
+      }
+      if (pad) break
+    }
+  }
+  return false
+}
 
 export interface LocalAutorouterStrategyContext {
   onSolverEnded?: (
@@ -33,6 +62,7 @@ export interface LocalAutorouterStrategyContext {
   hasLaterBusRequest?: boolean
   allowBlindAndBuriedVias?: boolean
   componentNamesById?: ReadonlyMap<string, string>
+  componentTransformsById?: ReadonlyMap<string, PcbComponentTransform>
   onSolverStarted?: (details: {
     solverName: SolverName
     solverParams: unknown
@@ -129,9 +159,27 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
       create: ({
         simpleRouteJson,
         fanoutRoutingLayers,
+        componentNamesById,
+        componentTransformsById,
         onSolverStarted,
         onSolverEnded,
       }) => {
+        if (
+          hasNonOrthogonalDogboneComponent(
+            simpleRouteJson,
+            componentTransformsById,
+          )
+        ) {
+          return new RotatedDogboneAutorouter(
+            {
+              input: simpleRouteJson,
+              fanoutRoutingLayers,
+              componentNamesById,
+              componentTransformsById,
+            },
+            { onSolverStarted, onSolverEnded },
+          )
+        }
         return new DogboneAutorouter(
           { input: simpleRouteJson, fanoutRoutingLayers },
           { onSolverStarted, onSolverEnded },
