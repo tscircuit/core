@@ -6,7 +6,10 @@ const { circuit, phaseIo, earlierRoute } = getDogbonePhaseHandoffFixture()
 beforeAll(async () => {
   await circuit.renderUntilSettled()
   expect(phaseIo).toHaveLength(3)
-  const earlierTrace = phaseIo[0]!.endSimpleRouteJson!.traces![0]!
+  const earlierTrace = {
+    ...phaseIo[0]!.endSimpleRouteJson!.traces![0]!,
+    isFixed: true,
+  }
   expect(phaseIo[1]!.startSimpleRouteJson!.traces).toEqual([earlierTrace])
   expect(circuit.db.pcb_via.list()).toHaveLength(1)
   expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
@@ -45,7 +48,10 @@ beforeAll(async () => {
 })
 
 test("native dogbone preserves earlier copper for a collision-free bus-lanes continuation", () => {
-  const earlierTrace = phaseIo[0]!.endSimpleRouteJson!.traces![0]!
+  const earlierTrace = {
+    ...phaseIo[0]!.endSimpleRouteJson!.traces![0]!,
+    isFixed: true,
+  }
   expect(
     phaseIo[1]!.endSimpleRouteJson!.traces?.filter(
       (trace) => trace.pcb_trace_id === earlierTrace.pcb_trace_id,
