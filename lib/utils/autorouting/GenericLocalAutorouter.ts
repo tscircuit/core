@@ -42,6 +42,9 @@ export interface GenericLocalAutorouter {
 
   getComputeCostSummary?(): AutorouterComputeCostSummary | undefined
 
+  /** Suggested copper for the next request; its router still runs normally. */
+  getPendingRoutingTraces?(): SimplifiedPcbTrace[]
+
   /**
    * Return a transformed routing problem for a subsequent autorouting phase.
    * Autorouters that only produce final traces can omit this method.
