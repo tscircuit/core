@@ -78,13 +78,24 @@ export class Via extends PrimitiveComponent<typeof viaProps> {
     })
   }
   _getLayers(): LayerRef[] {
-    const { fromLayer = "top", toLayer = "bottom" } = this._parsedProps
+    const { layers, fromLayer = "top", toLayer = "bottom" } = this._parsedProps
+    if (layers && layers.length > 0) return layers as LayerRef[]
     // Unattached vias have no board stack; resolve their span after attachment
     // when creating layer ports.
     const layerCount = this.parent
       ? this.getSubcircuit()._getSubcircuitLayerCount()
       : 2
     return getViaSpanLayers({ fromLayer, toLayer, layerCount })
+  }
+
+  private _getResolvedEndLayers(): { fromLayer: LayerRef; toLayer: LayerRef } {
+    const { layers = [], fromLayer, toLayer } = this._parsedProps
+    const hasExplicitLayers = layers.length > 0
+    return {
+      fromLayer: fromLayer ?? (hasExplicitLayers ? layers[0] : "bottom"),
+      toLayer:
+        toLayer ?? (hasExplicitLayers ? layers[layers.length - 1] : "top"),
+    } as { fromLayer: LayerRef; toLayer: LayerRef }
   }
 
   doInitialInitializePortsFromChildren(): void {
@@ -164,7 +175,11 @@ export class Via extends PrimitiveComponent<typeof viaProps> {
       center: position,
       width: padDiameter,
       height: padDiameter,
-      layer: this._parsedProps.fromLayer ?? "top",
+      layer:
+        this._parsedProps.fromLayer ??
+        (this._parsedProps.layers?.length
+          ? this._parsedProps.layers[0]
+          : "top"),
       rotation: 0,
       source_component_id: this.source_component_id!,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
@@ -279,14 +294,15 @@ export class Via extends PrimitiveComponent<typeof viaProps> {
       !sourceTraceId && connectedNetOrTrace instanceof Net
         ? connectedNetOrTrace.source_net_id
         : undefined
+    const { fromLayer, toLayer } = this._getResolvedEndLayers()
     const pcb_via = db.pcb_via.insert({
       x: position.x,
       y: position.y,
       hole_diameter: holeDiameter,
       outer_diameter: padDiameter,
       layers: this._getLayers(),
-      from_layer: this._parsedProps.fromLayer || "bottom",
-      to_layer: this._parsedProps.toLayer || "top",
+      from_layer: fromLayer,
+      to_layer: toLayer,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       subcircuit_connectivity_map_key:
         this.subcircuit_connectivity_map_key ?? undefined,
