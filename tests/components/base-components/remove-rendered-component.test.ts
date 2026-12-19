@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { Board, Circuit, Resistor } from "lib"
+import "tests/fixtures/extend-expect-circuit-snapshot"
 
 test("removing a rendered resistor clears its records and keeps its sibling", async () => {
   const circuit = new Circuit()
@@ -24,6 +25,10 @@ test("removing a rendered resistor clears its records and keeps its sibling", as
 
   board.remove(removed)
   await circuit.renderUntilSettled()
+  const circuitJson = circuit.getCircuitJson()
+  await expect(circuitJson).toMatchPcbSnapshot(import.meta.path)
+  await expect(circuitJson).toMatchSchematicSnapshot(import.meta.path)
+
   expect(board.selectOne(".R1")).toBeNull()
   expect(circuit.db.source_component.list().map((c) => c.name)).toEqual(["R2"])
   expect(circuit.db.source_port.list()).toHaveLength(2)
