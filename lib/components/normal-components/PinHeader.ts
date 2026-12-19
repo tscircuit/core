@@ -71,6 +71,10 @@ export class PinHeader extends NormalComponent<typeof pinHeaderProps> {
         footprintString += `_rows${rows}`
       }
 
+      if (this._parsedProps.rightAngle === true) {
+        footprintString += "_rightangle"
+      }
+
       return footprintString
     }
     return null
@@ -190,9 +194,12 @@ export class PinHeader extends NormalComponent<typeof pinHeaderProps> {
       manufacturer_part_number: resolveManufacturerPartNumber(props),
       pin_count: props.pinCount,
       gender: props.gender,
+      ...(typeof props.rightAngle === "boolean"
+        ? { is_right_angle: props.rightAngle }
+        : {}),
       are_pins_interchangeable: true,
       display_name: props.displayName,
-    } as SourceSimplePinHeader)
+    } as SourceSimplePinHeader & { is_right_angle?: boolean })
     this.source_component_id = source_component.source_component_id
   }
 }
