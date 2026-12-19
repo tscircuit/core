@@ -123,7 +123,7 @@
     "circuit-json-to-tscircuit": "^0.0.50",
     "dsn-converter": "^0.0.90",
     "easyeda": "^0.0.389",
-    "circuit-json-to-pnp-csv": "^0.0.20",
+    "circuit-json-to-pnp-csv": "^0.0.23",
     "@tscircuit/core-ddr-benchmark": "github:ShiboSoftwareDev/core-ddr-benchmark#96f937bad2d6af6f63d8e4e5655235586a94752e"
   },
   "peerDependencies": {
