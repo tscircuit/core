@@ -1,5 +1,4 @@
 import { fabricationNoteRectProps } from "@tscircuit/props"
-import { applyToPoint } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
 export class FabricationNoteRect extends PrimitiveComponent<
@@ -15,12 +14,27 @@ export class FabricationNoteRect extends PrimitiveComponent<
     }
   }
 
+  private _isRotated90Degrees(): boolean {
+    const transform = this._computePcbGlobalTransformBeforeLayout()
+    const ccwRotationDegrees =
+      (Math.atan2(transform.b, transform.a) * 180) / Math.PI
+    const normalizedCcwRotationDegrees =
+      ((ccwRotationDegrees % 360) + 360) % 360
+    const rotationToleranceDegrees = 0.01
+
+    return (
+      Math.abs(normalizedCcwRotationDegrees - 90) < rotationToleranceDegrees ||
+      Math.abs(normalizedCcwRotationDegrees - 270) < rotationToleranceDegrees
+    )
+  }
+
   doInitialPcbPrimitiveRender(): void {
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
     const { _parsedProps: props } = this
     const position = this._getGlobalPcbPositionBeforeLayout()
     const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
+    const isRotated90Degrees = this._isRotated90Degrees()
 
     const layer = maybeFlipLayer(props.layer ?? "top") as "top" | "bottom"
     if (layer !== "top" && layer !== "bottom") {
@@ -48,8 +62,8 @@ export class FabricationNoteRect extends PrimitiveComponent<
         x: position.x,
         y: position.y,
       },
-      width: props.width,
-      height: props.height,
+      width: isRotated90Degrees ? props.height : props.width,
+      height: isRotated90Degrees ? props.width : props.height,
       stroke_width: props.strokeWidth ?? 1,
       is_filled: props.isFilled ?? false,
       has_stroke: hasStroke,
@@ -65,6 +79,9 @@ export class FabricationNoteRect extends PrimitiveComponent<
 
   getPcbSize(): { width: number; height: number } {
     const { _parsedProps: props } = this
+    if (this._isRotated90Degrees()) {
+      return { width: props.height, height: props.width }
+    }
     return { width: props.width, height: props.height }
   }
 

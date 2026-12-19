@@ -13,6 +13,20 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
     }
   }
 
+  private _isRotated90Degrees(): boolean {
+    const transform = this._computePcbGlobalTransformBeforeLayout()
+    const ccwRotationDegrees =
+      (Math.atan2(transform.b, transform.a) * 180) / Math.PI
+    const normalizedCcwRotationDegrees =
+      ((ccwRotationDegrees % 360) + 360) % 360
+    const rotationToleranceDegrees = 0.01
+
+    return (
+      Math.abs(normalizedCcwRotationDegrees - 90) < rotationToleranceDegrees ||
+      Math.abs(normalizedCcwRotationDegrees - 270) < rotationToleranceDegrees
+    )
+  }
+
   doInitialPcbPrimitiveRender(): void {
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
@@ -21,6 +35,9 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
     const center = applyToPoint(transform, { x: 0, y: 0 })
     const subcircuit = this.getSubcircuit()
     const group = this.getGroup()
+    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
+    const layer = maybeFlipLayer(props.layer ?? "top")
+    const isRotated90Degrees = this._isRotated90Degrees()
 
     const pcb_component_id =
       this.parent?.pcb_component_id ??
@@ -32,9 +49,9 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       pcb_group_id: group?.pcb_group_id ?? undefined,
       center,
-      width: props.width,
-      height: props.height,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      width: isRotated90Degrees ? props.height : props.width,
+      height: isRotated90Degrees ? props.width : props.height,
+      layer: layer === "bottom" ? "bottom" : "top",
       stroke_width: props.strokeWidth ?? 0.1,
       is_filled: props.isFilled ?? false,
       has_stroke: props.hasStroke ?? true,
@@ -52,6 +69,10 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
       typeof props.width === "string" ? parseFloat(props.width) : props.width
     const height =
       typeof props.height === "string" ? parseFloat(props.height) : props.height
+
+    if (this._isRotated90Degrees()) {
+      return { width: height, height: width }
+    }
 
     return { width, height }
   }
