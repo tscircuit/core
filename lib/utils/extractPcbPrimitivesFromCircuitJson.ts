@@ -53,6 +53,24 @@ export const extractPcbPrimitivesFromCircuitJson = ({
     absoluteToComponentRelativeTransform,
   )
 
+  const normalizedComponentRotation = ((componentRotation % 360) + 360) % 360
+  const isRotated90Degrees =
+    Math.abs(normalizedComponentRotation - 90) < 0.01 ||
+    Math.abs(normalizedComponentRotation - 270) < 0.01
+
+  if (isRotated90Degrees) {
+    for (const elm of clonedRelativeElements) {
+      if (
+        elm.type === "pcb_fabrication_note_rect" ||
+        elm.type === "pcb_note_rect"
+      ) {
+        const prevWidth = elm.width
+        elm.width = elm.height
+        elm.height = prevWidth
+      }
+    }
+  }
+
   return createComponentsFromCircuitJson(
     {
       componentName,
