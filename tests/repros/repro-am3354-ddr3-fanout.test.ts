@@ -44,9 +44,24 @@ test("AM3354 DDR3 fanout with two signal layers", async () => {
       },
     },
   )
-  expect(() => autorouter.solveSync()).toThrow("only 38 of 50 connections")
+  const traces = autorouter.solveSync()
+  expect(traces).toHaveLength(50)
+  for (const trace of traces) {
+    expect(trace.route.at(-1)).toMatchObject({
+      route_type: "wire",
+      x: expect.closeTo(sharedBoundary.minX, 6),
+    })
+    expect(
+      trace.route.every(
+        (point) =>
+          point.route_type !== "wire" ||
+          point.layer === "top" ||
+          point.layer === "bottom",
+      ),
+    ).toBe(true)
+  }
 
-  // Replay Core's solver input to draw the best attempt, including partial routes.
+  // Replay Core's solver input to draw the breakout.
   const [solverInput] = solverInputs
   if (!solverInput) throw new Error("Core did not start the fanout solver")
   const solver = new SOLVERS.FanoutSolver(...solverInput)
@@ -61,7 +76,7 @@ test("AM3354 DDR3 fanout with two signal layers", async () => {
   const unescapedPads = (graphics.points ?? []).filter(
     (point) => point.x > minX + 1e-6 && point.x < maxX,
   )
-  expect(unescapedPads).toHaveLength(12)
+  expect(unescapedPads).toHaveLength(0)
 
   await expect(
     getSvgFromGraphicsObject(
