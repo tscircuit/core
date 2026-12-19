@@ -1,4 +1,4 @@
-import { resolvePinLabels } from "./resolvePinLabels"
+import { type PinLabelsInput, resolvePinLabels } from "./resolvePinLabels"
 import { getPinNumberFromPinLabelsKey } from "./getPinNumberFromPinLabelsKey"
 import { getPinLabelRecommendation } from "../filterPinLabels"
 
@@ -12,7 +12,7 @@ const getInvalidPinLabelMessage = (pinNumberOrLabel: string): string => {
 
 export const parsePinNumberFromLabelsOrThrow = (
   pinNumberOrLabel: string | number,
-  pinLabels?: Record<string, readonly string[] | string> | null,
+  pinLabels?: PinLabelsInput | null,
 ): number => {
   if (typeof pinNumberOrLabel === "number") {
     return pinNumberOrLabel
