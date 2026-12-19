@@ -3,7 +3,9 @@ import type { Size } from "circuit-json"
 import { getMinimumFlexContainer } from "@tscircuit/circuit-json-util"
 import { RootFlexBox, type Align, type Justify } from "@tscircuit/miniflex"
 import { length } from "circuit-json"
+import { applyToPoint } from "transformation-matrix"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
+import { getGroupLocalPcbChildSize } from "./Group_getLocalPcbChildSize"
 import type { IGroup } from "./IGroup"
 
 type PcbChild = NormalComponent | IGroup
@@ -76,6 +78,17 @@ export const Group_doInitialPcbLayoutFlex = (group: Group) => {
   let minFlexContainer: Size | undefined
   let width = props.width ?? props.pcbWidth ?? undefined
   let height = props.height ?? props.pcbHeight ?? undefined
+  const childSizes = new Map<PcbChild, Size | null>(
+    pcbChildren.map(
+      (child) =>
+        [
+          child,
+          (child as IGroup).pcb_group_id
+            ? child._getMinimumFlexContainerSize()
+            : getGroupLocalPcbChildSize(group, child),
+        ] as const,
+    ),
+  )
 
   // For flex groups, always calculate the container size to include gaps properly
   // Don't use existing group dimensions as they may not account for current gap settings
@@ -83,9 +96,7 @@ export const Group_doInitialPcbLayoutFlex = (group: Group) => {
 
   if (isInline) {
     minFlexContainer = getMinimumFlexContainer(
-      pcbChildren
-        .map((child) => child._getMinimumFlexContainerSize())
-        .filter((size) => size !== null),
+      Array.from(childSizes.values()).filter((size) => size !== null),
       {
         alignItems: alignItems as Align,
         justifyContent: justifyContent as Justify,
@@ -107,7 +118,7 @@ export const Group_doInitialPcbLayoutFlex = (group: Group) => {
   })
 
   for (const child of pcbChildren) {
-    const size = child._getMinimumFlexContainerSize()
+    const size = childSizes.get(child)
     flexBox.addChild({
       metadata: child,
 
@@ -145,17 +156,20 @@ export const Group_doInitialPcbLayoutFlex = (group: Group) => {
   bounds.height = bounds.maxY - bounds.minY
 
   const groupCenter = group._getGlobalPcbPositionBeforeLayout()
-  const offset = {
-    x: groupCenter.x - (bounds.maxX + bounds.minX) / 2,
-    y: groupCenter.y - (bounds.maxY + bounds.minY) / 2,
+  const groupTransform = group._computePcbGlobalTransformBeforeLayout()
+  const layoutCenter = {
+    x: (bounds.maxX + bounds.minX) / 2,
+    y: (bounds.maxY + bounds.minY) / 2,
   }
 
   for (const child of flexBox.children) {
     const childMetadata = child.metadata as PcbChild
-    childMetadata._repositionOnPcb({
-      x: child.position.x + child.size.width / 2 + offset.x,
-      y: child.position.y + child.size.height / 2 + offset.y,
-    })
+    childMetadata._repositionOnPcb(
+      applyToPoint(groupTransform, {
+        x: child.position.x + child.size.width / 2 - layoutCenter.x,
+        y: child.position.y + child.size.height / 2 - layoutCenter.y,
+      }),
+    )
   }
 
   // Set the new group size
