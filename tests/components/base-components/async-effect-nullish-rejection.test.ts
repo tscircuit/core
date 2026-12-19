@@ -12,13 +12,26 @@ class RejectingComponent extends Renderable {
 
 test("nullish rejections release both the component and root async effects", async () => {
   const component = new RejectingComponent({})
-  const errors: string[] = []
-  component.root.on("asyncEffect:end", (event) => errors.push(event.error))
+  const completed: { effectName: string; error: string }[] = []
+  component.root.on("asyncEffect:end", ({ effectName, error }) => {
+    completed.push({ effectName, error })
+  })
   component.runRenderPhase("SourceRender")
-  expect(component.root.getRunningAsyncEffects()).toHaveLength(2)
+  const queued = component.root
+    .getRunningAsyncEffects()
+    .map((effect) => effect.effectName)
+  expect(queued).toHaveLength(2)
   await Bun.sleep(0)
 
   expect(component._hasIncompleteAsyncEffects()).toBe(false)
   expect(component.root.getRunningAsyncEffects()).toEqual([])
-  expect(errors).toEqual(["null", "undefined"])
+  expect(completed.map((effect) => effect.error)).toEqual(["null", "undefined"])
+  expect({
+    queued,
+    completed,
+    remaining: component.root
+      .getRunningAsyncEffects()
+      .map((effect) => effect.effectName),
+    incomplete: component._hasIncompleteAsyncEffects(),
+  }).toMatchSnapshot()
 })
