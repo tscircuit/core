@@ -30,6 +30,7 @@ test("trace hints without IDs only edit the requested port's hint", async () => 
     })),
   })
 
+  await expect(updated).toMatchPcbSnapshot(import.meta.path)
   expect(updated.filter((e) => e.type !== "pcb_trace_hint")).toEqual(
     JSON.parse(JSON.stringify(original)),
   )
