@@ -125,6 +125,16 @@ export class Trace
         typeof p === "string" ? p : p.getPortSelector(),
       )
     }
+    if ("start" in this.props && "end" in this.props) {
+      return [
+        typeof this.props.start === "string"
+          ? this.props.start
+          : this.props.start.getPortSelector(),
+        typeof this.props.end === "string"
+          ? this.props.end
+          : this.props.end.getPortSelector(),
+      ]
+    }
     return []
   }
 
