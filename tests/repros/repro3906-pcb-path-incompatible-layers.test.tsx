@@ -54,7 +54,7 @@ beforeAll(async () => {
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
 
-test.failing("manual paths reject incompatible layers", () => {
+test("manual paths reject incompatible layers", () => {
   expect(circuit.db.pcb_trace.list()).toMatchObject([
     { route: [{ layer: "top" }, { x: -1, y: -2, layer: "top" }] },
   ])
