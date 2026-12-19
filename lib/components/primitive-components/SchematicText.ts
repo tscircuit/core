@@ -42,7 +42,9 @@ export class SchematicText extends PrimitiveComponent<
         x: globalPos.x,
         y: globalPos.y,
       },
-      rotation: props.schRotation ?? 0,
+      rotation:
+        (props.schRotation ?? 0) +
+        (this._getSymbolAncestor() ? 0 : this._getInheritedSchematicRotation()),
       schematic_sheet_id: this._resolveSchematicSheetId(),
     })
 
