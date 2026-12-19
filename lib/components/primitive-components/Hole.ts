@@ -1,8 +1,8 @@
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import { holeProps } from "@tscircuit/props"
-import { distance } from "circuit-json"
+import { applyToPoint } from "transformation-matrix"
 import type {
-  PCBHole,
+  PcbHoleOval,
   PcbHolePill,
   PcbHoleRotatedPill,
   PcbHoleRect,
@@ -49,7 +49,14 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
     const { db } = this.root!
     const { _parsedProps: props } = this
     const subcircuit = this.getSubcircuit()
-    const position = this._getGlobalPcbPositionBeforeLayout()
+    // As in PrimitiveComponent._getGlobalPcbPositionBeforeLayout, transform
+    // the local origin to a board point in mm (+X right, +Y up, +Z above).
+    const footprintLocalToBoardTransform =
+      this._computePcbGlobalTransformBeforeLayout()
+    const position = applyToPoint(footprintLocalToBoardTransform, {
+      x: 0,
+      y: 0,
+    })
     const soldermaskMargin = props.solderMaskMargin
     const isCoveredWithSolderMask = props.coveredWithSolderMask ?? false
     const pcb_component_id =
@@ -63,8 +70,6 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
       // Use the same footprint-to-board transform as SilkscreenPath. Its local
       // +X direction gives the slot axis in board space (+X right, +Y top),
       // including parent rotation and bottom-layer mirroring, in CCW degrees.
-      const footprintLocalToBoardTransform =
-        this._computePcbGlobalTransformBeforeLayout()
       const ccwRotationDegrees =
         (Math.atan2(
           footprintLocalToBoardTransform.b,
@@ -106,36 +111,23 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
         } as PcbHolePill)
         this.pcb_hole_id = inserted_hole.pcb_hole_id!
       }
-    } else if (props.shape === "oval") {
+    } else if (props.shape === "oval" || props.shape === "rect") {
+      // Circuit JSON stores these shapes axis-aligned. At a quarter turn
+      // local +X points along board Y, so its X component is effectively zero.
+      const swapAxes = Math.abs(footprintLocalToBoardTransform.a) < 1e-9
       const inserted_hole = db.pcb_hole.insert({
         pcb_component_id,
         type: "pcb_hole",
-        hole_shape: "oval",
-        hole_width: props.width,
-        hole_height: props.height,
+        hole_shape: props.shape,
+        hole_width: swapAxes ? props.height : props.width,
+        hole_height: swapAxes ? props.width : props.height,
         x: position.x,
         y: position.y,
         soldermask_margin: soldermaskMargin,
         is_covered_with_solder_mask: isCoveredWithSolderMask,
         subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
         pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
-      } as PCBHole)
-      this.pcb_hole_id = inserted_hole.pcb_hole_id!
-    } else if (props.shape === "rect") {
-      // Rect shape
-      const inserted_hole = db.pcb_hole.insert({
-        pcb_component_id,
-        type: "pcb_hole",
-        hole_shape: "rect",
-        hole_width: props.width,
-        hole_height: props.height,
-        x: position.x,
-        y: position.y,
-        soldermask_margin: soldermaskMargin,
-        is_covered_with_solder_mask: isCoveredWithSolderMask,
-        subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-        pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
-      } as PcbHoleRect)
+      } as PcbHoleOval | PcbHoleRect)
       this.pcb_hole_id = inserted_hole.pcb_hole_id!
     } else {
       // Circle shape (default)
@@ -163,7 +155,10 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
   } {
     const { db } = this.root!
     const hole = db.pcb_hole.get(this.pcb_hole_id!)!
-    const size = this.getPcbSize()
+    const size =
+      hole.hole_shape === "oval" || hole.hole_shape === "rect"
+        ? { width: hole.hole_width, height: hole.hole_height }
+        : this.getPcbSize()
 
     return {
       center: { x: hole.x, y: hole.y },
