@@ -146,10 +146,8 @@ const insertFootprintMismatchWarning = (
     const { uncoveredArea, hasRigidPinAlignment } = courtyardComparison
     if (hasRigidPinAlignment) {
       message = `${component.getDisplayName()}: ${uncoveredArea.toFixed(2)} mm² of the ${referenceLabel} reference courtyard lies outside this footprint's courtyard. Check the selected package and courtyard boundary.`
-    } else if (uncoveredArea > 1e-6) {
-      message = `${component.getDisplayName()}: the courtyard has ${uncoveredArea.toFixed(2)} mm² less area than the ${referenceLabel} reference courtyard. Numbered pad positions do not match the reference footprint. Check the selected package and pin layout.`
     } else {
-      message = `${component.getDisplayName()}: the courtyard could not be checked because numbered pad positions do not match the ${referenceLabel} reference footprint. Check the selected package and pin layout.`
+      message = `${component.getDisplayName()}: the courtyard has ${uncoveredArea.toFixed(2)} mm² less area than the ${referenceLabel} reference courtyard. Numbered pad positions do not match the reference footprint. Check the selected package and pin layout.`
     }
   }
   component.root!.db.supplier_footprint_mismatch_warning.insert(
@@ -205,10 +203,7 @@ const checkDatasheetCourtyard = async (
     const diagnosticBounds =
       supplierBounds ?? getCopperBounds(datasheetFootprint)
     if (!diagnosticBounds) return false
-    if (
-      courtyardComparison.uncoveredArea > 1e-6 ||
-      !courtyardComparison.hasRigidPinAlignment
-    ) {
+    if (courtyardComparison.uncoveredArea > 1e-6) {
       insertFootprintMismatchWarning(
         {
           supplierPartCandidate,
@@ -360,11 +355,7 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
         localFootprint,
         supplierCircuitJson,
       )
-      if (
-        courtyardComparison &&
-        (courtyardComparison.uncoveredArea > 1e-6 ||
-          !courtyardComparison.hasRigidPinAlignment)
-      ) {
+      if (courtyardComparison && courtyardComparison.uncoveredArea > 1e-6) {
         insertFootprintMismatchWarning(
           {
             supplierPartCandidate,
