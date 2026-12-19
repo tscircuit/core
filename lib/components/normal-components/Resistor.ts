@@ -2,10 +2,18 @@ import { resistorProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import type { SourceSimpleResistorInput } from "circuit-json"
 import { formatSiUnit } from "format-si-unit"
 import type { Ftype, PassivePorts } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { symbols } from "schematic-symbols"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { Port } from "../primitive-components/Port"
 import { Trace } from "../primitive-components/Trace/Trace"
+
+const resistorZodProps = resistorProps.extend({
+  resistance: createElectricalSiZodSchema({
+    expectedUnit: "Ω",
+    propName: "resistance",
+  }),
+})
 
 export class Resistor extends NormalComponent<
   typeof resistorProps,
@@ -32,7 +40,7 @@ export class Resistor extends NormalComponent<
     return {
       componentName: "Resistor",
       schematicSymbolName,
-      zodProps: resistorProps,
+      zodProps: resistorZodProps,
       sourceFtype: "simple_resistor" as Ftype,
     }
   }

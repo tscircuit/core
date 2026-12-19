@@ -4,8 +4,20 @@ import {
   type BaseSymbolName,
   type PassivePorts,
 } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { formatSiUnit, parseAndConvertSiUnit } from "format-si-unit"
+
+const fuseZodProps = fuseProps.extend({
+  currentRating: createElectricalSiZodSchema({
+    expectedUnit: "A",
+    propName: "currentRating",
+  }),
+  voltageRating: createElectricalSiZodSchema({
+    expectedUnit: "V",
+    propName: "voltageRating",
+  }).optional(),
+})
 
 export class Fuse extends NormalComponent<typeof fuseProps, PassivePorts> {
   get config() {
@@ -13,7 +25,7 @@ export class Fuse extends NormalComponent<typeof fuseProps, PassivePorts> {
       componentName: "fuse",
       schematicSymbolName: (this.props.symbolName ??
         ("fuse" as BaseSymbolName)) as BaseSymbolName,
-      zodProps: fuseProps,
+      zodProps: fuseZodProps,
       sourceFtype: FTYPE.simple_fuse,
     }
   }
