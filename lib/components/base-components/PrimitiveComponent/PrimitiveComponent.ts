@@ -1131,6 +1131,14 @@ export abstract class PrimitiveComponent<
         )}"`,
       )
     }
+    if (component.shouldBeRemoved) {
+      const pending = component.parent?.childrenPendingRemoval
+      const index = pending?.indexOf(component) ?? -1
+      if (pending && index !== -1) {
+        pending.splice(index, 1)
+        component.shouldBeRemoved = false
+      }
+    }
     component.onAddToParent(this)
     component.parent = this
     this.children.push(component)
