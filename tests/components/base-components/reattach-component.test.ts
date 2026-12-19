@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { Board, Circuit, Resistor } from "lib"
+import "tests/fixtures/extend-expect-circuit-snapshot"
 
 test("re-adding the same resistor before render restores its source and ports", async () => {
   const circuit = new Circuit()
@@ -14,6 +15,9 @@ test("re-adding the same resistor before render restores its source and ports", 
   board.remove(resistor)
   board.add(resistor)
   await circuit.renderUntilSettled()
+  const circuitJson = circuit.getCircuitJson()
+  await expect(circuitJson).toMatchPcbSnapshot(import.meta.path)
+  await expect(circuitJson).toMatchSchematicSnapshot(import.meta.path)
 
   expect(circuit.db.source_component.list()).toHaveLength(1)
   expect(
