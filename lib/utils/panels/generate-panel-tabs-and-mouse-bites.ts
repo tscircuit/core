@@ -1,23 +1,90 @@
-import type { PcbBoard, PcbCutout, PcbHoleCircle, Point } from "circuit-json"
 import * as Flatten from "@flatten-js/core"
-import { point, Polygon } from "@flatten-js/core"
+import { jlcPanelRules } from "@tscircuit/jlcpcb-manufacturing-specs"
+import { Polygon, point } from "@flatten-js/core"
+import type {
+  PcbBoard,
+  PcbCutout,
+  PcbCutoutPolygon,
+  PcbCutoutRect,
+  PcbHoleCircle,
+  Point,
+} from "circuit-json"
 import { generateContinuousPanelRoutingSlots } from "./generate-continuous-panel-routing-slots"
+import {
+  type PanelTabMouseBite,
+  getPanelMouseBitePositions,
+} from "./get-panel-mouse-bite-positions"
+import { preservePanelTabBridges } from "./preserve-panel-tab-bridges"
 
 export const DEFAULT_TAB_LENGTH = 5
 export const DEFAULT_TAB_WIDTH = 2
 
 export const PANEL_GRID_SPACING = DEFAULT_TAB_WIDTH
 
+/** Boards smaller than this size (mm) get proportionally smaller tabs. */
+const TAB_SCALE_REFERENCE_BOARD_SIZE = 20
+/** Tabs never shrink below this fraction of the default tab size. */
+const MIN_TAB_SCALE = 0.3
+/** Mouse-bite drill diameter as a fraction of the tab (router) width. */
+const MOUSE_BITE_DIAMETER_TO_TAB_WIDTH = 0.45
+/**
+ * Material left between adjacent mouse-bite holes, as a fraction of the
+ * drill diameter. The former 10% web was only 0.063 mm on a 14 mm board.
+ */
+const MOUSE_BITE_SPACING_TO_DIAMETER = 0.5
+/** Smallest mouse-bite drill (mm): JLCPCB's minimum non-plated hole. */
+const MIN_MOUSE_BITE_DIAMETER = jlcPanelRules.min_non_plated_hole_diameter
+/**
+ * Smallest web (mm) left between adjacent mouse-bite holes: the stronger end
+ * of JLCPCB's recommended mouse-bite spacing.
+ */
+const MIN_MOUSE_BITE_SPACING = jlcPanelRules.recommended_mouse_bite_spacing.max
+
+/** Shrink the requested tab width and length (mm) to suit small boards. */
+export function getScaledPanelTabSize({
+  minimumBoardDimension,
+  tabWidth,
+  tabLength,
+}: {
+  minimumBoardDimension: number
+  tabWidth: number
+  tabLength: number
+}) {
+  const scale = Math.max(
+    minimumBoardDimension / TAB_SCALE_REFERENCE_BOARD_SIZE,
+    MIN_TAB_SCALE,
+  )
+  return {
+    tabWidth: Math.min(tabWidth, DEFAULT_TAB_WIDTH * scale),
+    tabLength: Math.min(tabLength, DEFAULT_TAB_LENGTH * scale),
+  }
+}
+
+/**
+ * Mouse-bite drill diameter and the web between holes (mm) for a tab width,
+ * never below a drillable minimum when small boards shrink their tabs.
+ */
+export function getMouseBiteSize({ tabWidth }: { tabWidth: number }) {
+  const diameter = Math.max(
+    tabWidth * MOUSE_BITE_DIAMETER_TO_TAB_WIDTH,
+    MIN_MOUSE_BITE_DIAMETER,
+  )
+  return {
+    diameter,
+    spacing: Math.max(
+      diameter * MOUSE_BITE_SPACING_TO_DIAMETER,
+      MIN_MOUSE_BITE_SPACING,
+    ),
+  }
+}
+
 interface PanelOptions {
   boardGap: number
   tabWidth: number
   tabLength: number
   mouseBites: boolean
-}
-
-interface MouseBite {
-  x: number
-  y: number
+  /** Score each tab along the board edge instead of drilling mouse bites. */
+  vScore?: boolean
 }
 
 const generateCutoutsAndMousebitesForOutline = (
@@ -28,24 +95,30 @@ const generateCutoutsAndMousebitesForOutline = (
     mouseBites: boolean
     mouseBiteHoleDiameter: number
     mouseBiteHoleSpacing: number
+    vScore: boolean
   },
 ): {
-  tabCutouts: PcbCutout[]
-  mouseBiteHoles: Point[]
+  tabCutouts: (PcbCutoutRect | PcbCutoutPolygon)[]
+  mouseBites: PanelTabMouseBite[]
+  tabBridges: Point[][]
+  vScoreLines: Point[][]
 } => {
   const {
     gapLength,
     cutoutWidth,
-    mouseBites,
+    mouseBites: useMouseBites,
     mouseBiteHoleDiameter,
     mouseBiteHoleSpacing,
+    vScore,
   } = options
 
-  const tabCutouts: PcbCutout[] = []
-  const mouseBiteHoles: Point[] = []
+  const tabCutouts: (PcbCutoutRect | PcbCutoutPolygon)[] = []
+  const mouseBites: PanelTabMouseBite[] = []
+  const tabBridges: Point[][] = []
+  const vScoreLines: Point[][] = []
 
   if (outline.length < 2) {
-    return { tabCutouts, mouseBiteHoles }
+    return { tabCutouts, mouseBites, tabBridges, vScoreLines }
   }
 
   if (
@@ -75,7 +148,14 @@ const generateCutoutsAndMousebitesForOutline = (
       )
     })
   ) {
-    return generateContinuousPanelRoutingSlots(outline, options)
+    if (vScore)
+      throw new Error(
+        "V-scored panel tabs require straight board edges; curved board outlines cannot be V-scored",
+      )
+    return {
+      ...generateContinuousPanelRoutingSlots(outline, options),
+      vScoreLines,
+    }
   }
 
   const outlinePolygon = new Flatten.Polygon(
@@ -145,9 +225,29 @@ const generateCutoutsAndMousebitesForOutline = (
 
     const gapStartDist = (segmentLength - effectiveGapLength) / 2
     const gapEndDist = gapStartDist + effectiveGapLength
+    const extrusion = normalVec.multiply(cutoutWidth)
+    const tabStart = p1.translate(segmentDir.multiply(gapStartDist))
+    const tabEnd = p1.translate(segmentDir.multiply(gapEndDist))
+    const bridgeOutline = [
+      tabStart,
+      tabEnd,
+      // Two overlapping routing bands can occupy the entire board gap.
+      // Reach beyond both bands so the bridge joins a neighbor or the web.
+      tabEnd.translate(extrusion.multiply(2)),
+      tabStart.translate(extrusion.multiply(2)),
+    ].map(({ x, y }) => ({ x, y }))
+    if (effectiveGapLength > 1e-6) tabBridges.push(bridgeOutline)
+
+    // A V-scored tab is scored along the board edge across the tab span,
+    // where mouse bites would otherwise be drilled.
+    if (vScore && effectiveGapLength > 1e-6)
+      vScoreLines.push([
+        { x: tabStart.x, y: tabStart.y },
+        { x: tabEnd.x, y: tabEnd.y },
+      ])
 
     // Add mousebites in the gap
-    if (mouseBites) {
+    if (useMouseBites) {
       if (numBitesInGap > 0 && effectiveGapLength >= totalBitesLength) {
         const firstBiteCenterOffsetInGap =
           (effectiveGapLength - totalBitesLength) / 2 +
@@ -157,7 +257,11 @@ const generateCutoutsAndMousebitesForOutline = (
         for (let k = 0; k < numBitesInGap; k++) {
           const biteDist = firstBiteDistFromP1 + k * holeAndSpacing
           const pos = p1.translate(segmentDir.multiply(biteDist))
-          mouseBiteHoles.push({ x: pos.x, y: pos.y })
+          mouseBites.push({
+            boardEdge: { x: pos.x, y: pos.y },
+            outwardNormal: normalVec,
+            bridgeOutline,
+          })
         }
       }
     }
@@ -204,8 +308,6 @@ const generateCutoutsAndMousebitesForOutline = (
             { start: gapEndDist, end: segmentLength + end_ext },
           ]
 
-    const extrusion = normalVec.multiply(cutoutWidth)
-
     for (const part of cutoutParts) {
       const partLength = part.end - part.start
       if (partLength < 1e-6) continue
@@ -221,30 +323,42 @@ const generateCutoutsAndMousebitesForOutline = (
 
       tabCutouts.push({
         type: "pcb_cutout",
+        pcb_cutout_id: "panel_tab_slot",
         shape: "rect",
         center: { x: center.x, y: center.y },
         width,
         height,
         rotation: rotationDeg,
         corner_radius: cutoutWidth / 2,
-      } as any)
+      })
     }
   }
 
-  return { tabCutouts, mouseBiteHoles }
+  return { tabCutouts, mouseBites, tabBridges, vScoreLines }
 }
 
+/** Generate slots and breakaway drills from circuit-world board positions in
+ * mm: +X right, +Y up, right-handed +Z above. Preserve each tab against all
+ * neighboring routing bands, with tabLength along an edge and tabWidth outward. */
 export function generatePanelTabsAndMouseBites(
   boards: PcbBoard[],
   options: PanelOptions,
 ): {
   tabCutouts: PcbCutout[]
   mouseBiteHoles: PcbHoleCircle[]
+  vScoreLines: Point[][]
 } {
-  const finalTabCutouts: PcbCutout[] = []
-  const allMouseBites: MouseBite[] = []
+  const finalTabCutouts: (PcbCutoutRect | PcbCutoutPolygon)[] = []
+  const allMouseBites: PanelTabMouseBite[] = []
+  const tabBridges: Point[][] = []
+  const vScoreLines: Point[][] = []
 
-  let { tabWidth, tabLength, mouseBites: useMouseBites } = options
+  let {
+    tabWidth,
+    tabLength,
+    mouseBites: useMouseBites,
+    vScore = false,
+  } = options
 
   // Scale tab sizes based on board dimensions for small boards
   const boardDimensions: number[] = []
@@ -264,17 +378,11 @@ export function generatePanelTabsAndMouseBites(
   }
 
   if (boardDimensions.length > 0) {
-    const minBoardDimension = Math.min(...boardDimensions)
-
-    const scaleFactor = minBoardDimension / 20 // mm
-    tabWidth = Math.min(
+    ;({ tabWidth, tabLength } = getScaledPanelTabSize({
+      minimumBoardDimension: Math.min(...boardDimensions),
       tabWidth,
-      DEFAULT_TAB_WIDTH * Math.max(scaleFactor, 0.3),
-    )
-    tabLength = Math.min(
       tabLength,
-      DEFAULT_TAB_LENGTH * Math.max(scaleFactor, 0.3),
-    )
+    }))
   }
 
   const processedBoards: PcbBoard[] = boards.map((board) => {
@@ -298,44 +406,59 @@ export function generatePanelTabsAndMouseBites(
     return board
   })
 
+  const { diameter: mouseBiteDiameter, spacing: mouseBiteSpacing } =
+    getMouseBiteSize({ tabWidth })
   for (const board of processedBoards) {
     if (board.outline && board.outline.length > 0) {
-      const mouseBiteDiameter = tabWidth * 0.45
-      // Leave half a drill diameter of material between adjacent holes.
-      // The former 10% web was only 0.063 mm on a 14 mm board.
-      const mouseBiteSpacing = mouseBiteDiameter * 0.5
-
       const generated = generateCutoutsAndMousebitesForOutline(board.outline, {
         gapLength: tabLength,
         cutoutWidth: tabWidth,
         mouseBites: useMouseBites,
         mouseBiteHoleDiameter: mouseBiteDiameter,
         mouseBiteHoleSpacing: mouseBiteSpacing,
+        vScore,
       })
 
       finalTabCutouts.push(...generated.tabCutouts)
-      allMouseBites.push(...generated.mouseBiteHoles)
+      allMouseBites.push(...generated.mouseBites)
+      tabBridges.push(...generated.tabBridges)
+      vScoreLines.push(...generated.vScoreLines)
     }
   }
 
-  const tabCutouts: PcbCutout[] = finalTabCutouts.map((tab, index) => ({
+  const tabCutouts: PcbCutout[] = preservePanelTabBridges(
+    finalTabCutouts,
+    tabBridges,
+  ).map((tab, index) => ({
     ...tab,
     pcb_cutout_id: `panel_tab_${index}`,
   }))
 
-  const mouseBiteDiameter = tabWidth * 0.45
-  const mouseBiteHoles: PcbHoleCircle[] = allMouseBites.map((bite, index) => ({
-    type: "pcb_hole",
-    pcb_hole_id: `panel_mouse_bite_${index}`,
-    hole_shape: "circle",
-    hole_diameter: mouseBiteDiameter,
-    x: bite.x,
-    y: bite.y,
-  }))
+  let mouseBitePositions: Point[] = []
+  if (useMouseBites) {
+    mouseBitePositions = getPanelMouseBitePositions({
+      mouseBites: allMouseBites,
+      routingCutouts: generatePanelOutlineRoutingCutouts(processedBoards, {
+        cutoutWidth: tabWidth,
+      }),
+      minimumDrillPitch: mouseBiteDiameter + mouseBiteSpacing,
+    })
+  }
+  const mouseBiteHoles: PcbHoleCircle[] = mouseBitePositions.map(
+    (bite, index) => ({
+      type: "pcb_hole",
+      pcb_hole_id: `panel_mouse_bite_${index}`,
+      hole_shape: "circle",
+      hole_diameter: mouseBiteDiameter,
+      x: bite.x,
+      y: bite.y,
+    }),
+  )
 
   return {
     tabCutouts,
     mouseBiteHoles,
+    vScoreLines,
   }
 }
 
@@ -350,7 +473,7 @@ export function generatePanelTabsAndMouseBites(
 export function generatePanelOutlineRoutingCutouts(
   boards: PcbBoard[],
   options: { cutoutWidth: number },
-): PcbCutout[] {
+): (PcbCutoutRect | PcbCutoutPolygon)[] {
   const boardsWithOutlines = boards.map((board) => {
     if (
       (!board.outline || board.outline.length === 0) &&
@@ -395,6 +518,7 @@ export function generatePanelOutlineRoutingCutouts(
         mouseBites: false,
         mouseBiteHoleDiameter: 0,
         mouseBiteHoleSpacing: 0,
+        vScore: false,
       },
     )
 

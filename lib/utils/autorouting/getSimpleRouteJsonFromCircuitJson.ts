@@ -4,11 +4,12 @@ import type {
   AnyCircuitElement,
   LayerRef,
   PcbBoard,
-  PcbPort,
   PcbPanel,
+  PcbPort,
   PcbTraceHint,
   PcbVia,
   SourcePort,
+  SourceTrace,
 } from "circuit-json"
 import {
   ConnectivityMap,
@@ -17,6 +18,7 @@ import {
 import { Bus } from "lib/components/primitive-components/Bus"
 import { DifferentialPair } from "lib/components/primitive-components/DifferentialPair"
 import type { ISubcircuit } from "lib/components/primitive-components/Group/Subcircuit/ISubcircuit"
+import type { Trace } from "lib/components/primitive-components/Trace/Trace"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { findFloatingCopper } from "../copper-pour-connectivity/find-floating-copper"
 import { getObstaclesFromCircuitJson } from "../obstacles/getObstaclesFromCircuitJson"
@@ -36,10 +38,10 @@ import {
   getPlaneTerminatedSourceTraceLayers,
 } from "./getBusesForSimpleRouteJson"
 import { getDifferentialPairSourceTraceIds } from "./getDifferentialPairSourceTraceIds"
-import { reduceNetConnectionPointsForDifferentialPairPaths } from "./reduceNetConnectionPointsForDifferentialPairPaths"
 import { getDifferentialPairsForSimpleRouteJson } from "./getDifferentialPairsForSimpleRouteJson"
 import { getPreservedRoutedSubcircuitTraces } from "./getPreservedRoutedSubcircuitTraces"
 import { getUnbrokenCopperPourObstacles } from "./getUnbrokenCopperPourObstacles"
+import { reduceNetConnectionPointsForDifferentialPairPaths } from "./reduceNetConnectionPointsForDifferentialPairPaths"
 
 /**
  * Converts PCB trace-hint route points to SRJ connection points. Both inputs
@@ -110,6 +112,7 @@ const getOwningPcbBoardForSubcircuit = (
 export const getSimpleRouteJsonFromCircuitJson = ({
   db,
   circuitJson,
+  allowViaInPad,
   subcircuit_id,
   minTraceWidth,
   minTraceToPadEdgeClearance,
@@ -130,6 +133,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 }: {
   db?: CircuitJsonUtilObjects
   circuitJson?: AnyCircuitElement[]
+  allowViaInPad?: boolean
   subcircuit_id?: string | null
   minTraceWidth?: number
   nominalTraceWidth?: number
@@ -242,9 +246,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     if (!sourceComponent?.name) return undefined
     return `${sourceComponent.name}.${sourcePort.name}`
   }
+  // Ordinary child groups share the board's subcircuit ID. They must not
+  // supply the board's routing/plane bounds unless explicitly selected.
   const pcbGroup = routingPcbGroupId
     ? db.pcb_group.get(routingPcbGroupId)
-    : subcircuit_id
+    : subcircuit_id && !subcircuitIsBoard
       ? db.pcb_group.getWhere({ subcircuit_id })
       : undefined
   let activeRoutingPcbGroupId = subcircuitComponent?.pcb_group_id
@@ -363,9 +369,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     const additionalIds = obstacle.connectedTo.flatMap((id) =>
       sharedConnMap.getIdsConnectedToNet(id),
     )
+    // Keep circuit IDs after expansion; map-local net labels can change
+    // between phases and must not influence routing identity.
     obstacle.connectedTo = [
       ...new Set([...obstacle.connectedTo, ...additionalIds]),
-    ]
+    ].filter((id) => sharedConnMap.getIdsConnectedToNet(id).length === 0)
   }
 
   // Build mapping from source_port_id to internal connection ID for interconnects
@@ -576,17 +584,66 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     sourceTraces,
     subcircuitId: subcircuit_id,
   })
-  // Preserve explicit two-terminal sections, not an arbitrary multi-terminal
-  // net as a differential conductor. Unspecified branch topology stays rejected.
-  const differentialPairPathSourceTraceIds = new Set(
-    sourceTraces
+  const exposedBridgeSourceTraceIds = new Set<SourceTrace["source_trace_id"]>()
+  const writtenPathSourceTraceIds = new Set<SourceTrace["source_trace_id"]>()
+  for (const trace of subcircuitComponent?.selectAll<Trace>("trace") ?? []) {
+    const sourceTraceId = trace.source_trace_id
+    if (!sourceTraceId) continue
+    if (trace._exposesSubcircuitConnection) {
+      exposedBridgeSourceTraceIds.add(sourceTraceId)
+    }
+    // Source rows can be shared by equivalent trace declarations. Use the
+    // declaration that supplied the stored order.
+    if (
+      "path" in trace.props &&
+      sourceTraceById.get(sourceTraceId)?.name === trace._parsedProps.name
+    ) {
+      writtenPathSourceTraceIds.add(sourceTraceId)
+    }
+  }
+  const orderedPathsBySourceTraceId = new Map<
+    SourceTrace["source_trace_id"],
+    NonNullable<SimpleRouteConnection["path"]>
+  >()
+  for (const sourceTrace of sourceTraces) {
+    const portCount = sourceTrace.connected_source_port_ids.length
+    const hasWidthOnPair =
+      portCount === 2 && sourceTrace.min_trace_thickness !== undefined
+    const hasOrderedChain =
+      portCount > 2 &&
+      writtenPathSourceTraceIds.has(sourceTrace.source_trace_id)
+    if (!hasWidthOnPair && !hasOrderedChain) continue
+    // The path lists ports only. A `net.X` entry attaches the chain to that
+    // net through the net connection; it is not a position in the chain.
+    const path = sourceTrace.connected_source_port_ids.flatMap(
+      (source_port_id) => {
+        const port = db.pcb_port.getWhere({ source_port_id })
+        if (!port || port.x === undefined || port.y === undefined) return []
+        return [getPcbPortRoutePoint(port).pointId]
+      },
+    )
+    if (
+      path.length === sourceTrace.connected_source_port_ids.length &&
+      new Set(path).size === path.length
+    ) {
+      orderedPathsBySourceTraceId.set(sourceTrace.source_trace_id, path)
+    }
+  }
+  // Preserve two-terminal pair sections and every ordered multi-port path
+  // before reducing the rest of each net.
+  const explicitPathSourceTraceIds = new Set([
+    ...sourceTraces
       .filter(
         (trace) =>
-          differentialPairSourceTraceIds.has(trace.source_trace_id) &&
-          trace.connected_source_port_ids.length === 2,
+          (differentialPairSourceTraceIds.has(trace.source_trace_id) &&
+            trace.connected_source_port_ids.length === 2) ||
+          ((trace.max_length !== undefined ||
+            trace.max_via_count !== undefined) &&
+            trace.connected_source_port_ids.length >= 2),
       )
       .map((trace) => trace.source_trace_id),
-  )
+    ...orderedPathsBySourceTraceId.keys(),
+  ])
   const planeTerminatedSourceTraceLayers = getPlaneTerminatedSourceTraceLayers({
     fanoutPourNetMap,
     sourceNets: db.source_net.list(),
@@ -610,11 +667,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         !subcircuit_id || (trace as any).subcircuit_id === subcircuit_id,
     )
     // Net-attached traces contribute their terminals to connectionsFromNets.
-    // Named pair paths, netless traces and plane terminations retain their own connection.
+    // Explicit paths, netless traces and plane terminations retain their own connection.
     .filter(
       (sourceTrace) =>
         sourceTrace.connected_source_net_ids.length === 0 ||
-        differentialPairPathSourceTraceIds.has(sourceTrace.source_trace_id) ||
+        explicitPathSourceTraceIds.has(sourceTrace.source_trace_id) ||
         planeTerminatedSourceTraceLayers.has(sourceTrace.source_trace_id),
     )
     .map((trace) => {
@@ -643,12 +700,37 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         }
       }
 
-      const srjTraceHintConnectionPoints =
-        getSrjConnectionPointsFromPcbTraceHints(connectedPcbPorts, traceHints)
-
       const connectedPortRoutePoints = connectedPcbPorts.map((port) =>
         getPcbPortRoutePoint(port),
       )
+      let path = orderedPathsBySourceTraceId.get(trace.source_trace_id)
+      let srjTraceHintConnectionPoints: SimpleRouteConnection["pointsToConnect"]
+      if (
+        traceHints.length &&
+        path?.length === 2 &&
+        trace.min_trace_thickness !== undefined
+      ) {
+        // Follow each pad's escape hints outwards, then enter the destination
+        // in reverse order. Otherwise the direct edge would bypass the hints.
+        const [start, end] = connectedPcbPorts
+        const waypoints = [
+          ...getSrjConnectionPointsFromPcbTraceHints([start!], traceHints),
+          ...getSrjConnectionPointsFromPcbTraceHints(
+            [end!],
+            traceHints,
+          ).reverse(),
+        ].map((point, index) => ({
+          ...point,
+          pointId: `${trace.source_trace_id}_hint_${index}`,
+        }))
+        srjTraceHintConnectionPoints = waypoints
+        path = [path[0]!, ...waypoints.map((point) => point.pointId), path[1]!]
+      } else {
+        srjTraceHintConnectionPoints = getSrjConnectionPointsFromPcbTraceHints(
+          connectedPcbPorts,
+          traceHints,
+        )
+      }
       const [firstConnectedPortRoutePoint, ...remainingPortRoutePoints] =
         connectedPortRoutePoints
       return {
@@ -657,6 +739,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           sharedConnMap.getNetConnectedToId(trace.source_trace_id) ??
           "",
         source_trace_id: trace.source_trace_id,
+        ...(trace.max_length !== undefined && { maxLength: trace.max_length }),
+        ...(trace.max_via_count !== undefined && {
+          maxViaCount: trace.max_via_count,
+        }),
         nominalTraceWidth: trace.min_trace_thickness,
         width: trace.min_trace_thickness,
         // Simple Route JSON connections are multi-terminal, so retain every
@@ -666,17 +752,18 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           ...srjTraceHintConnectionPoints,
           ...remainingPortRoutePoints,
         ],
+        ...(path ? { path } : {}),
       } as SimpleRouteConnection
     })
     .filter((c): c is SimpleRouteConnection => c !== null)
 
-  const differentialPairPathConnections = directTraceConnections.filter(
+  const explicitPathConnections = directTraceConnections.filter(
     (connection) =>
       connection.source_trace_id !== undefined &&
-      differentialPairPathSourceTraceIds.has(connection.source_trace_id),
+      explicitPathSourceTraceIds.has(connection.source_trace_id),
   )
-  const differentialPairPathSourcePortIds = new Set(
-    differentialPairPathConnections.flatMap(
+  const explicitPathSourcePortIds = new Set(
+    explicitPathConnections.flatMap(
       (connection) =>
         sourceTraceById.get(connection.source_trace_id!)!
           .connected_source_port_ids,
@@ -689,6 +776,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   const connectionsFromNets: SimpleRouteConnection[] = []
   const connectionFromNetId = new Map<string, SimpleRouteConnection>()
+  const pinToNetConnections: SimpleRouteConnection[] = []
   const handledNetConnectivityKeys = new Set<string>()
 
   // The scoped DB includes descendants so their routed copper can be preserved
@@ -700,17 +788,6 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const currentSubcircuitSourceTraces = db.source_trace
     .list()
     .filter((trace) => !subcircuit_id || trace.subcircuit_id === subcircuit_id)
-  const exposedBridgeSourceTraceIds = new Set(
-    (subcircuitComponent?.selectAll("trace") ?? []).flatMap((trace) => {
-      const candidate = trace as {
-        source_trace_id?: string | null
-        _exposesSubcircuitConnection?: boolean
-      }
-      return candidate._exposesSubcircuitConnection && candidate.source_trace_id
-        ? [candidate.source_trace_id]
-        : []
-    }),
-  )
   const exposedDescendantSourceNetIds = new Set<string>()
   for (const trace of currentSubcircuitSourceTraces) {
     // Subcircuit creates exposed-net bridge traces with this explicit marker.
@@ -800,22 +877,26 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       )
     }
     for (const sourceTrace of connectedSourceTraces) {
-      if (sourceTrace.min_trace_thickness === undefined) continue
+      if (
+        sourceTrace.min_trace_thickness === undefined ||
+        orderedPathsBySourceTraceId.has(sourceTrace.source_trace_id)
+      )
+        continue
       nominalTraceWidthForConnection = Math.max(
         nominalTraceWidthForConnection ?? 0,
         sourceTrace.min_trace_thickness,
       )
     }
 
-    // Pair sections preserve path identity, but still inherit net width rules.
+    // A path without its own width inherits the net's target.
     const connectedSourceTraceIds = new Set(
       connectedSourceTraces.map((trace) => trace.source_trace_id),
     )
-    for (const connection of differentialPairPathConnections) {
+    for (const connection of explicitPathConnections) {
       if (!connectedSourceTraceIds.has(connection.source_trace_id!)) continue
       connection.netConnectionName = net.source_net_id
-      connection.nominalTraceWidth = nominalTraceWidthForConnection
-      connection.width = nominalTraceWidthForConnection
+      connection.nominalTraceWidth ??= nominalTraceWidthForConnection
+      connection.width ??= nominalTraceWidthForConnection
     }
 
     const pointsToConnect: SimpleRouteConnection["pointsToConnect"] = []
@@ -835,10 +916,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       }
     }
     pointsToConnect.push(
-      // Hints at paired terminals already belong to their explicit paths.
+      // Hints at explicit path terminals already belong to those paths.
       ...getSrjConnectionPointsFromPcbTraceHints(
         connectedPcbPorts.filter(
-          (port) => !differentialPairPathSourcePortIds.has(port.source_port_id),
+          (port) => !explicitPathSourcePortIds.has(port.source_port_id),
         ),
         traceHints,
       ),
@@ -854,6 +935,32 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     }
     if (pointsToConnect.length === 0) continue
 
+    for (const trace of connectedSourceTraces) {
+      if (
+        (trace.max_length === undefined && trace.max_via_count === undefined) ||
+        trace.connected_source_port_ids.length !== 1 ||
+        !trace.connected_source_net_ids.length ||
+        sourceTraceIdsAlreadyPreservedAsSrjTraces.has(trace.source_trace_id)
+      )
+        continue
+      const port = db.pcb_port.getWhere({
+        source_port_id: trace.connected_source_port_ids[0]!,
+      })
+      if (!port) continue
+      const terminal = getPcbPortRoutePoint(port)
+      pinToNetConnections.push({
+        name: trace.source_trace_id,
+        source_trace_id: trace.source_trace_id,
+        netConnectionName: connection.name,
+        pointsToConnect: [terminal],
+        nominalTraceWidth: connection.nominalTraceWidth,
+        width: connection.width,
+        ...(trace.max_length !== undefined && { maxLength: trace.max_length }),
+        ...(trace.max_via_count !== undefined && {
+          maxViaCount: trace.max_via_count,
+        }),
+      })
+    }
     connectionsFromNets.push(connection)
     for (const sourceNetId of connectedSourceNetIds) {
       connectionFromNetId.set(sourceNetId, connection)
@@ -936,7 +1043,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   reduceNetConnectionPointsForDifferentialPairPaths({
     netConnections: connectionsFromNets,
-    differentialPairConnections: differentialPairPathConnections,
+    differentialPairConnections: explicitPathConnections,
   })
 
   // Plane-terminated one-point traces are emitted by directTraceConnections.
@@ -950,12 +1057,54 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const allConns: SimpleRouteConnection[] = [
     ...directTraceConnections,
     ...routableConnectionsFromNets,
+    // Retain each constrained pin-to-net branch alongside the full net so
+    // its budget follows that physical pin through net decomposition.
+    ...pinToNetConnections.filter(
+      (branch) =>
+        routableConnectionsFromNets.some(
+          (net) => net.name === branch.netConnectionName,
+        ) ||
+        explicitPathConnections.some(
+          (path) => path.netConnectionName === branch.netConnectionName,
+        ),
+    ),
     ...connectionsFromBreakoutPoints,
   ]
   const defaultTraceWidth = minTraceWidth ?? board?.min_trace_width ?? 0.1
+  const preferredTraceWidth =
+    nominalTraceWidth ?? board?.default_nominal_trace_width
+  const hasMultipleBoards = !subcircuit_id && db.pcb_board.list().length > 1
+  const boardsBySubcircuit = new Map<
+    NonNullable<PcbBoard["subcircuit_id"]>,
+    PcbBoard | null
+  >()
   for (const conn of allConns) {
-    conn.nominalTraceWidth ??= nominalTraceWidth ?? defaultTraceWidth
-    conn.width ??= nominalTraceWidth ?? defaultTraceWidth
+    let connectionDefaultWidth = preferredTraceWidth ?? defaultTraceWidth
+    if (hasMultipleBoards && nominalTraceWidth === undefined) {
+      const ownerId =
+        (conn.source_trace_id &&
+          sourceTraceById.get(conn.source_trace_id)?.subcircuit_id) ||
+        db.source_net.get(conn.name)?.subcircuit_id ||
+        db.source_port.get(conn.name)?.subcircuit_id ||
+        db.pcb_port.get(conn.pointsToConnect[0]?.pcb_port_id ?? "")
+          ?.subcircuit_id
+      if (ownerId) {
+        if (!boardsBySubcircuit.has(ownerId)) {
+          boardsBySubcircuit.set(
+            ownerId,
+            getOwningPcbBoardForSubcircuit(db, ownerId).board,
+          )
+        }
+        const owner = boardsBySubcircuit.get(ownerId)
+        connectionDefaultWidth =
+          owner?.default_nominal_trace_width ??
+          minTraceWidth ??
+          owner?.min_trace_width ??
+          defaultTraceWidth
+      }
+    }
+    conn.nominalTraceWidth ??= connectionDefaultWidth
+    conn.width ??= connectionDefaultWidth
   }
 
   // Count only copper retained in this routing problem. In particular, a
@@ -974,18 +1123,16 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     }
     return true
   })
-  const { copperConnectedPcbPortGroups } = findFloatingCopper(
+  const { copperConnectedPointGroups } = findFloatingCopper(
     retainedCopperElements,
   )
-  for (const pcbPortIds of copperConnectedPcbPortGroups) {
-    const connectedPcbPortIds = new Set(pcbPortIds)
+  for (const copperPointIds of copperConnectedPointGroups) {
+    const connectedPointIds = new Set(copperPointIds)
     for (const connection of allConns) {
       const pointIds = [
         ...new Set(
           connection.pointsToConnect.flatMap((point) =>
-            point.pointId &&
-            point.pcb_port_id &&
-            connectedPcbPortIds.has(point.pcb_port_id)
+            point.pointId && connectedPointIds.has(point.pointId)
               ? [point.pointId]
               : [],
           ),
@@ -1088,7 +1235,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           : undefined,
       layerCount: board?.num_layers ?? 2,
       allowBlindAndBuriedVias: board?.allow_blind_and_buried_vias ?? false,
-      allowViaInPad: board?.is_via_in_pad_allowed ?? false,
+      allowViaInPad: allowViaInPad ?? board?.is_via_in_pad_allowed ?? false,
       minTraceWidth: Math.min(
         defaultTraceWidth,
         ...allConns.map((c) => c.width!),
@@ -1107,7 +1254,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         resolvedMinPlatedHoleDrillEdgeToDrillEdgeClearance,
       minPadEdgeToPadEdgeClearance: resolvedMinPadEdgeToPadEdgeClearance,
       minBoardEdgeClearance: resolvedMinBoardEdgeClearance,
-      nominalTraceWidth,
+      nominalTraceWidth: preferredTraceWidth,
       outline: getSrjOutlineForRoutingBounds(
         {
           bounds: boardBounds ?? bounds,

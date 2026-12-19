@@ -81,6 +81,7 @@ export { AssemblyExplosionStage } from "./primitive-components/AssemblyExplosion
 export { AssemblyExplosionMove } from "./primitive-components/AssemblyExplosionMove"
 export { AssemblyPart } from "./primitive-components/AssemblyPart"
 export { AssemblyReferenceSurface } from "./primitive-components/AssemblyReferenceSurface"
+export { AssemblySticker } from "./primitive-components/AssemblySticker"
 export { EnclosureCutoutAperture } from "./primitive-components/EnclosureCutoutAperture"
 export { EnclosureFdmBox } from "./primitive-components/EnclosureFdmBox"
 export { Battery } from "./normal-components/Battery"
@@ -114,9 +115,8 @@ export { SymbolComponent as Symbol } from "./primitive-components/Symbol"
 export { AnalogSimulation } from "./primitive-components/AnalogSimulation"
 export { AnalogAnalysisSimulation } from "./primitive-components/AnalogAnalysisSimulation"
 export { AnalogTransientSimulation } from "./primitive-components/AnalogTransientSimulation"
-export { AnalogDigitalStimulus } from "./primitive-components/AnalogDigitalStimulus"
-export { AnalogEyeDiagram } from "./primitive-components/AnalogEyeDiagram"
-export { IbisModel } from "./primitive-components/IbisModel"
+export { SimulationEyeDiagram } from "./primitive-components/SimulationEyeDiagram"
+export { SimulationIbisModel } from "./primitive-components/SimulationIbisModel"
 export { AnalogDcOperatingPointSimulation } from "./primitive-components/AnalogDcOperatingPointSimulation"
 export { AnalogDcSweepSimulation } from "./primitive-components/AnalogDcSweepSimulation"
 export { AnalogAcSweepSimulation } from "./primitive-components/AnalogAcSweepSimulation"
@@ -132,6 +132,7 @@ export { PcbSoldermaskOpening } from "./primitive-components/PcbSoldermaskOpenin
 export { AssemblyPrintedPart } from "./primitive-components/AssemblyPrintedPart"
 
 export { AssemblyCable } from "./primitive-components/AssemblyCable"
+export { AssemblyCableWire } from "./primitive-components/AssemblyCableWire"
 
 export { AssemblyDrawingPage } from "./primitive-components/AssemblyDrawingPage"
 export { AssemblyDrawingPartView } from "./primitive-components/AssemblyDrawingPartView"
@@ -140,3 +141,24 @@ export { AssemblyDrawingTitleBlock } from "./primitive-components/AssemblyDrawin
 export { AssemblyDrawingDimension } from "./primitive-components/AssemblyDrawingDimension"
 
 export { AssemblyBolt } from "./primitive-components/AssemblyBolt"
+
+export { PcbTransientChannelSimulation } from "./primitive-components/PcbTransientChannelSimulation"
+export { PcbDriverReceiverChannel } from "./primitive-components/PcbDriverReceiverChannel"
+
+export { PanelTab } from "./primitive-components/PanelTab"
+
+export { PanelTabKeepout } from "./primitive-components/PanelTabKeepout"
+
+export { Toolingrail } from "./normal-components/Toolingrail"
+
+export { AssemblyDrawingExplosionView } from "./primitive-components/AssemblyDrawingExplosionView"
+
+export { AssemblyDrawingStage } from "./primitive-components/AssemblyDrawingStage"
+
+export { AssemblyDrawingPartLabel } from "./primitive-components/AssemblyDrawingPartLabel"
+
+export { AssemblyDrawingNote } from "./primitive-components/AssemblyDrawingNote"
+
+export { AssemblyDrawingHarnessView } from "./primitive-components/AssemblyDrawingHarnessView"
+export { AssemblyDrawingWiringTable } from "./primitive-components/AssemblyDrawingWiringTable"
+export { AssemblyDrawingBomTable } from "./primitive-components/AssemblyDrawingBomTable"

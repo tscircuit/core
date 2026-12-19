@@ -21,11 +21,16 @@ export class AssemblyDrawingPage extends PrimitiveComponent<
       this.children.some(
         (child) =>
           child.componentName !== "AssemblyDrawingPartView" &&
+          child.componentName !== "AssemblyDrawingExplosionView" &&
+          child.componentName !== "AssemblyDrawingHarnessView" &&
+          child.componentName !== "AssemblyDrawingWiringTable" &&
+          child.componentName !== "AssemblyDrawingBomTable" &&
+          child.componentName !== "AssemblyDrawingNote" &&
           child.componentName !== "AssemblyDrawingTitleBlock",
       )
     )
       throw new Error(
-        "Drawing pages can contain only part views and a title block",
+        "Drawing pages can contain only drawing views, tables, notes and a title block",
       )
     if (
       this.children.filter(
