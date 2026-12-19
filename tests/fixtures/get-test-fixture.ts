@@ -14,7 +14,7 @@ export const getTestFixture = ({
   platform,
   withStaticAssetsServer = false,
 }: {
-  platform?: PlatformConfig
+  platform?: PlatformConfig & { schematicTraceRoutingDisabled?: boolean }
   withStaticAssetsServer?: boolean
 } = {}) => {
   global.debugGraphics = []
