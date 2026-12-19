@@ -1,0 +1,22 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`nullish rejections release both the component and root async effects 1`] = `
+{
+  "completed": [
+    {
+      "effectName": "lookup",
+      "error": "null",
+    },
+    {
+      "effectName": "load",
+      "error": "undefined",
+    },
+  ],
+  "incomplete": false,
+  "queued": [
+    "lookup",
+    "load",
+  ],
+  "remaining": [],
+}
+`;
