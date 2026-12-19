@@ -136,9 +136,12 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
     const shouldCreateSolderPaste =
       !props.noSolderPaste && !isCoveredWithSolderMask && this._getIsSmt()
     const soldermaskMargin = props.solderMaskMargin
-    const solderPasteMargin = props.solderPasteMargin
-    // solderPasteMargin is absolute per side; without it the aperture keeps
-    // the default 0.7 scale
+    // solderPasteMargin is absolute per side. A pad without one uses its
+    // board's defaultSolderPasteMargin, else the aperture keeps the default
+    // 0.7 scale
+    const solderPasteMargin =
+      props.solderPasteMargin ??
+      this._getBoard()?._parsedProps.defaultSolderPasteMargin
     const getSolderPasteSize = (padSize: number, marginScale = 2): number =>
       solderPasteMargin !== undefined
         ? Math.max(padSize + marginScale * solderPasteMargin, 0)
@@ -168,15 +171,8 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         ? 0
         : normalizedRotationDegrees
     const transformRotationBeforeFlip = finalRotationDegrees
-    const { maybeFlipLayer: maybeFlipDefaultLayer, isFlipped } =
-      this._getPcbPrimitiveFlippedHelpers()
-    const primitiveContainer = this.getPrimitiveContainer()
-    const primitiveContainerLayer =
-      primitiveContainer?.props?.layer !== undefined
-        ? primitiveContainer?._parsedProps.layer
-        : undefined
-    const maybeFlipLayer = (layer: LayerRef) =>
-      primitiveContainerLayer ?? maybeFlipDefaultLayer(layer)
+    const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
+    const pcbLayer = this.resolvePcbLayer()
 
     if (isFlipped) {
       finalRotationDegrees = (360 - finalRotationDegrees + 360) % 360
@@ -192,7 +188,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
       pcb_smtpad = db.pcb_smtpad.insert({
         pcb_component_id,
         pcb_port_id: this.matchedPort?.pcb_port_id!, // port likely isn't matched
-        layer: maybeFlipLayer(props.layer ?? "top"),
+        layer: pcbLayer,
         shape: "circle",
         radius: props.radius!,
         port_hints: portHints,
@@ -221,7 +217,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         pcb_smtpad = db.pcb_smtpad.insert({
           pcb_component_id,
           pcb_port_id: this.matchedPort?.pcb_port_id!,
-          layer: maybeFlipLayer(props.layer ?? "top"),
+          layer: pcbLayer,
           shape: "rotated_rect",
           width: props.width!,
           height: props.height!,
@@ -240,7 +236,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         pcb_smtpad = db.pcb_smtpad.insert({
           pcb_component_id,
           pcb_port_id: this.matchedPort?.pcb_port_id!,
-          layer: maybeFlipLayer(props.layer ?? "top"),
+          layer: pcbLayer,
           shape: "rect",
           width: isRotated90Degrees ? props.height! : props.width!,
           height: isRotated90Degrees ? props.width! : props.height!,
@@ -260,7 +256,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
       if (shouldCreateSolderPaste && pasteWidth > 0 && pasteHeight > 0) {
         if (pcb_smtpad.shape === "rect") {
           db.pcb_solder_paste.insert({
-            layer: maybeFlipLayer(props.layer ?? "top"),
+            layer: pcbLayer,
             shape: "rect",
             width: pasteWidth,
             height: pasteHeight,
@@ -273,7 +269,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
           } as PcbSmtPadRect)
         } else if (pcb_smtpad.shape === "rotated_rect") {
           db.pcb_solder_paste.insert({
-            layer: maybeFlipLayer(props.layer ?? "top"),
+            layer: pcbLayer,
             shape: "rotated_rect",
             width: pasteWidth,
             height: pasteHeight,
@@ -298,7 +294,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
       pcb_smtpad = db.pcb_smtpad.insert({
         pcb_component_id,
         pcb_port_id: this.matchedPort?.pcb_port_id!,
-        layer: maybeFlipLayer(props.layer ?? "top"),
+        layer: pcbLayer,
         shape: "rotated_rect",
         width: props.width!,
         height: props.height!,
@@ -318,7 +314,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
       const pasteHeight = getSolderPasteSize(pcb_smtpad.height)
       if (shouldCreateSolderPaste && pasteWidth > 0 && pasteHeight > 0)
         db.pcb_solder_paste.insert({
-          layer: maybeFlipLayer(props.layer ?? "top"),
+          layer: pcbLayer,
           shape: "rotated_rect",
           width: pasteWidth,
           height: pasteHeight,
@@ -342,7 +338,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
       pcb_smtpad = db.pcb_smtpad.insert({
         pcb_component_id,
         pcb_port_id: this.matchedPort?.pcb_port_id!, // port likely isn't matched
-        layer: maybeFlipLayer(props.layer ?? "top"),
+        layer: pcbLayer,
         shape: "polygon",
         points: transformedPoints,
         port_hints: portHints,
@@ -385,7 +381,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
       pcb_smtpad = db.pcb_smtpad.insert({
         pcb_component_id,
         pcb_port_id: this.matchedPort?.pcb_port_id!,
-        layer: maybeFlipLayer(props.layer ?? "top"),
+        layer: pcbLayer,
         shape: "rotated_pill",
         x: position.x,
         y: position.y,
@@ -404,7 +400,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         pcb_smtpad = db.pcb_smtpad.insert({
           pcb_component_id,
           pcb_port_id: this.matchedPort?.pcb_port_id!, // port likely isn't matched
-          layer: maybeFlipLayer(props.layer ?? "top"),
+          layer: pcbLayer,
           shape: "rotated_pill",
           x: position.x,
           y: position.y,
@@ -422,7 +418,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         pcb_smtpad = db.pcb_smtpad.insert({
           pcb_component_id,
           pcb_port_id: this.matchedPort?.pcb_port_id!, // port likely isn't matched
-          layer: maybeFlipLayer(props.layer ?? "top"),
+          layer: pcbLayer,
           shape: "pill",
           x: position.x,
           y: position.y,
@@ -482,17 +478,21 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
     })
   }
 
-  getAvailablePcbLayers(): string[] {
+  private resolvePcbLayer(): LayerRef {
     const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
+    if (this._parsedProps.layer !== undefined) {
+      return maybeFlipLayer(this._parsedProps.layer)
+    }
     const primitiveContainer = this.getPrimitiveContainer()
     const primitiveContainerLayer =
       primitiveContainer?.props?.layer !== undefined
         ? primitiveContainer?._parsedProps.layer
         : undefined
-    return [
-      primitiveContainerLayer ??
-        maybeFlipLayer(this._parsedProps.layer ?? "top"),
-    ]
+    return primitiveContainerLayer ?? maybeFlipLayer("top")
+  }
+
+  getAvailablePcbLayers(): LayerRef[] {
+    return [this.resolvePcbLayer()]
   }
 
   /**

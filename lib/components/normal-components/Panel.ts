@@ -2,6 +2,9 @@ import { panelProps } from "@tscircuit/props"
 import { distance } from "circuit-json"
 import { Subpanel } from "./Subpanel"
 
+/** Edge padding (mm) on each side of a panel that sets none. */
+const DEFAULT_PANEL_EDGE_PADDING = 5
+
 /**
  * Panel is the root-level panel component for organizing multiple boards.
  * It extends Subpanel but uses pcb_panel instead of pcb_group for the
@@ -50,51 +53,101 @@ export class Panel extends Subpanel {
     this.pcb_panel_id = inserted.pcb_panel_id
   }
 
+  /** Edge padding on each side of the panel, in mm. */
+  _getEdgePadding() {
+    const {
+      edgePadding = DEFAULT_PANEL_EDGE_PADDING,
+      edgePaddingLeft = edgePadding,
+      edgePaddingRight = edgePadding,
+      edgePaddingTop = edgePadding,
+      edgePaddingBottom = edgePadding,
+    } = this._parsedProps
+    return {
+      left: edgePaddingLeft,
+      right: edgePaddingRight,
+      top: edgePaddingTop,
+      bottom: edgePaddingBottom,
+    }
+  }
+
+  /** The board grid must leave room for edge padding inside maxWidth/maxHeight. */
+  override _getMaxGridSize() {
+    const { maxWidth, maxHeight } = this._parsedProps
+    const edgePadding = this._getEdgePadding()
+    return {
+      width:
+        maxWidth === undefined
+          ? Infinity
+          : maxWidth - edgePadding.left - edgePadding.right,
+      height:
+        maxHeight === undefined
+          ? Infinity
+          : maxHeight - edgePadding.top - edgePadding.bottom,
+    }
+  }
+
+  override doInitialPanelLayout() {
+    super.doInitialPanelLayout()
+    if (this.root?.pcbDisabled || !this.pcb_panel_id) return
+    const panel = this.root!.db.pcb_panel.get(this.pcb_panel_id)!
+    const { minWidth, maxWidth, minHeight, maxHeight } = this._parsedProps
+    const violations = [
+      minWidth !== undefined && panel.width < minWidth
+        ? `Panel width ${panel.width} mm is below the minimum width ${minWidth} mm`
+        : undefined,
+      maxWidth !== undefined && panel.width > maxWidth
+        ? `Panel width ${panel.width} mm exceeds the maximum width ${maxWidth} mm`
+        : undefined,
+      minHeight !== undefined && panel.height < minHeight
+        ? `Panel height ${panel.height} mm is below the minimum height ${minHeight} mm`
+        : undefined,
+      maxHeight !== undefined && panel.height > maxHeight
+        ? `Panel height ${panel.height} mm exceeds the maximum height ${maxHeight} mm`
+        : undefined,
+    ]
+    for (const message of violations)
+      if (message)
+        this.root!.db.pcb_panelization_placement_error.insert({
+          message,
+          pcb_panel_id: this.pcb_panel_id,
+          error_type: "pcb_panelization_placement_error",
+        })
+  }
+
+  /**
+   * Finished panel width and height in mm: explicit dimensions, or the grid
+   * size plus edge padding, grown to minWidth/minHeight around the centred
+   * grid. Undefined when neither is available, e.g. a "pack" or "none" layout
+   * without explicit dimensions.
+   */
+  _getPanelSize(): { width: number; height: number } | undefined {
+    const { width, height, minWidth = 0, minHeight = 0 } = this._parsedProps
+    if (width !== undefined && height !== undefined) return { width, height }
+    if (this._cachedGridWidth <= 0 && this._cachedGridHeight <= 0) return
+    const edgePadding = this._getEdgePadding()
+    return {
+      width:
+        width ??
+        Math.max(
+          this._cachedGridWidth + edgePadding.left + edgePadding.right,
+          minWidth,
+        ),
+      height:
+        height ??
+        Math.max(
+          this._cachedGridHeight + edgePadding.top + edgePadding.bottom,
+          minHeight,
+        ),
+    }
+  }
+
   /**
    * Panel updates pcb_panel dimensions instead of pcb_group
    */
   protected _updatePanelDimensions() {
-    const { db } = this.root!
-    const hasExplicitWidth = this._parsedProps.width !== undefined
-    const hasExplicitHeight = this._parsedProps.height !== undefined
-    const gridWidth = this._cachedGridWidth
-    const gridHeight = this._cachedGridHeight
-
     if (!this.pcb_panel_id) return
-
-    if (hasExplicitWidth && hasExplicitHeight) {
-      db.pcb_panel.update(this.pcb_panel_id, {
-        width: distance.parse(this._parsedProps.width),
-        height: distance.parse(this._parsedProps.height),
-      })
-    } else if (gridWidth > 0 || gridHeight > 0) {
-      const {
-        edgePadding: edgePaddingProp,
-        edgePaddingLeft: edgePaddingLeftProp,
-        edgePaddingRight: edgePaddingRightProp,
-        edgePaddingTop: edgePaddingTopProp,
-        edgePaddingBottom: edgePaddingBottomProp,
-      } = this._parsedProps
-
-      const edgePadding = distance.parse(edgePaddingProp ?? 5)
-      const edgePaddingLeft = distance.parse(edgePaddingLeftProp ?? edgePadding)
-      const edgePaddingRight = distance.parse(
-        edgePaddingRightProp ?? edgePadding,
-      )
-      const edgePaddingTop = distance.parse(edgePaddingTopProp ?? edgePadding)
-      const edgePaddingBottom = distance.parse(
-        edgePaddingBottomProp ?? edgePadding,
-      )
-
-      db.pcb_panel.update(this.pcb_panel_id, {
-        width: hasExplicitWidth
-          ? distance.parse(this._parsedProps.width)
-          : gridWidth + edgePaddingLeft + edgePaddingRight,
-        height: hasExplicitHeight
-          ? distance.parse(this._parsedProps.height)
-          : gridHeight + edgePaddingTop + edgePaddingBottom,
-      })
-    }
+    const panelSize = this._getPanelSize()
+    if (panelSize) this.root!.db.pcb_panel.update(this.pcb_panel_id, panelSize)
   }
 
   updatePcbComponentRender() {

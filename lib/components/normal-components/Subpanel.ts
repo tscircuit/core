@@ -1,3 +1,6 @@
+import { PanelTab } from "../primitive-components/PanelTab"
+import { PanelTabKeepout } from "../primitive-components/PanelTabKeepout"
+import { generateControlledPanelTabs } from "lib/utils/panels/generate-controlled-panel-tabs"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import { subpanelProps } from "@tscircuit/props"
 import { distance } from "circuit-json"
@@ -13,6 +16,11 @@ import { packIntoGrid } from "../../utils/panels/pack-into-grid"
 import type { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import { Group } from "../primitive-components/Group/Group"
 import { Board } from "./Board/Board"
+
+/** Fabrication layer that carries V-score lines. */
+const V_SCORE_LINE_LAYER = "top"
+/** Stroke width (mm) of a V-score line on the fabrication layer. */
+const V_SCORE_LINE_STROKE_WIDTH = 0.1
 
 /**
  * Subpanel is a nested panel that can be placed inside a Panel.
@@ -63,13 +71,28 @@ export class Subpanel extends Group<typeof subpanelProps> {
 
   add(component: PrimitiveComponent) {
     // Panel-level traces connect ports across the contained boards.
+    // Tooling rails sit in the root panel's edge padding, so only <panel>
+    // accepts them.
+    const acceptsToolingRail = this.componentName === "Panel"
     if (
       component.lowercaseComponentName !== "board" &&
       component.lowercaseComponentName !== "subpanel" &&
-      component.lowercaseComponentName !== "trace"
+      component.lowercaseComponentName !== "trace" &&
+      component.lowercaseComponentName !== "hole" &&
+      component.lowercaseComponentName !== "fiducial" &&
+      component.lowercaseComponentName !== "hole" &&
+      component.lowercaseComponentName !== "fiducial" &&
+      component.lowercaseComponentName !== "silkscreentext" &&
+      component.lowercaseComponentName !== "paneltab" &&
+      component.lowercaseComponentName !== "paneltabkeepout" &&
+      !(
+        acceptsToolingRail && component.lowercaseComponentName === "toolingrail"
+      )
     ) {
       throw new Error(
-        `<${this._errorComponentName}> can only contain <board>, <subpanel>, or <trace> elements`,
+        acceptsToolingRail
+          ? `<${this._errorComponentName}> can only contain <board>, <subpanel>, <trace>, <hole>, <fiducial>, <silkscreentext>, <paneltab>, <paneltabkeepout>, or <toolingrail> elements`
+          : `<${this._errorComponentName}> can only contain <board>, <subpanel>, <trace>, <hole>, <fiducial>, <silkscreentext>, <paneltab>, or <paneltabkeepout> elements`,
       )
     }
     super.add(component)
@@ -78,6 +101,14 @@ export class Subpanel extends Group<typeof subpanelProps> {
   _cachedGridWidth = 0
   _cachedGridHeight = 0
   _panelPositionOffset: { x: number; y: number } | null = null
+
+  /**
+   * Largest board grid (mm) that fits the panel's size limits. Only the root
+   * <panel> accepts size limits, so a subpanel's grid is unlimited.
+   */
+  _getMaxGridSize(): { width: number; height: number } {
+    return { width: Infinity, height: Infinity }
+  }
 
   override _computePcbGlobalTransformBeforeLayout(): Matrix {
     // If we have a panel-computed offset, incorporate it into the transform
@@ -215,7 +246,7 @@ export class Subpanel extends Group<typeof subpanelProps> {
     }
 
     // Pack all layoutable children into a grid
-    const { positions, gridWidth, gridHeight } = packIntoGrid({
+    const packingOptions = {
       items: gridItems,
       row: this._parsedProps.row,
       col: this._parsedProps.col,
@@ -224,7 +255,34 @@ export class Subpanel extends Group<typeof subpanelProps> {
       boardGap,
       availablePanelHeight,
       availablePanelWidth,
-    })
+    }
+    let packedGrid = packIntoGrid(packingOptions)
+
+    // A root panel's maxWidth/maxHeight choose the column count when the
+    // author leaves rows, columns and panel dimensions to the layout.
+    const maxGridSize = this._getMaxGridSize()
+    const fitsMaxGridSize = (grid: { gridWidth: number; gridHeight: number }) =>
+      grid.gridWidth <= maxGridSize.width &&
+      grid.gridHeight <= maxGridSize.height
+    if (
+      !hasExplicitRowOrCol &&
+      !hasExplicitWidth &&
+      !hasExplicitHeight &&
+      !fitsMaxGridSize(packedGrid)
+    ) {
+      const fittingGrids = gridItems
+        .map((_, columnIndex) =>
+          packIntoGrid({ ...packingOptions, col: columnIndex + 1 }),
+        )
+        .filter(fitsMaxGridSize)
+        .sort(
+          (firstGrid, secondGrid) =>
+            firstGrid.gridWidth * firstGrid.gridHeight -
+            secondGrid.gridWidth * secondGrid.gridHeight,
+        )
+      if (fittingGrids[0]) packedGrid = fittingGrids[0]
+    }
+    const { positions, gridWidth, gridHeight } = packedGrid
 
     this._cachedGridWidth = gridWidth
     this._cachedGridHeight = gridHeight
@@ -339,7 +397,37 @@ export class Subpanel extends Group<typeof subpanelProps> {
 
     const { db } = this.root!
     const props = this._parsedProps
+    if (
+      this.componentName !== "Panel" &&
+      (props.minWidth !== undefined ||
+        props.maxWidth !== undefined ||
+        props.minHeight !== undefined ||
+        props.maxHeight !== undefined)
+    )
+      throw new Error(
+        "Panel size limits must be configured on the root <panel>",
+      )
     const panelizationMethod = props.panelizationMethod ?? "none"
+    const tabChildren = this.children.filter(
+      (child): child is PanelTab => child instanceof PanelTab,
+    )
+    const keepoutChildren = this.children.filter(
+      (child): child is PanelTabKeepout => child instanceof PanelTabKeepout,
+    )
+    const hasTabControls =
+      props.tabCountPerEdge !== undefined ||
+      tabChildren.length > 0 ||
+      keepoutChildren.length > 0
+    if (hasTabControls && panelizationMethod !== "tab-routing")
+      throw new Error(
+        'Panel tab controls require panelizationMethod="tab-routing"',
+      )
+    if (props.tabCountPerEdge !== undefined && tabChildren.length > 0)
+      throw new Error("Use either tabCountPerEdge or <paneltab> children")
+    if (hasTabControls && props.vScore)
+      throw new Error(
+        "vScore is not supported with tabCountPerEdge, <paneltab> or <paneltabkeepout>",
+      )
     // Use _getAllBoardInstances to include boards inside nested subpanels
     const childBoardInstances = this._getAllBoardInstances()
 
@@ -373,15 +461,40 @@ export class Subpanel extends Group<typeof subpanelProps> {
         }
       } else {
         const boardGap = props.boardGap ?? tabWidth
-        const { tabCutouts, mouseBiteHoles } = generatePanelTabsAndMouseBites(
-          boardsInPanel,
-          {
-            boardGap,
-            tabWidth,
-            tabLength: props.tabLength ?? DEFAULT_TAB_LENGTH,
-            mouseBites: props.mouseBites ?? true,
-          },
-        )
+        const { tabCutouts, mouseBiteHoles, vScoreLines } = hasTabControls
+          ? {
+              ...generateControlledPanelTabs(
+                boardsInPanel.map((board) => ({
+                  board,
+                  boardName:
+                    childBoardInstances.find(
+                      (childBoard) =>
+                        childBoard.pcb_board_id === board.pcb_board_id,
+                    )?.name ?? "unnamed board",
+                })),
+                {
+                  tabCountPerEdge: props.tabCountPerEdge,
+                  tabs: tabChildren.length
+                    ? tabChildren.map((tab) => tab._parsedProps)
+                    : undefined,
+                  tabKeepouts: keepoutChildren.map(
+                    (keepout) => keepout._parsedProps,
+                  ),
+                  tabWidth,
+                  tabLength: props.tabLength ?? DEFAULT_TAB_LENGTH,
+                  mouseBites: props.mouseBites ?? true,
+                },
+              ),
+              // vScore with tab controls is rejected above.
+              vScoreLines: [],
+            }
+          : generatePanelTabsAndMouseBites(boardsInPanel, {
+              boardGap,
+              tabWidth,
+              tabLength: props.tabLength ?? DEFAULT_TAB_LENGTH,
+              mouseBites: props.mouseBites ?? true,
+              vScore: props.vScore ?? false,
+            })
 
         for (const tabCutout of tabCutouts) {
           db.pcb_cutout.insert({
@@ -395,6 +508,16 @@ export class Subpanel extends Group<typeof subpanelProps> {
           db.pcb_hole.insert({
             ...mouseBiteHole,
             subcircuit_id: this.subcircuit_id ?? undefined,
+          })
+        }
+
+        for (const route of vScoreLines) {
+          db.pcb_fabrication_note_path.insert({
+            route,
+            layer: V_SCORE_LINE_LAYER,
+            stroke_width: V_SCORE_LINE_STROKE_WIDTH,
+            subcircuit_id: this.subcircuit_id ?? undefined,
+            pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
           })
         }
       }

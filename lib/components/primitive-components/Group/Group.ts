@@ -1,3 +1,5 @@
+import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
+import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import { TestPointAutorouter } from "lib/utils/autorouting/TestPointAutorouter"
@@ -34,6 +36,7 @@ import {
 import Debug from "debug"
 import type { GraphicsObject } from "graphics-debug"
 import { withFixedTraces } from "lib/utils/autorouting/with-fixed-traces"
+import { withRoutedPathTerminals } from "lib/utils/autorouting/with-routed-path-terminals"
 import { assignSchematicNetLabelSuperscripts } from "lib/utils/schematic/assign-schematic-net-label-superscripts"
 
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
@@ -64,6 +67,7 @@ import {
 import { getLocalAutoroutingStages } from "lib/utils/autorouting/local-autorouter-strategies"
 import { shouldSkipAutoroutingBecauseOfPlacementErrors } from "lib/utils/autorouting/should-skip-autorouting-because-of-placement-errors"
 import { shouldSkipAutoroutingBecauseOfTraceLengthViolations } from "lib/utils/autorouting/should-skip-autorouting-because-of-trace-length-violations"
+import { storePcbDifferentialPairPhaseSkew } from "lib/utils/circuit-json/store-pcb-differential-pair-phase-skew"
 import { getBoundsOfPcbComponents } from "lib/utils/get-bounds-of-pcb-components"
 import { getAutoroutedViaLayers } from "lib/utils/getViaSpanLayers"
 import {
@@ -73,11 +77,15 @@ import {
 import { getRoutePointPosition } from "lib/utils/pcb-trace-route-point-utils"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/public-exports"
-import { reversePcbTraceRoute } from "lib/utils/reverse-pcb-trace-route"
+import {
+  reversePcbTraceRoute,
+  getReversedPcbTraceRouteIndices,
+} from "lib/utils/reverse-pcb-trace-route"
 import { getPinsFromPortArrangement } from "lib/utils/schematic/getSizeOfSidesFromPortArrangement"
 import { z } from "zod"
 import { NormalComponent } from "../../base-components/NormalComponent/NormalComponent"
 import { Port } from "../Port/Port"
+import { Net } from "../Net"
 import { Trace } from "../Trace/Trace"
 import { TraceHint } from "../TraceHint"
 import type { RoutingPhasePlan } from "./GroupRoutingPhasePlan"
@@ -94,8 +102,11 @@ import {
 import { Group_doInitialSchematicLayoutFlex } from "./Group_doInitialSchematicLayoutFlex"
 import { Group_doInitialSchematicLayoutGrid } from "./Group_doInitialSchematicLayoutGrid"
 import { Group_doInitialSchematicLayoutMatchAdapt } from "./Group_doInitialSchematicLayoutMatchAdapt"
-import { Group_doInitialSchematicLayoutMatchPack } from "./Group_doInitialSchematicLayoutMatchPack"
-import { Group_doInitialSchematicLayoutSections } from "./Group_doInitialSchematicLayoutSections"
+import { getSchematicLayoutChildren } from "./getSchematicLayoutChildren"
+import {
+  layoutSchematicGroupBySheet,
+  hasSchematicSections,
+} from "./layoutSchematicGroupBySheet"
 import {
   Group_doInitialSchematicSheetRender,
   Group_updateSchematicSheetRender,
@@ -128,7 +139,10 @@ import { claimSrjAssignablePcbViasTraversedByRoute } from "./claim-srj-assignabl
 import { findFanoutPhaseSeparationConflict } from "./find-fanout-phase-separation-conflict"
 import { getAccumulatedPcbTracesWithStageOutputReplacements } from "./get-accumulated-pcb-traces-with-stage-output-replacements"
 import { getSourceTraceIdForRoutedTrace } from "./get-source-trace-id-for-routed-trace"
-import { insertAutoplacedJumpers } from "./insert-autoplaced-jumpers"
+import {
+  insertAutoplacedJumpers,
+  validateAutoplacedJumpers,
+} from "./insert-autoplaced-jumpers"
 import {
   deleteExistingPcbTracesReplacedBy,
   getExistingPcbTracesForReroute,
@@ -137,6 +151,29 @@ import {
 } from "./region-replacement"
 import { splitPcbTracesOnJumperSegments } from "./split-pcb-traces-on-jumper-segments"
 import { computeCenterFromAnchorPosition } from "./utils/computeCenterFromAnchorPosition"
+
+type PcbTraceId = PcbTrace["pcb_trace_id"]
+type AutoroutedPcbTrace = (PcbTrace | SimplifiedPcbTrace) &
+  Partial<Pick<PcbTrace, "subcircuit_id" | "route_thickness_mode">> &
+  Pick<BusLanesTrace, "coupledSection" | "curvedSegments">
+
+type GroupAutoroutingResult = {
+  output_test_points?: ConnectedRoutedTestPoint[]
+  output_simple_route_json?: SimpleRouteJson
+  output_pcb_traces?: (AutoroutedPcbTrace | PcbVia)[]
+  pcb_trace_ids_to_be_replaced?: PcbTraceId[]
+  output_jumpers?: Array<{
+    jumper_footprint: string
+    center: { x: number; y: number }
+    orientation: string
+    pads: Array<{
+      center: { x: number; y: number }
+      width: number
+      height: number
+      layer: string
+    }>
+  }>
+}
 
 const getDistanceToPoint = (
   routePoint: PcbTrace["route"][number],
@@ -280,24 +317,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     return nameMap
   }
 
-  _asyncAutoroutingResult: {
-    output_test_points?: ConnectedRoutedTestPoint[]
-    output_simple_route_json?: SimpleRouteJson
-    output_pcb_traces?: (PcbTrace | PcbVia)[]
-    // PCB traces that are being re-routed
-    pcb_trace_ids_to_be_replaced?: string[]
-    output_jumpers?: Array<{
-      jumper_footprint: string
-      center: { x: number; y: number }
-      orientation: string
-      pads: Array<{
-        center: { x: number; y: number }
-        width: number
-        height: number
-        layer: string
-      }>
-    }>
-  } | null = null
+  _asyncAutoroutingResult: GroupAutoroutingResult | null = null
+  private _acceptedAutoroutingPhaseResult: GroupAutoroutingResult | null = null
+  private _renderedAutoroutingResult: GroupAutoroutingResult | null = null
+  private _renderedAutoroutingPcbTraceIds: PcbTraceId[] = []
 
   get config() {
     return {
@@ -309,7 +332,6 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
   override initPorts(opts: Parameters<NormalComponent["initPorts"]>[0] = {}) {
     const schPinArrangement = this._getSchematicPortArrangement()
     const hasUnresolvedNamedPins =
-      this._parsedProps?.showAsSchematicBox &&
       !this._parsedProps.pinLabels &&
       schPinArrangement &&
       getPinsFromPortArrangement(schPinArrangement).some(
@@ -474,6 +496,11 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuit_id: this.subcircuit_id!,
       })
     }
+  }
+
+  override doInitialSourceComponentPropertyValidation(): void {
+    super.doInitialSourceComponentPropertyValidation()
+    warnIfAutorouterTraceClearanceIsSet(this, this._parsedProps.autorouter)
   }
 
   doInitialSourceRender() {
@@ -885,49 +912,42 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       },
     )
 
+    // Copper pours render after routing, so raw Circuit JSON cannot carry
+    // unbroken-plane intent yet. Build SRJ from the live component tree so
+    // remote requests with plane reservations can carry that intent.
+    const preferredTraceWidth =
+      props.defaultTraceWidth ?? props.nominalTraceWidth
+    const { simpleRouteJson, connMap: desiredConnMap } =
+      getSimpleRouteJsonFromCircuitJson({
+        pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
+        db,
+        allowViaInPad: autorouterConfig.allowViaInPad,
+        minTraceWidth: Number(props.minTraceWidth ?? 0.15),
+        nominalTraceWidth:
+          preferredTraceWidth != null ? Number(preferredTraceWidth) : undefined,
+        subcircuit_id: this.subcircuit_id,
+        subcircuitComponent: this,
+      })
+    const unbrokenPlaneRouteJson = simpleRouteJson.obstacles.some(
+      (obstacle) => obstacle.isCopperPour,
+    )
+      ? simpleRouteJson
+      : undefined
+
     if (serverMode === "solve-endpoint") {
-      // Legacy solve endpoint mode
-      if (this.props.autorouter?.inputFormat === "simplified") {
-        const preferredTraceWidth =
-          props.defaultTraceWidth ?? props.nominalTraceWidth
-        const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
-          pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
-          db,
-          minTraceWidth: Number(props.minTraceWidth ?? 0.15),
-          nominalTraceWidth:
-            preferredTraceWidth != null
-              ? Number(preferredTraceWidth)
-              : undefined,
-          subcircuit_id: this.subcircuit_id,
-          subcircuitComponent: this,
-        })
-        simpleRouteJson.allowViaInPad =
-          autorouterConfig.allowViaInPad ?? simpleRouteJson.allowViaInPad
-
-        const { autorouting_result } = await fetchWithDebug(
-          `${serverUrl}/autorouting/solve`,
-          {
-            method: "POST",
-            body: JSON.stringify({
-              input_simple_route_json: simpleRouteJson,
-              subcircuit_id: this.subcircuit_id!,
-            }),
-            headers: {
-              "Content-Type": "application/json",
-            },
-          },
-        ).then((r) => r.json())
-        this._asyncAutoroutingResult = autorouting_result
-        this._markDirty("PcbTraceRender")
-        return
-      }
-
+      const simplifiedInput =
+        this.props.autorouter?.inputFormat === "simplified"
       const { autorouting_result } = await fetchWithDebug(
         `${serverUrl}/autorouting/solve`,
         {
           method: "POST",
           body: JSON.stringify({
-            input_circuit_json: pcbAndSourceCircuitJson,
+            input_circuit_json: simplifiedInput
+              ? undefined
+              : pcbAndSourceCircuitJson,
+            input_simple_route_json: simplifiedInput
+              ? simpleRouteJson
+              : unbrokenPlaneRouteJson,
             subcircuit_id: this.subcircuit_id!,
           }),
           headers: {
@@ -935,6 +955,11 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           },
         },
       ).then((r) => r.json())
+      validateAutoplacedJumpers({
+        db,
+        desiredConnMap,
+        output_jumpers: autorouting_result.output_jumpers ?? [],
+      })
       this._asyncAutoroutingResult = autorouting_result
       this._markDirty("PcbTraceRender")
       return
@@ -946,6 +971,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         method: "POST",
         body: JSON.stringify({
           input_circuit_json: pcbAndSourceCircuitJson,
+          input_simple_route_json: unbrokenPlaneRouteJson,
           provider: "freerouting",
           autostart: true,
           display_name: this.root?.name,
@@ -1158,7 +1184,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const fanoutPourNetMap = hasFanoutStage
       ? Group_getFanoutPourNetMap(this, routingPhasePlans)
       : undefined
-    let { simpleRouteJson: baseSimpleRouteJson } =
+    // Every phase in this run must preserve the same declared source connectivity.
+    const { simpleRouteJson, connMap: desiredConnMap } =
       getSimpleRouteJsonFromCircuitJson({
         pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
         db,
@@ -1168,6 +1195,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuitComponent: this,
         fanoutPourNetMap,
       })
+    let baseSimpleRouteJson = simpleRouteJson
 
     const emitFanoutBoundsConflictWarning = (
       routingPhasePlan: RoutingPhasePlan,
@@ -1487,8 +1515,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           baseSimpleRouteJson,
           routingPhasePlan,
         )
-        // Preserve routed geometry as SRJ traces. The autorouter owns
-        // converting traces to obstacles and approximating diagonal segments.
+        // Preserve routed geometry as SRJ traces for hypergraph preloading.
         simpleRouteJson = {
           ...phaseInput,
           traces: [
@@ -1529,36 +1556,21 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         }
         // Preserve every fixed obstacle and prior routed trace. Only outline-less
         // copper pours need phase-local group bounds.
-        simpleRouteJson = {
-          ...phaseInput,
-          traces: getAccumulatedPcbTracesWithStageOutputReplacements({
-            accumulatedPcbTraces: phaseInput.traces ?? [],
-            stageOutputPcbTraces: outputTraces,
-          }),
-        }
-      }
-      // bus_lanes preserves prior traces verbatim and checks their exact copper
-      // geometry. Rasterizing diagonal fanout traces can bury a legal exit in
-      // an enlarged rectangular obstacle before the lane search even starts.
-      if (phaseAutorouterConfig.preset !== "bus_lanes" && !isTestPointPhase) {
-        // FanoutSolver preserves supplied trace routes and checks their exact
-        // copper geometry (build-output.ts / get-routed-trace-copper.ts).
-        // Keep manual copper in that representation: rectangular approximations
-        // can change fanout via placement even though the path itself is fixed.
-        const preservesManualTraceGeometry =
-          !phaseAutorouterConfig.algorithmFn &&
-          (phaseAutorouterConfig.preset === "fanout" ||
-            phaseAutorouterConfig.preset === "single_layer_fanout")
-        simpleRouteJson = withFixedTraces(
-          simpleRouteJson,
-          preservesManualTraceGeometry
-            ? new Set(
-                [...fixedTraceIds].filter(
-                  (pcbTraceId) => !manualPcbTraceIds.has(pcbTraceId),
-                ),
-              )
-            : fixedTraceIds,
+        simpleRouteJson = withRoutedPathTerminals(
+          {
+            ...phaseInput,
+            traces: getAccumulatedPcbTracesWithStageOutputReplacements({
+              accumulatedPcbTraces: phaseInput.traces ?? [],
+              stageOutputPcbTraces: outputTraces,
+            }),
+          },
+          baseSimpleRouteJson.connections,
         )
+      }
+      // Keep completed phases and manual paths immutable without losing
+      // their trace topology in subsequent routing phases.
+      if (!isTestPointPhase) {
+        simpleRouteJson = withFixedTraces(simpleRouteJson, fixedTraceIds)
       }
       simpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
         simpleRouteJson,
@@ -1918,6 +1930,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           } else {
             autorouter = localAutorouterStrategy.create({
               simpleRouteJson,
+              hasLaterBusRequest: routingStages
+                .slice(routingStageIndex + 1)
+                .some((stage) => stage.strategy.name === "bus_lanes"),
               onSolverEnded: (event) =>
                 this.root?.emit("solver:ended", {
                   ...event,
@@ -2042,6 +2057,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           ? outputSimpleRouteJson
           : undefined
 
+        const computeCostSummary = cachedResult
+          ? cachedResult.computeCostSummary
+          : autorouter?.getComputeCostSummary?.()
         if (!cachedResult && cacheKey) {
           await cacheLocalAutoroutingPhaseResult({
             cacheEngine,
@@ -2049,6 +2067,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             result: {
               ...simpleRouteJson,
               traces,
+              ...(computeCostSummary !== undefined
+                ? { computeCostSummary }
+                : {}),
             },
           })
         }
@@ -2068,21 +2089,6 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             phaseAutorouterConfig.preset ?? "",
           ),
         })
-        this.root?.emit("autorouting:end", {
-          ...savedPhasePaths,
-          type: "autorouting:end",
-          subcircuit_id: this.subcircuit_id,
-          componentDisplayName: this.getString(),
-          ...(routingPhasePlan.phaseName !== undefined
-            ? {
-                phaseName: routingPhasePlan.phaseName,
-                phaseStageIndex,
-                phaseStageCount,
-              }
-            : {}),
-          ...autoroutingMetadata,
-          simpleRouteJson: outputSimpleRouteJson,
-        })
 
         // Create source_traces for interconnect ports that were connected via
         // off-board paths during routing. This allows DRC to understand that
@@ -2101,7 +2107,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         // Get jumper output from solver
         const solver = (autorouter as any)?.solver
         if (solver?.getOutputJumpers) {
-          outputJumpers.push(...(solver.getOutputJumpers() || []))
+          const jumpers = solver.getOutputJumpers() ?? []
+          validateAutoplacedJumpers({
+            db,
+            desiredConnMap,
+            output_jumpers: jumpers,
+          })
+          outputJumpers.push(...jumpers)
         }
 
         if (isRegionReroutePhase && rerouteOriginalSrj) {
@@ -2137,8 +2149,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         } else {
           if (preservesExistingTraceInput) {
             for (const existingTrace of existingRerouteSeedTraces) {
-              // Fixed copper was excluded from the simplifier's input traces,
-              // so it has no replacement in the solver output.
+              // Fixed copper remains unchanged in the database.
               if (
                 !isTestPointPhase &&
                 fixedTraceIds.has(existingTrace.pcb_trace_id)
@@ -2156,6 +2167,56 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             }),
           )
         }
+
+        // Pours need their final clearance render. Generated components and
+        // authored assignable vias need one final materialization/ownership pass.
+        const acceptedTracePhase =
+          phaseStageIndex + 1 === phaseStageCount &&
+          routingStageIndex + 1 < routingStages.length &&
+          !(this._getBoard() ?? this)
+            .getDescendants()
+            .some((component) => component.componentName === "CopperPour") &&
+          db.pcb_copper_pour.list().length === 0 &&
+          !db.pcb_via.list().some((via) => via.net_is_assignable) &&
+          outputJumpers.length === 0 &&
+          outputTestPoints.length === 0 &&
+          !outputTraces.some((trace) =>
+            trace.route.some((point) => point.route_type === "jumper"),
+          )
+        if (acceptedTracePhase) {
+          // Saved paths can complete inside the render that starts this effect.
+          // Publish after that render has finished clearing its dirty flags.
+          await Promise.resolve()
+          // Rendering normalizes routes. Later solvers must keep the untouched
+          // accepted SRJ, and parent subcircuits must still wait for the final result.
+          this._acceptedAutoroutingPhaseResult = {
+            output_pcb_traces: structuredClone(outputTraces),
+            pcb_trace_ids_to_be_replaced: [...pcbTraceIdsToDelete],
+          }
+          this._markDirty("PcbTraceRender")
+        }
+
+        this.root?.emit("autorouting:end", {
+          ...savedPhasePaths,
+          ...(computeCostSummary !== undefined ? { computeCostSummary } : {}),
+          type: "autorouting:end",
+          subcircuit_id: this.subcircuit_id,
+          componentDisplayName: this.getString(),
+          ...(routingPhasePlan.phaseName !== undefined
+            ? {
+                phaseName: routingPhasePlan.phaseName,
+                phaseStageIndex,
+                phaseStageCount,
+              }
+            : {}),
+          ...autoroutingMetadata,
+          simpleRouteJson: outputSimpleRouteJson,
+        })
+        if (acceptedTracePhase) {
+          // Let the normal render loop publish accepted copper before the next
+          // solver starts work. The routing async effect remains pending.
+          await new Promise<void>((resolve) => setTimeout(resolve, 0))
+        }
       } catch (error) {
         const { db } = this.root!
         // Record the error
@@ -2165,7 +2226,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           message: error instanceof Error ? error.message : String(error),
         })
 
+        const computeCostSummary = autorouter?.getComputeCostSummary?.()
         this.root?.emit("autorouting:error", {
+          ...(computeCostSummary !== undefined ? { computeCostSummary } : {}),
           type: "autorouting:error",
           subcircuit_id: this.subcircuit_id,
           componentDisplayName: this.getString(),
@@ -2195,7 +2258,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
 
     // Store the result
     this._asyncAutoroutingResult = {
-      output_pcb_traces: outputTraces as any,
+      output_pcb_traces: outputTraces,
       output_jumpers: outputJumpers,
       output_test_points: outputTestPoints,
       pcb_trace_ids_to_be_replaced: [...pcbTraceIdsToDelete],
@@ -2347,24 +2410,32 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       return
     }
 
-    if (!this._asyncAutoroutingResult) return
+    const autoroutingResult =
+      this._asyncAutoroutingResult ?? this._acceptedAutoroutingPhaseResult
+    if (
+      !autoroutingResult ||
+      autoroutingResult === this._renderedAutoroutingResult
+    )
+      return
     if (this._shouldUseTraceByTraceRouting()) return
 
-    const { db } = this.root!
-
-    if (this._asyncAutoroutingResult.output_simple_route_json) {
+    if (autoroutingResult.output_simple_route_json) {
       debug(
-        `[${this.getString()}] updating PCB traces from simple route json (${this._asyncAutoroutingResult.output_simple_route_json.traces?.length} traces)`,
+        `[${this.getString()}] updating PCB traces from simple route json (${autoroutingResult.output_simple_route_json.traces?.length} traces)`,
       )
       this._updatePcbTraceRenderFromSimpleRouteJson()
+      this._renderedAutoroutingResult = autoroutingResult
       return
     }
 
-    if (this._asyncAutoroutingResult.output_pcb_traces) {
+    if (autoroutingResult.output_pcb_traces) {
       debug(
-        `[${this.getString()}] updating PCB traces from ${this._asyncAutoroutingResult.output_pcb_traces.length} traces`,
+        `[${this.getString()}] updating PCB traces from ${autoroutingResult.output_pcb_traces.length} traces`,
       )
-      this._updatePcbTraceRenderFromPcbTraces()
+      this._renderedAutoroutingPcbTraceIds =
+        this._updatePcbTraceRenderFromPcbTraces(autoroutingResult)
+      this._renderedAutoroutingResult = autoroutingResult
+      this._acceptedAutoroutingPhaseResult = null
       return
     }
   }
@@ -2382,6 +2453,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     // Apply each routed trace to the corresponding circuit trace
     // const circuitTraces = this.selectAll("trace") as Trace[]
     for (const routedTrace of routedTraces) {
+      // SRJ names identify declared source connections. Copper geometry must
+      // not choose the intended owner when the routed endpoint is wrong.
+      const sourceConnectionId = routedTrace.connection_name
+      const sourceOwnerId = sourceConnectionId
+        ? (db.source_trace.get(sourceConnectionId)?.source_trace_id ??
+          db.source_net.get(sourceConnectionId)?.source_net_id)
+        : undefined
       const cjRoute = routedTrace.route.map((point) => {
         if (point.route_type !== "through_obstacle") return point
 
@@ -2404,7 +2482,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       const pcb_trace = db.pcb_trace.insert({
         subcircuit_id: this.subcircuit_id!,
         route: getCircuitJsonPcbTraceRoute(cjRoute as any),
-        // source_trace_id: circuitTrace.source_trace_id!,
+        source_trace_id: sourceOwnerId,
       })
       claimSrjAssignablePcbViasTraversedByRoute({
         db,
@@ -2431,16 +2509,19 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     }
   }
 
-  _updatePcbTraceRenderFromPcbTraces() {
+  _updatePcbTraceRenderFromPcbTraces(
+    autoroutingResult: GroupAutoroutingResult,
+  ) {
     const { output_pcb_traces, output_jumpers, pcb_trace_ids_to_be_replaced } =
-      this._asyncAutoroutingResult!
-    if (!output_pcb_traces) return
+      autoroutingResult
+    const emittedPcbTraceIds: PcbTraceId[] = []
+    if (!output_pcb_traces) return emittedPcbTraceIds
 
     const { db } = this.root!
-    const testPoints = this._asyncAutoroutingResult!.output_test_points
+    const testPoints = autoroutingResult.output_test_points
     if (testPoints?.length) {
       materializeRoutedTestPoints(db, testPoints, this.subcircuit_id!)
-      this._asyncAutoroutingResult!.output_test_points = []
+      autoroutingResult.output_test_points = []
     }
 
     // Delete any previously created traces
@@ -2468,7 +2549,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     deleteExistingPcbTracesReplacedBy({
       group: this,
       outputPcbTraces: output_pcb_traces,
-      pcbTraceIdsToReplace: pcb_trace_ids_to_be_replaced,
+      pcbTraceIdsToReplace: [
+        ...(pcb_trace_ids_to_be_replaced ?? []),
+        ...this._renderedAutoroutingPcbTraceIds,
+      ],
     })
 
     // Preserve one Circuit JSON via per physical same-net transition even when
@@ -2503,12 +2587,22 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         },
         subcircuit_id: this.subcircuit_id,
       })
+      const routeBeforeSourceOrientation = cjRoute
       cjRoute = ensureRouteStartsAtSourceTraceStart({
         db,
         route: cjRoute as PcbTrace["route"],
         routeThicknessMode: pcb_trace.route_thickness_mode,
         sourceTraceId: routeSourceTraceId,
       })
+      if (cjRoute !== routeBeforeSourceOrientation) {
+        Object.assign(
+          pcb_trace,
+          getReversedPcbTraceRouteIndices({
+            routePointCount: cjRoute.length,
+            trace: pcb_trace,
+          }),
+        )
+      }
       pcb_trace.route = cjRoute as typeof pcb_trace.route
 
       // Split traces at jumper locations (based on explicit jumper route markers)
@@ -2545,6 +2639,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             source_trace_id: sourceTraceId,
             route: circuitJsonSegment,
           })
+          emittedPcbTraceIds.push(insertedPcbTrace.pcb_trace_id)
           claimSrjAssignablePcbViasTraversedByRoute({
             db,
             pcbTrace: insertedPcbTrace,
@@ -2636,6 +2731,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         }
       }
     }
+    return emittedPcbTraceIds
   }
 
   doInitialSchematicComponentRender() {
@@ -2671,7 +2767,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     }
   }
 
-  _getSchematicLayoutMode(): "match-adapt" | "flex" | "grid" | "relative" {
+  _getSchematicLayoutMode(
+    layoutChildren = getSchematicLayoutChildren(this.children),
+  ): "match-adapt" | "flex" | "grid" | "relative" {
     const props = this._parsedProps as SubcircuitGroupProps
     const schAutoLayoutEnabled = props.schAutoLayoutEnabled ?? false
     if (props.schLayout?.layoutMode === "none") return "relative"
@@ -2691,11 +2789,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     // unless any direct layout child defines schX or schY.
     // Schematic primitives (e.g. schematictext) can have explicit coordinates
     // without opting the entire group out of auto layout.
-    const anyLayoutChildHasSchCoords = this.children.some((child) => {
-      const cProps = (child as any)._parsedProps
+    const anyLayoutChildHasSchCoords = layoutChildren.some((child) => {
+      const cProps = child._parsedProps
       const participatesInAutoLayout =
-        (child as any).source_component_id !== null ||
-        (child as any).source_group_id !== null
+        child.source_component_id !== null || child.source_group_id !== null
       return (
         participatesInAutoLayout &&
         (cProps?.schX !== undefined || cProps?.schY !== undefined)
@@ -2717,48 +2814,36 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
 
   doInitialSchematicLayout(): void {
     // The schematic_components are rendered in our children
-    if (this._parsedProps.showAsSchematicBox) {
+    const explicitMode = this._parsedProps.schLayout?.layoutMode
+    if (
+      this._parsedProps.showAsSchematicBox ||
+      explicitMode === "none" ||
+      explicitMode === "relative"
+    ) {
       this._insertSchematicBorder()
       return
     }
 
-    const hasAnySectionName = this.children.some(
-      (c) =>
-        c.source_component_id !== null &&
-        c._parsedProps?.schSectionName !== undefined,
-    )
-    const hasSections = hasAnySectionName
-    if (hasSections) {
-      this._doInitialSchematicLayoutSections()
-      this._insertSchematicBorder()
-      return
-    }
-
-    const schematicLayoutMode = this._getSchematicLayoutMode()
-
-    if (schematicLayoutMode === "match-adapt") {
-      this._doInitialSchematicLayoutMatchpack()
-    }
-    if (schematicLayoutMode === "grid") {
+    const layoutChildren = getSchematicLayoutChildren(this.children)
+    const hasSections = hasSchematicSections(layoutChildren)
+    const mode = this._getSchematicLayoutMode(layoutChildren)
+    if (!hasSections && mode === "grid") {
       this._doInitialSchematicLayoutGrid()
-    }
-    if (schematicLayoutMode === "flex") {
+    } else if (!hasSections && mode === "flex") {
       this._doInitialSchematicLayoutFlex()
+    } else if (
+      hasSections ||
+      mode === "match-adapt" ||
+      this.root!.db.schematic_sheet.list().length > 1
+    ) {
+      layoutSchematicGroupBySheet(this, layoutChildren)
     }
 
     this._insertSchematicBorder()
   }
 
-  _doInitialSchematicLayoutSections(): void {
-    Group_doInitialSchematicLayoutSections(this as any)
-  }
-
   _doInitialSchematicLayoutMatchAdapt(): void {
     Group_doInitialSchematicLayoutMatchAdapt(this as any)
-  }
-
-  _doInitialSchematicLayoutMatchpack(): void {
-    Group_doInitialSchematicLayoutMatchPack(this as any)
   }
 
   _doInitialSchematicLayoutGrid(): void {
@@ -3059,6 +3144,19 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     return autorouter.groupMode === "sequential-trace"
   }
 
+  /** Stores phase skew after routing and trace teardrops are complete. */
+  doInitialPcbDifferentialPairPhaseSkewRender(): void {
+    const { root } = this
+    if (!root || root.pcbDisabled || this.getTopLevelRenderable() !== this)
+      return
+    storePcbDifferentialPairPhaseSkew(root.db)
+  }
+
+  /** Recomputes stored phase skew when the routing phases run again. */
+  updatePcbDifferentialPairPhaseSkewRender(): void {
+    this.doInitialPcbDifferentialPairPhaseSkewRender()
+  }
+
   doInitialPcbDesignRuleChecks() {
     if (this.root?.pcbDisabled) return
     if (this._isLegacyAutorouterDisabled()) return
@@ -3088,6 +3186,21 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
 
       for (const [name, components] of immediateChildrenByName.entries()) {
         if (components.length <= 1) continue
+
+        // A public terminal may deliberately export a same-named local net.
+        // Require one of each and actual electrical connectivity, so unrelated
+        // objects and duplicate ports still receive the usual name error.
+        const publicPort = components.find((child) => child instanceof Port)
+        const localNet = components.find((child) => child instanceof Net)
+        if (
+          components.length === 2 &&
+          publicPort instanceof Port &&
+          localNet instanceof Net &&
+          publicPort._getSubcircuitConnectivityKey() &&
+          publicPort._getSubcircuitConnectivityKey() ===
+            localNet.subcircuit_connectivity_map_key
+        )
+          continue
 
         const sameNamedTraces = components.filter(
           (child): child is Trace => child instanceof Trace,

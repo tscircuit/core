@@ -30,18 +30,64 @@ test("A13 D0-D3 forbids drilled pads while retaining its clearance limitation", 
   expect(checkEachPcbPortConnectedToPcbTraces(dataChannel)).toEqual([])
   expect(checkViasInPads(json)).toEqual([])
 
-  // With these native dimensions, the inner RAM pads cannot escape without
-  // violating clearance or drilling a pad. Preserve that limit explicitly.
-  const padClearanceErrors = [
-    ...checkPadTraceClearance(json, { minClearance: 0.2 }),
-    ...checkViaPadClearance(json, { minClearance: 0.2 }),
+  // This negative fixture cannot escape the inner RAM pads at 0.2mm without
+  // drilling a pad. Repair leaves one trace-to-pad finding and up to three
+  // via-to-pad findings. Restrict them to these escapes and reject pad contact;
+  // the configured clearance remains 0.2mm, not a bound on known bad output.
+  const knownTraceClearanceLimitations = [
+    { component: "U200", pad: "BALL_E9", trace: "DRAM_D3" },
   ]
+  const knownViaClearanceLimitations = [
+    { component: "U200", pad: "BALL_E2", trace: "DRAM_D2" },
+    { component: "U200", pad: "BALL_F3", trace: "DRAM_D2" },
+    { component: "U200", pad: "BALL_E3", trace: "DRAM_D2" },
+  ]
+  const padClearanceErrors = checkPadTraceClearance(json, { minClearance: 0.2 })
+  const viaPadClearanceErrors = checkViaPadClearance(json, {
+    minClearance: 0.2,
+  })
   expect(padClearanceErrors.length).toBeGreaterThan(0)
-  expect(padClearanceErrors.length).toBeLessThanOrEqual(3)
+  expect(padClearanceErrors.length).toBeLessThanOrEqual(
+    knownTraceClearanceLimitations.length,
+  )
+  expect(viaPadClearanceErrors.length).toBeLessThanOrEqual(
+    knownViaClearanceLimitations.length,
+  )
   for (const clearanceError of padClearanceErrors) {
-    expect(clearanceError.actual_clearance).toBeGreaterThan(0)
+    const pad = circuit.db.pcb_smtpad.get(clearanceError.pcb_pad_id)!
+    const pcbPort = circuit.db.pcb_port.get(pad.pcb_port_id!)!
+    const sourcePort = circuit.db.source_port.get(pcbPort.source_port_id)!
+    const sourceComponent = circuit.db.source_component.get(
+      sourcePort.source_component_id!,
+    )!
+    const pcbTrace = circuit.db.pcb_trace.get(clearanceError.pcb_trace_id)!
+    const sourceTrace = circuit.db.source_trace.get(pcbTrace.source_trace_id!)!
+    expect(knownTraceClearanceLimitations).toContainEqual({
+      component: sourceComponent.name,
+      pad: sourcePort.name,
+      trace: sourceTrace.name!,
+    })
+  }
+  for (const clearanceError of viaPadClearanceErrors) {
+    const [viaId, padId] = clearanceError.pcb_pad_ids!
+    const via = circuit.db.pcb_via.get(viaId!)!
+    const pad = circuit.db.pcb_smtpad.get(padId!)!
+    const pcbPort = circuit.db.pcb_port.get(pad.pcb_port_id!)!
+    const sourcePort = circuit.db.source_port.get(pcbPort.source_port_id)!
+    const sourceComponent = circuit.db.source_component.get(
+      sourcePort.source_component_id!,
+    )!
+    const pcbTrace = circuit.db.pcb_trace.get(via.pcb_trace_id!)!
+    const sourceTrace = circuit.db.source_trace.get(pcbTrace.source_trace_id!)!
+    expect(knownViaClearanceLimitations).toContainEqual({
+      component: sourceComponent.name,
+      pad: sourcePort.name,
+      trace: sourceTrace.name!,
+    })
   }
   const otherPhysicalErrors = [
+    ...checkPadTraceClearance(json, { minClearance: 0 }),
+    ...checkViaPadClearance(json, { minClearance: 0 }),
     ...checkEachPcbTraceNonOverlapping(json, { minClearance: 0.2 }),
     ...checkViaTraceClearance(json, { minClearance: 0.2 }),
     ...checkTracesAreContiguous(json),

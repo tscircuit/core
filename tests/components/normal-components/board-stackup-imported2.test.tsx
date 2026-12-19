@@ -24,6 +24,7 @@ test("an imported FR-4 board resolves its construction", async () => {
         layer: "inner1",
         thickness: 0.0152,
         electrical_conductivity_s_per_m: 5.8e7,
+        rms_surface_roughness: 0.0014,
       },
     ]),
   })

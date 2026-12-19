@@ -14,6 +14,9 @@ export interface TscircuitElements {
   drccheck: Props.DrcCheckProps
   mountedboard: Props.MountedBoardProps
   panel: Props.PanelProps
+  paneltab: Props.PanelTabProps
+  paneltabkeepout: Props.PanelTabKeepoutProps
+  toolingrail: Props.ToolingrailProps
   subpanel: Props.SubpanelProps
   jumper: Props.JumperProps
   interconnect: Props.InterconnectProps
@@ -105,9 +108,6 @@ export interface TscircuitElements {
   copperpour: Props.CopperPourProps
   analogsimulation: Props.AnalogSimulationProps
   analogtransientsimulation: Props.AnalogTransientSimulationProps
-  analogdigitalstimulus: Props.AnalogDigitalStimulusProps
-  analogeyediagram: Props.AnalogEyeDiagramProps
-  ibismodel: Props.IbisModelProps
   analogdcoperatingpointsimulation: Props.AnalogDcOperatingPointSimulationProps
   analogdcsweepsimulation: Props.AnalogDcSweepSimulationProps
   analogacsweepsimulation: Props.AnalogAcSweepSimulationProps
