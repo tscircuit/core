@@ -422,9 +422,10 @@ export abstract class Renderable implements IRenderable {
           })
         }
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
+        const message = String(error)
         console.error(
-          `Async effect error in ${asyncEffect.phase} "${effectName}":\n${error.stack}`,
+          `Async effect error in ${asyncEffect.phase} "${effectName}":\n${error instanceof Error ? (error.stack ?? message) : message}`,
         )
         asyncEffect.complete = true
 
@@ -436,7 +437,7 @@ export abstract class Renderable implements IRenderable {
             effectName,
             componentDisplayName: this.getString(),
             phase: asyncEffect.phase,
-            error: error.toString(),
+            error: message,
           })
         }
       })
