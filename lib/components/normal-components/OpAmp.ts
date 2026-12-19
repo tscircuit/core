@@ -5,7 +5,28 @@ import {
 } from "@tscircuit/props"
 import type { SimulationOpAmp, SourceSimpleOpAmp } from "circuit-json"
 import { type BaseSymbolName, type Ftype } from "lib/utils/constants"
+import { symbols } from "schematic-symbols"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+import type { Port } from "../primitive-components/Port"
+
+const OPAMP_PIN_ALIASES = {
+  pin1: ["non_inverting_input"],
+  pin2: ["inverting_input"],
+  pin3: ["output"],
+  pin4: ["positive_supply", "vcc", "vdd"],
+  pin5: ["negative_supply", "vee", "vss", "gnd"],
+}
+
+// The powered symbol numbers its terminals differently from the unpowered one
+// (its output is terminal 4), so pins attach to terminals by role. This keeps
+// the pin numbers, and the footprint pads they use, the same for both symbols.
+const SYMBOL_PORT_LABEL_BY_PIN: Record<string, string> = {
+  pin1: "inp1",
+  pin2: "inp2",
+  pin3: "out",
+  pin4: "V+",
+  pin5: "V-",
+}
 
 export class OpAmp extends NormalComponent<typeof opampProps, OpAmpPinLabels> {
   getSchematicSymbolName(): BaseSymbolName {
@@ -34,33 +55,28 @@ export class OpAmp extends NormalComponent<typeof opampProps, OpAmpPinLabels> {
   }
 
   initPorts() {
-    const additionalAliases: Record<string, string[]> = {
-      pin1: ["non_inverting_input"],
-      pin2: ["inverting_input"],
-    }
-    const hasPowerSymbol = this.getSchematicSymbolName() === "opamp_with_power"
-
-    if (hasPowerSymbol) {
-      Object.assign(additionalAliases, {
-        pin4: ["output"],
-        pin5: ["positive_supply", "vcc", "vdd"],
-        pin3: ["negative_supply", "vee", "vss", "gnd"],
-      })
-    } else {
-      Object.assign(additionalAliases, {
-        pin3: ["output"],
-        pin4: ["positive_supply", "vcc", "vdd"],
-        pin5: ["negative_supply", "vee", "vss", "gnd"],
-      })
-    }
-
-    // opamp_with_power symbol (schematic-symbols >= 0.0.165): pin4=output, pin5=V+, pin3=V-
-    // opamp_no_power symbol: pin3=output, pin4=V+, pin5=V-
-    // pin4/pin5 always created so traces to positive_supply/negative_supply work on no-power variant
     super.initPorts({
       pinCount: 5,
-      additionalAliases,
+      additionalAliases: OPAMP_PIN_ALIASES,
+      ignoreSymbolPorts: true,
     })
+
+    const symbol = symbols[this._getSchematicSymbolNameOrThrow()]
+    if (!symbol) return
+
+    for (const port of this.selectAll<Port>("port")) {
+      if (port._getSymbolAncestor()) continue
+      const pinNumber = port._parsedProps.pinNumber
+      const symbolPortLabel = SYMBOL_PORT_LABEL_BY_PIN[`pin${pinNumber}`]
+      port.schematicSymbolPortDef =
+        symbol.ports.find((symbolPort) =>
+          symbolPort.labels.includes(symbolPortLabel),
+        ) ??
+        symbol.ports.find((symbolPort) =>
+          symbolPort.labels.includes(String(pinNumber)),
+        ) ??
+        null
+    }
   }
 
   doInitialSourceRender() {

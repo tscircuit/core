@@ -8,7 +8,7 @@ function getSourcePortName(circuit: RootCircuit, selector: string) {
   return circuit.db.source_port.get(port.source_port_id!)!.name
 }
 
-test("opamp supply pins move and vanish from the schematic when wired with traces", () => {
+test("opamp keeps its pin numbers whether the supply is wired with connections or traces", () => {
   const { circuit } = getTestFixture({ platform: { pcbDisabled: true } })
 
   circuit.add(
@@ -45,15 +45,16 @@ test("opamp supply pins move and vanish from the schematic when wired with trace
 
   circuit.render()
 
-  // Same aliases, different pin numbers (and footprint pads)
-  expect(getSourcePortName(circuit, ".U_CONNECTIONS > .output")).toBe("pin4")
-  expect(getSourcePortName(circuit, ".U_TRACES > .output")).toBe("pin3")
-  expect(getSourcePortName(circuit, ".U_CONNECTIONS > .positive_supply")).toBe(
-    "pin5",
-  )
-  expect(getSourcePortName(circuit, ".U_TRACES > .positive_supply")).toBe(
-    "pin4",
-  )
+  // Both wiring styles use the same pins, so the same footprint pads
+  for (const opamp of ["U_CONNECTIONS", "U_TRACES"]) {
+    expect(getSourcePortName(circuit, `.${opamp} > .output`)).toBe("pin3")
+    expect(getSourcePortName(circuit, `.${opamp} > .positive_supply`)).toBe(
+      "pin4",
+    )
+    expect(getSourcePortName(circuit, `.${opamp} > .negative_supply`)).toBe(
+      "pin5",
+    )
+  }
 
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })
