@@ -1,9 +1,9 @@
-import { composeCadModelRotation } from "lib/utils/cad/compose-cad-model-rotation"
-import { getFoldedCadComponentPlacement } from "lib/utils/cad/get-folded-cad-component-placement"
 import { cadmodelProps, point3 } from "@tscircuit/props"
 import type { CadModelProps } from "@tscircuit/props"
 import type { CadComponent } from "circuit-json"
 import { distance } from "circuit-json"
+import { composeCadModelRotation } from "lib/utils/cad/compose-cad-model-rotation"
+import { getFoldedCadComponentPlacement } from "lib/utils/cad/get-folded-cad-component-placement"
 import { constructAssetUrl } from "lib/utils/constructAssetUrl"
 import { decomposeTSR } from "transformation-matrix"
 import { z } from "zod"
@@ -51,8 +51,12 @@ export class CadModel extends PrimitiveComponent<typeof cadmodelProps> {
     // Get the accumulated rotation from the parent's global transform
     const parentTransform = parent._computePcbGlobalTransformBeforeLayout()
     const decomposedTransform = decomposeTSR(parentTransform)
-    const accumulatedRotation =
+    const preLayoutRotation =
       (decomposedTransform.rotation.angle * 180) / Math.PI
+    const accumulatedRotation =
+      pcb_component?.position_mode === "packed"
+        ? (pcb_component.rotation ?? preLayoutRotation)
+        : preLayoutRotation
 
     const sourceRotationOffset = props.pcbRotationOffset ?? props.rotationOffset
     const rotationOffset = rotation3.parse({ x: 0, y: 0, z: 0 })
