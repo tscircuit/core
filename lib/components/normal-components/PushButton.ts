@@ -9,7 +9,6 @@ import {
   type PassivePorts,
 } from "lib/utils/constants"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
-import { Port } from "../primitive-components/Port"
 import { symbols } from "schematic-symbols"
 
 export class PushButton extends NormalComponent<
@@ -31,18 +30,37 @@ export class PushButton extends NormalComponent<
   }
 
   override initPorts() {
+    // A custom drawing can use other pin numbers. A drawing without ports
+    // still needs the default pair, just like the built-in symbol.
+    const symbolPorts = this._getAllPortsFromChildren().filter(
+      (port) => port._getSymbolAncestor() !== null,
+    )
     super.initPorts({
-      pinCount: 2,
+      pinCount: symbolPorts.length ? 0 : 2,
       ignoreSymbolPorts: true,
     })
+
+    // React symbol children arrive after construction. Read the children
+    // again after initPorts to include new physical contacts.
+    const ports = this._getAllPortsFromChildren()
+    if (symbolPorts.length) {
+      for (const port of ports) {
+        if (!port._isPrimaryPort || symbolPorts.includes(port)) continue
+        port.inheritedSymbolPort = port
+          ._getPortsInternallyConnectedToThisPort()
+          .find((terminal) => symbolPorts.includes(terminal))
+      }
+      return
+    }
+
+    const pin1Port = ports.find((port) => port.props.pinNumber === 1)
+    if (!pin1Port) return
 
     const symbol = symbols[this._getSchematicSymbolNameOrThrow()]!
 
     const symPort1 = symbol.ports.find((p) => p.labels.includes("1"))
     const symPort2 = symbol.ports.find((p) => p.labels.includes("2"))
 
-    const ports = this.selectAll<Port>("port")
-    const pin1Port = ports.find((port) => port.props.pinNumber === 1)!
     pin1Port.schematicSymbolPortDef = symPort1!
 
     // Each symbol terminal has one physical owner. Other pads inherit that
@@ -56,6 +74,26 @@ export class PushButton extends NormalComponent<
       .sort((a, b) => (a.props.pinNumber ?? 0) - (b.props.pinNumber ?? 0))[0]
     if (secondTerminalPort) {
       secondTerminalPort.schematicSymbolPortDef = symPort2!
+    }
+  }
+
+  doInitialSchematicSymbolResize() {
+    if (this.root?.schematicDisabled || !this.props.symbol) return
+    const { db } = this.root!
+    // Renderable visits children first. Share the terminal's final schematic
+    // geometry after resize and rotation, keeping each pad's own source pin.
+    for (const port of this._getAllPortsFromChildren()) {
+      const terminal = port.inheritedSymbolPort
+      if (!terminal?.schematic_port_id || !port.schematic_port_id) continue
+      const drawing = db.schematic_port.get(terminal.schematic_port_id)
+      if (!drawing) continue
+      port.facingDirection = terminal.facingDirection
+      db.schematic_port.update(port.schematic_port_id, {
+        center: { ...drawing.center },
+        facing_direction: drawing.facing_direction,
+        side_of_component: drawing.side_of_component,
+        distance_from_component_edge: drawing.distance_from_component_edge,
+      })
     }
   }
 
