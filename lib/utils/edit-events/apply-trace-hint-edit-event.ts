@@ -6,14 +6,15 @@ export const applyTraceHintEditEvent = (
   circuitJson: AnyCircuitElement[],
   edit_event: EditTraceHintEvent,
 ): AnyCircuitElement[] => {
-  const existingTraceHint = su(circuitJson).pcb_trace_hint.get(
-    edit_event.pcb_trace_hint_id!,
-  )
+  const hintId = edit_event.pcb_trace_hint_id
+  // A new hint can omit its ID. In that case replace only the hint for this port.
+  const existingTraceHint =
+    hintId == null ? undefined : su(circuitJson).pcb_trace_hint.get(hintId)
 
   if (existingTraceHint) {
     // biome-ignore lint: Parameter reassignment
-    circuitJson = circuitJson.map((e: any) =>
-      e.pcb_trace_hint_id === edit_event.pcb_trace_hint_id
+    circuitJson = circuitJson.map((e) =>
+      e.type === "pcb_trace_hint" && e.pcb_trace_hint_id === hintId
         ? {
             ...e,
             route: edit_event.route,
