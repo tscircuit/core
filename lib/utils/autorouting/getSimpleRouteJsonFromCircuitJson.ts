@@ -444,15 +444,90 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     ])
     .concat(board?.outline ?? [])
 
-  const boardBounds =
-    board && !board.outline
+  const obstacleBounds =
+    obstacles.length > 0
       ? {
-          minX: board.center.x - board.width! / 2,
-          maxX: board.center.x + board.width! / 2,
-          minY: board.center.y - board.height! / 2,
-          maxY: board.center.y + board.height! / 2,
+          minX: Math.min(...obstacles.map((o) => o.center.x - o.width / 2)),
+          maxX: Math.max(...obstacles.map((o) => o.center.x + o.width / 2)),
+          minY: Math.min(...obstacles.map((o) => o.center.y - o.height / 2)),
+          maxY: Math.max(...obstacles.map((o) => o.center.y + o.height / 2)),
         }
       : undefined
+
+  const outlineBounds =
+    board?.outline && board.outline.length > 0
+      ? {
+          minX: Math.min(...board.outline.map((p) => p.x)),
+          maxX: Math.max(...board.outline.map((p) => p.x)),
+          minY: Math.min(...board.outline.map((p) => p.y)),
+          maxY: Math.max(...board.outline.map((p) => p.y)),
+        }
+      : undefined
+
+  const hasFiniteOutlineBounds =
+    outlineBounds !== undefined &&
+    Number.isFinite(outlineBounds.minX) &&
+    Number.isFinite(outlineBounds.maxX) &&
+    Number.isFinite(outlineBounds.minY) &&
+    Number.isFinite(outlineBounds.maxY)
+
+  const obstaclesFitInsideOutline =
+    obstacleBounds === undefined ||
+    (outlineBounds !== undefined &&
+      obstacleBounds.minX > outlineBounds.minX &&
+      obstacleBounds.maxX < outlineBounds.maxX &&
+      obstacleBounds.minY > outlineBounds.minY &&
+      obstacleBounds.maxY < outlineBounds.maxY)
+
+  const boardHasCutouts = db.pcb_cutout.list().length > 0
+
+  const hasFiniteBoardSize =
+    board != null &&
+    board.width != null &&
+    board.height != null &&
+    Number.isFinite(board.width) &&
+    Number.isFinite(board.height)
+
+  const outlineMatchesBoardSize =
+    board != null &&
+    board.width != null &&
+    board.height != null &&
+    outlineBounds !== undefined &&
+    Math.abs(outlineBounds.maxX - outlineBounds.minX - board.width) < 0.01 &&
+    Math.abs(outlineBounds.maxY - outlineBounds.minY - board.height) < 0.01
+
+  const roundedCornerPointCount =
+    outlineBounds && board?.outline
+      ? board.outline.filter(
+          (p) =>
+            p.x > outlineBounds.minX &&
+            p.x < outlineBounds.maxX &&
+            p.y > outlineBounds.minY &&
+            p.y < outlineBounds.maxY,
+        ).length
+      : 0
+
+  const useOutlineBounds =
+    hasFiniteOutlineBounds &&
+    !boardHasCutouts &&
+    obstaclesFitInsideOutline &&
+    outlineMatchesBoardSize &&
+    roundedCornerPointCount >= 4
+
+  const boardBounds = !board
+    ? undefined
+    : useOutlineBounds
+      ? outlineBounds
+      : board.outline && board.outline.length > 0
+        ? undefined
+        : hasFiniteBoardSize
+          ? {
+              minX: board.center.x - board.width! / 2,
+              maxX: board.center.x + board.width! / 2,
+              minY: board.center.y - board.height! / 2,
+              maxY: board.center.y + board.height! / 2,
+            }
+          : undefined
 
   let bounds: { minX: number; maxX: number; minY: number; maxY: number }
 
