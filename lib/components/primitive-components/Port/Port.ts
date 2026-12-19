@@ -219,6 +219,20 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       return false
     }
 
+    // A custom <symbol> that declares its own ports defines the schematic
+    // terminals, matching initPorts. A pin it omits (e.g. an extra NC pad)
+    // keeps its source and PCB port but gets no generic box position.
+    const customSymbol = parentNormalComponent?.children.find(
+      (child: PrimitiveComponent) => child.componentName === "Symbol",
+    )
+    if (
+      !this._getSymbolAncestor() &&
+      customSymbol &&
+      customSymbol.selectAll("port").length > 0
+    ) {
+      return false
+    }
+
     const parentBoxDim = parentNormalComponent?._getSchematicBoxDimensions()
     if (parentBoxDim && this._parsedProps.pinNumber !== undefined) {
       const localPortPosition = parentBoxDim.getPortPositionByPinNumber(
