@@ -65,7 +65,7 @@ export const getNetNameFromSourcePorts = (
         ownerName,
         label: `${ownerName}_${sourcePort.name}`,
         ownerPinCount: sourcePort.source_component_id
-          ? pinCountByComponentId.get(sourcePort.source_component_id) ?? 0
+          ? (pinCountByComponentId.get(sourcePort.source_component_id) ?? 0)
           : 0,
       }
     })
