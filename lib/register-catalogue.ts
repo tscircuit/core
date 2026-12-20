@@ -1,5 +1,4 @@
 import * as Components from "./components"
-import { datasheetBlocks } from "./components/primitive-components/Datasheet/blocks"
 import { extendCatalogue } from "./fiber/catalogue"
 
 // Register all components, generally you don't need to manually
@@ -10,7 +9,23 @@ extendCatalogue(Components)
 // Aliases (only when class name is different than the name of the component)
 extendCatalogue({
   "datasheet.document": Components.DatasheetDocumentComponent,
-  ...datasheetBlocks,
+  "datasheet.page": Components.DatasheetPage,
+  "datasheet.region": Components.DatasheetRegion,
+  "datasheet.section": Components.DatasheetSection,
+  "datasheet.header": Components.DatasheetHeader,
+  "datasheet.group": Components.DatasheetGroup,
+  "datasheet.columns": Components.DatasheetColumns,
+  "datasheet.contents": Components.DatasheetContents,
+  "datasheet.p": Components.DatasheetParagraph,
+  "datasheet.code": Components.DatasheetCode,
+  "datasheet.list": Components.DatasheetList,
+  "datasheet.links": Components.DatasheetLinks,
+  "datasheet.equation": Components.DatasheetEquation,
+  "datasheet.table": Components.DatasheetTable,
+  "datasheet.image": Components.DatasheetImage,
+  "datasheet.schematic": Components.DatasheetSchematic,
+  "datasheet.plot": Components.DatasheetPlot,
+  "datasheet.pinout": Components.DatasheetPinout,
   "datasheet.pinstate": Components.DatasheetPinState,
   "assembly.drawing.dimension": Components.AssemblyDrawingDimension,
   "assembly.drawing.explosionview": Components.AssemblyDrawingExplosionView,

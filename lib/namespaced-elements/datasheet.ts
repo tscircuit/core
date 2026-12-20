@@ -1,22 +1,22 @@
 import type { DatasheetPropsInput } from "@tscircuit/props"
 import type { FunctionComponent } from "react"
-import type { BlockTag } from "../components/primitive-components/Datasheet/blocks"
 import { createNamespacedElement } from "./create-namespaced-element"
 
-function element<Tag extends keyof DatasheetPropsInput>(tag: Tag) {
+type DatasheetElement<Tag extends keyof DatasheetPropsInput> =
+  FunctionComponent<DatasheetPropsInput[Tag]>
+
+function element<Tag extends keyof DatasheetPropsInput>(
+  tag: Tag,
+): DatasheetElement<Tag> {
   return createNamespacedElement<DatasheetPropsInput[Tag]>(`datasheet.${tag}`)
 }
 
 /** Named reference marker consumed in the context of a paragraph. */
-export function DatasheetReference(_props: DatasheetPropsInput["ref"]): never {
+export const DatasheetReference: DatasheetElement<"ref"> = () => {
   throw new Error("Place ds.ref inside ds.p")
 }
 
-type DatasheetTag = BlockTag | "document" | "ref" | "pinstate"
-
-export const datasheet: {
-  [Tag in DatasheetTag]: FunctionComponent<DatasheetPropsInput[Tag]>
-} = {
+export const datasheet = {
   document: element("document"),
   page: element("page"),
   region: element("region"),
