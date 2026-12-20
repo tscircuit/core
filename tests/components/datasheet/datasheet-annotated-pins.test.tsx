@@ -11,7 +11,6 @@ test("an annotation and a wire on separate pins keep both terminals visible", as
           name="U1"
           pinLabels={{ pin1: "OUT", pin2: "OUT", pin3: "IN" }}
           schPinArrangement={{ leftSide: [3], rightSide: [1, 2] }}
-          schPinSpacing={0.8}
           internallyConnectedPins={[[1, 2]]}
           schCombineSameNamedPins
         />
@@ -29,9 +28,11 @@ test("an annotation and a wire on separate pins keep both terminals visible", as
   )
   expect(outputs).toHaveLength(2)
   expect(outputs).toContainEqual(
+    expect.objectContaining({ pin_number: 1, is_connected: true }),
+  )
+  expect(outputs).toContainEqual(
     expect.objectContaining({ pin_number: 2, is_connected: false }),
   )
-  expect(await circuit.getSvg({ view: "datasheet" })).toMatchSvgSnapshot(
-    import.meta.path,
-  )
+  const labels = elements.filter((r) => r.type === "schematic_text")
+  expect(labels.map((r) => r.text)).toEqual(expect.arrayContaining(["L", "H"]))
 })

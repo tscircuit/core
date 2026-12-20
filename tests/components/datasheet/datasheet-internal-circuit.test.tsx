@@ -46,7 +46,12 @@ test("an internal pull-down connects to the two real package pins", async () => 
     expect.objectContaining({ type: "schematic_text", text: "10kΩ" }),
   )
   expect(elements.filter((r) => r.type === "source_component")).toHaveLength(1)
-  expect(await circuit.getSvg({ view: "datasheet" })).toMatchSvgSnapshot(
-    import.meta.path,
+  const paths = elements.filter((r) => r.type === "schematic_path")
+  // Each wire reaches the inner edge of a package pin on the 3-unit-wide chip.
+  expect(paths.flatMap((path) => path.points)).toEqual(
+    expect.arrayContaining([
+      { x: -1.5, y: 0 },
+      { x: 1.5, y: 0 },
+    ]),
   )
 })

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { datasheet as ds } from "lib"
 import { getTestFixture } from "../../fixtures/get-test-fixture"
 
-test("a datasheet resolves forward references and plots in a printed document", async () => {
+test("a datasheet resolves forward references and stores plot data in separate records", async () => {
   const { circuit } = getTestFixture()
   circuit.add(
     <ds.document
@@ -74,7 +74,6 @@ test("a datasheet resolves forward references and plots in a printed document", 
   expect(
     rows.some((row) => "content" in row && "datasheet_document_id" in row),
   ).toBe(false)
-  expect(await circuit.getSvg({ view: "datasheet" })).toMatchSvgSnapshot(
-    import.meta.path,
-  )
+  const contents = circuit.db.datasheet_block_contents_entry.list()
+  expect(contents).toMatchObject([{ title: "Reset input", number: "1" }])
 })

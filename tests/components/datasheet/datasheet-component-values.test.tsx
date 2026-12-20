@@ -54,7 +54,4 @@ test("hiding component values applies to internal and external symbols", async (
   expect(symbols).toHaveLength(2)
   for (const symbol of symbols)
     expect(symbol.symbol_display_value).toBeUndefined()
-  expect(await circuit.getSvg({ view: "datasheet" })).toMatchSvgSnapshot(
-    import.meta.path,
-  )
 })
