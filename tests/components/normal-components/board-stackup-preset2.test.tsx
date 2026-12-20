@@ -17,7 +17,7 @@ test("jlcpcb_standard resolves the sourced JLC04161H-3313 construction", async (
   expect(stackup.pcb_board_id).toBe(
     circuit.db.pcb_board.list()[0]!.pcb_board_id,
   )
-  expect(stackup.layers).toHaveLength(7)
-  expect(stackup.layers[1]).toMatchObject({ material_name: "3313 RC57%" })
+  expect(stackup.layers).toHaveLength(9)
+  expect(stackup.layers[2]).toMatchObject({ material_name: "3313 RC57%" })
   expect(circuit.db.pcb_placement_error.list()).toHaveLength(0)
 })
