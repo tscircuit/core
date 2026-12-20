@@ -23,5 +23,6 @@ export function getReadablePcbFoldIssueMessage(
   const reason = reasons[issue.code]
   if (!issue.bendId) return reason
   const bend = bends.find((bend) => bend.pcb_bend_id === issue.bendId)
-  return `${reason} ${bend?.name ?? "unnamed bend"}`
+  const bendName = bend?.name?.trim()
+  return `${reason} ${bendName || "unnamed bend"}`
 }

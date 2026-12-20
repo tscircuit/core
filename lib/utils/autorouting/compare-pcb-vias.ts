@@ -34,8 +34,10 @@ export function pcbViasSharePhysicalHole(
     return false
   }
 
-  const firstPcbViaLayers = firstPcbVia.layers.toSorted()
-  const secondPcbViaLayers = secondPcbVia.layers.toSorted()
+  const firstPcbViaLayers = Array.from(new Set(firstPcbVia.layers ?? [])).sort()
+  const secondPcbViaLayers = Array.from(
+    new Set(secondPcbVia.layers ?? []),
+  ).sort()
   return (
     Math.abs(firstPcbVia.x - secondPcbVia.x) <=
       PCB_VIA_PHYSICAL_MATCH_TOLERANCE_MM &&

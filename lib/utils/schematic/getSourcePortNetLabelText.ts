@@ -65,7 +65,7 @@ export const getNetNameFromSourcePorts = (
         ownerName,
         label: `${ownerName}_${sourcePort.name}`,
         ownerPinCount: sourcePort.source_component_id
-          ? (pinCountByComponentId.get(sourcePort.source_component_id) ?? 0)
+          ? pinCountByComponentId.get(sourcePort.source_component_id) ?? 0
           : 0,
       }
     })
@@ -90,8 +90,9 @@ export const getNetNameFromSourcePorts = (
       firstCandidate.sourcePort.pin_number ?? Number.POSITIVE_INFINITY
     const secondPinNumber =
       secondCandidate.sourcePort.pin_number ?? Number.POSITIVE_INFINITY
-    const pinNumberDifference = firstPinNumber - secondPinNumber
-    if (pinNumberDifference !== 0) return pinNumberDifference
+    if (firstPinNumber !== secondPinNumber) {
+      return firstPinNumber - secondPinNumber
+    }
 
     return compareNamesAlphanumerically(
       firstCandidate.sourcePort.name,

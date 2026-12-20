@@ -6,6 +6,7 @@ export const getDescendantSubcircuitIds = (
 ): string[] => {
   const groups = db.source_group.list()
   const result: string[] = []
+  const visited = new Set<string>([root_subcircuit_id])
 
   // Function to recursively find all subcircuit IDs under a parent
   const findDescendants = (parentId: string) => {
@@ -16,7 +17,8 @@ export const getDescendantSubcircuitIds = (
 
     // Add each child's subcircuit_id to the result and recursively find their descendants
     for (const child of children) {
-      if (child.subcircuit_id) {
+      if (child.subcircuit_id && !visited.has(child.subcircuit_id)) {
+        visited.add(child.subcircuit_id)
         result.push(child.subcircuit_id)
         findDescendants(child.subcircuit_id)
       }

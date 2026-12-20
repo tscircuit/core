@@ -8,12 +8,17 @@ const SRJ_POINT_POSITION_TOLERANCE_MM = 1e-6
  * Inputs are physical points in the board-world frame (+X right, +Y top),
  * with coordinates in millimeters. Position and layer are intentionally ignored.
  */
+const hasNonEmptyPointId = (
+  point: SingleLayerConnectionPoint,
+): point is SingleLayerConnectionPoint & { pointId: string } =>
+  typeof point.pointId === "string" && point.pointId.length > 0
+
 export const srjPointsHaveSamePointId = (
   first: SingleLayerConnectionPoint,
   second: SingleLayerConnectionPoint,
 ): boolean =>
-  first.pointId !== undefined &&
-  second.pointId !== undefined &&
+  hasNonEmptyPointId(first) &&
+  hasNonEmptyPointId(second) &&
   first.pointId === second.pointId
 
 /**
@@ -41,6 +46,6 @@ export const srjPointsReferToSameEndpoint = (
   first: SingleLayerConnectionPoint,
   second: SingleLayerConnectionPoint,
 ): boolean =>
-  first.pointId !== undefined && second.pointId !== undefined
+  hasNonEmptyPointId(first) && hasNonEmptyPointId(second)
     ? srjPointsHaveSamePointId(first, second)
     : srjPointsHaveSameBoardPositionAndLayer(first, second)
