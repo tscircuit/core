@@ -49,14 +49,9 @@ export function resolveAxis(axis: AxisInput, values: number[]) {
     }
   }
   if (!ticks || ticks.length < 2) ticks = [...domain]
-  if (
-    ticks.some(
-      (n, i) => n < domain[0] || n > domain[1] || (i > 0 && n <= ticks[i - 1]),
-    )
-  ) {
+  if (!axis.domain && ticks.some((n) => n < domain[0] || n > domain[1]))
     throw new Error(
-      `Ticks on "${axis.label}" must increase within the axis limits`,
+      `Ticks on "${axis.label}" exceed the calculated axis limits`,
     )
-  }
   return { label: axis.label, domain, ticks }
 }

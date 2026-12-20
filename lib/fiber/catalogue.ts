@@ -9,6 +9,7 @@ export type Instance = {
 export interface Catalogue {
   [name: string]: {
     new (...args: any): Instance
+    readonly handlesOwnChildren?: boolean
   }
 }
 

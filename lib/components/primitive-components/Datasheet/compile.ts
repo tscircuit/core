@@ -1,16 +1,17 @@
+import type { DatasheetProps } from "@tscircuit/props"
 import type {
   DatasheetBlock,
   DatasheetBlockContentsEntry,
   DatasheetSchematicElement,
   DatasheetDocument,
 } from "circuit-json"
-import { DatasheetBlockComponent } from "./DatasheetBlockComponent"
+import { InvalidProps } from "../../../errors/InvalidProps"
+import { type Block, isDatasheetBlock } from "./blocks"
 import type { DatasheetDocumentComponent } from "./DatasheetDocumentComponent"
 import { inlineRuns, type PendingRef } from "./inline"
 import { resolveAxis } from "./resolve-axis"
 import { DatasheetSchematicCircuit } from "./DatasheetSchematicCircuit"
 
-export type DatasheetBlockTag = DatasheetBlockComponent["_parsedProps"]["tag"]
 type OutlineEntry = Pick<
   DatasheetBlockContentsEntry,
   "title" | "level" | "number" | "target_datasheet_block_id"
@@ -38,8 +39,26 @@ function schematicRows(
     element,
   }))
 }
+
+function regionBlock(
+  region: DatasheetProps["region"],
+  position: Position,
+  id: string,
+): DatasheetBlock {
+  return {
+    ...position,
+    type: "datasheet_block_region",
+    datasheet_block_region_id: id,
+    min_x: region.minX,
+    min_y: region.minY,
+    width: region.width,
+    height: region.height,
+    framed: region.framed,
+  }
+}
+
 function lower(
-  { tag, input: p }: DatasheetBlockComponent["_parsedProps"],
+  { tag, _parsedProps: p }: Block,
   position: Position,
   id: string,
   details: DatasheetBlock[],
@@ -74,18 +93,8 @@ function lower(
         running_title: p.runningTitle,
       }
     }
-    case "region": {
-      return {
-        ...position,
-        type: "datasheet_block_region",
-        datasheet_block_region_id: id,
-        min_x: p.minX,
-        min_y: p.minY,
-        width: p.width,
-        height: p.height,
-        framed: p.framed,
-      }
-    }
+    case "region":
+      return regionBlock(p, position, id)
     case "section": {
       return {
         ...position,
@@ -257,15 +266,12 @@ function lower(
       }
     }
     case "pinout": {
-      const pinNumbers = new Set(p.pins.map(([pin]) => pin))
-      if (pinNumbers.size !== p.pins.length)
-        throw new Error(`Duplicate pin number in pinout "${p.caption}"`)
       p.pins.forEach(
         ([pin_number, pin_name, electrical_type, description], order) =>
           details.push({
             ...child(order),
             type: "datasheet_block_pin",
-            datasheet_block_pin_id: id + "/pin/" + pin_number,
+            datasheet_block_pin_id: id + "/pin/" + order,
             pin_number,
             pin_name,
             electrical_type,
@@ -376,14 +382,29 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
   const counters = { table: 0, figure: 0, equation: 0 }
   const sectionPath: number[] = []
   function walk(
-    parent: DatasheetDocumentComponent | DatasheetBlockComponent,
+    parent: DatasheetDocumentComponent | Block,
     parentLevel: number,
     parentId?: string,
   ) {
     for (const [order, child] of parent.children.entries()) {
-      if (!(child instanceof DatasheetBlockComponent))
+      if (!isDatasheetBlock(child)) {
+        if (child._parsedProps.error instanceof InvalidProps)
+          throw child._parsedProps.error
         throw new Error(`Unexpected ${child.componentName} inside ds.document`)
-      const { tag, input } = child._parsedProps
+      }
+      const { tag, _parsedProps: input } = child
+      const position: Position = {
+        datasheet_document_id: id,
+        parent_datasheet_block_id: parentId,
+        order,
+      }
+      // The region shorthand emits the same records as an enclosing ds.region.
+      if ("region" in input && input.region) {
+        const regionId = `${id}/block/${++blockIndex}`
+        records.push(regionBlock(input.region, position, regionId))
+        position.parent_datasheet_block_id = regionId
+        position.order = 0
+      }
       blockIndex++
       const { name } = input
       // Slashes delimit encoded segments, even when authors use punctuation
@@ -394,13 +415,8 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
           : `${id}/named/${encodeURIComponent(name)}`
       const details: DatasheetBlock[] = []
       const block = lower(
-        child._parsedProps,
-        {
-          datasheet_document_id: id,
-          parent_datasheet_block_id: parentId,
-          order,
-          name,
-        },
+        child,
+        { ...position, name },
         blockId,
         details,
         refs,

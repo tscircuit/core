@@ -1,3 +1,4 @@
+import { internalCircuitProps } from "@tscircuit/props"
 import { createElement } from "react"
 import { symbols, type SchSymbol, type TextPrimitive } from "schematic-symbols"
 import type { Point, SchematicPort } from "circuit-json"
@@ -20,6 +21,9 @@ export function Chip_drawInternalCircuit(chip: Chip) {
     !chip.schematic_component_id
   )
     return
+  const { children, schPackageOutlineStyle } = internalCircuitProps.parse(
+    definition.props,
+  )
   const db = chip.root!.db
   const outer = db.schematic_component.get(chip.schematic_component_id)!
   const terminals = db.schematic_port.list({
@@ -41,7 +45,7 @@ export function Chip_drawInternalCircuit(chip: Chip) {
   const inner = new Circuit({ platform: { pcbDisabled: true } })
   inner.showSchematicComponentValues = chip.root!.showSchematicComponentValues
   const scope = createInstanceFromReactElement(
-    createElement("group", { subcircuit: true }, definition.props.children),
+    createElement("group", { subcircuit: true }, children),
   )
   scope.add(boundary)
   inner.add(scope)
@@ -123,7 +127,7 @@ export function Chip_drawInternalCircuit(chip: Chip) {
         is_dashed: false,
         stroke_width: 0.023,
       })
-    if (definition.props.schPackageOutlineStyle === "pins_only") {
+    if (schPackageOutlineStyle === "pins_only") {
       db.schematic_component.update(outer.schematic_component_id, {
         is_box_with_pins: false,
       })

@@ -1,4 +1,5 @@
 import * as Components from "./components"
+import { datasheetBlocks } from "./components/primitive-components/Datasheet/blocks"
 import { extendCatalogue } from "./fiber/catalogue"
 
 // Register all components, generally you don't need to manually
@@ -9,7 +10,7 @@ extendCatalogue(Components)
 // Aliases (only when class name is different than the name of the component)
 extendCatalogue({
   "datasheet.document": Components.DatasheetDocumentComponent,
-  "datasheet.block": Components.DatasheetBlockComponent,
+  ...datasheetBlocks,
   "datasheet.pinstate": Components.DatasheetPinState,
   "assembly.drawing.dimension": Components.AssemblyDrawingDimension,
   "assembly.drawing.explosionview": Components.AssemblyDrawingExplosionView,
