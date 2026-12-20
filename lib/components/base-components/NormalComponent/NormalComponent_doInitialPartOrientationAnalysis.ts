@@ -265,6 +265,7 @@ const analyzeSupplierPartOrientation = async ({
       fetchPartCircuitJsonWithoutDatasheet(partsEngine.fetchPartCircuitJson!, {
         supplierPartNumber: supplierPartCandidate.supplierPartNumber,
         platformFetch: component.root?.platform?.platformFetch,
+        localCacheEngine: component.root?.platform?.localCacheEngine,
       }),
     )
     if (!supplierCircuitJson?.length) {
