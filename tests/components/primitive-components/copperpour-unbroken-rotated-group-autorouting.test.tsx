@@ -75,9 +75,9 @@ test("unbroken copperpour inside a rotated group transforms its autorouter obsta
   expect(Math.min(...vertices.map((vertex) => vertex.x))).toBeCloseTo(-1.4, 1)
   expect(Math.max(...vertices.map((vertex) => vertex.x))).toBeCloseTo(1.4, 1)
   // The detoured trace clips the pour's lower edge for clearance.
-  expect(Math.min(...vertices.map((vertex) => vertex.y))).toBeGreaterThanOrEqual(
-    1.5,
-  )
+  expect(
+    Math.min(...vertices.map((vertex) => vertex.y)),
+  ).toBeGreaterThanOrEqual(1.5)
   expect(Math.min(...vertices.map((vertex) => vertex.y))).toBeLessThan(2)
   expect(Math.max(...vertices.map((vertex) => vertex.y))).toBeCloseTo(4.5, 1)
 
