@@ -12,6 +12,20 @@ export function computeLineRectIntersection(params: {
   rectHeight: number
 }): { x: number; y: number } | null {
   const { lineStart, lineEnd, rectCenter, rectWidth, rectHeight } = params
+  if (
+    !Number.isFinite(lineStart.x) ||
+    !Number.isFinite(lineStart.y) ||
+    !Number.isFinite(lineEnd.x) ||
+    !Number.isFinite(lineEnd.y) ||
+    !Number.isFinite(rectCenter.x) ||
+    !Number.isFinite(rectCenter.y) ||
+    !Number.isFinite(rectWidth) ||
+    !Number.isFinite(rectHeight) ||
+    rectWidth < 0 ||
+    rectHeight < 0
+  ) {
+    return null
+  }
   // Calculate rectangle edges
   const left = rectCenter.x - rectWidth / 2
   const right = rectCenter.x + rectWidth / 2

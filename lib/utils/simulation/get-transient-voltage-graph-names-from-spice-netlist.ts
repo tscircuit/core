@@ -6,12 +6,19 @@ export function getTransientVoltageGraphNamesFromSpiceNetlist(
   const graphNames: string[] = []
 
   for (const printStatement of spiceNetlist.printStatements) {
-    const match = printStatement.match(/^\.PRINT\s+TRAN\s+(.+)$/i)
+    const match = printStatement.trim().match(/^\.PRINT\s+TRAN\s+(.+)$/i)
     if (!match) continue
 
-    for (const voltageExpression of match[1].match(/V\(([^)]+)\)/g) ?? []) {
-      const nodeList = voltageExpression.slice(2, -1)
-      graphNames.push(nodeList.replace(",", "-"))
+    for (const voltageMatch of match[1].matchAll(
+      /(?:^|[\s,+*/(-])V\(([^)]+)\)/gi,
+    )) {
+      const nodes = voltageMatch[1]
+        .split(",")
+        .map((node) => node.trim())
+        .filter((node) => node.length > 0)
+      if (nodes.length > 0) {
+        graphNames.push(nodes.join("-"))
+      }
     }
   }
 

@@ -11,6 +11,18 @@ export function computeLineCircleIntersection(params: {
   circleRadius: number
 }): { x: number; y: number } | null {
   const { lineStart, lineEnd, circleCenter, circleRadius } = params
+  if (
+    !Number.isFinite(lineStart.x) ||
+    !Number.isFinite(lineStart.y) ||
+    !Number.isFinite(lineEnd.x) ||
+    !Number.isFinite(lineEnd.y) ||
+    !Number.isFinite(circleCenter.x) ||
+    !Number.isFinite(circleCenter.y) ||
+    !Number.isFinite(circleRadius) ||
+    circleRadius < 0
+  ) {
+    return null
+  }
   // Translate to origin at circle center
   const x1 = lineStart.x - circleCenter.x
   const y1 = lineStart.y - circleCenter.y
@@ -25,6 +37,7 @@ export function computeLineCircleIntersection(params: {
   // Line: (x, y) = (x1, y1) + t * (dx, dy) where 0 <= t <= 1
   // Circle: x^2 + y^2 = r^2
   const a = dx * dx + dy * dy
+  if (a === 0 || !Number.isFinite(a)) return null
   const b = 2 * (x1 * dx + y1 * dy)
   const c = x1 * x1 + y1 * y1 - circleRadius * circleRadius
 

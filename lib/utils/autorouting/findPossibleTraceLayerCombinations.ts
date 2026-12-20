@@ -41,8 +41,12 @@ const findPossibleTraceLayerCombinationsRecursive = (
   layer_path: string[],
 ): CandidateTraceLayerCombination[] => {
   const candidates: CandidateTraceLayerCombination[] = []
+  if (hints.length === 0) return []
   if (layer_path.length === 0) {
-    const starting_layers = hints[0].layers!
+    const starting_layers = hints[0].layers ?? layerSelectionPreference
+    if (hints.length === 1) {
+      return starting_layers.map((layer) => ({ layer_path: [layer] }))
+    }
     for (const layer of starting_layers) {
       candidates.push(
         ...findPossibleTraceLayerCombinationsRecursive(
@@ -55,7 +59,6 @@ const findPossibleTraceLayerCombinationsRecursive = (
     return candidates
   }
 
-  if (hints.length === 0) return []
   const current_hint = hints[0]
   const is_possibly_via = current_hint.via || current_hint.optional_via
   const last_layer = layer_path[layer_path.length - 1]

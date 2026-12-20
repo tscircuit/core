@@ -11,7 +11,10 @@ export function isMatchingPathSelector(
   component: PrimitiveComponent,
   selector: string,
 ): boolean {
-  const selectorParts = selector.split(/\> /g).map((part) => part.trim())
+  const selectorParts = selector.split(/\s*>\s*/g).map((part) => part.trim())
+  if (selectorParts.length === 0 || selectorParts.some((part) => !part)) {
+    return false
+  }
   let currentComponent: PrimitiveComponent | null = component
 
   // Iterate through selector parts from right to left
