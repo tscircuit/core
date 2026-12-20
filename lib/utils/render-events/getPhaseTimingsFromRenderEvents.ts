@@ -33,8 +33,10 @@ export const getPhaseTimingsFromRenderEvents = (
 
     // For end events, find matching start event and calculate duration
     if (eventType === "end") {
-      const startEvent = startEvents.get(`${phase}:${event.renderId}`)
+      const key = `${phase}:${event.renderId}`
+      const startEvent = startEvents.get(key)
       if (startEvent) {
+        startEvents.delete(key)
         const duration = event.createdAt - startEvent.createdAt
         phaseTimings[phase] = (phaseTimings[phase] || 0) + duration
       }

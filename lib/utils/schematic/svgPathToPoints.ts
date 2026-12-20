@@ -17,7 +17,9 @@ function sampleCurveSegment(
 ): Point[] {
   const commander = new SVGPathCommander(segmentPath)
   const length = commander.getTotalLength()
-  const numSamples = Math.max(2, Math.ceil(length * samplesPerUnit))
+  const safeSamplesPerUnit =
+    Number.isFinite(samplesPerUnit) && samplesPerUnit > 0 ? samplesPerUnit : 10
+  const numSamples = Math.max(2, Math.ceil(length * safeSamplesPerUnit))
 
   const points: Point[] = []
   // Start from 1 to skip the start point (already added by previous segment)
@@ -53,6 +55,9 @@ export function svgPathToPoints(
   let currentY = 0
   let subpathStartX = 0
   let subpathStartY = 0
+  let lastCmd = ""
+  let lastControlX = 0
+  let lastControlY = 0
 
   for (const segment of segments) {
     const cmd = segment[0]
@@ -68,6 +73,8 @@ export function svgPathToPoints(
         subpathStartX = currentX
         subpathStartY = currentY
         currentPoints = [{ x: currentX, y: currentY }]
+        lastControlX = currentX
+        lastControlY = currentY
         break
       }
 
@@ -76,6 +83,8 @@ export function svgPathToPoints(
         currentX = segment[1]
         currentY = segment[2]
         currentPoints.push({ x: currentX, y: currentY })
+        lastControlX = currentX
+        lastControlY = currentY
         break
       }
 
@@ -83,6 +92,8 @@ export function svgPathToPoints(
         // Horizontal line - add endpoint
         currentX = segment[1]
         currentPoints.push({ x: currentX, y: currentY })
+        lastControlX = currentX
+        lastControlY = currentY
         break
       }
 
@@ -90,6 +101,8 @@ export function svgPathToPoints(
         // Vertical line - add endpoint
         currentY = segment[1]
         currentPoints.push({ x: currentX, y: currentY })
+        lastControlX = currentX
+        lastControlY = currentY
         break
       }
 
@@ -100,28 +113,46 @@ export function svgPathToPoints(
         }
         currentX = subpathStartX
         currentY = subpathStartY
+        lastControlX = currentX
+        lastControlY = currentY
         break
       }
 
       case "C": {
         // Cubic bezier - sample the curve
+        const cp2x = segment[3]
+        const cp2y = segment[4]
         const endX = segment[5]
         const endY = segment[6]
-        const segmentPath = `M ${currentX} ${currentY} C ${segment[1]} ${segment[2]} ${segment[3]} ${segment[4]} ${endX} ${endY}`
+        const segmentPath = `M ${currentX} ${currentY} C ${segment[1]} ${segment[2]} ${cp2x} ${cp2y} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = cp2x
+        lastControlY = cp2y
         currentX = endX
         currentY = endY
         break
       }
 
       case "S": {
-        // Smooth cubic bezier - sample the curve
+        // Smooth cubic bezier - reflect previous C/S second control point across current point
+        const cp1x =
+          lastCmd === "C" || lastCmd === "S"
+            ? 2 * currentX - lastControlX
+            : currentX
+        const cp1y =
+          lastCmd === "C" || lastCmd === "S"
+            ? 2 * currentY - lastControlY
+            : currentY
+        const cp2x = segment[1]
+        const cp2y = segment[2]
         const endX = segment[3]
         const endY = segment[4]
-        const segmentPath = `M ${currentX} ${currentY} S ${segment[1]} ${segment[2]} ${endX} ${endY}`
+        const segmentPath = `M ${currentX} ${currentY} C ${cp1x} ${cp1y} ${cp2x} ${cp2y} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = cp2x
+        lastControlY = cp2y
         currentX = endX
         currentY = endY
         break
@@ -129,23 +160,37 @@ export function svgPathToPoints(
 
       case "Q": {
         // Quadratic bezier - sample the curve
+        const cpx = segment[1]
+        const cpy = segment[2]
         const endX = segment[3]
         const endY = segment[4]
-        const segmentPath = `M ${currentX} ${currentY} Q ${segment[1]} ${segment[2]} ${endX} ${endY}`
+        const segmentPath = `M ${currentX} ${currentY} Q ${cpx} ${cpy} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = cpx
+        lastControlY = cpy
         currentX = endX
         currentY = endY
         break
       }
 
       case "T": {
-        // Smooth quadratic bezier - sample the curve
+        // Smooth quadratic bezier - reflect previous Q/T control point across current point
+        const cpx =
+          lastCmd === "Q" || lastCmd === "T"
+            ? 2 * currentX - lastControlX
+            : currentX
+        const cpy =
+          lastCmd === "Q" || lastCmd === "T"
+            ? 2 * currentY - lastControlY
+            : currentY
         const endX = segment[1]
         const endY = segment[2]
-        const segmentPath = `M ${currentX} ${currentY} T ${endX} ${endY}`
+        const segmentPath = `M ${currentX} ${currentY} Q ${cpx} ${cpy} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = cpx
+        lastControlY = cpy
         currentX = endX
         currentY = endY
         break
@@ -160,9 +205,13 @@ export function svgPathToPoints(
         currentPoints.push(...sampledPoints)
         currentX = endX
         currentY = endY
+        lastControlX = currentX
+        lastControlY = currentY
         break
       }
     }
+
+    lastCmd = cmd
   }
 
   // Don't forget the last subpath

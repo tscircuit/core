@@ -30,6 +30,16 @@ export const getAxisAlignedRectFromPolygon = (
   const maxX = Math.max(...normalizedPoints.map((point) => point.x))
   const minY = Math.min(...normalizedPoints.map((point) => point.y))
   const maxY = Math.max(...normalizedPoints.map((point) => point.y))
+  const width = maxX - minX
+  const height = maxY - minY
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= AXIS_ALIGNED_RECT_TOLERANCE_MM ||
+    height <= AXIS_ALIGNED_RECT_TOLERANCE_MM
+  ) {
+    return null
+  }
   const expectedCorners = [
     { x: minX, y: minY },
     { x: minX, y: maxY },
@@ -37,7 +47,13 @@ export const getAxisAlignedRectFromPolygon = (
     { x: maxX, y: maxY },
   ]
 
+  const hasOnlyAxisAlignedEdges = normalizedPoints.every((point, index) => {
+    const next = normalizedPoints[(index + 1) % normalizedPoints.length]!
+    return isCloseTo(point.x, next.x) || isCloseTo(point.y, next.y)
+  })
+
   if (
+    !hasOnlyAxisAlignedEdges ||
     !normalizedPoints.every(
       (point) =>
         isCloseTo(point.x, minX) ||
@@ -56,7 +72,7 @@ export const getAxisAlignedRectFromPolygon = (
 
   return {
     center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
-    width: maxX - minX,
-    height: maxY - minY,
+    width,
+    height,
   }
 }

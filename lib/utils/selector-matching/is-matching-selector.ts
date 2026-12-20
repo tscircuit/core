@@ -19,20 +19,21 @@ export function isMatchingSelector(
   component: PrimitiveComponent,
   selector: string,
 ): boolean {
-  // Check for ID selector
-  const idMatch = selector.match(/^#(\w+)/)
+  // Fast paths for pure ID or pure class selectors
+  const idMatch = selector.match(/^#(\w+)$/)
   if (idMatch) {
     return component.props.id === idMatch[1]
   }
 
-  // Check for class selector
-  const classMatch = selector.match(/^\.(\w+)/)
+  const classMatch = selector.match(/^\.(\w+)$/)
   if (classMatch) {
     return component.isMatchingNameOrAlias(classMatch[1])
   }
 
-  // Split the selector into type and conditions
-  let [type, ...conditions] = selector.split(/(?=[#.[])/)
+  // Split the selector into optional type and conditions
+  const parts = selector.split(/(?=[#.[])/)
+  let type = parts[0] && !/^[#.[]/.test(parts[0]) ? parts.shift() : undefined
+  const conditions = parts
 
   if (type === "pin") type = "port"
 
@@ -58,6 +59,8 @@ export function isMatchingSelector(
     const match = condition.match(/\[(\w+)=['"]?(.+?)['"]?\]/)
     if (!match) return true
     const [, prop, value] = match
-    return component.props[prop].toString() === value
+    const propVal = component.props?.[prop]
+    if (propVal === undefined || propVal === null) return false
+    return propVal.toString() === value
   })
 }
