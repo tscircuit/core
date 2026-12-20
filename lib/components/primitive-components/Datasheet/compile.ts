@@ -365,20 +365,19 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
   }
   const records: Records = [document]
   const targets = new Map<
-      PendingRef["name"],
-      { id: string; block: DatasheetBlock }
-    >(),
-    refs: PendingRef[] = [],
-    pending: PendingFigure[] = []
-  const contents: { id: string; depth: number }[] = [],
-    outline: OutlineEntry[] = []
+    PendingRef["name"],
+    { id: string; block: DatasheetBlock }
+  >()
+  const refs: PendingRef[] = []
+  const pending: PendingFigure[] = []
+  const contents: { id: string; depth: number }[] = []
+  const outline: OutlineEntry[] = []
   let blockIndex = 0
   const counters = { table: 0, figure: 0, equation: 0 }
-  let previous: number[] = []
-  type SectionScope = { prefix: number[]; next: number }
+  const sectionPath: number[] = []
   function walk(
     parent: DatasheetDocumentComponent | DatasheetBlockComponent,
-    scope: SectionScope,
+    parentLevel: number,
     parentId?: string,
   ) {
     for (const [order, child] of parent.children.entries()) {
@@ -418,26 +417,24 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
         throw new Error("Place ds.page directly inside ds.document")
       if (tag === "columns" && child.children.length !== 2)
         throw new Error("Place two children inside ds.columns")
-      let childScope = scope
+      let childLevel = parentLevel
       if (tag === "section" && block.type === "datasheet_block_section") {
-        const level = input.level ?? scope.prefix.length + 1
-        if (level > previous.length + 1)
+        const level = input.level ?? parentLevel + 1
+        if (level > sectionPath.length + 1)
           throw new Error("Datasheet section skips a heading level")
-        const path =
-          input.level === undefined
-            ? [...scope.prefix, ++scope.next]
-            : [...previous.slice(0, level - 1), (previous[level - 1] ?? 0) + 1]
-        if (level === scope.prefix.length + 1) scope.next = path[level - 1]!
-        previous = path
+        // Nesting supplies the default level. Explicit levels advance the same
+        // outline in printed order, including across page and group boundaries.
+        sectionPath.length = level
+        sectionPath[level - 1] = (sectionPath[level - 1] ?? 0) + 1
         block.level = level
-        if (sectionNumbering === "decimal") block.number = path.join(".")
+        if (sectionNumbering === "decimal") block.number = sectionPath.join(".")
         outline.push({
           title: block.title,
           target_datasheet_block_id: blockId,
           level,
           number: block.number,
         })
-        childScope = { prefix: path, next: 0 }
+        childLevel = level
       } else if (tag === "contents")
         contents.push({
           id: blockId,
@@ -459,10 +456,10 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
         !("numbered" in input && input.numbered === false)
       )
         block.number = String(++counters.figure)
-      if (child.children.length) walk(child, childScope, blockId)
+      if (child.children.length) walk(child, childLevel, blockId)
     }
   }
-  walk(owner, { prefix: [], next: 0 })
+  walk(owner, 0)
   for (const c of contents)
     outline
       .filter((e) => e.level <= c.depth)
