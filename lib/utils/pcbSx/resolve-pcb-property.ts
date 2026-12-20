@@ -29,7 +29,7 @@ function componentMatchesSegment(
   component: PrimitiveComponent,
   seg: ReturnType<typeof parseSegment>,
 ): boolean {
-  if (component.lowercaseComponentName !== seg.tag) return false
+  if (component.lowercaseComponentName !== seg.tag.toLowerCase()) return false
   if (!seg.attrName) return true
 
   // Check attribute against component.props (raw, before zod stripping)
@@ -89,6 +89,19 @@ function matchesCompoundSelector(
  * @param pathFromAmpersand - The simple selector path (e.g. "silkscreentext")
  * @param component - The component to resolve for (enables compound matching)
  */
+function splitSelectorSegments(selectorBody: string): string[] {
+  return selectorBody.match(/[^\s[]+(?:\[[^\]]*\])*/g) ?? []
+}
+
+function getSelectorSpecificity(
+  segments: ReturnType<typeof parseSegment>[],
+): number {
+  return segments.reduce(
+    (score, segment) => score + 1 + (segment.attrName ? 1 : 0),
+    0,
+  )
+}
+
 export function resolvePcbProperty({
   propertyName,
   resolvedPcbSx,
@@ -108,11 +121,11 @@ export function resolvePcbProperty({
   for (const [key, entry] of Object.entries(resolvedPcbSx)) {
     if (!entry || !(propertyName in entry)) continue
 
-    // Remove the "& " prefix
-    const selectorBody = key.startsWith("& ") ? key.slice(2) : key
+    // Remove the leading "& " prefix
+    const selectorBody = key.trim().replace(/^&\s+/, "")
 
     // Simple exact match (e.g. "silkscreentext")
-    if (selectorBody === pathFromAmpersand) {
+    if (selectorBody.toLowerCase() === pathFromAmpersand.toLowerCase()) {
       const specificity = 1
       if (specificity > bestSpecificity) {
         bestSpecificity = specificity
@@ -121,15 +134,14 @@ export function resolvePcbProperty({
       continue
     }
 
-    // Compound selector matching requires a component reference
+    // Compound or attribute selector matching requires a component reference
     if (!component) continue
 
-    const segments = selectorBody.split(/\s+/).map(parseSegment)
-    if (segments.length < 2) continue
+    const segments = splitSelectorSegments(selectorBody).map(parseSegment)
+    if (segments.length === 0) continue
 
     if (matchesCompoundSelector(component, segments)) {
-      // More segments = more specific
-      const specificity = segments.length
+      const specificity = getSelectorSpecificity(segments)
       if (specificity > bestSpecificity) {
         bestSpecificity = specificity
         result = (entry as any)[propertyName]

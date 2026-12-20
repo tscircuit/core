@@ -20,10 +20,10 @@ export const hasExplicitPinMapping = (
     }
   }
   return (
-    "leftSide" in pa ||
-    "rightSide" in pa ||
-    "topSide" in pa ||
-    "bottomSide" in pa
+    (pa as any).leftSide !== undefined ||
+    (pa as any).rightSide !== undefined ||
+    (pa as any).topSide !== undefined ||
+    (pa as any).bottomSide !== undefined
   )
 }
 

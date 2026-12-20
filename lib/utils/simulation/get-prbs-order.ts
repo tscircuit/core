@@ -5,5 +5,5 @@ const PRBS_ORDER: Record<string, number | undefined> = {
 }
 
 export function getPrbsOrder(pattern: string) {
-  return PRBS_ORDER[pattern]
+  return Object.hasOwn(PRBS_ORDER, pattern) ? PRBS_ORDER[pattern] : undefined
 }
