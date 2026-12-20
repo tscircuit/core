@@ -1,3 +1,4 @@
+import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
@@ -35,6 +36,7 @@ import {
 import Debug from "debug"
 import type { GraphicsObject } from "graphics-debug"
 import { withFixedTraces } from "lib/utils/autorouting/with-fixed-traces"
+import { withRoutedPathTerminals } from "lib/utils/autorouting/with-routed-path-terminals"
 import { assignSchematicNetLabelSuperscripts } from "lib/utils/schematic/assign-schematic-net-label-superscripts"
 
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
@@ -75,7 +77,10 @@ import {
 import { getRoutePointPosition } from "lib/utils/pcb-trace-route-point-utils"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/public-exports"
-import { reversePcbTraceRoute } from "lib/utils/reverse-pcb-trace-route"
+import {
+  reversePcbTraceRoute,
+  getReversedPcbTraceRouteIndices,
+} from "lib/utils/reverse-pcb-trace-route"
 import { getPinsFromPortArrangement } from "lib/utils/schematic/getSizeOfSidesFromPortArrangement"
 import { z } from "zod"
 import { NormalComponent } from "../../base-components/NormalComponent/NormalComponent"
@@ -149,7 +154,8 @@ import { computeCenterFromAnchorPosition } from "./utils/computeCenterFromAnchor
 
 type PcbTraceId = PcbTrace["pcb_trace_id"]
 type AutoroutedPcbTrace = (PcbTrace | SimplifiedPcbTrace) &
-  Partial<Pick<PcbTrace, "subcircuit_id" | "route_thickness_mode">>
+  Partial<Pick<PcbTrace, "subcircuit_id" | "route_thickness_mode">> &
+  Pick<BusLanesTrace, "coupledSection" | "curvedSegments">
 
 type GroupAutoroutingResult = {
   output_test_points?: ConnectedRoutedTestPoint[]
@@ -1550,13 +1556,16 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         }
         // Preserve every fixed obstacle and prior routed trace. Only outline-less
         // copper pours need phase-local group bounds.
-        simpleRouteJson = {
-          ...phaseInput,
-          traces: getAccumulatedPcbTracesWithStageOutputReplacements({
-            accumulatedPcbTraces: phaseInput.traces ?? [],
-            stageOutputPcbTraces: outputTraces,
-          }),
-        }
+        simpleRouteJson = withRoutedPathTerminals(
+          {
+            ...phaseInput,
+            traces: getAccumulatedPcbTracesWithStageOutputReplacements({
+              accumulatedPcbTraces: phaseInput.traces ?? [],
+              stageOutputPcbTraces: outputTraces,
+            }),
+          },
+          baseSimpleRouteJson.connections,
+        )
       }
       // Keep completed phases and manual paths immutable without losing
       // their trace topology in subsequent routing phases.
@@ -1921,6 +1930,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           } else {
             autorouter = localAutorouterStrategy.create({
               simpleRouteJson,
+              hasLaterBusRequest: routingStages
+                .slice(routingStageIndex + 1)
+                .some((stage) => stage.strategy.name === "bus_lanes"),
               onSolverEnded: (event) =>
                 this.root?.emit("solver:ended", {
                   ...event,
@@ -2575,12 +2587,22 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         },
         subcircuit_id: this.subcircuit_id,
       })
+      const routeBeforeSourceOrientation = cjRoute
       cjRoute = ensureRouteStartsAtSourceTraceStart({
         db,
         route: cjRoute as PcbTrace["route"],
         routeThicknessMode: pcb_trace.route_thickness_mode,
         sourceTraceId: routeSourceTraceId,
       })
+      if (cjRoute !== routeBeforeSourceOrientation) {
+        Object.assign(
+          pcb_trace,
+          getReversedPcbTraceRouteIndices({
+            routePointCount: cjRoute.length,
+            trace: pcb_trace,
+          }),
+        )
+      }
       pcb_trace.route = cjRoute as typeof pcb_trace.route
 
       // Split traces at jumper locations (based on explicit jumper route markers)

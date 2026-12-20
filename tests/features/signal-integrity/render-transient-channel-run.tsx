@@ -5,7 +5,7 @@ import { getTestFixture } from "tests/fixtures/get-test-fixture"
 export async function renderTransientChannelRun(
   props: Pick<
     PcbTransientChannelSimulationProps,
-    "aggressorPattern" | "aggressorDisabled"
+    "aggressorPattern" | "aggressorDisabled" | "nearbyCopperInclusionDistance"
   >,
 ) {
   const { circuit } = getTestFixture()
