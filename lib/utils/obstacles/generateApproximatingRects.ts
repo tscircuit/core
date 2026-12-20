@@ -23,6 +23,22 @@ export function generateApproximatingRects(
   const { center, width, height, rotation } = rotatedRect
   const rects: Rect[] = []
 
+  if (
+    !Number.isFinite(center.x) ||
+    !Number.isFinite(center.y) ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    !Number.isFinite(rotation) ||
+    width <= 0 ||
+    height <= 0 ||
+    !Number.isFinite(numRects)
+  ) {
+    return rects
+  }
+
+  const rectCount = Math.floor(numRects)
+  if (rectCount <= 0) return rects
+
   const angleRad = (rotation * Math.PI) / 180
   const cosAngle = Math.cos(angleRad)
   const sinAngle = Math.sin(angleRad)
@@ -37,10 +53,10 @@ export function generateApproximatingRects(
         normalizedRotation < 45
 
   if (sliceAlongWidth) {
-    const sliceWidth = width / numRects
+    const sliceWidth = width / rectCount
 
-    for (let i = 0; i < numRects; i++) {
-      const x = (i - numRects / 2 + 0.5) * sliceWidth
+    for (let i = 0; i < rectCount; i++) {
+      const x = (i - rectCount / 2 + 0.5) * sliceWidth
 
       const rotatedX = -x * cosAngle
       const rotatedY = -x * sinAngle
@@ -59,10 +75,10 @@ export function generateApproximatingRects(
       })
     }
   } else {
-    const sliceHeight = height / numRects
+    const sliceHeight = height / rectCount
 
-    for (let i = 0; i < numRects; i++) {
-      const y = (i - numRects / 2 + 0.5) * sliceHeight
+    for (let i = 0; i < rectCount; i++) {
+      const y = (i - rectCount / 2 + 0.5) * sliceHeight
 
       const rotatedX = -y * sinAngle
       const rotatedY = y * cosAngle

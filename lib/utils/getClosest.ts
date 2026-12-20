@@ -11,7 +11,7 @@ const getDistance = (a: PointLike, b: PointLike) => {
     "_getGlobalPcbPositionBeforeLayout" in b
       ? b._getGlobalPcbPositionBeforeLayout()
       : b
-  return Math.sqrt((aPos.x - bPos.x) ** 2 + (aPos.y - bPos.y) ** 2)
+  return Math.hypot(aPos.x - bPos.x, aPos.y - bPos.y)
 }
 
 export function getClosest<T extends PointLike, U extends PointLike>(

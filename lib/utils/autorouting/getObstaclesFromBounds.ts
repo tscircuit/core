@@ -9,12 +9,21 @@ export function getObstaclesFromBounds(
 ): Obstacle[] {
   const { minX, maxX, minY, maxY } = bounds
   const PADDING = opts.padding ?? 1
-  if (!isFinite(minX) || !isFinite(maxX) || !isFinite(minY) || !isFinite(maxY))
+  if (
+    !Number.isFinite(minX) ||
+    !Number.isFinite(maxX) ||
+    !Number.isFinite(minY) ||
+    !Number.isFinite(maxY) ||
+    !Number.isFinite(PADDING) ||
+    minX > maxX ||
+    minY > maxY
+  )
     return []
   const left = minX - PADDING
   const right = maxX + PADDING
   const top = maxY + PADDING
   const bottom = minY - PADDING
+  if (right < left || top < bottom) return []
   const thickness = 0.01
   return [
     // Top border (horizontal)
