@@ -24,8 +24,12 @@ export const getViaSpanLayers = ({
   layerCount: number
 }): LayerRef[] => {
   if (fromLayer === toLayer) return [fromLayer]
+  if (!Number.isFinite(layerCount) || layerCount <= 1) {
+    return [fromLayer, toLayer]
+  }
+  const safeLayerCount = Math.floor(layerCount)
   const stack: LayerRef[] = ["top"]
-  for (let i = 1; i <= layerCount - 2; i++) {
+  for (let i = 1; i <= safeLayerCount - 2; i++) {
     stack.push(`inner${i}` as LayerRef)
   }
   stack.push("bottom")
@@ -38,7 +42,7 @@ export const getViaSpanLayers = ({
 }
 
 export const getViaBoardLayers = (layerCount: number): LayerRef[] => {
-  if (layerCount <= 1) return ["top"]
+  if (!Number.isFinite(layerCount) || layerCount <= 1) return ["top"]
   return getViaSpanLayers({
     fromLayer: "top",
     toLayer: "bottom",
@@ -74,21 +78,23 @@ export const getAutoroutedViaLayers = ({
     const occupiedBoardLayers = boardLayers.filter((layer) =>
       physicalLayerSet.has(layer),
     )
-    const firstOccupiedIndex = boardLayers.indexOf(occupiedBoardLayers[0]!)
-    const lastOccupiedIndex = boardLayers.indexOf(
-      occupiedBoardLayers[occupiedBoardLayers.length - 1]!,
-    )
-    const contiguousPhysicalSpan = boardLayers.slice(
-      firstOccupiedIndex,
-      lastOccupiedIndex + 1,
-    )
-    if (
-      physicalLayerSet.has(fromLayer) &&
-      physicalLayerSet.has(toLayer) &&
-      physicalLayerSet.size === contiguousPhysicalSpan.length &&
-      contiguousPhysicalSpan.every((layer) => physicalLayerSet.has(layer))
-    ) {
-      return contiguousPhysicalSpan
+    if (occupiedBoardLayers.length > 0) {
+      const firstOccupiedIndex = boardLayers.indexOf(occupiedBoardLayers[0]!)
+      const lastOccupiedIndex = boardLayers.indexOf(
+        occupiedBoardLayers[occupiedBoardLayers.length - 1]!,
+      )
+      const contiguousPhysicalSpan = boardLayers.slice(
+        firstOccupiedIndex,
+        lastOccupiedIndex + 1,
+      )
+      if (
+        physicalLayerSet.has(fromLayer) &&
+        physicalLayerSet.has(toLayer) &&
+        physicalLayerSet.size === contiguousPhysicalSpan.length &&
+        contiguousPhysicalSpan.every((layer) => physicalLayerSet.has(layer))
+      ) {
+        return contiguousPhysicalSpan
+      }
     }
   }
 

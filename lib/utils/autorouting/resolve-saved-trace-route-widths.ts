@@ -33,16 +33,18 @@ export function getSavedTraceViaContactWidths(
 ): { fromWidth: number; toWidth: number } {
   let before: number | undefined
   let after: number | undefined
-  for (let index = viaIndex - 1; index >= 0; index--) {
+  const startBefore = Math.min(viaIndex - 1, route.length - 1)
+  for (let index = startBefore; index >= 0; index--) {
     const point = route[index]
-    if (point.route_type === "wire") {
+    if (point?.route_type === "wire") {
       before = point.width
       break
     }
   }
-  for (let index = viaIndex + 1; index < route.length; index++) {
+  const startAfter = Math.max(viaIndex + 1, 0)
+  for (let index = startAfter; index < route.length; index++) {
     const point = route[index]
-    if (point.route_type === "wire") {
+    if (point?.route_type === "wire") {
       after = point.width
       break
     }

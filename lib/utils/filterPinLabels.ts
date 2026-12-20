@@ -60,8 +60,8 @@ export function filterPinLabels(
  * Checks if a pin label has valid label syntax. Pin key validity is checked
  * later so invalid keys still produce a clear InvalidProps error.
  */
-function isValidPinLabel(_pin: string, label: string): boolean {
-  return /^[A-Za-z0-9_]+$/.test(label)
+function isValidPinLabel(_pin: string, label: unknown): label is string {
+  return typeof label === "string" && /^[A-Za-z0-9_]+$/.test(label)
 }
 
 /**
@@ -70,17 +70,19 @@ function isValidPinLabel(_pin: string, label: string): boolean {
  * V3_3, V5, etc. rather than 3.3V or +5V.
  */
 export function getPinLabelRecommendation(label: string): string | undefined {
-  const decimalVoltage = label.match(/^\+?(\d+)\.(\d+)V(_\d+)?$/i)
+  if (typeof label !== "string") return undefined
+  const trimmed = label.trim()
+  const decimalVoltage = trimmed.match(/^\+?(\d+)\.(\d+)V(_\d+)?$/i)
   if (decimalVoltage) {
     return `V${decimalVoltage[1]}_${decimalVoltage[2]}${decimalVoltage[3] ?? ""}`
   }
 
-  const splitVoltage = label.match(/^\+?(\d+)V(\d+)(_\d+)?$/i)
+  const splitVoltage = trimmed.match(/^\+?(\d+)V(\d+)(_\d+)?$/i)
   if (splitVoltage) {
     return `V${splitVoltage[1]}_${splitVoltage[2]}${splitVoltage[3] ?? ""}`
   }
 
-  const wholeVoltage = label.match(/^\+?(\d+)V(_\d+)?$/i)
+  const wholeVoltage = trimmed.match(/^\+?(\d+)V(_\d+)?$/i)
   if (wholeVoltage) {
     return `V${wholeVoltage[1]}${wholeVoltage[2] ?? ""}`
   }

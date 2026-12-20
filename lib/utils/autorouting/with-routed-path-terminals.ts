@@ -55,13 +55,16 @@ export function withRoutedPathTerminals(
   const phaseConnectionByName: Record<
     SrjConnectionName,
     SimpleRouteConnection
-  > = Object.fromEntries(
-    phaseInput.connections.map((connection) => [connection.name, connection]),
+  > = Object.assign(
+    Object.create(null),
+    Object.fromEntries(
+      phaseInput.connections.map((connection) => [connection.name, connection]),
+    ),
   )
   const routedPathConnectionByName: Record<
     SrjConnectionName,
     SimpleRouteConnection
-  > = {}
+  > = Object.create(null)
   for (const connection of declaredConnections) {
     if (
       !connection.netConnectionName ||
@@ -82,7 +85,7 @@ export function withRoutedPathTerminals(
   const addedTerminalsByNetConnectionName: Record<
     SrjConnectionName,
     PathTerminal[]
-  > = {}
+  > = Object.create(null)
   let routedPathTraceCount = 0
   const traces = phaseInput.traces.map((trace) => {
     if (!trace.connection_name) return trace
