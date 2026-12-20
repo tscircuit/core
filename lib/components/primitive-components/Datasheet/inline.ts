@@ -2,18 +2,20 @@ import { Children, Fragment, isValidElement, type ReactNode } from "react"
 import { datasheetReferenceProps } from "@tscircuit/props"
 import type { DatasheetBlockTextRun } from "circuit-json"
 import { DatasheetReference } from "../../../namespaced-elements/datasheet"
-
-export type PendingRef = {
-  run: Extract<DatasheetBlockTextRun, { format: "ref" }>
-  name: string
-}
+import type {
+  DatasheetBlockPlacement,
+  DatasheetTargets,
+} from "./datasheet-block"
 
 export function inlineRuns(
   children: ReactNode,
-  documentId: string,
-  paragraphId: string,
-  refs: PendingRef[],
+  block: DatasheetBlockPlacement,
+  targets: DatasheetTargets,
 ): DatasheetBlockTextRun[] {
+  const {
+    id: paragraphId,
+    position: { datasheet_document_id: documentId },
+  } = block
   const runs: DatasheetBlockTextRun[] = []
   function visit(nodes: ReactNode) {
     for (const child of Children.toArray(nodes)) {
@@ -38,14 +40,18 @@ export function inlineRuns(
         const { to, children: text } = datasheetReferenceProps.parse(
           child.props,
         )
-        const run: PendingRef["run"] = {
+        const target = targets.get(to)
+        if (!target) throw new Error("Unknown datasheet reference: " + to)
+        if (!target.label)
+          throw new Error(
+            "A datasheet reference must target a section, figure, table or equation",
+          )
+        runs.push({
           ...position,
           format: "ref",
-          text: text ?? "",
-          target_datasheet_block_id: "",
-        }
-        runs.push(run)
-        refs.push({ name: to, run })
+          text: text || target.label,
+          target_datasheet_block_id: target.id,
+        })
         continue
       }
       const parts = Children.toArray(child.props.children)

@@ -2,13 +2,16 @@ import { datasheetSectionProps } from "@tscircuit/props"
 import type { DatasheetBlockSection } from "circuit-json"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import {
-  assertDatasheetParent,
-  type DatasheetBlockContext,
+  getDatasheetBlockPlacement,
+  type DatasheetBlockPlacement,
 } from "./datasheet-block"
 
 export class DatasheetSection extends PrimitiveComponent<
   typeof datasheetSectionProps
 > {
+  datasheetBlock: DatasheetBlockPlacement | null = null
+  level = 1
+
   get config() {
     return {
       componentName: "datasheet.section",
@@ -16,24 +19,51 @@ export class DatasheetSection extends PrimitiveComponent<
     }
   }
 
-  override doInitialAssignNameToUnnamedComponents() {}
-
-  doInitialSourceRender() {
-    assertDatasheetParent(this.parent)
+  override remove(child: PrimitiveComponent) {
+    super.remove(child)
+    this._markDirty("SourceGroupRender")
   }
 
-  getDatasheetBlock(context: DatasheetBlockContext): DatasheetBlockSection {
-    const { id, position, parentLevel } = context
+  override doInitialAssignNameToUnnamedComponents() {}
+
+  doInitialSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
+  }
+
+  removeSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
+  }
+
+  doInitialSourceRender() {
+    const { db } = this.root!
+    const { id, position, region } = getDatasheetBlockPlacement(this)
+    if (region) db.datasheet_block_region.insert(region)
     const props = this._parsedProps
-    return {
+    const section: DatasheetBlockSection = {
       ...position,
       type: "datasheet_block_section",
       datasheet_block_section_id: id,
       title: props.title,
       subtitle: props.subtitle,
       start: props.start,
-      level: props.level ?? parentLevel + 1,
+      level: this.level,
       layout: props.layout,
     }
+    db.datasheet_block_section.insert(section)
+  }
+
+  updateSourceRender() {
+    this.removeSourceRender()
+    this.doInitialSourceRender()
+  }
+
+  removeSourceRender() {
+    if (!this.datasheetBlock) return
+    const { db } = this.root!
+    const { id, region } = this.datasheetBlock
+
+    db.datasheet_block_section.delete(id)
+    if (region)
+      db.datasheet_block_region.delete(region.datasheet_block_region_id)
   }
 }

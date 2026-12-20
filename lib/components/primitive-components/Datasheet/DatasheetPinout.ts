@@ -2,39 +2,37 @@ import { datasheetPinoutProps } from "@tscircuit/props"
 import type { DatasheetBlockPinout } from "circuit-json"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import {
-  assertDatasheetParent,
-  type DatasheetBlockContext,
+  childPosition,
+  getDatasheetBlockPlacement,
+  type DatasheetBlockPlacement,
 } from "./datasheet-block"
 
 export class DatasheetPinout extends PrimitiveComponent<
   typeof datasheetPinoutProps
 > {
+  datasheetBlock: DatasheetBlockPlacement | null = null
+
   get config() {
     return { componentName: "datasheet.pinout", zodProps: datasheetPinoutProps }
   }
 
   override doInitialAssignNameToUnnamedComponents() {}
 
-  doInitialSourceRender() {
-    assertDatasheetParent(this.parent)
+  doInitialSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
   }
 
-  getDatasheetBlock(context: DatasheetBlockContext): DatasheetBlockPinout {
-    const { id, position, childPosition, details } = context
+  removeSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
+  }
+
+  doInitialSourceRender() {
+    const { db } = this.root!
+    const block = getDatasheetBlockPlacement(this)
+    const { id, position } = block
+
     const props = this._parsedProps
-    props.pins.forEach(
-      ([pin_number, pin_name, electrical_type, description], order) =>
-        details.push({
-          ...childPosition(order),
-          type: "datasheet_block_pin",
-          datasheet_block_pin_id: id + "/pin/" + order,
-          pin_number,
-          pin_name,
-          electrical_type,
-          description,
-        }),
-    )
-    return {
+    const pinout: DatasheetBlockPinout = {
       ...position,
       type: "datasheet_block_pinout",
       datasheet_block_pinout_id: id,
@@ -44,5 +42,35 @@ export class DatasheetPinout extends PrimitiveComponent<
       package_labels: props.packageLabels,
       show_table: props.showTable,
     }
+    db.datasheet_block_pinout.insert(pinout)
+    for (const [
+      order,
+      [pin_number, pin_name, electrical_type, description],
+    ] of props.pins.entries()) {
+      const pin = {
+        ...childPosition(block, order),
+        datasheet_block_pin_id: id + "/pin/" + order,
+        pin_number,
+        pin_name,
+        electrical_type,
+        description,
+      }
+      db.datasheet_block_pin.insert(pin)
+    }
+  }
+
+  updateSourceRender() {
+    this.removeSourceRender()
+    this.doInitialSourceRender()
+  }
+
+  removeSourceRender() {
+    if (!this.datasheetBlock) return
+    const { db } = this.root!
+    const { id } = this.datasheetBlock
+    const parent = { parent_datasheet_block_id: id }
+    for (const row of db.datasheet_block_pin.list(parent))
+      db.datasheet_block_pin.delete(row.datasheet_block_pin_id)
+    db.datasheet_block_pinout.delete(id)
   }
 }

@@ -1,35 +1,24 @@
 import { datasheetSchematicProps } from "@tscircuit/props"
 import type {
   DatasheetBlockSchematic,
-  DatasheetBlockSchematicElement,
   DatasheetSchematicElement,
 } from "circuit-json"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import {
-  assertDatasheetParent,
-  type DatasheetBlockContext,
+  childPosition,
+  getDatasheetBlockPlacement,
+  type DatasheetBlockPlacement,
 } from "./datasheet-block"
 import { DatasheetSchematicCircuit } from "./DatasheetSchematicCircuit"
-
-function schematicRows(
-  documentId: DatasheetBlockSchematic["datasheet_document_id"],
-  figureId: DatasheetBlockSchematic["datasheet_block_schematic_id"],
-  elements: DatasheetSchematicElement[],
-): DatasheetBlockSchematicElement[] {
-  return elements.map((element, order) => ({
-    type: "datasheet_block_schematic_element",
-    datasheet_block_schematic_element_id: figureId + "/element/" + order,
-    datasheet_document_id: documentId,
-    parent_datasheet_block_id: figureId,
-    order,
-    element,
-  }))
-}
 
 export class DatasheetSchematic extends PrimitiveComponent<
   typeof datasheetSchematicProps
 > {
   static readonly handlesOwnChildren = true
+  datasheetBlock: DatasheetBlockPlacement | null = null
+  private elements: DatasheetSchematicElement[] = []
+  private pendingCircuit?: DatasheetSchematicCircuit
+  private figureError?: Error
 
   get config() {
     return {
@@ -40,26 +29,53 @@ export class DatasheetSchematic extends PrimitiveComponent<
 
   override doInitialAssignNameToUnnamedComponents() {}
 
-  doInitialSourceRender() {
-    assertDatasheetParent(this.parent)
-  }
-
-  getDatasheetBlock(context: DatasheetBlockContext): DatasheetBlockSchematic {
-    const { id, position, details, pending } = context
-    const props = this._parsedProps
-    const documentId = position.datasheet_document_id
-    const circuit = new DatasheetSchematicCircuit(props)
+  doInitialSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
+    const circuit = new DatasheetSchematicCircuit(this._parsedProps)
     circuit.render()
     if (circuit.isDoneRendering()) {
-      details.push(...schematicRows(documentId, id, circuit.collectElements()))
-    } else {
-      // Wait to start asynchronous collection until references are valid.
-      pending.push(async () => {
-        await circuit.renderUntilSettled()
-        return schematicRows(documentId, id, circuit.collectElements())
-      })
+      this.elements = circuit.collectElements()
+      return
     }
-    return {
+    this.pendingCircuit = circuit
+    this._queueAsyncEffect("render datasheet schematic", async () => {
+      try {
+        await circuit.renderUntilSettled()
+        if (this.pendingCircuit === circuit)
+          this.elements = circuit.collectElements()
+      } catch (error) {
+        if (this.pendingCircuit === circuit)
+          this.figureError =
+            error instanceof Error ? error : new Error(String(error))
+      }
+      if (this.pendingCircuit === circuit) {
+        this.pendingCircuit = undefined
+        this._markDirty("SourceRender")
+      }
+    })
+  }
+
+  updateSourceGroupRender() {
+    this.removeSourceGroupRender()
+    this.doInitialSourceGroupRender()
+  }
+
+  removeSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
+    this.pendingCircuit = undefined
+    this.figureError = undefined
+    this.elements = []
+  }
+
+  doInitialSourceRender() {
+    if (this.figureError) throw this.figureError
+    if (this.pendingCircuit) return
+    const block = getDatasheetBlockPlacement(this)
+    const { db } = this.root!
+    const { id, position, region } = block
+    if (region) db.datasheet_block_region.insert(region)
+    const props = this._parsedProps
+    const schematic: DatasheetBlockSchematic = {
       ...position,
       type: "datasheet_block_schematic",
       datasheet_block_schematic_id: id,
@@ -73,5 +89,34 @@ export class DatasheetSchematic extends PrimitiveComponent<
       viewport_max_x: props.viewport?.maxX,
       viewport_max_y: props.viewport?.maxY,
     }
+    db.datasheet_block_schematic.insert(schematic)
+    for (const [order, element] of this.elements.entries()) {
+      const row = {
+        ...childPosition(block, order),
+        datasheet_block_schematic_element_id: id + "/element/" + order,
+        element,
+      }
+      db.datasheet_block_schematic_element.insert(row)
+    }
+  }
+
+  updateSourceRender() {
+    this.removeSourceRender()
+    this.doInitialSourceRender()
+  }
+
+  removeSourceRender() {
+    if (!this.datasheetBlock) return
+    const { db } = this.root!
+    const { id, region } = this.datasheetBlock
+    for (const row of db.datasheet_block_schematic_element.list({
+      parent_datasheet_block_id: id,
+    }))
+      db.datasheet_block_schematic_element.delete(
+        row.datasheet_block_schematic_element_id,
+      )
+    db.datasheet_block_schematic.delete(id)
+    if (region)
+      db.datasheet_block_region.delete(region.datasheet_block_region_id)
   }
 }

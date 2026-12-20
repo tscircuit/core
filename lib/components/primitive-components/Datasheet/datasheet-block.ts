@@ -1,52 +1,58 @@
 import type { DatasheetProps } from "@tscircuit/props"
-import type { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import type {
-  DatasheetBlock,
   DatasheetBlockContentsEntry,
   DatasheetBlockGroup,
-  DatasheetBlockSchematicElement,
+  DatasheetBlockRegion,
 } from "circuit-json"
-import type { PendingRef } from "./inline"
+import type { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 
 export type DatasheetBlockId =
   DatasheetBlockContentsEntry["target_datasheet_block_id"]
 export type DatasheetBlockPosition = Pick<
   DatasheetBlockGroup,
-  "datasheet_document_id" | "parent_datasheet_block_id" | "order" | "name"
+  | "datasheet_document_id"
+  | "parent_datasheet_block_id"
+  | "order"
+  | "name"
+  | "number"
 >
-export type PendingFigure = () => Promise<DatasheetBlockSchematicElement[]>
+export type DatasheetHeading = Pick<
+  DatasheetBlockContentsEntry,
+  "title" | "level" | "number" | "target_datasheet_block_id"
+>
+export type DatasheetTargets = Map<
+  DatasheetProps["ref"]["to"],
+  { id: DatasheetBlockId; label?: string }
+>
 
-/** A block can add detail records such as table rows before the document is committed. */
-export interface DatasheetBlockContext {
+export interface DatasheetBlockPlacement {
   id: DatasheetBlockId
   position: DatasheetBlockPosition
-  parentLevel: number
-  childPosition(
-    order: number,
-  ): Pick<
-    DatasheetBlockContentsEntry,
-    "datasheet_document_id" | "parent_datasheet_block_id" | "order"
-  >
-  details: DatasheetBlock[]
-  refs: PendingRef[]
-  pending: PendingFigure[]
+  region?: DatasheetBlockRegion
 }
 
-interface IDatasheetBlock extends PrimitiveComponent {
+export interface IDatasheetBlock extends PrimitiveComponent {
   _parsedProps: DatasheetProps[keyof DatasheetProps]
-  getDatasheetBlock(context: DatasheetBlockContext): DatasheetBlock
+  datasheetBlock: DatasheetBlockPlacement | null
+  removeSourceRender(): void
 }
 
 export function isDatasheetBlock(
   component: PrimitiveComponent,
 ): component is IDatasheetBlock {
-  return "getDatasheetBlock" in component
+  return "datasheetBlock" in component
 }
 
-export function assertDatasheetParent(parent: PrimitiveComponent | null) {
-  if (
-    !parent ||
-    (parent.componentName !== "DatasheetDocument" && !isDatasheetBlock(parent))
-  )
+export function getDatasheetBlockPlacement(block: IDatasheetBlock) {
+  if (!block.datasheetBlock)
     throw new Error("Place datasheet blocks inside ds.document")
+  return block.datasheetBlock
+}
+
+export function childPosition(block: DatasheetBlockPlacement, order: number) {
+  return {
+    datasheet_document_id: block.position.datasheet_document_id,
+    parent_datasheet_block_id: block.id,
+    order,
+  }
 }

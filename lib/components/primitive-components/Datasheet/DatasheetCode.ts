@@ -2,8 +2,8 @@ import { datasheetCodeProps } from "@tscircuit/props"
 import type { DatasheetBlockCode } from "circuit-json"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import {
-  assertDatasheetParent,
-  type DatasheetBlockContext,
+  getDatasheetBlockPlacement,
+  type DatasheetBlockPlacement,
 } from "./datasheet-block"
 
 export class DatasheetCode extends PrimitiveComponent<
@@ -11,23 +11,45 @@ export class DatasheetCode extends PrimitiveComponent<
 > {
   static readonly handlesOwnChildren = true
 
+  datasheetBlock: DatasheetBlockPlacement | null = null
+
   get config() {
     return { componentName: "datasheet.code", zodProps: datasheetCodeProps }
   }
 
   override doInitialAssignNameToUnnamedComponents() {}
 
-  doInitialSourceRender() {
-    assertDatasheetParent(this.parent)
+  doInitialSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
   }
 
-  getDatasheetBlock(context: DatasheetBlockContext): DatasheetBlockCode {
-    const { id, position } = context
-    return {
+  removeSourceGroupRender() {
+    this.parent?._markDirty?.("SourceGroupRender")
+  }
+
+  doInitialSourceRender() {
+    const { db } = this.root!
+    const { id, position } = getDatasheetBlockPlacement(this)
+
+    const code: DatasheetBlockCode = {
       ...position,
       type: "datasheet_block_code",
       datasheet_block_code_id: id,
       text: this._parsedProps.children,
     }
+    db.datasheet_block_code.insert(code)
+  }
+
+  updateSourceRender() {
+    this.removeSourceRender()
+    this.doInitialSourceRender()
+  }
+
+  removeSourceRender() {
+    if (!this.datasheetBlock) return
+    const { db } = this.root!
+    const { id } = this.datasheetBlock
+
+    db.datasheet_block_code.delete(id)
   }
 }
