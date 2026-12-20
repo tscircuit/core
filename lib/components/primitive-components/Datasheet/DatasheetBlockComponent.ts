@@ -1,36 +1,31 @@
+import { datasheetProps } from "@tscircuit/props"
 import { z } from "zod"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import { DatasheetDocumentComponent } from "./DatasheetDocumentComponent"
-const input = z
-  .object({
-    name: z.string().trim().min(1).optional(),
-    level: z.number().int().optional(),
-    numbered: z.boolean().optional(),
-    showTableNumber: z.boolean().optional(),
-  })
-  .passthrough()
-const blockProps = z.object({
-  tag: z.enum([
-    "page",
-    "region",
-    "section",
-    "header",
-    "group",
-    "columns",
-    "contents",
-    "p",
-    "code",
-    "list",
-    "links",
-    "equation",
-    "table",
-    "image",
-    "schematic",
-    "plot",
-    "pinout",
-  ]),
-  input,
-})
+
+function block<Tag extends keyof typeof datasheetProps>(tag: Tag) {
+  return z.object({ tag: z.literal(tag), input: datasheetProps[tag] })
+}
+
+const blockProps = z.discriminatedUnion("tag", [
+  block("page"),
+  block("region"),
+  block("section"),
+  block("header"),
+  block("group"),
+  block("columns"),
+  block("contents"),
+  block("p"),
+  block("code"),
+  block("list"),
+  block("links"),
+  block("equation"),
+  block("table"),
+  block("image"),
+  block("schematic"),
+  block("plot"),
+  block("pinout"),
+])
 
 export class DatasheetBlockComponent extends PrimitiveComponent<
   typeof blockProps

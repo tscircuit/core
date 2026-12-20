@@ -20,8 +20,6 @@ export class IsolatedCircuit {
   db: CircuitJsonUtilObjects
   root: IsolatedCircuit | null = null
   isRootCircuit = false
-  /** Native schematic sandbox for an authored datasheet figure. */
-  isDatasheetSchematic = false
 
   /**
    * Optional cache for isolated subcircuit circuit JSON, keyed by prop hash.
@@ -56,6 +54,8 @@ export class IsolatedCircuit {
   set schematicDisabled(value: boolean) {
     this._schematicDisabledOverride = value
   }
+  /** Controls symbol value labels without changing source component data. */
+  showSchematicComponentValues = true
   pcbDisabled = false
   pcbRoutingDisabled = false
 
@@ -302,28 +302,29 @@ export class IsolatedCircuit {
       | { view: "pcb" | "schematic"; layer?: string }
       | { view: "datasheet"; datasheetDocumentId?: string; pageIndex?: number },
   ): Promise<string> {
+    const { view } = options
     const circuitToSvg = await import("circuit-to-svg").catch((e) => {
       throw new Error(
         `To use circuit.getSvg, you must install the "circuit-to-svg" package.\n\n"${e.message}"`,
       )
     })
 
-    if (options.view === "datasheet") {
+    if (view === "datasheet") {
       await this.renderUntilSettled()
       return circuitToSvg.convertCircuitJsonToDatasheetSvg(
         this.getCircuitJson(),
         options,
       )
     }
-    if (options.view === "pcb") {
+    if (view === "pcb") {
       return circuitToSvg.convertCircuitJsonToPcbSvg(this.getCircuitJson())
     }
-    if (options.view === "schematic") {
+    if (view === "schematic") {
       return circuitToSvg.convertCircuitJsonToSchematicSvg(
         this.getCircuitJson(),
       )
     }
-    throw new Error("Invalid SVG view")
+    throw new Error(`Invalid view: ${view}`)
   }
 
   getCoreVersion(): string {

@@ -1,12 +1,16 @@
 import { createElement } from "react"
-import { symbols, type SchSymbol } from "schematic-symbols"
+import { symbols, type SchSymbol, type TextPrimitive } from "schematic-symbols"
 import type { Point, SchematicPort } from "circuit-json"
 import { getBoundsForSchematic } from "../../utils/autorouting/getBoundsForSchematic"
+import { createInstanceFromReactElement } from "../../fiber/create-instance-from-react-element"
+import { Group } from "../primitive-components/Group"
+import { Port } from "../primitive-components/Port"
 import { Circuit } from "../../RootCircuit"
 import type { Chip } from "./Chip"
 
 /** Compile internal TSX in its own electrical scope. Project only schematic
- * artwork into the package so internal components never become board parts. */
+ * artwork into the package so internal components never become board parts.
+ * Inner and outer schematic positions are in mm, +X right and +Y up. */
 export function Chip_drawInternalCircuit(chip: Chip) {
   const props = chip._parsedProps
   const definition = props.internalCircuit
@@ -21,54 +25,44 @@ export function Chip_drawInternalCircuit(chip: Chip) {
   const terminals = db.schematic_port.list({
     schematic_component_id: outer.schematic_component_id,
   })
-  // The scoped component named "pin" makes pin.SEL, pin.GND, etc. resolvable
-  // by the normal trace compiler. It is replaced by the actual package ports.
-  const pins: Record<string, string[]> = {}
-  for (const terminal of terminals) {
-    if (terminal.pin_number === undefined) continue
-    const source = db.source_port.get(terminal.source_port_id)
-    pins["pin" + terminal.pin_number] =
-      source?.port_hints?.filter(
-        (h) =>
-          h !== "pin" + terminal.pin_number &&
-          h !== String(terminal.pin_number),
-      ) ?? []
-  }
+  // Expose the package terminals as ordinary ports in the inner electrical
+  // scope. A trace to pin.SEL resolves without adding a component to layout.
+  const boundary = new Group({ name: "pin" })
+  const packagePorts = terminals.map((terminal) => {
+    const source = db.source_port.get(terminal.source_port_id)!
+    const port = new Port({
+      name: source.name,
+      pinNumber: terminal.pin_number,
+      aliases: source.port_hints,
+    })
+    boundary.add(port)
+    return { port, terminal }
+  })
   const inner = new Circuit({ platform: { pcbDisabled: true } })
-  inner.add(
-    createElement(
-      "group",
-      { subcircuit: true },
-      createElement("chip", {
-        name: "pin",
-        pinLabels: pins,
-        schX: -20,
-        schY: 0,
-      }),
-      definition.props.children,
-    ),
+  inner.showSchematicComponentValues = chip.root!.showSchematicComponentValues
+  const scope = createInstanceFromReactElement(
+    createElement("group", { subcircuit: true }, definition.props.children),
   )
+  scope.add(boundary)
+  inner.add(scope)
   inner.render()
   const project = () => {
-    const circuit = inner.getCircuitJson()
-    const errors = circuit.filter((r) => r.type.endsWith("_error"))
-    if (errors.length)
-      throw new Error(
-        "Invalid internal circuit for " +
-          chip.name +
-          ": " +
-          JSON.stringify(errors[0]),
-      )
-    const boundary = inner.db.source_component
-      .list()
-      .find((r) => r.name === "pin")!
-    const parts = inner.db.schematic_component
-      .list()
-      .filter((s) => s.source_component_id !== boundary.source_component_id)
-    const bounds = getBoundsForSchematic(parts)
+    const error = inner
+      .getCircuitJson()
+      .find((row) => row.type.endsWith("_error"))
+    if (error) {
+      const reason = "message" in error ? error.message : error.type
+      throw new Error(`Invalid internal circuit for ${chip.name}: ${reason}`)
+    }
+    const terminalByPortId = new Map(
+      packagePorts.map(({ port, terminal }) => [port.source_port_id, terminal]),
+    )
+    const parts = inner.db.schematic_component.list()
     if (!parts.length) return
+    const bounds = getBoundsForSchematic(parts)
     const dx = bounds.maxX - bounds.minX,
       dy = bounds.maxY - bounds.minY
+    // Leave room around the internal parts for pin labels and package wiring.
     const scale = Math.min(
       1,
       (outer.size.width * 0.55) / Math.max(dx, 0.01),
@@ -97,16 +91,7 @@ export function Chip_drawInternalCircuit(chip: Chip) {
       text: string,
       position: Point,
       fontSize: number,
-      anchor:
-        | "center"
-        | "middle_left"
-        | "middle_right"
-        | "middle_top"
-        | "middle_bottom"
-        | "top_left"
-        | "top_right"
-        | "bottom_left"
-        | "bottom_right" = "center",
+      anchor: TextPrimitive["anchor"] = "center",
     ) =>
       db.schematic_text.insert({
         ...owner,
@@ -126,17 +111,18 @@ export function Chip_drawInternalCircuit(chip: Chip) {
                   : anchor,
         color: stroke,
       })
-    const rectangle = (center: Point, width: number, height: number) => {
-      const x = center.x - width / 2,
-        y = center.y - height / 2
-      path([
-        { x, y },
-        { x: x + width, y },
-        { x: x + width, y: y + height },
-        { x, y: y + height },
-        { x, y },
-      ])
-    }
+    const rectangle = (center: Point, width: number, height: number) =>
+      db.schematic_rect.insert({
+        ...owner,
+        center,
+        width,
+        height,
+        rotation: 0,
+        color: stroke,
+        is_filled: false,
+        is_dashed: false,
+        stroke_width: 0.023,
+      })
     if (definition.props.schPackageOutlineStyle === "pins_only") {
       db.schematic_component.update(outer.schematic_component_id, {
         is_box_with_pins: false,
@@ -207,7 +193,15 @@ export function Chip_drawInternalCircuit(chip: Chip) {
               stroke_width: 0.02,
               is_dashed: false,
             })
-          else rectangle(place(item), item.width * scale, item.height * scale)
+          else
+            rectangle(
+              place({
+                x: item.x + item.width / 2,
+                y: item.y + item.height / 2,
+              }),
+              item.width * scale,
+              item.height * scale,
+            )
         }
       } else {
         rectangle(
@@ -218,60 +212,61 @@ export function Chip_drawInternalCircuit(chip: Chip) {
         if (name) label(name, offset(part.center), 0.16 * scale)
       }
     }
-    const projectedPorts = inner.db.schematic_port.list()
+    const projectedPorts = new Map(
+      inner.db.schematic_port.list().map((port) => [port.source_port_id, port]),
+    )
     for (const trace of inner.db.source_trace.list()) {
-      const sources = trace.connected_source_port_ids.map((id) =>
-        inner.db.source_port.get(id),
-      )
-      const boundaryEnd = sources.find(
-        (p) => p?.source_component_id === boundary.source_component_id,
-      )
-      if (boundaryEnd) {
-        const real = terminals.find(
-          (p) => p.pin_number === boundaryEnd.pin_number,
-        )
-        if (!real)
-          throw new Error(
-            "No matching package terminal for " + boundaryEnd.name,
-          )
-        const a = innerEnd(real)
-        for (const end of sources.filter(
-          (p) => p && p.source_component_id !== boundary.source_component_id,
-        )) {
-          const port = projectedPorts.find(
-            (p) => p.source_port_id === end!.source_port_id,
-          )
-          if (port) {
-            const b = offset(port.center)
-            const corner =
-              real.facing_direction === "left" ||
-              real.facing_direction === "right"
-                ? { x: b.x, y: a.y }
-                : { x: a.x, y: b.y }
-            // Leave the package pin vertically before crossing its printed label.
-            if (
-              (real.facing_direction === "left" ||
-                real.facing_direction === "right") &&
-              Math.abs(b.y - a.y) < 0.14
-            ) {
-              const y = a.y - 0.18
-              path([a, { x: a.x, y }, { x: b.x, y }, b])
-            } else path([a, corner, b])
-          }
-        }
-      } else {
+      const packagePins: SchematicPort[] = []
+      const componentPins: SchematicPort[] = []
+      for (const id of trace.connected_source_port_ids) {
+        const terminal = terminalByPortId.get(id)
+        const port = projectedPorts.get(id)
+        if (terminal) packagePins.push(terminal)
+        else if (port) componentPins.push(port)
+      }
+      if (!packagePins.length) {
         for (const wire of inner.db.schematic_trace.list({
           source_trace_id: trace.source_trace_id,
         }))
           for (const edge of wire.edges)
             path([offset(edge.from), offset(edge.to)])
+        continue
+      }
+      for (const terminal of packagePins) {
+        const a = innerEnd(terminal)
+        const horizontal =
+          terminal.facing_direction === "left" ||
+          terminal.facing_direction === "right"
+        for (const port of componentPins) {
+          const b = offset(port.center)
+          // Leave the package pin vertically before crossing its printed label.
+          if (horizontal && Math.abs(b.y - a.y) < 0.14) {
+            const y = a.y - 0.18
+            path([a, { x: a.x, y }, { x: b.x, y }, b])
+          } else {
+            path([a, horizontal ? { x: b.x, y: a.y } : { x: a.x, y: b.y }, b])
+          }
+        }
       }
     }
   }
-  if (inner.isDoneRendering()) project()
-  else
-    chip._queueAsyncEffect("render chip internal circuit", async () => {
+  if (inner.isDoneRendering()) {
+    project()
+    return
+  }
+  chip._queueAsyncEffect("render chip internal circuit", async () => {
+    try {
       await inner.renderUntilSettled()
       project()
-    })
+    } catch (error) {
+      // Core logs rejected async effects. Keep the error in the circuit as
+      // well so a datasheet can't silently publish an incomplete schematic.
+      db.source_invalid_component_property_error.insert({
+        source_component_id: chip.source_component_id!,
+        error_type: "source_invalid_component_property_error",
+        property_name: "internalCircuit",
+        message: error instanceof Error ? error.message : String(error),
+      })
+    }
+  })
 }

@@ -40,18 +40,22 @@ test("named blocks and links are scoped to their document", async () => {
   )
   await circuit.renderUntilSettled()
   expect(circuit.db.datasheet_document.list()).toHaveLength(2)
+  const document = circuit.db.datasheet_document.list()[1]!
+  const section = circuit.db.datasheet_block_section.list({
+    datasheet_document_id: document.datasheet_document_id,
+  })[0]!
   const svg = await circuit.getSvg({
     view: "datasheet",
-    datasheetDocumentId: "datasheet_document_second",
+    datasheetDocumentId: document.datasheet_document_id,
   })
   expect(svg).toContain('<title id="page-title">Second part — 1 / 1</title>')
   const second = circuit.db.datasheet_block_text_run.list({
-    datasheet_document_id: "datasheet_document_second",
+    datasheet_document_id: document.datasheet_document_id,
   })
   expect(second).toHaveLength(1)
   expect(second[0]).toMatchObject({
     format: "ref",
-    target_datasheet_block_id: "datasheet_document_second-named-ratings",
+    target_datasheet_block_id: section.datasheet_block_section_id,
   })
   expect(svg).not.toContain("First part")
   expect(svg).toMatchSvgSnapshot(import.meta.path)

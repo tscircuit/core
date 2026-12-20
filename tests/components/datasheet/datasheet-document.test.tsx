@@ -53,11 +53,11 @@ test("a datasheet resolves forward references and plots in a printed document", 
     "Table 1",
     " for the supply range.",
   ])
+  const table = circuit.db.datasheet_block_table.list()[0]!
   expect(runs[1]).toMatchObject({
     format: "ref",
-    target_datasheet_block_id: "datasheet_document_NE555-named-supply",
+    target_datasheet_block_id: table.datasheet_block_table_id,
   })
-  const table = circuit.db.datasheet_block_table.list()[0]!
   expect(table.columns).toEqual(["Parameter", "Min", "Max", "Unit"])
   expect(
     circuit.db.datasheet_block_table_row.list({

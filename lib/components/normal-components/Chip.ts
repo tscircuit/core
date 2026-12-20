@@ -13,7 +13,8 @@ export class Chip<PinLabels extends string = never> extends NormalComponent<
   typeof chipProps,
   PinLabels
 > {
-  doInitialSchematicLabelNetsWithConflictingNames() {
+  // Routing and pin annotations must settle before we combine displayed terminals.
+  doInitialSchematicSheetRender() {
     Chip_drawInternalCircuit(this)
     Chip_combineSameNamedPins(this)
   }

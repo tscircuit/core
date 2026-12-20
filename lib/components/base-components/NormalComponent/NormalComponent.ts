@@ -930,7 +930,9 @@ export class NormalComponent<
         symbol_name,
         schematic_sheet_id: this._resolveSchematicSheetId(),
 
-        symbol_display_value: this._getSchematicSymbolDisplayValue(),
+        symbol_display_value: this.root!.showSchematicComponentValues
+          ? this._getSchematicSymbolDisplayValue()
+          : undefined,
       })
       this.schematic_component_id = schematic_component.schematic_component_id
     }
@@ -949,7 +951,9 @@ export class NormalComponent<
       // width/height are computed in the SchematicComponentSizeCalculation phase
       size: { width: 0, height: 0 },
       source_component_id: this.source_component_id!,
-      symbol_display_value: this._getSchematicSymbolDisplayValue(),
+      symbol_display_value: this.root!.showSchematicComponentValues
+        ? this._getSchematicSymbolDisplayValue()
+        : undefined,
       is_box_with_pins: false,
       schematic_sheet_id: this._resolveSchematicSheetId(),
     })

@@ -39,6 +39,8 @@ export class DatasheetDocumentComponent extends PrimitiveComponent<
   override doInitialAssignNameToUnnamedComponents() {}
   removeSourceRender() {
     this.generation++
+    this.settled = undefined
+    this.pendingError = undefined
     const db = this.root!.db
     for (const { type, id } of this.blockIds) db[type].delete(id)
     if (this.documentId) db.datasheet_document.delete(this.documentId)
@@ -53,7 +55,7 @@ export class DatasheetDocumentComponent extends PrimitiveComponent<
       db.datasheet_document.get(doc.datasheet_document_id)
     )
       throw new Error(
-        "Duplicate datasheet document: " + doc.datasheet_document_id,
+        `Duplicate datasheet document "${doc.name ?? doc.part}". Give each ds.document a unique name.`,
       )
     const document = datasheet_document.parse(doc)
     const checked = blocks.map((block) => any_datasheet_block.parse(block))
@@ -75,7 +77,9 @@ export class DatasheetDocumentComponent extends PrimitiveComponent<
     }
     this._queueAsyncEffect("render datasheet schematics", async () => {
       try {
-        for (const elements of await Promise.all(pending))
+        for (const elements of await Promise.all(
+          pending.map((collect) => collect()),
+        ))
           records.push(...elements)
         if (this.generation === version) this.settled = records
       } catch (error) {

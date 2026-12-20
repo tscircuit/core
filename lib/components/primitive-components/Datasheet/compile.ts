@@ -1,4 +1,3 @@
-import { datasheetProps } from "@tscircuit/props"
 import type {
   DatasheetBlock,
   DatasheetBlockContentsEntry,
@@ -9,7 +8,7 @@ import { DatasheetBlockComponent } from "./DatasheetBlockComponent"
 import type { DatasheetDocumentComponent } from "./DatasheetDocumentComponent"
 import { inlineRuns, type PendingRef } from "./inline"
 import { resolveAxis } from "./resolve-axis"
-import { renderFigure } from "./schematic"
+import { DatasheetSchematicCircuit } from "./DatasheetSchematicCircuit"
 
 export type DatasheetBlockTag = DatasheetBlockComponent["_parsedProps"]["tag"]
 type OutlineEntry = Pick<
@@ -17,7 +16,7 @@ type OutlineEntry = Pick<
   "title" | "level" | "number" | "target_datasheet_block_id"
 >
 export type Records = [DatasheetDocument, ...DatasheetBlock[]]
-type PendingFigure = Promise<DatasheetBlock[]>
+type PendingFigure = () => Promise<DatasheetBlock[]>
 type Position = {
   datasheet_document_id: string
   parent_datasheet_block_id?: string
@@ -40,8 +39,7 @@ function schematicRows(
   }))
 }
 function lower(
-  tag: DatasheetBlockTag,
-  input: unknown,
+  { tag, input: p }: DatasheetBlockComponent["_parsedProps"],
   position: Position,
   id: string,
   details: DatasheetBlock[],
@@ -56,21 +54,18 @@ function lower(
   })
   switch (tag) {
     case "group":
-      datasheetProps.group.parse(input)
       return {
         ...position,
         type: "datasheet_block_group",
         datasheet_block_group_id: id,
       }
     case "columns":
-      datasheetProps.columns.parse(input)
       return {
         ...position,
         type: "datasheet_block_columns",
         datasheet_block_columns_id: id,
       }
     case "page": {
-      const p = datasheetProps.page.parse(input)
       return {
         ...position,
         type: "datasheet_block_page",
@@ -80,7 +75,6 @@ function lower(
       }
     }
     case "region": {
-      const p = datasheetProps.region.parse(input)
       return {
         ...position,
         type: "datasheet_block_region",
@@ -93,7 +87,6 @@ function lower(
       }
     }
     case "section": {
-      const p = datasheetProps.section.parse(input)
       return {
         ...position,
         type: "datasheet_block_section",
@@ -110,17 +103,16 @@ function lower(
         ...position,
         type: "datasheet_block_header",
         datasheet_block_header_id: id,
-        title: datasheetProps.header.parse(input).title,
+        title: p.title,
       }
     case "contents":
       return {
         ...position,
         type: "datasheet_block_contents",
         datasheet_block_contents_id: id,
-        start: datasheetProps.contents.parse(input).start,
+        start: p.start,
       }
     case "p": {
-      const p = datasheetProps.p.parse(input)
       details.push(...inlineRuns(p.children, documentId, id, refs))
       return {
         ...position,
@@ -134,10 +126,10 @@ function lower(
         ...position,
         type: "datasheet_block_code",
         datasheet_block_code_id: id,
-        text: datasheetProps.code.parse(input).children,
+        text: p.children,
       }
     case "links": {
-      const { items } = datasheetProps.links.parse(input)
+      const { items } = p
       items.forEach(([text, href], order) =>
         details.push({
           ...child(order),
@@ -154,7 +146,7 @@ function lower(
       }
     }
     case "list": {
-      const { items, ordered } = datasheetProps.list.parse(input)
+      const { items, ordered } = p
       let order = 0
       const add = (text: string, level: 0 | 1) => {
         details.push({
@@ -181,7 +173,7 @@ function lower(
       }
     }
     case "equation": {
-      const { alt, latex } = datasheetProps.equation.parse(input)
+      const { alt, latex } = p
       return {
         ...position,
         type: "datasheet_block_equation",
@@ -191,7 +183,6 @@ function lower(
       }
     }
     case "table": {
-      const p = datasheetProps.table.parse(input)
       const titles = new Map(p.rowGroups?.map((g) => [g.start, g.title]))
       p.rows.forEach((cells, order) =>
         details.push({
@@ -225,7 +216,7 @@ function lower(
       }
     }
     case "image": {
-      const { alt, caption, size, src } = datasheetProps.image.parse(input)
+      const { alt, caption, size, src } = p
       return {
         ...position,
         type: "datasheet_block_image",
@@ -237,13 +228,19 @@ function lower(
       }
     }
     case "schematic": {
-      const p = datasheetProps.schematic.parse(input)
-      const result = renderFigure(p)
-      if (result instanceof Promise)
-        pending.push(
-          result.then((elements) => schematicRows(documentId, id, elements)),
+      const circuit = new DatasheetSchematicCircuit(p)
+      circuit.render()
+      if (circuit.isDoneRendering()) {
+        details.push(
+          ...schematicRows(documentId, id, circuit.collectElements()),
         )
-      else details.push(...schematicRows(documentId, id, result))
+      } else {
+        // Wait to start asynchronous collection until references are valid.
+        pending.push(async () => {
+          await circuit.renderUntilSettled()
+          return schematicRows(documentId, id, circuit.collectElements())
+        })
+      }
       return {
         ...position,
         type: "datasheet_block_schematic",
@@ -260,7 +257,9 @@ function lower(
       }
     }
     case "pinout": {
-      const p = datasheetProps.pinout.parse(input)
+      const pinNumbers = new Set(p.pins.map(([pin]) => pin))
+      if (pinNumbers.size !== p.pins.length)
+        throw new Error(`Duplicate pin number in pinout "${p.caption}"`)
       p.pins.forEach(
         ([pin_number, pin_name, electrical_type, description], order) =>
           details.push({
@@ -285,7 +284,6 @@ function lower(
       }
     }
     case "plot": {
-      const p = datasheetProps.plot.parse(input)
       const points = p.series.flatMap((s) => s.points)
       const x = resolveAxis(
         p.xAxis,
@@ -366,7 +364,10 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
     section_numbering: sectionNumbering,
   }
   const records: Records = [document]
-  const targets = new Map<string, { id: string; block: DatasheetBlock }>(),
+  const targets = new Map<
+      PendingRef["name"],
+      { id: string; block: DatasheetBlock }
+    >(),
     refs: PendingRef[] = [],
     pending: PendingFigure[] = []
   const contents: { id: string; depth: number }[] = [],
@@ -386,15 +387,15 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
       const { tag, input } = child._parsedProps
       blockIndex++
       const { name } = input
-      const suffix =
+      // Slashes delimit encoded segments, even when authors use punctuation
+      // in both the document and block names.
+      const blockId =
         name === undefined
-          ? "block-" + blockIndex
-          : "named-" + encodeURIComponent(name)
-      const blockId = id + "-" + suffix
+          ? `${id}/block/${blockIndex}`
+          : `${id}/named/${encodeURIComponent(name)}`
       const details: DatasheetBlock[] = []
       const block = lower(
-        tag,
-        input,
+        child._parsedProps,
         {
           datasheet_document_id: id,
           parent_datasheet_block_id: parentId,
@@ -418,7 +419,7 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
       if (tag === "columns" && child.children.length !== 2)
         throw new Error("Place two children inside ds.columns")
       let childScope = scope
-      if (block.type === "datasheet_block_section") {
+      if (tag === "section" && block.type === "datasheet_block_section") {
         const level = input.level ?? scope.prefix.length + 1
         if (level > previous.length + 1)
           throw new Error("Datasheet section skips a heading level")
@@ -437,12 +438,13 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
           number: block.number,
         })
         childScope = { prefix: path, next: 0 }
-      } else if (block.type === "datasheet_block_contents")
+      } else if (tag === "contents")
         contents.push({
           id: blockId,
-          depth: datasheetProps.contents.parse(input).depth,
+          depth: input.depth,
         })
       else if (
+        tag === "table" &&
         block.type === "datasheet_block_table" &&
         block.caption &&
         input.showTableNumber !== false
@@ -454,7 +456,7 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
         "caption" in block &&
         block.type !== "datasheet_block_table" &&
         block.caption &&
-        input.numbered !== false
+        !("numbered" in input && input.numbered === false)
       )
         block.number = String(++counters.figure)
       if (child.children.length) walk(child, childScope, blockId)
@@ -478,7 +480,8 @@ export function compileDatasheet(owner: DatasheetDocumentComponent) {
     const target = targets.get(name)
     if (!target) throw new Error("Unknown datasheet reference: " + name)
     run.target_datasheet_block_id = target.id
-    if (!run.text) run.text = referenceLabel(target.block)
+    const label = referenceLabel(target.block)
+    if (!run.text) run.text = label
   }
   return { records, pending }
 }

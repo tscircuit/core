@@ -4,16 +4,19 @@ import type { DatasheetBlockTag } from "../components/primitive-components/Datas
 import { createNamespacedElement } from "./create-namespaced-element"
 
 function element<K extends DatasheetBlockTag>(tag: K, container = false) {
-  function Element(props: DatasheetPropsInput[K]) {
-    const { region, ...input } = props as DatasheetPropsInput[K] & {
-      region?: DatasheetPropsInput["region"]
-      children?: ReactNode
-    }
-    const children = container
-      ? (props as { children?: ReactNode }).children
-      : undefined
-    if (container && "children" in input) delete input.children
-    const block = createElement("datasheet.block", { tag, input }, children)
+  function Element({
+    region,
+    children,
+    ...props
+  }: DatasheetPropsInput[K] & {
+    region?: DatasheetPropsInput["region"]
+    children?: ReactNode
+  }) {
+    // Container children become Core components. Inline text and schematic JSX
+    // stay with their block until the document compiles them in its own scope.
+    const block = container
+      ? createElement("datasheet.block", { tag, input: props }, children)
+      : createElement("datasheet.block", { tag, input: { ...props, children } })
     return region
       ? createElement(
           "datasheet.block",

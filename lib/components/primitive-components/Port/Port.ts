@@ -30,6 +30,8 @@ export class Port extends PrimitiveComponent<typeof portProps> {
   pcb_port_id: string | null = null
   schematic_port_id: string | null = null
   schematic_stem_line_id: string | null = null
+  /** Keep this terminal visible when simplifying a schematic symbol. */
+  hasSchematicAnnotation = false
 
   /**
    * False when a parent component will assign an existing source_port_id
