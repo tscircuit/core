@@ -5,7 +5,10 @@ export const extendAliases = (
   return Array.from(
     new Set(
       aliases.flatMap((alias) => {
-        return [alias, ...(additionalAliases[alias] || [])]
+        const extra = Object.hasOwn(additionalAliases, alias)
+          ? additionalAliases[alias]
+          : undefined
+        return [alias, ...(extra || [])]
       }),
     ),
   )

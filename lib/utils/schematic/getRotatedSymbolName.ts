@@ -10,7 +10,9 @@ export function rotateDirection(
 ): SchematicDirection {
   const directions: SchematicDirection[] = ["right", "up", "left", "down"]
   const currentIndex = directions.indexOf(direction as SchematicDirection)
-  if (currentIndex === -1) return direction as SchematicDirection
+  if (currentIndex === -1 || !Number.isFinite(ccwRotationDegrees)) {
+    return direction as SchematicDirection
+  }
 
   const steps = Math.round(ccwRotationDegrees / 90)
   const newIndex = (currentIndex + steps) % 4

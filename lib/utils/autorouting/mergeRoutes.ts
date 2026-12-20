@@ -15,6 +15,7 @@ function pdist(a: PcbTrace["route"][number], b: PcbTrace["route"][number]) {
  * reverse the next route and append it to the previous route.
  */
 export const mergeRoutes = (routes: PcbTrace["route"][]) => {
+  if (routes.length === 0) return []
   if (routes.length === 1) return routes[0]
   // routes = routes.filter((route) => route.length > 0)
   if (routes.some((r) => r.length === 0)) {
@@ -73,7 +74,7 @@ export const mergeRoutes = (routes: PcbTrace["route"][]) => {
   // console.table(merged)
 
   // Wherever a layer changes, insert a via
-  for (let i = 1; i < merged.length - 1; i++) {
+  for (let i = 1; i < merged.length; i++) {
     const lastPoint = merged[i - 1]
     const currentPoint = merged[i]
 
@@ -88,6 +89,7 @@ export const mergeRoutes = (routes: PcbTrace["route"][]) => {
         to_layer: currentPoint.layer,
         route_type: "via",
       })
+      i++
     }
   }
 

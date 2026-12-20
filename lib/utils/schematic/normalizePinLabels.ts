@@ -46,6 +46,7 @@ export const normalizePinLabels = (inputPinLabels: string[][]): string[][] => {
    */
   let highestPinNumber = 0
   const alreadyAcceptedDesiredNumbers: Set<number> = new Set()
+  const altCountsByDesiredNumber: Map<number, number> = new Map()
   for (let i = 0; i < desiredNumbers.length; i++) {
     const desiredNumber = desiredNumbers[i]
 
@@ -60,14 +61,9 @@ export const normalizePinLabels = (inputPinLabels: string[][]): string[][] => {
       continue
     }
 
-    let existingAltsForPin = 0
-    for (const label of result[i]) {
-      if (label.startsWith(`pin${desiredNumber}_alt`)) {
-        existingAltsForPin++
-      }
-    }
-
-    result[i].push(`pin${desiredNumber}_alt${existingAltsForPin + 1}`)
+    const nextAltIndex = (altCountsByDesiredNumber.get(desiredNumber) ?? 0) + 1
+    altCountsByDesiredNumber.set(desiredNumber, nextAltIndex)
+    result[i].push(`pin${desiredNumber}_alt${nextAltIndex}`)
   }
 
   // Assign pin numbers to alternate labels
@@ -91,18 +87,18 @@ export const normalizePinLabels = (inputPinLabels: string[][]): string[][] => {
    * Number of items that have a given label, not including pin number
    * designations
    */
-  const totalLabelCounts: Record<string, number> = {}
+  const totalLabelCounts = new Map<string, number>()
   for (const inputLabels of unqInputPinLabels) {
     for (const label of inputLabels) {
       if (/^\d+$/.test(label)) {
         continue
       }
 
-      totalLabelCounts[label] = (totalLabelCounts[label] ?? 0) + 1
+      totalLabelCounts.set(label, (totalLabelCounts.get(label) ?? 0) + 1)
     }
   }
 
-  const incrementalLabelCounts: Record<string, number> = {}
+  const incrementalLabelCounts = new Map<string, number>()
   for (let i = 0; i < unqInputPinLabels.length; i++) {
     const inputLabels = unqInputPinLabels[i]
     for (const label of inputLabels) {
@@ -110,11 +106,12 @@ export const normalizePinLabels = (inputPinLabels: string[][]): string[][] => {
         continue
       }
 
-      if (totalLabelCounts[label] === 1) {
+      if (totalLabelCounts.get(label) === 1) {
         result[i].push(label)
       } else {
-        incrementalLabelCounts[label] = (incrementalLabelCounts[label] ?? 0) + 1
-        result[i].push(`${label}${incrementalLabelCounts[label]}`)
+        const nextCount = (incrementalLabelCounts.get(label) ?? 0) + 1
+        incrementalLabelCounts.set(label, nextCount)
+        result[i].push(`${label}${nextCount}`)
       }
     }
   }
