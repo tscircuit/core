@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 72248cc7c45599d8cf7a8ca2440e9f04c32f9888
+          ref: 187833b978004d456959c7c71ac18d3902d9379a
           path: head
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
