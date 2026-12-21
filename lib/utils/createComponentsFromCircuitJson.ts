@@ -54,23 +54,6 @@ type SchematicPrimitiveWithStrokeWidth = Extract<
   { type: (typeof schematicPrimitiveTypesWithStrokeWidth)[number] }
 >
 
-const calculateCcwRotation = (
-  componentRotationStr: string | undefined | null,
-  elementCcwRotation: number | undefined | null,
-): number => {
-  const componentAngle = parseInt(componentRotationStr || "0", 10)
-  let totalRotation: number
-  if (elementCcwRotation !== undefined && elementCcwRotation !== null) {
-    totalRotation = elementCcwRotation - componentAngle
-  } else {
-    totalRotation = componentAngle
-  }
-
-  const normalizedRotation = ((totalRotation % 360) + 360) % 360
-
-  return normalizedRotation
-}
-
 const optional = <T>(value: T | null | undefined): T | undefined =>
   value ?? undefined
 
@@ -696,10 +679,6 @@ export const createComponentsFromCircuitJson = (
         )
       }
     } else if (elm.type === "pcb_silkscreen_text") {
-      const ccwRotation = calculateCcwRotation(
-        componentRotation,
-        elm.ccw_rotation,
-      )
       if (
         (footprinterString?.includes("pinrow") ||
           footprinterString?.includes("headermodule")) &&
@@ -710,7 +689,6 @@ export const createComponentsFromCircuitJson = (
             elm,
             pinLabels: pcbPinLabels ?? pinLabels ?? {},
             layer: elm.layer,
-            readableRotation: ccwRotation,
             anchorAlignment: elm.anchor_alignment,
           }),
         )
@@ -736,9 +714,10 @@ export const createComponentsFromCircuitJson = (
         const silkscreenText = new SilkscreenText({
           anchorAlignment: elm.anchor_alignment || "center",
           text,
+          layer: elm.layer,
           pcbX,
           pcbY: elm.anchor_position.y,
-          pcbRotation: ccwRotation ?? 0,
+          pcbRotation: elm.ccw_rotation ?? 0,
         })
         silkscreenText._footprinterFontSize = elm.font_size + 0.2
         components.push(silkscreenText)
