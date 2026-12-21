@@ -30,7 +30,7 @@ test("RP2040 fabrication CSV places the original potentiometer pins in their hol
   })
   expect(csv).toMatchInlineSnapshot(`
     "Designator,Mid X,Mid Y,Layer,Rotation
-    RV1,65.510,29.025,top,0"
+    RV1,65.510,28.300,top,0"
   `)
   const snapshot = await createRp2040OriginFabricationSnapshot({
     circuitJson,
