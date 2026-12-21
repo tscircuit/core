@@ -77,7 +77,9 @@ export class SymbolComponent
     this._computeUserCoordinateToResizedSymbolTransform()
 
     const parentNormal = this.getParentNormalComponent()
-    const rotation = parentNormal?._parsedProps.schRotation ?? 0
+    const rotation =
+      (parentNormal?._parsedProps.schRotation ?? 0) +
+      (parentNormal?._getInheritedSchematicRotation() ?? 0)
     if (parentNormal && rotation !== 0) {
       const center = parentNormal._getGlobalSchematicPositionBeforeLayout()
       // Points are in schematic world mm (+X right, +Y up, right-handed).

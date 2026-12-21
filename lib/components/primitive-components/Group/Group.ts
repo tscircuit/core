@@ -2,6 +2,12 @@ import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
+import {
+  compose,
+  rotateDEG,
+  translate,
+  type Matrix,
+} from "transformation-matrix"
 import { TestPointAutorouter } from "lib/utils/autorouting/TestPointAutorouter"
 import {
   materializeRoutedTestPoints,
@@ -327,6 +333,26 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       zodProps: groupProps as unknown as Props,
       componentName: "Group",
     }
+  }
+
+  protected override _getSchematicRotationContributionToChildren(): number {
+    return Number(this._parsedProps.schRotation ?? 0)
+  }
+
+  protected override _keepsSchematicRotationInGlobalTransform(): boolean {
+    return true
+  }
+
+  /**
+   * Rigid schematic placement transform for the group frame: translate to the
+   * group origin, then rotate children counter-clockwise around it.
+   */
+  override computeSchematicPropsTransform(): Matrix {
+    const { _parsedProps: props } = this
+    return compose(
+      translate(props.schX ?? 0, props.schY ?? 0),
+      rotateDEG(Number(props.schRotation ?? 0)),
+    )
   }
 
   override initPorts(opts: Parameters<NormalComponent["initPorts"]>[0] = {}) {
