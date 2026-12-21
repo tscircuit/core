@@ -16,6 +16,7 @@ export const A_920_E52A2021S10100 = (props: ChipProps<typeof pinLabels>) => {
   return (
     <chip
       pinLabels={pinLabels}
+      pinAttributes={{ V_POS: { requiresPower: false } }}
       supplierPartNumbers={{
         jlcpcb: ["C10418"],
       }}
