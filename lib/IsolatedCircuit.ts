@@ -14,6 +14,10 @@ import type { RootCircuitEventName } from "./events"
 import { createInstanceFromReactElement } from "./fiber/create-instance-from-react-element"
 import { isAssemblyDeviceContainer } from "./components/base-components/is-assembly-device-container"
 
+type CorePlatformConfig = PlatformConfig & {
+  schematicTraceRoutingDisabled?: boolean
+}
+
 export class IsolatedCircuit {
   firstChild: PrimitiveComponent | null = null
   children: PrimitiveComponent[]
@@ -54,6 +58,27 @@ export class IsolatedCircuit {
   set schematicDisabled(value: boolean) {
     this._schematicDisabledOverride = value
   }
+
+  private _schematicTraceRoutingDisabledOverride: boolean | undefined
+  get schematicTraceRoutingDisabled(): boolean {
+    if (this._schematicTraceRoutingDisabledOverride !== undefined) {
+      return this._schematicTraceRoutingDisabledOverride
+    }
+
+    if (this.platform?.schematicTraceRoutingDisabled !== undefined) {
+      return this.platform.schematicTraceRoutingDisabled
+    }
+
+    const board = this._getBoard() as
+      | { _parsedProps?: { schematicTraceRoutingDisabled?: boolean } }
+      | undefined
+
+    return board?._parsedProps?.schematicTraceRoutingDisabled ?? false
+  }
+
+  set schematicTraceRoutingDisabled(value: boolean) {
+    this._schematicTraceRoutingDisabledOverride = value
+  }
   pcbDisabled = false
   pcbRoutingDisabled = false
 
@@ -68,7 +93,7 @@ export class IsolatedCircuit {
    */
   name?: string
 
-  platform?: PlatformConfig
+  platform?: CorePlatformConfig
 
   /**
    * Optional URL pointing to where this project is hosted or documented.
@@ -99,7 +124,7 @@ export class IsolatedCircuit {
     cachedSubcircuits,
     pendingSubcircuitRenders,
   }: {
-    platform?: PlatformConfig
+    platform?: CorePlatformConfig
     projectUrl?: string
     cachedSubcircuits?: Map<string, AnyCircuitElement[]>
     pendingSubcircuitRenders?: Map<string, Promise<AnyCircuitElement[]>>
@@ -126,7 +151,7 @@ export class IsolatedCircuit {
     this.children.push(component)
   }
 
-  setPlatform(platform: Partial<PlatformConfig>) {
+  setPlatform(platform: Partial<CorePlatformConfig>) {
     this.platform = {
       ...this.platform,
       ...platform,
