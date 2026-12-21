@@ -7,6 +7,8 @@ import {
 } from "@tscircuit/circuit-json-util"
 import { length } from "circuit-json"
 import { CssGrid } from "minicssgrid"
+import { applyToPoint } from "transformation-matrix"
+import { getGroupLocalPcbChildSize } from "./Group_getLocalPcbChildSize"
 
 interface GridConfig {
   cols?: number
@@ -38,7 +40,7 @@ export function Group_doInitialPcbLayoutGrid(group: Group<any>) {
   const pcbChildren = getPcbChildren(group)
   if (pcbChildren.length === 0) return
 
-  const childDimensions = calculateChildDimensions({ db, pcbChildren })
+  const childDimensions = calculateChildDimensions({ group, pcbChildren })
   const gridConfig = parseGridConfiguration(props)
   const gridLayout = createGridLayout({
     props,
@@ -66,10 +68,11 @@ function getPcbChildren(group: Group<any>): (PrimitiveComponent | IGroup)[] {
 }
 
 function calculateChildDimensions(params: {
-  db: any
+  group: Group<any>
   pcbChildren: (PrimitiveComponent | IGroup)[]
 }): ChildDimensions {
-  const { db, pcbChildren } = params
+  const { group, pcbChildren } = params
+  const { db } = group.root!
   let maxWidth = 0
   let maxHeight = 0
 
@@ -81,10 +84,10 @@ function calculateChildDimensions(params: {
       const pcbGroup = db.pcb_group.get((child as IGroup).pcb_group_id!)
       width = pcbGroup?.width ?? 0
       height = pcbGroup?.height ?? 0
-    } else if (child.pcb_component_id) {
-      const pcbComp = db.pcb_component.get(child.pcb_component_id!)
-      width = pcbComp?.width ?? 0
-      height = pcbComp?.height ?? 0
+    } else {
+      const size = getGroupLocalPcbChildSize(group, child as any)
+      width = size?.width ?? 0
+      height = size?.height ?? 0
     }
 
     maxWidth = Math.max(maxWidth, width)
@@ -275,7 +278,7 @@ function positionChildren(params: {
   gridLayout: GridLayout
 }) {
   const { db, group, pcbChildren, itemCoordinates, gridLayout } = params
-  const groupCenter = group._getGlobalPcbPositionBeforeLayout()
+  const groupTransform = group._computePcbGlobalTransformBeforeLayout()
   const allCircuitJson = db.toArray()
 
   for (let i = 0; i < pcbChildren.length; i++) {
@@ -290,17 +293,15 @@ function positionChildren(params: {
       continue
     }
 
-    // Calculate target position (center-based)
-    const targetX =
-      groupCenter.x -
-      gridLayout.containerWidth / 2 +
-      coordinates.x +
-      coordinates.width / 2
-    const targetY =
-      groupCenter.y +
-      gridLayout.containerHeight / 2 -
-      coordinates.y -
-      coordinates.height / 2
+    // Calculate target position (center-based) in the group's local frame,
+    // then apply the group's transform (rotation/translation) to get board coords
+    const target = applyToPoint(groupTransform, {
+      x: -gridLayout.containerWidth / 2 + coordinates.x + coordinates.width / 2,
+      y:
+        gridLayout.containerHeight / 2 - coordinates.y - coordinates.height / 2,
+    })
+    const targetX = target.x
+    const targetY = target.y
 
     if (child.pcb_component_id) {
       repositionPcbComponentTo(allCircuitJson, child.pcb_component_id, {
