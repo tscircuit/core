@@ -43,6 +43,11 @@ export interface LocalAutorouterStrategyContext {
 export interface LocalAutorouterStrategy {
   /** Keep completed copper fixed in subsequent routing stages. */
   preserveOutputTraces?: boolean
+  /**
+   * Keep completed copper fixed once this strategy's phase is done. Its own
+   * follow-up stage may still reshape it.
+   */
+  preserveOutputTracesInLaterPhases?: boolean
   name: string
   cacheable: boolean
   followUpAutorouter?: AutorouterProp
@@ -89,6 +94,7 @@ const createFanoutAutorouterStrategy = (
   mode: FanoutAutorouterMode,
 ): LocalAutorouterStrategy => ({
   name: mode,
+  preserveOutputTracesInLaterPhases: true,
   cacheable: false,
   followUpAutorouter: "default",
   getSolverName: () => "FanoutSolver",
