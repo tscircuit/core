@@ -1,4 +1,5 @@
 import { fabricationNotePathProps } from "@tscircuit/props"
+import type { PcbGroup } from "circuit-json"
 import { applyToPoint } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
@@ -34,7 +35,8 @@ export class FabricationNotePath extends PrimitiveComponent<
     const pcb_component_id =
       this.parent?.pcb_component_id ??
       this.getPrimitiveContainer()?.pcb_component_id!
-    const fabrication_note_path = db.pcb_fabrication_note_path.insert({
+    // Grid layout needs the group ID before circuit-json#1088 adds it to paths.
+    const path = {
       pcb_component_id,
       layer,
       color: props.color,
@@ -53,8 +55,12 @@ export class FabricationNotePath extends PrimitiveComponent<
       }),
       stroke_width: props.strokeWidth ?? 0.1,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-    })
+      pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
+    } satisfies Parameters<typeof db.pcb_fabrication_note_path.insert>[0] & {
+      pcb_group_id: PcbGroup["pcb_group_id"] | undefined
+    }
 
+    const fabrication_note_path = db.pcb_fabrication_note_path.insert(path)
     this.fabrication_note_path_id =
       fabrication_note_path.pcb_fabrication_note_path_id
   }
