@@ -1,8 +1,10 @@
 import { netLabelProps } from "@tscircuit/props"
+import type { z } from "zod"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import { Port } from "./Port"
 import { Trace } from "./Trace/Trace"
 import { Net } from "./Net"
+import { InvalidProps } from "lib/errors/InvalidProps"
 import { createNetsFromProps } from "lib/utils/components/createNetsFromProps"
 import { computeSchematicNetLabelCenter } from "lib/utils/schematic/computeSchematicNetLabelCenter"
 import {
@@ -19,11 +21,31 @@ export class NetLabel extends PrimitiveComponent<typeof netLabelProps> {
   source_net_label_id?: string
   schematic_net_label_id?: string
 
+  constructor(props: z.input<typeof netLabelProps>) {
+    super(props)
+    if (typeof props.net === "string" && props.net.trim() === "") {
+      throw new InvalidProps("netlabel", props, {
+        _errors: [],
+        net: { _errors: ["Net name cannot be empty"] },
+      } as any)
+    }
+  }
+
   get config() {
     return {
       componentName: "NetLabel",
       zodProps: netLabelProps,
     }
+  }
+
+  _resolveNet(): Net | null {
+    const netName = this._getNetName()
+    if (!netName) return null
+    return (
+      this.getSubcircuit()
+        .selectAll<Net>("net")
+        .find((net) => net.getNameAndAliases().includes(netName)) ?? null
+    )
   }
 
   _getAnchorSide(): "top" | "bottom" | "left" | "right" {
@@ -33,9 +55,7 @@ export class NetLabel extends PrimitiveComponent<typeof netLabelProps> {
     const connectsTo = this._resolveConnectsTo()
     if (!connectsTo) return "right"
 
-    const net = this.getSubcircuit().selectOne(
-      `net.${this._getNetName()!}`,
-    ) as Net | null
+    const net = this._resolveNet()
     let sourceNet
     if (net?.source_net_id) {
       sourceNet = this.root?.db.source_net.get(net.source_net_id)
@@ -123,9 +143,8 @@ export class NetLabel extends PrimitiveComponent<typeof netLabelProps> {
 
     const anchorPos = this._getGlobalSchematicPositionBeforeLayout()
 
-    const net = this.getSubcircuit()!.selectOne(
-      `net.${this._getNetName()!}`,
-    )! as Net
+    const net = this._resolveNet()
+    if (!net?.source_net_id) return
 
     const anchorSide = this._getAnchorSide()
     const center = computeSchematicNetLabelCenter({
@@ -219,9 +238,7 @@ export class NetLabel extends PrimitiveComponent<typeof netLabelProps> {
     const anchorFacing = sideToAxisDir[anchorSide]
 
     // Resolve the target net to find a matching source_trace (port <-> net)
-    const net = this.getSubcircuit().selectOne(
-      `net.${this._getNetName()!}`,
-    ) as Net | null
+    const net = this._resolveNet()
 
     for (const connection of connectsTo) {
       const port = this.getSubcircuit().selectOne(connection, {
