@@ -1,3 +1,5 @@
+import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
+import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
@@ -2534,6 +2536,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const board = boardComponent?.pcb_board_id
       ? db.pcb_board.get(boardComponent.pcb_board_id)
       : db.pcb_board.list()[0]
+    const stackup =
+      board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
+    const layerDepths = stackup && getCopperLayerDepths(stackup)
     const routedViaHoleDiameter = board?.min_via_hole_diameter ?? holeDiameter
     const routedViaPadDiameter = board?.min_via_pad_diameter ?? padDiameter
 
@@ -2638,6 +2643,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
             source_trace_id: sourceTraceId,
             route: circuitJsonSegment,
+            ...(layerDepths && {
+              trace_length: getTraceLength(circuitJsonSegment, layerDepths),
+            }),
           })
           emittedPcbTraceIds.push(insertedPcbTrace.pcb_trace_id)
           claimSrjAssignablePcbViasTraversedByRoute({
