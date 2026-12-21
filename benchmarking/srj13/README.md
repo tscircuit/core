@@ -10,20 +10,25 @@ including branches from bus pins and all power and ground nets.
 
 | Example | Distinguishing feature | TSX traces | Electrical nets | Bus groups | Bus lines | Other routing requests |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 04 | Fourteen buses and two large supply nets | 451 | 240 | 14 | 133 | 172 |
+| 19 | Fifteen buses and three exposed QFN pads | 389 | 230 | 15 | 136 | 124 |
 | 20 | HDMI, including the 17-line J5 to U2 group | 367 | 221 | 15 | 138 | 104 |
-| 23 | QFN and QFP banks with the most bus groups | 438 | 222 | 17 | 141 | 149 |
+| 23 | QFN and QFP banks with 17 bus groups | 438 | 222 | 17 | 141 | 149 |
+| 24 | Twelve bus groups around QFP and LQFP banks | 338 | 195 | 12 | 113 | 105 |
 | 25 | High branch count on shared pins | 572 | 226 | 12 | 126 | 279 |
+| 41 | Compact BGA with a 150-pin net | 431 | 66 | 1 | 17 | 143 |
 | 46 | Compact BGA with a six-line bus | 284 | 64 | 1 | 6 | 75 |
 | 47 | Dense BGA with a 17-line bus and many rail pins | 452 | 62 | 1 | 17 | 67 |
+| 50 | Compact BGA with a 164-pin net | 407 | 66 | 1 | 17 | 90 |
 
 A TSX trace can be a single pin-to-net leg. Core groups those legs into one
 routing request per named net. Multiple point-to-point requests can also
 belong to one electrical net.
 
 Before routing, a netlist-only render confirmed every trace endpoint, physical
-pad, electrical net and ordered bus membership. All 1,102 routing requests
+pad, electrical net and ordered bus membership. All 2,152 routing requests
 matched the original PCB port IDs and positions to five decimal places in mm.
-The seven QFN center pads use the footprint's `thermalpad` label for pin 21.
+The QFN center pads use the footprint's `thermalpad` label for pin 21.
 The MOSFET drain pad has both pin 2 and pin 4 as aliases.
 
 ## Running locally
@@ -35,7 +40,7 @@ the following from the Core root with dependencies installed.
 ```sh
 out=$(mktemp -d)
 echo "$out"
-for sample in 20 23 25 46 47; do
+for sample in 04 19 20 23 24 25 41 46 47 50; do
   timeout -k 2s 300s bun benchmarking/srj13/run.ts "$sample" "$out" > "$out/$sample.log" 2>&1
   status=$?
   echo "$sample routing exit $status"
