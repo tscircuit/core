@@ -3,10 +3,13 @@ import { join } from "node:path"
 import { Circuit } from "../../index"
 
 const [sample, outputDirectory] = process.argv.slice(2)
-if (!["20", "23", "25", "46", "47"].includes(sample) || !outputDirectory) {
-  throw new Error(
-    "Expected a sample number (20, 23, 25, 46, 47) and output directory",
-  )
+if (
+  !["04", "19", "20", "23", "24", "25", "41", "46", "47", "50"].includes(
+    sample,
+  ) ||
+  !outputDirectory
+) {
+  throw new Error("Expected an SRJ13 sample number and output directory")
 }
 
 const directory = join(outputDirectory, sample)
