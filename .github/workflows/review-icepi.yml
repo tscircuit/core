@@ -1,0 +1,51 @@
+name: Verify the iCEPi solver previews against main
+on:
+  push:
+    branches:
+      - review/icepi-merge-check
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9a606abb07882d0763e5c286396ca713281ef12d
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 72248cc7c45599d8cf7a8ca2440e9f04c32f9888
+          path: head
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - name: Check the installed dependency sets
+        run: |
+          for branch in base head; do
+            (
+              cd "$branch"
+              bun install --backend copyfile --ignore-scripts
+              git rev-parse HEAD
+              for pkg in bus-lanes-solver capacity-autorouter; do
+                path=$(bun -e "console.log(Bun.resolveSync('@tscircuit/$pkg',process.cwd()))")
+                stat -c '%d:%i %n' "$path"
+                sha256sum "$path"
+              done
+            )
+          done
+          cat head/node_modules/@tscircuit/core-ddr-benchmark/.bun-tag
+      - name: Run the same iCEPi benchmark with both Core revisions
+        run: |
+          benchmark="$GITHUB_WORKSPACE/head/node_modules/@tscircuit/core-ddr-benchmark/scripts"
+          for branch in base head; do
+            bun "$benchmark/run.ts" --core "$GITHUB_WORKSPACE/$branch" --out "$GITHUB_WORKSPACE/results/$branch" --circuit icepi --timeout 300
+          done
+          python review/icepi-report.py results/base results/head
