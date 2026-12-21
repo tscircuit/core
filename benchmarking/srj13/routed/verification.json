@@ -1,0 +1,745 @@
+{
+  "dataset": "tscircuit/dataset-srj13 @ 9f15a6dec5423ccb231d6d23e63ed64cc946cbf7",
+  "run": "pr449checks",
+  "runtime": "Bun 1.4.3",
+  "timeLimitSeconds": 300,
+  "summary": {
+    "buses": 89,
+    "busLanes": 844,
+    "ordinary": 1308,
+    "connected": 2152,
+    "drills": 7574,
+    "errors": 0,
+    "clearanceIssues": 0
+  },
+  "results": [
+    {
+      "run": "pr449checks",
+      "sample": "04",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 281.077,
+      "last": 281.077,
+      "peak": 2742,
+      "busSeconds": 130.044,
+      "busLanes": 133,
+      "busClearanceIssues": 0,
+      "ordinary": 172,
+      "connected": 305,
+      "traces": 446,
+      "drills": 997,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "lanesHash": "c5afe685c03bd52b59d99a0a5c323c19a92d5dcdbad640b47fa7a78c748db2eb",
+      "passed": true,
+      "buses": 14,
+      "pitch": [
+        0.4,
+        0.6
+      ],
+      "lanesChecked": 133,
+      "wireLength": 15614.178,
+      "busLength": 7539.023,
+      "assessment": {
+        "sample": "04",
+        "requested": 305,
+        "ordinary": 172,
+        "busConnected": 133,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 266,
+        "viaCountErrors": 0,
+        "exportedTraces": 446,
+        "connected": 305,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "elapsedStage2": 144.198,
+      "source": "6041ee1cc07ad3442f28efe039b313ffbc2d80ec0a6ad558b7ff6eb006f515bf",
+      "hashes": {
+        "stage-1-input": "825795e5508715dd5df3a49c7bfbb47a0ed735a9745c1bbfccb1f3d302859a2f",
+        "stage-2-input": "362d54d2a6fb2769873a286a65a9dd3ab701c43db92cc161271ba4be573b0df9",
+        "board": "01940aedfca0981c0dd10609724ebebd5e231924495550c7d6bfde554adb3c0f"
+      },
+      "previousStack": {
+        "lastReportedSeconds": 293.199,
+        "lastEvent": "progress",
+        "lastPhase": "lanes_route",
+        "finalBoardWritten": false,
+        "timeout": true
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "19",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 189.427,
+      "last": 189.427,
+      "peak": 2223,
+      "busSeconds": 138.04,
+      "busLanes": 136,
+      "busClearanceIssues": 0,
+      "ordinary": 124,
+      "connected": 260,
+      "traces": 384,
+      "drills": 708,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "lanesHash": "9d92011d5be9ff190e732b81fa706af2bb524b0d3a5d4d9ccd7b2ac681b9d1fc",
+      "passed": true,
+      "buses": 15,
+      "pitch": [
+        0.4,
+        0.424264
+      ],
+      "lanesChecked": 136,
+      "wireLength": 10836.953,
+      "busLength": 6379.279,
+      "assessment": {
+        "sample": "19",
+        "requested": 260,
+        "ordinary": 124,
+        "busConnected": 136,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 272,
+        "viaCountErrors": 0,
+        "exportedTraces": 384,
+        "connected": 260,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "elapsedStage2": 44.829,
+      "source": "863b0375c61d188ce20f46389efd64f3950afe35cbfe2fed448c4751992b9055",
+      "hashes": {
+        "stage-1-input": "c93ae3133279410c281a97eb5655eac1b3247602c8a4132fed7c377dfe6dc1ab",
+        "stage-2-input": "bc5ece0056402f30e5373667c77fe3e52486a75b20af0253d291e1ce0e02a946",
+        "board": "6cf2623d1abe9d6907e38f413376c19a34181cad3aa7de218bba6ad06b07a1a8"
+      },
+      "previousStack": {
+        "lastReportedSeconds": 171.546,
+        "lastEvent": "settled",
+        "lastPhase": null,
+        "finalBoardWritten": true,
+        "assessment": {
+          "sample": "19",
+          "requested": 260,
+          "ordinary": 124,
+          "busConnected": 136,
+          "busErrors": 0,
+          "busDrc": 0,
+          "violations": null,
+          "busVias": 272,
+          "viaCountErrors": 0,
+          "exportedTraces": 136,
+          "connected": 136,
+          "connectivityIssues": 124,
+          "exportedDrc": 0,
+          "coreErrors": {
+            "pcb_autorouting_error": 1,
+            "pcb_port_not_connected_error": 248,
+            "pcb_trace_missing_error": 115
+          }
+        }
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "24",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 116.567,
+      "last": 116.567,
+      "peak": 2149,
+      "busSeconds": 85.965,
+      "busLanes": 113,
+      "busClearanceIssues": 0,
+      "ordinary": 105,
+      "connected": 218,
+      "traces": 333,
+      "drills": 557,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "lanesHash": "15f38947e54d316a3376999cf00adb31e097480e050647b9bf0f9e552ae76a19",
+      "passed": true,
+      "buses": 12,
+      "pitch": [
+        0.4,
+        0.6
+      ],
+      "lanesChecked": 113,
+      "wireLength": 10633.157,
+      "busLength": 6470.889,
+      "assessment": {
+        "sample": "24",
+        "requested": 218,
+        "ordinary": 105,
+        "busConnected": 113,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 226,
+        "viaCountErrors": 0,
+        "exportedTraces": 333,
+        "connected": 218,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "elapsedStage2": 27.1,
+      "source": "027b0bc3997aa9304946099acd6c13a8aed6e592d8004887d6c2519868251c1b",
+      "hashes": {
+        "stage-1-input": "c1200a476fe3159d4e450bfab4e7bacfc8b531cf7b972a50fde26c9383aefec9",
+        "stage-2-input": "43c102c952f7366ea610088b1984394fcd2682c2272a7da330e7c7a6c87321cc",
+        "board": "eb91affb28ac6eaa9844139acc4e8444e2ee37c715e136ab2c5b81f4c1fc6d70"
+      },
+      "previousStack": {
+        "lastReportedSeconds": 255.287,
+        "lastEvent": "settled",
+        "lastPhase": null,
+        "finalBoardWritten": true,
+        "assessment": {
+          "sample": "24",
+          "requested": 218,
+          "ordinary": 105,
+          "busConnected": 113,
+          "busErrors": 0,
+          "busDrc": 0,
+          "violations": null,
+          "busVias": 226,
+          "viaCountErrors": 0,
+          "exportedTraces": 333,
+          "connected": 218,
+          "connectivityIssues": 0,
+          "exportedDrc": 0,
+          "coreErrors": {}
+        }
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "41",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 247.941,
+      "last": 247.941,
+      "peak": 1492,
+      "busSeconds": 13.484,
+      "busLanes": 17,
+      "busClearanceIssues": 0,
+      "ordinary": 143,
+      "connected": 160,
+      "traces": 429,
+      "drills": 934,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "lanesHash": "7ce3ab9ce1a8a58d34227a0be9328191d02b07662f26fc6870c6abc65556b0cf",
+      "passed": true,
+      "buses": 1,
+      "pitch": [
+        0.6
+      ],
+      "lanesChecked": 17,
+      "wireLength": 4980.948,
+      "busLength": 362.591,
+      "assessment": {
+        "sample": "41",
+        "requested": 160,
+        "ordinary": 143,
+        "busConnected": 17,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 34,
+        "viaCountErrors": 0,
+        "exportedTraces": 429,
+        "connected": 160,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "elapsedStage2": 227.857,
+      "source": "410c204f5131a720682079787a364a29babacdd8e463a64a6b53e6dc08b45a52",
+      "hashes": {
+        "stage-1-input": "59ec56182935d9ba2ae244b3ad48dcf7c16b381899777b720088f19aab83104d",
+        "stage-2-input": "124631815db440bf949aa53017cb2377b62422f39d29e95a57acb733421c9724",
+        "board": "7fdef4bca73ce70263fb4af09b2c3ee86e4fa60111602ce6a80d5d857bdfcdbb"
+      },
+      "earlierTimedOutAttempt": {
+        "lastReportedSeconds": 293.066,
+        "lastEvent": "progress",
+        "lastPhase": "preloadedTraceGraphSolver",
+        "finalBoardWritten": false,
+        "timeout": true
+      },
+      "previousStack": {
+        "lastReportedSeconds": 287.215,
+        "lastEvent": "progress",
+        "lastPhase": "lanes_route",
+        "finalBoardWritten": false,
+        "timeout": true
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "50",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 121.683,
+      "last": 121.683,
+      "peak": 1523,
+      "busSeconds": 16.52,
+      "busLanes": 17,
+      "busClearanceIssues": 0,
+      "ordinary": 90,
+      "connected": 107,
+      "traces": 404,
+      "drills": 599,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "lanesHash": "16e65e923c70e7b6117ddaa9b4502b108baa59406d63464b46e3d635c5a75346",
+      "passed": true,
+      "buses": 1,
+      "pitch": [
+        0.6
+      ],
+      "lanesChecked": 17,
+      "wireLength": 3550.719,
+      "busLength": 448.762,
+      "assessment": {
+        "sample": "50",
+        "requested": 107,
+        "ordinary": 90,
+        "busConnected": 17,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 34,
+        "viaCountErrors": 0,
+        "exportedTraces": 404,
+        "connected": 107,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "elapsedStage2": 97.569,
+      "source": "252995ea90d69c2d5bae0802a1b66de87653fd1c22c9cd666a560687960af92b",
+      "hashes": {
+        "stage-1-input": "7999be65b4a11e4fcefb393633e7ff0abee31e77def7998279c55cfbf0ab985b",
+        "stage-2-input": "da9a9ae9d53a94ec4793aecd553620c5a66981fdcf88bc8d5dfab1632f375e1f",
+        "board": "879d0ec0410b1cb7b55292d6b1872c74c60ca5bf2b0aca0ae7388115bbb27546"
+      },
+      "previousStack": {
+        "lastReportedSeconds": 125.317,
+        "lastEvent": "settled",
+        "lastPhase": null,
+        "finalBoardWritten": true,
+        "assessment": {
+          "sample": "50",
+          "requested": 107,
+          "ordinary": 90,
+          "busConnected": 17,
+          "busErrors": 0,
+          "busDrc": 0,
+          "violations": null,
+          "busVias": 34,
+          "viaCountErrors": 0,
+          "exportedTraces": 17,
+          "connected": 17,
+          "connectivityIssues": 90,
+          "exportedDrc": 0,
+          "coreErrors": {
+            "pcb_autorouting_error": 1,
+            "pcb_port_not_connected_error": 374,
+            "pcb_trace_missing_error": 70
+          }
+        }
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "20",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 293.285,
+      "last": 293.285,
+      "peak": 2095,
+      "busSeconds": 257.309,
+      "busLanes": 138,
+      "busClearanceIssues": 0,
+      "ordinary": 104,
+      "connected": 242,
+      "traces": 362,
+      "drills": 602,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "moved": 0,
+      "lanesHash": "6562a1af6d24d7c7cd17bf0707f3197bd91f7aaf6fc2960eeefedd62366e69fd",
+      "passed": true,
+      "buses": 15,
+      "pitch": [
+        0.4
+      ],
+      "lanesChecked": 138,
+      "wireLength": 11295.89,
+      "busLength": 6913.012,
+      "assessment": {
+        "sample": "20",
+        "requested": 242,
+        "ordinary": 104,
+        "busConnected": 138,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 276,
+        "viaCountErrors": 0,
+        "exportedTraces": 362,
+        "connected": 242,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "previous": {
+        "connected": 242,
+        "busLanes": 138,
+        "drills": 602,
+        "wireLength": 11295.89,
+        "busHash": "6562a1af6d24d7c7cd17bf0707f3197bd91f7aaf6fc2960eeefedd62366e69fd"
+      },
+      "elapsedStage2": 31.267,
+      "source": "52bccfc46cecf10d8f540493055afaf122c582d9a83948a2fe13dd4e8e4e964c",
+      "hashes": {
+        "stage-1-input": "a39b1c05ba82331261ecf876b588618cd4a074f1c1cbcdc744694ae85ef7dc5c",
+        "stage-2-input": "0fd83a8625da7aa6e6bb81eb13c9f7f977177f4bff8f6542b3272841bf16de5b",
+        "board": "e4a8a3548ff5c3b0da98011f0215abca1e156f89786ef58cca9c5ab4a85bfd81"
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "23",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 232.142,
+      "last": 232.142,
+      "peak": 2496,
+      "busSeconds": 48.624,
+      "busLanes": 141,
+      "busClearanceIssues": 0,
+      "ordinary": 149,
+      "connected": 290,
+      "traces": 433,
+      "drills": 912,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "moved": 0,
+      "lanesHash": "ccd68356a8410249c6e0b40f2f8aaef4e4bbae128ee27cf2f89ef66757a02160",
+      "passed": true,
+      "buses": 17,
+      "pitch": [
+        0.4,
+        0.424264,
+        0.6
+      ],
+      "lanesChecked": 141,
+      "wireLength": 15854.691,
+      "busLength": 9517.229,
+      "assessment": {
+        "sample": "23",
+        "requested": 290,
+        "ordinary": 149,
+        "busConnected": 141,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 282,
+        "viaCountErrors": 0,
+        "exportedTraces": 433,
+        "connected": 290,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "previous": {
+        "connected": 290,
+        "busLanes": 141,
+        "drills": 912,
+        "wireLength": 15854.691,
+        "busHash": "ccd68356a8410249c6e0b40f2f8aaef4e4bbae128ee27cf2f89ef66757a02160"
+      },
+      "elapsedStage2": 174.18,
+      "source": "45112e517ad47023651719d12e6505c187b28ff714a0538e6d295e39c161d619",
+      "hashes": {
+        "stage-1-input": "1cf592e3646cff23202f15f4bf4e16d545763e2791a0273e9b59cb4d3af26562",
+        "stage-2-input": "c7cb2550096407d2c7d083cef9dd5d263cf9d6bb7aaa2b12be6a0256854669cd",
+        "board": "c1aae7497124fa61c5355bb99f01cadf0c62c8710ef47ce6e2171fc01c14fd0a"
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "25",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 292.583,
+      "last": 292.583,
+      "peak": 2436,
+      "busSeconds": 37.992,
+      "busLanes": 126,
+      "busClearanceIssues": 0,
+      "ordinary": 279,
+      "connected": 405,
+      "traces": 567,
+      "drills": 1598,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "moved": 0,
+      "lanesHash": "d7ed8c321d64e72126a22cbbc7b596ca93e141d685f43e56462f302964b5da03",
+      "passed": true,
+      "buses": 12,
+      "pitch": [
+        0.4
+      ],
+      "lanesChecked": 126,
+      "wireLength": 18203.931,
+      "busLength": 6479.251,
+      "assessment": {
+        "sample": "25",
+        "requested": 405,
+        "ordinary": 279,
+        "busConnected": 126,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 252,
+        "viaCountErrors": 0,
+        "exportedTraces": 567,
+        "connected": 405,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "previous": {
+        "connected": 405,
+        "busLanes": 126,
+        "drills": 1598,
+        "wireLength": 18203.931,
+        "busHash": "d7ed8c321d64e72126a22cbbc7b596ca93e141d685f43e56462f302964b5da03"
+      },
+      "elapsedStage2": 241.153,
+      "source": "cfdea47a079f07fe01755b59a0e2f52a8b02d58dc13f65665d7fa7f2f4889e17",
+      "hashes": {
+        "stage-1-input": "6ae06df2201eef3593dd680785a5952ccddfa169c1e8ef3a5856b17ec196243a",
+        "stage-2-input": "8f93dfb877adb8cfd15167936689da443c39f2879f5053db99a4604aeaac1d3e",
+        "board": "026051ba61c633e53a684266a60335179649282e9f4c6dbd1d10096c410af9f1"
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "46",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 92.429,
+      "last": 92.429,
+      "peak": 1172,
+      "busSeconds": 8,
+      "busLanes": 6,
+      "busClearanceIssues": 0,
+      "ordinary": 75,
+      "connected": 81,
+      "traces": 292,
+      "drills": 211,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "moved": 0,
+      "lanesHash": "94ed3d28dba6dd8c8b84b04c655e85559aedd7bdddd4c305998033adbfe0cfbf",
+      "passed": true,
+      "buses": 1,
+      "pitch": [
+        0.8
+      ],
+      "lanesChecked": 6,
+      "wireLength": 2303.692,
+      "busLength": 223.779,
+      "assessment": {
+        "sample": "46",
+        "requested": 81,
+        "ordinary": 75,
+        "busConnected": 6,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 12,
+        "viaCountErrors": 0,
+        "exportedTraces": 292,
+        "connected": 81,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "previous": {
+        "connected": 81,
+        "busLanes": 6,
+        "drills": 211,
+        "wireLength": 2303.692,
+        "busHash": "94ed3d28dba6dd8c8b84b04c655e85559aedd7bdddd4c305998033adbfe0cfbf"
+      },
+      "elapsedStage2": 80.503,
+      "source": "b73f38bba4a0c355d61788f752e6e9f68f9e99a883cf30d5c8402c816469ac0a",
+      "hashes": {
+        "stage-1-input": "f5f272c74d6f29670620e3168b37c1c187f4406ff74fc22fcdaffc6b01b2f258",
+        "stage-2-input": "b0ac341601052139af2189450c5348a9ea7fe345c625cd35c7cf3a064de0ce76",
+        "board": "4a5781a47e6fd163eae5d40bb5379fb64e9067e1d781d4214b0f42d0ea0915d5"
+      }
+    },
+    {
+      "run": "pr449checks",
+      "sample": "47",
+      "bundles": [
+        "ce0a5d4fbf81eee58c63df445d44c0b6778c5ae9f342ee17629fcdd199ecaa50",
+        "53c50e0c4e3a83f6959074e362f13657b7d93bcd9e3685bd13d586365e5d840a"
+      ],
+      "seconds": 179.486,
+      "last": 179.486,
+      "peak": 1643,
+      "busSeconds": 52.823,
+      "busLanes": 17,
+      "busClearanceIssues": 0,
+      "ordinary": 67,
+      "connected": 84,
+      "traces": 450,
+      "drills": 456,
+      "errors": 0,
+      "clearanceIssues": 0,
+      "moved": 0,
+      "lanesHash": "b1b391cbf5095f4454d6ec9c43135e8c7fd656b5c10e21b7e3b2b5f35068931e",
+      "passed": true,
+      "buses": 1,
+      "pitch": [
+        0.6
+      ],
+      "lanesChecked": 17,
+      "wireLength": 3246.332,
+      "busLength": 506.158,
+      "assessment": {
+        "sample": "47",
+        "requested": 84,
+        "ordinary": 67,
+        "busConnected": 17,
+        "busErrors": 0,
+        "busDrc": 0,
+        "violations": null,
+        "busVias": 34,
+        "viaCountErrors": 0,
+        "exportedTraces": 450,
+        "connected": 84,
+        "connectivityIssues": 0,
+        "exportedDrc": 0,
+        "coreErrors": {}
+      },
+      "previous": {
+        "connected": 84,
+        "busLanes": 17,
+        "drills": 480,
+        "wireLength": 3299.346,
+        "busHash": "b1b391cbf5095f4454d6ec9c43135e8c7fd656b5c10e21b7e3b2b5f35068931e"
+      },
+      "elapsedStage2": 120.229,
+      "source": "6b6706a93099d410769ede6909e873f80533bb767ea9738734855b850eb24318",
+      "hashes": {
+        "stage-1-input": "eb12bb02509023f9d5aed57c861c20d371fc61d62ebf729b915921ddefff13f2",
+        "stage-2-input": "145781df12530e1c5b4a3450e720368c08ed5608f41c9a2f3a2e50cf9f962710",
+        "board": "a6959d013bb165bd3cc0240b389e459577cedadb66455721588fa726ef6bf322"
+      },
+      "previousStack": {
+        "lastReportedSeconds": 124.135,
+        "lastEvent": "settled",
+        "lastPhase": null,
+        "finalBoardWritten": true,
+        "assessment": {
+          "sample": "47",
+          "requested": 84,
+          "ordinary": 67,
+          "busConnected": 17,
+          "busErrors": 0,
+          "busDrc": 0,
+          "violations": null,
+          "busVias": 34,
+          "viaCountErrors": 0,
+          "exportedTraces": 450,
+          "connected": 84,
+          "connectivityIssues": 0,
+          "exportedDrc": 0,
+          "coreErrors": {}
+        }
+      },
+      "pairedRepeat": {
+        "base": {
+          "event": "settled",
+          "seconds": 132.639,
+          "peakMiB": 1688,
+          "traces": 450,
+          "errors": 0,
+          "boardHash": "cba4673084d522bb35534bbfd1251fe73a86070fdc0f8cc5909305f7ccf987c8",
+          "inputHashes": [
+            "eb12bb02509023f9d5aed57c861c20d371fc61d62ebf729b915921ddefff13f2",
+            "145781df12530e1c5b4a3450e720368c08ed5608f41c9a2f3a2e50cf9f962710"
+          ]
+        },
+        "head": {
+          "event": "settled",
+          "seconds": 126.213,
+          "peakMiB": 1957,
+          "traces": 450,
+          "errors": 0,
+          "boardHash": "a6959d013bb165bd3cc0240b389e459577cedadb66455721588fa726ef6bf322",
+          "inputHashes": [
+            "eb12bb02509023f9d5aed57c861c20d371fc61d62ebf729b915921ddefff13f2",
+            "145781df12530e1c5b4a3450e720368c08ed5608f41c9a2f3a2e50cf9f962710"
+          ]
+        }
+      }
+    }
+  ],
+  "sourceBuilds": {
+    "Bus Lanes": "aaf26ffc85f5714449a7a162fe2f8bdf39e84bf3",
+    "Autorouter": "fa040bc92c21b58cc2ce4b400ee5c428af8013d6",
+    "Core": "bbc8761760905797303d743639b8735b2c0812bd"
+  },
+  "comparison": {
+    "Bus Lanes": "6b8a753",
+    "Autorouter": "f1ebe5ee",
+    "Core": "2e0c2fb with samples from 8a00c12",
+    "bundles": [
+      "650d527dbeb712a3f13bb2854b3e9cee733f1a1c4c013a5198de44ad896522df",
+      "fb02f0687b94bae0478cea04125d53c9317ad74180378888dcf77f8c506eb29f"
+    ]
+  },
+  "notes": [
+    "Local source builds. The five additional boards use the same TSX on both sides.",
+    "The first board input is compared byte for byte. Stage two receives the bus routes produced by its own solver.",
+    "Times are single observations. Some runs shared CPU. Each solver process had a 300 s limit.",
+    "SRJ13 uses untimed buses. These checks cover geometry, connectivity and clearance."
+  ]
+}
