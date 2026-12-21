@@ -4,9 +4,23 @@ import { Circuit } from "../../index"
 
 const [sample, outputDirectory] = process.argv.slice(2)
 if (
-  !["04", "19", "20", "23", "24", "25", "41", "46", "47", "50"].includes(
-    sample,
-  ) ||
+  ![
+    "04",
+    "18",
+    "19",
+    "20",
+    "23",
+    "24",
+    "25",
+    "26",
+    "29",
+    "30",
+    "41",
+    "46",
+    "47",
+    "48",
+    "50",
+  ].includes(sample) ||
   !outputDirectory
 ) {
   throw new Error("Expected an SRJ13 sample number and output directory")
