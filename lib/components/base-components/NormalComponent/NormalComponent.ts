@@ -2322,6 +2322,7 @@ export class NormalComponent<
       gender: source_component.gender,
       pitch: source_component.pitch,
       is_right_angle: source_component.is_right_angle,
+      current_rating_amps: source_component.current_rating_amps,
     })
   }
 
