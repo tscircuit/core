@@ -23,7 +23,6 @@ export interface TscircuitElements {
   solderjumper: Props.SolderJumperProps
   bug: Props.ChipProps
   potentiometer: Props.PotentiometerProps
-  internalcircuit: Props.InternalCircuitProps
   chip: Props.ChipProps
   pinout: Props.PinoutProps
   powersource: Props.PowerSourceProps

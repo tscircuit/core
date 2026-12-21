@@ -10,7 +10,6 @@ import { Circuit } from "../../../RootCircuit"
 export class DatasheetSchematicCircuit extends Circuit {
   constructor(figure: DatasheetProps["schematic"]) {
     super({ platform: { pcbDisabled: true } })
-    this.showSchematicComponentValues = figure.showComponentValues ?? true
     this.add(createElement("group", { subcircuit: true }, figure.children))
   }
 

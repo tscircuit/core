@@ -92,13 +92,6 @@ class ErrorPlaceholderComponent extends PrimitiveComponent {
     }
   }
 
-  override doInitialAssignNameToUnnamedComponents() {
-    // Standalone documents have no group to name or position an error marker.
-    // Report the actual validation error before either operation needs a board.
-    if (!this.getGroup()) throw this._parsedProps.error
-    super.doInitialAssignNameToUnnamedComponents()
-  }
-
   doInitialSourceRender() {
     if (this.root?.db) {
       const pcbPosition = this._getGlobalPcbPositionBeforeLayout()

@@ -94,7 +94,11 @@ export class DatasheetSchematic extends PrimitiveComponent<
       const row = {
         ...childPosition(block, order),
         datasheet_block_schematic_element_id: id + "/element/" + order,
-        element,
+        element:
+          props.showComponentValues === false &&
+          element.type === "schematic_component"
+            ? { ...element, symbol_display_value: undefined }
+            : element,
       }
       db.datasheet_block_schematic_element.insert(row)
     }

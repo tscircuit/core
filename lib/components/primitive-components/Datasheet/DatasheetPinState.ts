@@ -31,7 +31,6 @@ export class DatasheetPinState extends PrimitiveComponent<
     if (matches.length !== 1 || !target?.schematic_port_id) {
       throw new Error(`Cannot uniquely locate pin-state annotation for ${pin}`)
     }
-    target.hasSchematicAnnotation = true
     const port = db.schematic_port.get(target.schematic_port_id)!
     const { facing_direction: direction, schematic_sheet_id } = port
     const x =

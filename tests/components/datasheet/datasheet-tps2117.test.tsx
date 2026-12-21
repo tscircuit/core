@@ -92,8 +92,6 @@ test("TPS2117 datasheet with pinout, manual selection circuit and conduction los
                 PR1: { topMargin: 0.3 },
                 ST: { topMargin: 0.25, bottomMargin: 0.2 },
               }}
-              internallyConnectedPins={[[2, 7]]}
-              schCombineSameNamedPins
             />
             <resistor
               name="R1"
@@ -109,6 +107,7 @@ test("TPS2117 datasheet with pinout, manual selection circuit and conduction los
             <trace from="U1.MODE" to="net.BIAS" />
             <trace from="U1.GND" to="net.GND" />
             <trace from="U1.pin2" to="net.OUT" />
+            <trace from="U1.pin7" to="net.OUT" />
             <ds.pinstate
               pin="U1.PR1"
               lowLabel="VIN2"
@@ -193,12 +192,11 @@ test("TPS2117 datasheet with pinout, manual selection circuit and conduction los
   const elements = circuit.db.datasheet_block_schematic_element
     .list({ parent_datasheet_block_id: figure.datasheet_block_schematic_id })
     .map((row) => row.element)
-  expect(elements).toContainEqual(
-    expect.objectContaining({
-      type: "schematic_port",
-      display_pin_number: "2,7",
-    }),
-  )
+  const outputs = elements
+    .filter((r) => r.type === "schematic_port")
+    .filter((port) => port.display_pin_label === "VOUT")
+  expect(outputs.map((port) => port.pin_number).sort()).toEqual([2, 7])
+  expect(outputs.every((port) => port.is_connected)).toBe(true)
   // The snapshot rasterizer omits text inside nested SVGs.
   const stateLabels = elements
     .filter((r) => r.type === "schematic_text")

@@ -25,4 +25,4 @@ Add the JSX to a `Circuit` and call `await circuit.renderUntilSettled()` to obta
 
 `await circuit.getSvg({ view: "datasheet" })` renders the first physical page. Use `pageIndex` to select another page and `datasheetDocumentId` to select a document from a mixed circuit. For all pages, pass the resulting Circuit JSON to `convertCircuitJsonToDatasheetSvgs` in `circuit-to-svg`.
 
-Regions use print points measured from the top-left corner. A document inherits no logo. Supply `logo={{ src, alt }}` on `ds.document` to brand the running header. The [props proposal](https://github.com/tscircuit/props/blob/main/docs/proposals/datasheet.md) lists elements and includes examples for pin states, internal circuits, plots, and grouped tables.
+Regions use print points measured from the top-left corner. A document inherits no logo. Supply `logo={{ src, alt }}` on `ds.document` to brand the running header. The [props proposal](https://github.com/tscircuit/props/blob/main/docs/proposals/datasheet.md) lists elements and includes examples for pin states, plots, and grouped tables.
