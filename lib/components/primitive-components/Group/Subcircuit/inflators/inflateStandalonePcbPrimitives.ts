@@ -30,10 +30,21 @@ export function inflateStandalonePcbPrimitives(
     "pcb_cutout",
     "pcb_soldermask_opening",
     "pcb_solder_paste",
+    "pcb_trace",
   ]
 
   const standalonePrimitives = injectionDb.toArray().filter((elm) => {
     if (!standalonePrimitiveTypes.includes(elm.type)) return false
+    if (elm.type === "pcb_trace") {
+      // A trace with a source_trace is rebuilt by inflateSourceTrace. One
+      // without (e.g. from <pcbtrace>) is only copper and has to be kept here
+      if (
+        elm.source_trace_id &&
+        injectionDb.source_trace.get(elm.source_trace_id)
+      )
+        return false
+      return elm.pcb_component_id === null || elm.pcb_component_id === undefined
+    }
     if (elm.type === "pcb_via") {
       if (!elm.pcb_trace_id) return true
 
