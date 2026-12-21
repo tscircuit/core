@@ -96,12 +96,12 @@ export const getStraightLineTraceLengthViolations = ({
       (copperPour) =>
         copperPour.getSubcircuit().subcircuit_id === subcircuit.subcircuit_id,
     )
-    .map(
-      (copperPour) =>
-        copperPour
-          .getSubcircuit()
-          .selectOne<Net>(copperPour._parsedProps.connectsTo)?.source_net_id,
-    )
+    .map((copperPour) => {
+      const { connectsTo } = copperPour._parsedProps
+      if (connectsTo === null) return undefined
+      return copperPour.getSubcircuit().selectOne<Net>(connectsTo)
+        ?.source_net_id
+    })
 
   const pcbPortsBySourcePortId = new Map<SourcePortId, PcbEndpoint>()
   for (const pcbPort of db.pcb_port.list()) {

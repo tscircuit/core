@@ -57,6 +57,7 @@ export const Group_getFanoutPourNetMap = (
       for (const copperPour of copperPours) {
         if (copperPour.getSubcircuit() !== subcircuit) continue
         const { layer, connectsTo } = copperPour._parsedProps
+        if (connectsTo === null) continue
         addPourNetMap(netsByLayer, {
           [layer]: connectsTo,
         })

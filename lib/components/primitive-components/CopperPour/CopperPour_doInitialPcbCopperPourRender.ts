@@ -22,11 +22,15 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
     .filter((copperPour) => copperPour.getSubcircuit() === subcircuit)
   const resolvedCopperPours: Array<{
     copperPour: CopperPour
-    sourceNetId: string
+    sourceNetId?: string
   }> = []
 
   for (const copperPour of copperPours) {
     const { _parsedProps: props } = copperPour
+    if (props.connectsTo === null) {
+      resolvedCopperPours.push({ copperPour })
+      continue
+    }
     const net = subcircuit.selectOne<Net>(props.connectsTo)
     const sourceNetId = net?.source_net_id
     if (!sourceNetId) {
@@ -40,7 +44,22 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
 
   if (resolvedCopperPours.length === 0) return
 
-  const circuitJson = db.toArray()
+  // The solver needs a distinct connectivity key for each isolated region.
+  // Supply it only in the solver input, never in the circuit's logical nets.
+  const circuitJson = [...db.toArray()]
+  const solverNetIds = resolvedCopperPours.map(({ sourceNetId }, index) => {
+    if (sourceNetId) return sourceNetId
+    const id = `isolated_copper_pour_${index}`
+    circuitJson.push({
+      type: "source_net",
+      source_net_id: id,
+      name: id,
+      member_source_group_ids: [],
+      subcircuit_id: subcircuit.subcircuit_id ?? undefined,
+      subcircuit_connectivity_map_key: id,
+    })
+    return id
+  })
   const boardComponent = subcircuit._getBoard()
   const pcbBoard = boardComponent?.pcb_board_id
     ? db.pcb_board.get(boardComponent.pcb_board_id)
@@ -64,7 +83,7 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
   // warningOnly affects routing and DRC severity; pours still avoid every keepout.
   const inputProblem = convertCircuitJsonToInputProblem(
     circuitJson,
-    resolvedCopperPours.map(({ copperPour, sourceNetId }) => {
+    resolvedCopperPours.map(({ copperPour }, index) => {
       const { _parsedProps: props } = copperPour
       const clearance = props.clearance ?? 0.2
       return {
@@ -74,7 +93,7 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
         crosshatchPitch: props.crosshatchPitch,
         crosshatchWidth: props.crosshatchWidth,
         subcircuit_id: subcircuit.subcircuit_id ?? undefined,
-        source_net_id: sourceNetId,
+        source_net_id: solverNetIds[index],
         pad_margin: props.padMargin ?? clearance,
         trace_margin: props.traceMargin ?? clearance,
         pour_margin: clearance,

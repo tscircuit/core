@@ -17,9 +17,9 @@ const renderViaStitchingForCopperPours = (copperPour: CopperPour) => {
   if (copperPours[0] !== copperPour) return
 
   const sourceNetIds = copperPours.flatMap((candidateCopperPour) => {
-    const net = subcircuit.selectOne<Net>(
-      candidateCopperPour._parsedProps.connectsTo,
-    )
+    const { connectsTo } = candidateCopperPour._parsedProps
+    if (connectsTo === null) return []
+    const net = subcircuit.selectOne<Net>(connectsTo)
     return net?.source_net_id ? [net.source_net_id] : []
   })
   if (sourceNetIds.length === 0) return
