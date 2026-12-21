@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { getNetStartupFields } from "lib/components/primitive-components/Net"
+import { getNetStartupFields } from "lib/utils/get-net-startup-fields"
 
 test("startup fields preserve zero headroom, SI units and omitted properties", () => {
   expect(getNetStartupFields({ name: "VIN" })).toEqual({})

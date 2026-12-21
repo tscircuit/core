@@ -9,33 +9,7 @@ import {
 } from "lib/utils/gnd-power-net-regex"
 import type { AnyCircuitElement, SourceTrace } from "circuit-json"
 import { autoroute } from "@tscircuit/infgrid-ijump-astar"
-
-// The props parser normalizes electrical units. Older props peers omit startup.
-export function getNetStartupFields({
-  startup,
-}: {
-  name: string
-  startup?: {
-    voltage: number
-    availableCurrent: number
-    maxSlewRate?: number
-    minPrechargeResistance?: number
-  }
-}) {
-  if (!startup) return {}
-  const { voltage, availableCurrent, maxSlewRate, minPrechargeResistance } =
-    startup
-  return {
-    startup: {
-      voltage,
-      available_current: availableCurrent,
-      ...(maxSlewRate !== undefined && { max_slew_rate: maxSlewRate }),
-      ...(minPrechargeResistance !== undefined && {
-        min_precharge_resistance: minPrechargeResistance,
-      }),
-    },
-  }
-}
+import { getNetStartupFields } from "lib/utils/get-net-startup-fields"
 
 export class Net extends PrimitiveComponent<typeof netProps> {
   source_net_id?: string
