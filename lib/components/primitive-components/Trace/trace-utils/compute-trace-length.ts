@@ -1,6 +1,8 @@
 import type { PcbTrace } from "circuit-json"
 import { getRoutePointPositions } from "lib/utils/pcb-trace-route-point-utils"
 
+export const DEFAULT_VIA_LENGTH = 1.6
+
 /**
  * Computes the total length of a PCB trace by summing the lengths of all wire segments
  * and via connections
@@ -18,7 +20,7 @@ export function getTraceLength(
     const start = layerDepths?.[point.from_layer]
     const end = layerDepths?.[point.to_layer]
     if (start === undefined || end === undefined) {
-      totalLength += 1.6
+      totalLength += DEFAULT_VIA_LENGTH
       continue
     }
     totalLength += Math.abs(start - end)
