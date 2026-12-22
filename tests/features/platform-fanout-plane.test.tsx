@@ -1,24 +1,19 @@
 import { expect, test } from "bun:test"
-import type { AutorouterDefinition } from "@tscircuit/props"
+import type { AutorouterConfig } from "@tscircuit/props"
 import { FanoutAutorouter } from "lib/utils/autorouting/FanoutAutorouter"
 import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("a platform fanout router receives the plane connection", async () => {
-  const createFanout = (input: SimpleRouteJson) =>
+  const createAutorouter: NonNullable<AutorouterConfig["algorithmFn"]> = async (
+    input: SimpleRouteJson,
+  ) =>
     new FanoutAutorouter(input, {
       mode: "fanout",
       fanoutRoutingLayers: ["inner1"],
     })
   const { circuit } = getTestFixture({
-    platform: {
-      autorouterMap: {
-        fanout: {
-          createAutorouter:
-            createFanout as unknown as AutorouterDefinition["createAutorouter"],
-        },
-      },
-    },
+    platform: { autorouterMap: { fanout: { createAutorouter } } },
   })
   circuit.add(
     <board width={8} height={6} layers={4}>
