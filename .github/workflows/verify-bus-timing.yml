@@ -1,0 +1,60 @@
+name: Verify completed Core DDR snapshots
+on:
+  push:
+    branches: [review/verify-bus-timing]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: h616
+            cases: tests/repros/repro-h616-ddr3.test.tsx
+          - group: am3352
+            cases: tests/features/autorouter-bus-lanes-am3352.test.tsx
+          - group: length
+            cases: |
+              tests/features/autorouter-single-layer-routing.test.tsx
+              tests/features/autorouter-bus-lanes.test.tsx
+              tests/features/autorouter-bus-lanes-stackup.test.tsx
+              tests/features/autorouter-bus-lanes-branched-clock-reference.test.tsx
+              tests/features/autorouter-bus-lanes-fanout-length-match-to.test.tsx
+              tests/features/autorouter-bus-lanes-length-match-bounds.test.tsx
+              tests/features/autorouter-bus-lanes-length-match-to.test.tsx
+              tests/repros/length-matched-bus-complete-phase-control.test.tsx
+              tests/repros/repro-bus-length-match-to-completed-clock.test.tsx
+              tests/repros/repro-bus-explicit-length-bounds-ignored.test.tsx
+              tests/repros/repro-bus-target-length-ignored.test.tsx
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install
+      - name: Check the preview and render the completed routes
+        env:
+          CASES: ${{ matrix.cases }}
+          BUN_UPDATE_SNAPSHOTS: '1'
+        run: |
+          set -e
+          grep -F 'bus-lanes-solver@860b62a' package.json
+          sha256sum node_modules/@tscircuit/{bus-lanes-solver,capacity-autorouter}/dist/index.js
+          for sample in $CASES; do
+            test -s "$sample"
+            timeout 300 bun test "$sample" --timeout 300000
+          done
+          mkdir -p snapshots
+          git diff --name-only -- 'tests/*.snap.svg' | while read -r svg; do
+            sha256sum "$svg"
+            cp --parents "$svg" snapshots/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.group }}
+          path: snapshots/
+          retention-days: 3
