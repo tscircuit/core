@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 75b49bdd81f4b7b5297cfd74a04f16ea01e7b805
+          ref: ea943d55227b205d9c5ebb2c0004c73d11f82481
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
