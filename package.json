@@ -48,7 +48,7 @@
     "@tscircuit/copper-pour-solver": "^0.0.74",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
     "@tscircuit/dogbone-solver": "https://jscdn.tscircuit.com/@tscircuit/dogbone-solver/0.0.4.tgz",
-    "@tscircuit/fanout-solver": "github:tscircuit/fanout-solver#33689fc1f2aee8b760c322b9efcb6b6ce4aab7a3",
+    "@tscircuit/fanout-solver": "github:tscircuit/fanout-solver#8c69264c0e110d346def9d2c39086f170120cb0b",
     "@tscircuit/flex-utils": "https://jscdn.tscircuit.com/@tscircuit/flex-utils/0.0.8.tgz",
     "@tscircuit/footprinter": "^0.0.451",
     "@tscircuit/image-utils": "^0.0.8",
