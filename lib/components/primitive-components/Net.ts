@@ -9,7 +9,7 @@ import {
 } from "lib/utils/gnd-power-net-regex"
 import type { AnyCircuitElement, SourceTrace } from "circuit-json"
 import { autoroute } from "@tscircuit/infgrid-ijump-astar"
-import { getNetStartupFields } from "lib/utils/get-net-startup-fields"
+import { getNetChargingFields } from "lib/utils/get-net-charging-fields"
 
 export class Net extends PrimitiveComponent<typeof netProps> {
   source_net_id?: string
@@ -46,7 +46,7 @@ export class Net extends PrimitiveComponent<typeof netProps> {
 
     const net = db.source_net.insert({
       name: props.name,
-      ...getNetStartupFields(props),
+      ...getNetChargingFields(props),
       member_source_group_ids: [],
       is_ground: isGround,
       is_power: isPositiveVoltageSource,
