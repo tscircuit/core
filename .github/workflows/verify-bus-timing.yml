@@ -42,7 +42,7 @@ jobs:
           BUN_UPDATE_SNAPSHOTS: '1'
         run: |
           set -e
-          grep -F 'bus-lanes-solver@860b62a' package.json
+          grep -F 'bus-lanes-solver@5d61017' package.json
           sha256sum node_modules/@tscircuit/{bus-lanes-solver,capacity-autorouter}/dist/index.js
           for sample in $CASES; do
             test -s "$sample"
