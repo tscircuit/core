@@ -84,12 +84,22 @@ export function getPresetAutoroutingConfig(
       : undefined
 
   if (platformAutorouter) {
-    return {
+    const config: NormalizedAutorouterConfig = {
       local: true,
       groupMode: "subcircuit",
       algorithmFn: async (simpleRouteJson) =>
         platformAutorouter.createAutorouter(simpleRouteJson),
     }
+    // Fanout stages need plane connections in the input even when the
+    // platform supplies the routing algorithm.
+    const stage = normalizeAutorouterName(normalizedPreset)
+    if (
+      stage === "fanout" ||
+      stage === "single_layer_fanout" ||
+      stage === "dogbone"
+    )
+      config.preset = stage
+    return config
   }
 
   switch (normalizedPreset) {
