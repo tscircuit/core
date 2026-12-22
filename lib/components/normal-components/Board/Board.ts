@@ -181,9 +181,9 @@ export class Board
   }
 
   get boardThickness() {
-    // 1.6mm is the standard board thickness and has a JLC stackup for every
-    // layer count.
-    return this._parsedProps.thickness ?? 1.6
+    const { thickness, material } = this._parsedProps
+    // Keep the 1.6 mm default for FR-4 so JLC stackups resolve at every layer count.
+    return thickness ?? (material === "flex" ? 0.12 : 1.6)
   }
 
   /**
