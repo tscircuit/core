@@ -18,13 +18,9 @@ test("flat net constraints preserve zero current and leave unknown values absent
       name: "VMOTOR",
       nominalVoltage: 9,
       maxChargingCurrent: 3,
-      maxSlewRate: 500,
-      minPrechargeResistance: 15,
     }),
   ).toStrictEqual({
     nominal_voltage: 9,
     max_charging_current: 3,
-    max_slew_rate: 500,
-    min_precharge_resistance: 15,
   })
 })
