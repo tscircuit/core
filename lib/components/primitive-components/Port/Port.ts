@@ -396,16 +396,33 @@ export class Port extends PrimitiveComponent<typeof portProps> {
    * Return traces that are explicitly connected to this port (not via a net)
    */
   _getDirectlyConnectedTraces(): Trace[] {
-    const allSubcircuitTraces = this.getSubcircuit().selectAll(
-      "trace",
-    ) as Trace[]
+    const subcircuit = this.getSubcircuit()
+    const allSubcircuitTraces = subcircuit.selectAll<Trace>("trace")
 
+    // Share one pass over the traces across capacitor power and ground queries.
+    // selectAll returns a new array when traces or ports are added or removed.
+    const cache = subcircuit._sourceRenderTraceCache
+    const cached = cache?.get(allSubcircuitTraces)
+    if (cached) return cached.get(this) ?? []
+
+    const tracesByPort = cache && new Map<Port, Trace[]>()
     const connectedTraces: Trace[] = []
     for (const trace of allSubcircuitTraces) {
       if (trace._couldNotFindPort) continue
       try {
-        if (trace._isExplicitlyConnectedToPort(this)) {
-          connectedTraces.push(trace)
+        if (!tracesByPort) {
+          if (trace._isExplicitlyConnectedToPort(this))
+            connectedTraces.push(trace)
+          continue
+        }
+
+        // A path may reference the same port more than once, including by alias.
+        const { ports } = trace._findConnectedPorts()
+        if (!ports) continue
+        for (const port of new Set(ports)) {
+          const traces = tracesByPort.get(port)
+          if (traces) traces.push(trace)
+          else tracesByPort.set(port, [trace])
         }
       } catch (error) {
         if (error instanceof TraceConnectionError) continue
@@ -413,6 +430,10 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       }
     }
 
+    if (cache && tracesByPort) {
+      cache.set(allSubcircuitTraces, tracesByPort)
+      return tracesByPort.get(this) ?? []
+    }
     return connectedTraces
   }
 
