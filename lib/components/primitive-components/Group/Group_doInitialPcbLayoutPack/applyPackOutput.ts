@@ -5,6 +5,7 @@ import {
 } from "@tscircuit/circuit-json-util"
 import { normalizeDegrees } from "@tscircuit/math-utils"
 import type { PackOutput } from "calculate-packing"
+import { getFootprintViaElements } from "lib/utils/pcb/getFootprintViaElements"
 import { compose, rotate, translate } from "transformation-matrix"
 import type { Group } from "../Group"
 import type { ClusterInfo } from "./applyComponentConstraintClusters"
@@ -61,6 +62,12 @@ export const applyPackOutput = (
   initialPackOutput: PackOutput,
 ) => {
   const { db } = group.root!
+  const getFootprintViaElementsOf = (pcbComponentId: string) => {
+    const component = group
+      .getDescendants()
+      .find((child) => child.pcb_component_id === pcbComponentId)
+    return component ? getFootprintViaElements(component, db) : []
+  }
 
   for (const packedComponent of packOutput.components) {
     // Static components participate in collision and network scoring, but their
@@ -99,6 +106,7 @@ export const applyPackOutput = (
             (elm) =>
               "pcb_component_id" in elm && elm.pcb_component_id === memberId,
           )
+          .concat(getFootprintViaElementsOf(memberId))
         transformPCBElements(related as any, transformMatrix)
         updateCadRotation({
           db,
@@ -142,6 +150,7 @@ export const applyPackOutput = (
           (elm) =>
             "pcb_component_id" in elm && elm.pcb_component_id === componentId,
         )
+        .concat(getFootprintViaElementsOf(componentId))
       transformPCBElements(related as any, transformMatrix)
       updateCadRotation({
         db,

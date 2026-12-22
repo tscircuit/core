@@ -66,7 +66,7 @@ const Tps54331 = () => (
   />
 )
 
-test.failing("buck converter thermal vias follow their chip through pcbFlex", async () => {
+test("buck converter thermal vias follow their chip through pcbFlex", async () => {
   const { circuit } = getTestFixture()
 
   circuit.add(
