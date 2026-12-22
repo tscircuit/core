@@ -1,3 +1,4 @@
+import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
 import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
 import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
@@ -1197,6 +1198,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuitComponent: this,
         fanoutPourNetMap,
       })
+    if (hasFanoutStage) {
+      coordinatePlaneAccess({
+        stages: routingStages,
+        input: simpleRouteJson,
+        getElements: () => db.toArray(),
+      })
+    }
     let baseSimpleRouteJson = simpleRouteJson
 
     const emitFanoutBoundsConflictWarning = (
