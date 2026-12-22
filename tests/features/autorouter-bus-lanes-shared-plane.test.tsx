@@ -10,6 +10,12 @@ test("a shared ground plane leaves an unobstructed matched pair on the surface",
     { x: 10, y: 6 },
     { x: -10, y: 6 },
   ]
+  const plannedPhases: string[] = []
+  circuit.on("autorouting:start", ({ solverName, phaseName }) => {
+    if (solverName === "NegotiatedRoutingSolver" && phaseName) {
+      plannedPhases.push(phaseName)
+    }
+  })
   circuit.add(
     <board
       width={20}
@@ -78,6 +84,7 @@ test("a shared ground plane leaves an unobstructed matched pair on the surface",
   )
   await circuit.renderUntilSettled()
 
+  expect(plannedPhases).toEqual(["VSS_PHASE", "PAIR"])
   expect(circuit.db.pcb_trace.list()).toHaveLength(3)
   expect(circuit.db.pcb_via.list()).toHaveLength(1)
   expect(

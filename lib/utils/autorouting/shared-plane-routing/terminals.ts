@@ -1,21 +1,29 @@
-import type { AnyCircuitElement } from "circuit-json"
-import type { SimpleRouteJson } from "../SimpleRouteJson"
+import type { AnyCircuitElement, PcbPort, SourcePort } from "circuit-json"
+import type {
+  CircuitJsonMetadata,
+  Obstacle,
+  SimpleRouteConnection,
+  SimpleRouteJson,
+  SrjConnectionName,
+} from "../SimpleRouteJson"
 
-type Connection = SimpleRouteJson["connections"][number]
-type Obstacle = SimpleRouteJson["obstacles"][number]
-type SourcePortId = string
-type PortId = string
-type NetKey = string
+type SourcePortId = SourcePort["source_port_id"]
+type PcbPortId = PcbPort["pcb_port_id"]
+type NetKey = NonNullable<SourcePort["subcircuit_connectivity_map_key"]>
+type PadId = NonNullable<CircuitJsonMetadata["pcb_smtpad_id"]>
+
 export type Request = {
   input: SimpleRouteJson
   phases: { srj: SimpleRouteJson }[]
   elements: AnyCircuitElement[]
 }
-export type Pin = { x: number; y: number; layers: string[]; id: PortId }
+
+/** Terminal position in board coordinates (mm, +X right, +Y up). */
+export type Pin = { x: number; y: number; layers: string[]; id: PcbPortId }
 export type RequestGroup = {
   key: NetKey
   pins: Pin[]
-  requests: { stage: number; connection: Connection }[]
+  requests: { stage: number; connection: SimpleRouteConnection }[]
   plane?: string
   width: number
 }
@@ -25,7 +33,7 @@ export function collectRequests({
   phases,
   elements,
 }: Request): RequestGroup[] {
-  const portKeys = new Map<PortId, NetKey>()
+  const portKeys = new Map<PcbPortId, NetKey>()
   const keys = new Map<SourcePortId, NetKey>()
   const result = new Map<NetKey, RequestGroup>()
   for (const part of elements) {
@@ -42,14 +50,14 @@ export function collectRequests({
   const aliases = elements.filter(
     (t) => t.type === "source_component_internal_connection",
   )
-  const planes = new Map<Connection["name"], string>()
+  const planes = new Map<SrjConnectionName, string>()
   for (const bus of input.buses ?? []) {
     if (bus.termination?.type !== "plane") continue
     for (const name of bus.connectionNames)
       planes.set(name, bus.termination.layer)
   }
-  const selected = new Set<PortId>()
-  const included = new Set<Connection["name"]>()
+  const selected = new Set<PcbPortId>()
+  const included = new Set<SrjConnectionName>()
   for (const [stage, phase] of phases.entries()) {
     for (const connection of phase.srj.connections) {
       if (included.has(connection.name)) continue
@@ -57,7 +65,7 @@ export function collectRequests({
       const ids = connection.pointsToConnect.map((p) => p.pcb_port_id)
       const key = portKeys.get(ids[0]!)
       if (!key || !ids.every((id) => id && portKeys.get(id) === key))
-        throw Error("Inconsistent physical request " + connection.name)
+        throw Error("The requested terminals must belong to one electrical net")
       for (const id of ids) selected.add(id!)
       const width =
         connection.nominalTraceWidth ?? connection.width ?? input.minTraceWidth
@@ -101,8 +109,7 @@ export function collectRequests({
   }
   // Several copper pads may share one logical pin. The pieces approximating
   // one pad are a single terminal, but distinct pads must each be connected.
-  type PadId = string
-  const pads = new Map<PortId, Map<PadId, Obstacle>>()
+  const pads = new Map<PcbPortId, Map<PadId, Obstacle>>()
   for (const pad of input.obstacles) {
     const { pcb_smtpad_id, pcb_port_id } = pad.circuitJsonMetadata ?? {}
     if (!pcb_smtpad_id || !pcb_port_id) continue
@@ -151,6 +158,7 @@ function span(group: RequestGroup): number {
   )
 }
 
+/** Anchor the XY grid to a pad in the most common round-pad family, in board mm. */
 export function gridAnchor(obstacles: Obstacle[]): Obstacle["center"] {
   const circles = obstacles.filter((o) => o.shape === "circle")
   const families = Map.groupBy(circles, (o) => o.width)

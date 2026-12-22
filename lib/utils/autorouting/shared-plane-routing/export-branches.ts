@@ -1,7 +1,9 @@
 import type { Trace } from "@tscircuit/bus-lanes-solver"
+import type { SrjConnectionName } from "../SimpleRouteJson"
 import type { RoutingGrid } from "@tscircuit/capacity-autorouter"
 import type { Request, RequestGroup, Pin } from "./terminals"
-type SimplifiedPcbTrace = Trace & { connection_name: string }
+
+type RoutedBranch = Trace & { connection_name: SrjConnectionName }
 type Point = { x: number; y: number; layer: string }
 
 function touches({
@@ -100,27 +102,17 @@ function onGrid(pin: Pin, point: Point): boolean {
 
 // From a layer-major grid index to a board-space point in millimetres
 // (+X right, +Y up, origin at the board center).
-function boardPoint(
-  cell: number,
-  grid: {
-    ox: number
-    oy: number
-    pitch: number
-    columns: number
-    area: number
-    layers: string[]
-  },
-): Point {
-  const { ox, oy, pitch, columns, area, layers } = grid
+function boardPoint(cell: GridCell, grid: RoutingGrid): Point {
+  const { x, y } = grid.point(cell)
   return {
-    x: Number((ox + pitch * (cell % columns)).toFixed(6)),
-    y: Number((oy + pitch * Math.floor((cell % area) / columns)).toFixed(6)),
-    layer: layers[Math.floor(cell / area)]!,
+    x: Number(x.toFixed(6)),
+    y: Number(y.toFixed(6)),
+    layer: grid.board.layers[Math.floor(cell / grid.area)]!,
   }
 }
 
 export function exportBranches({
-  grid: routingGrid,
+  grid,
   request,
   groups,
   allLayers,
@@ -129,13 +121,12 @@ export function exportBranches({
   request: Request
   groups: RequestGroup[]
   allLayers: string[]
-}): SimplifiedPcbTrace[][] {
-  const { ox, oy, columns, area, pitch, board } = routingGrid
-  const grid = { ox, oy, columns, area, layers: board.layers, pitch }
+}): RoutedBranch[][] {
+  const { pitch } = grid
   const { input } = request
-  const stages: SimplifiedPcbTrace[][] = request.phases.map(() => [])
+  const stages: RoutedBranch[][] = request.phases.map(() => [])
   for (const [j, { owner, pinIndex, drop, cells }] of splitAtTerminals(
-    routingGrid,
+    grid,
   ).entries()) {
     const group = groups[owner - 1]!
     const pin = group.pins[pinIndex]!
@@ -174,9 +165,9 @@ export function exportBranches({
       end: end?.id,
     })
     const route: Array<
-      SimplifiedPcbTrace["route"][number] & {
-        start_pcb_port_id?: string
-        end_pcb_port_id?: string
+      RoutedBranch["route"][number] & {
+        start_pcb_port_id?: Pin["id"]
+        end_pcb_port_id?: Pin["id"]
       }
     > = []
     for (const [index, p] of points.entries()) {

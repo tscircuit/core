@@ -1,12 +1,17 @@
 import type { RoutingProblem } from "@tscircuit/capacity-autorouter"
 import type { PairPaths } from "@tscircuit/bus-lanes-solver"
 import { getPlanarLength } from "@tscircuit/bus-lanes-solver"
-import { gridAnchor, type Request, type RequestGroup } from "./terminals"
+import {
+  gridAnchor,
+  type Pin,
+  type Request,
+  type RequestGroup,
+} from "./terminals"
 
 type Board = RoutingProblem["board"]
 type Shape = Board["obstacles"][number]
-type PortId = string
 
+/** Preserve board-space points in mm (+X right, +Y up). Index only routing layers. */
 export function getProblem({
   request,
   groups,
@@ -26,8 +31,10 @@ export function getProblem({
   }
   const layers = allLayers.filter((l) => !planes.has(l))
   const pads = input.obstacles.filter((o) => !o.isCopperPour)
-  const byPort = new Map<PortId, string>()
-  for (const g of groups) for (const p of g.pins) byPort.set(p.id, g.key)
+  const byPort = new Map<Pin["id"], RequestGroup["key"]>()
+  for (const group of groups) {
+    for (const pin of group.pins) byPort.set(pin.id, group.key)
+  }
   const obstacles: Shape[] = []
   for (const region of elements) {
     if (region.type !== "pcb_keepout" || !region.allow_traces) continue
@@ -65,6 +72,7 @@ export function getProblem({
     layers,
     outline: input.outline!,
     anchor: gridAnchor(pads),
+    // Keep even diagonal steps within one clearance, at 50 µm or finer.
     pitch: Math.min(0.05, clearance / Math.SQRT2),
     clearance,
     obstacles,
@@ -169,7 +177,8 @@ export function withCarriers({
     const members = []
     for (const name of names) {
       const group = byName.get(name)
-      if (!group) throw Error("Unrequested length reference " + name)
+      if (!group)
+        throw Error("Length reference is missing from the routing plan")
       const length = fixed.get(name)
       if (length === undefined) members.push(group.key)
       else fixedLengths.push(length)

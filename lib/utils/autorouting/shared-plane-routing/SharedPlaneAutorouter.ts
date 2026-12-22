@@ -6,6 +6,7 @@ import type {
   AutorouterProgressEvent,
 } from "../GenericLocalAutorouter"
 import type { SimpleRouteJson, SimplifiedPcbTrace } from "../SimpleRouteJson"
+
 interface SharedPlan {
   steps: Generator<string, SimplifiedPcbTrace[][]>
   outputs?: SimplifiedPcbTrace[][]
@@ -37,13 +38,14 @@ export class SharedPlaneAutorouter implements GenericLocalAutorouter {
       | ((event: AutorouterCompleteEvent) => void)
       | ((event: AutorouterErrorEvent) => void)
       | ((event: AutorouterProgressEvent) => void),
-  ) {
+  ): void {
     this.listeners.push({
       event,
       callback: callback as (event: AutorouterEvent) => void,
     })
   }
-  private emit(event: AutorouterEvent) {
+
+  private emit(event: AutorouterEvent): void {
     for (const listener of this.listeners)
       if (listener.event === event.type) listener.callback(event)
   }

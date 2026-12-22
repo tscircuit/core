@@ -15,13 +15,15 @@ function isConvex(points: NonNullable<SimpleRouteJson["outline"]>): boolean {
   return winding !== 0
 }
 
-// Only through-hole layouts with a dedicated plane can share this model.
+// This solver measures planar lengths and uses through vias. Explicit
+// stackup depths require length matching with via barrel contributions.
 // Preserve constrained layer domains and user-supplied traces verbatim.
 export function supportsSharedPlane(input: SimpleRouteJson): boolean {
   if (
     !input.differentialPairs?.length ||
     !input.buses?.some((b) => b.maxLengthSkew !== undefined) ||
     input.traces?.length ||
+    input.layerDepths ||
     input.allowBlindAndBuriedVias ||
     input.allowJumpers ||
     input.allowViaInPad ||
