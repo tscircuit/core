@@ -1,0 +1,59 @@
+name: Verify the packaged DDR stack
+on:
+  push:
+    branches: [review/verify-native-ddr-previews]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        boards: ["a64 butterstick h3 stmp157", "glider icepi orangecrab imx6", "a13 h616"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 75b49bdd81f4b7b5297cfd74a04f16ea01e7b805
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - name: Verify Core and the installed solver bundles
+        run: |
+          git rev-parse HEAD
+          bun install --backend copyfile --ignore-scripts
+          for pkg in bus-lanes-solver capacity-autorouter; do
+            path=$(bun -e "console.log(Bun.resolveSync('@tscircuit/$pkg',process.cwd()))")
+            sha256sum "$path"
+          done
+          cat node_modules/@tscircuit/core-ddr-benchmark/.bun-tag
+      - name: Route unchanged boards through Core
+        env:
+          BOARDS: ${{ matrix.boards }}
+        run: |
+          for board in $BOARDS; do
+            bun run benchmark:ddr --circuit "$board" --timeout 300 --out "out/$board" || echo "Review $board result"
+          done
+      - name: Verify completion and print geometry digests
+        env:
+          BOARDS: ${{ matrix.boards }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib,os
+          success=True
+          for board in os.environ['BOARDS'].split():
+              root=Path('out')/board
+              row=json.loads((root/'results.json').read_text())['cases'][0]
+              a=row.get('assessment') or {}
+              ok=row['status']=='passed' and a.get('connectedNets')==a.get('requestedNets') and a.get('requestedNets') and not a.get('geometryErrors') and not any(v for k,v in a['findings'].items() if not k.startswith('ddr'))
+              success=success and ok
+              print('MEASURE',board,row['status'],a.get('connectedNets'),a.get('requestedNets'),row['wallMs'],row['peakRssMb'])
+              if not ok: continue
+              data=json.loads((root/board/'circuit.json').read_text())
+              copper=sorted(json.dumps([(p['route_type'],p.get('layer'),p.get('from_layer'),p.get('to_layer'),round(p['x'],6),round(p['y'],6),p.get('width')) for p in t['route']]) for t in data if t['type']=='pcb_trace')
+              print('DIGEST',board,len(copper),hashlib.sha256(json.dumps(copper).encode()).hexdigest())
+          assert success
+          PY
