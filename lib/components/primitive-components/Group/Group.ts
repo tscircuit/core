@@ -1930,7 +1930,21 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             autorouter =
               await phaseAutorouterConfig.algorithmFn(simpleRouteJson)
           } else {
+            const next = routingStages[routingStageIndex + 1]
+            let nextConnections: SimpleRouteJson["connections"] | undefined
+            if (
+              localAutorouterStrategy.name === "bus_lanes" &&
+              next?.strategy.name === "tscircuit" &&
+              !next.usesPreviousStageOutput &&
+              !next.autorouterConfig.algorithmFn
+            ) {
+              nextConnections = Group_filterSimpleRouteJsonForPhase(
+                baseSimpleRouteJson,
+                next.routingPhasePlan,
+              ).connections
+            }
             autorouter = localAutorouterStrategy.create({
+              nextConnections,
               simpleRouteJson,
               hasLaterBusRequest: routingStages
                 .slice(routingStageIndex + 1)
