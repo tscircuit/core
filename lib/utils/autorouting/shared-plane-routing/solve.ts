@@ -42,6 +42,9 @@ export function* routeSharedPlane(
     for (const name of connectionNames) railsNeedingLimits.delete(name)
   }
   if (railsNeedingLimits.size) bus.allowedLayers = signalLayers
+  // The pour is generated around through vias after routing. Its layer
+  // is already excluded from every carrier's allowed signal layers.
+  bus.obstacles = bus.obstacles.filter((obstacle) => !obstacle.isCopperPour)
   const launching = new Set(
     groups
       .filter((g) => g.requests.some((r) => rails.has(r.connection.name)))

@@ -24,7 +24,6 @@ export function supportsSharedPlane(input: SimpleRouteJson): boolean {
     input.traces?.length ||
     input.allowBlindAndBuriedVias ||
     input.allowJumpers ||
-    input.allowViaInPad ||
     !input.outline ||
     input.layerCount < 3 ||
     !isConvex(input.outline)
@@ -40,7 +39,8 @@ export function supportsSharedPlane(input: SimpleRouteJson): boolean {
     !input.minBoardEdgeClearance ||
     !input.minTraceToHoleEdgeClearance ||
     (input.minViaEdgeToPadEdgeClearance ?? gap) > gap ||
-    drill + (input.minViaHoleEdgeToViaHoleEdgeClearance ?? 0) > pad + gap
+    drill + (input.minViaHoleEdgeToViaHoleEdgeClearance ?? 0) >
+      pad + (input.defaultObstacleMargin ?? gap)
   )
     return false
   if (
