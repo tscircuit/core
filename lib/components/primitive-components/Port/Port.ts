@@ -403,7 +403,8 @@ export class Port extends PrimitiveComponent<typeof portProps> {
     // selectAll returns a new array when traces or ports are added or removed.
     const cache = subcircuit._sourceRenderTraceCache
     const cached = cache?.get(allSubcircuitTraces)
-    if (cached) return cached.get(this) ?? []
+    // Callers own the returned array, just as they do for an uncached query.
+    if (cached) return cached.get(this)?.slice() ?? []
 
     const tracesByPort = cache && new Map<Port, Trace[]>()
     const connectedTraces: Trace[] = []
@@ -432,7 +433,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
 
     if (cache && tracesByPort) {
       cache.set(allSubcircuitTraces, tracesByPort)
-      return tracesByPort.get(this) ?? []
+      return tracesByPort.get(this)?.slice() ?? []
     }
     return connectedTraces
   }

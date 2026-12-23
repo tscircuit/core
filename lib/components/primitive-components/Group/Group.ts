@@ -511,6 +511,14 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
 
   _sourceRenderTraceCache?: SourceRenderTraceCache
 
+  override onChildChanged(child: PrimitiveComponent) {
+    // Changing a trace endpoint leaves the selectAll("trace") array intact.
+    if (this._sourceRenderTraceCache && child instanceof Trace) {
+      this._sourceRenderTraceCache = new WeakMap()
+    }
+    super.onChildChanged(child)
+  }
+
   override runRenderPhaseForChildren(phase: RenderPhase) {
     if (phase !== "SourceRender" || !this.isSubcircuit) {
       return super.runRenderPhaseForChildren(phase)
