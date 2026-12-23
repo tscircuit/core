@@ -125,7 +125,15 @@ function canEndAtPin({
 
 // From a layer-major grid index to a board-space point in millimetres
 // (+X right, +Y up, origin at the board center).
-function boardPoint(cell: GridCell, grid: RoutingGrid, drill = false): Point {
+function boardPoint({
+  cell,
+  grid,
+  drill = false,
+}: {
+  cell: GridCell
+  grid: RoutingGrid
+  drill?: boolean
+}): Point {
   const { x, y } = drill ? grid.drillPoint(cell) : grid.point(cell)
   return {
     x: Number(x.toFixed(6)),
@@ -149,12 +157,12 @@ function branchPoints({
     const exit = next === undefined ? drop : Math.abs(next - cell) >= grid.area
     if (prev !== undefined && next !== undefined && cell - prev === next - cell)
       continue
-    const point = boardPoint(cell, grid)
+    const point = boardPoint({ cell, grid })
     if (!entry && !exit) {
       points.push(point)
       continue
     }
-    const center = boardPoint(cell, grid, true)
+    const center = boardPoint({ cell, grid, drill: true })
     if (point.x === center.x && point.y === center.y) {
       points.push(point)
       continue
