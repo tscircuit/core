@@ -13,45 +13,36 @@ export type NormalizedAutorouterConfig = AutorouterConfig & {
 
 export type LegacyAutorouterPreset = "sequential_trace" | "auto_cloud"
 
-const normalizeAutorouterName = (value?: string) => value?.replace(/-/g, "_")
+function getPresetName(config: AutorouterProp | undefined): string | undefined {
+  const preset = typeof config === "string" ? config : config?.preset
+  return preset?.replace(/_/g, "-")
+}
 
 export function getLegacyAutorouterPreset(
   autorouterConfig: AutorouterProp | undefined,
 ): LegacyAutorouterPreset | null {
-  if (!autorouterConfig) return null
-
-  if (typeof autorouterConfig === "string") {
-    const normalizedAutorouterName = normalizeAutorouterName(autorouterConfig)
-    return normalizedAutorouterName === "sequential_trace" ||
-      normalizedAutorouterName === "auto_cloud"
-      ? normalizedAutorouterName
-      : null
-  }
-
-  const normalizedPreset = normalizeAutorouterName(autorouterConfig.preset)
+  const name = getPresetName(autorouterConfig)
+  if (name === "sequential-trace") return "sequential_trace"
+  if (name === "auto-cloud") return "auto_cloud"
+  if (typeof autorouterConfig !== "object") return null
   if (
-    normalizedPreset === "sequential_trace" ||
-    normalizedPreset === "auto_cloud"
-  ) {
-    return normalizedPreset
-  }
+    autorouterConfig.groupMode === "sequential_trace" ||
+    autorouterConfig.groupMode === "sequential-trace"
+  )
+    return "sequential_trace"
+  return null
+}
 
-  return normalizeAutorouterName(autorouterConfig.groupMode) ===
-    "sequential_trace"
-    ? "sequential_trace"
-    : null
+const serverDefaults = {
+  serverUrl: "https://registry-api.tscircuit.com",
+  serverMode: "job" as const,
+  serverCacheEnabled: true,
 }
 
 export function getPresetAutoroutingConfig(
   autorouterConfig: AutorouterProp | undefined,
   platformConfig?: PlatformConfig,
 ): NormalizedAutorouterConfig {
-  const defaults = {
-    serverUrl: "https://registry-api.tscircuit.com",
-    serverMode: "job" as const,
-    serverCacheEnabled: true,
-  }
-
   if (typeof autorouterConfig === "object" && !autorouterConfig.preset) {
     return {
       local: !(
@@ -59,40 +50,34 @@ export function getPresetAutoroutingConfig(
         autorouterConfig.serverMode ||
         autorouterConfig.serverCacheEnabled
       ),
-      ...defaults,
+      ...serverDefaults,
       ...autorouterConfig,
     }
   }
 
-  const preset =
-    typeof autorouterConfig === "object"
-      ? autorouterConfig.preset
-      : autorouterConfig
-
+  let presetName = getPresetName(autorouterConfig)
+  if (presetName === "tscircuit-beta") presetName = "tscircuit"
   const providedConfig =
     typeof autorouterConfig === "object" ? autorouterConfig : {}
+  const config = getBuiltInAutoroutingConfig(presetName, providedConfig)
+  if (!presetName) return config
+  const platformRouter = platformConfig?.autorouterMap?.[presetName]
+  if (!platformRouter) return config
 
-  const hyphenatedPreset =
-    typeof preset === "string" ? preset.replace(/_/g, "-") : preset
-
-  const normalizedPreset =
-    hyphenatedPreset === "tscircuit-beta" ? "tscircuit" : hyphenatedPreset
-
-  const platformAutorouter =
-    normalizedPreset && typeof normalizedPreset === "string"
-      ? platformConfig?.autorouterMap?.[normalizedPreset]
-      : undefined
-
-  if (platformAutorouter) {
-    return {
-      local: true,
-      groupMode: "subcircuit",
-      algorithmFn: async (simpleRouteJson) =>
-        platformAutorouter.createAutorouter(simpleRouteJson),
-    }
+  // Keep the stage's input and output handling when a platform replaces its algorithm.
+  return {
+    preset: config.preset,
+    local: true,
+    groupMode: "subcircuit",
+    algorithmFn: async (input) => platformRouter.createAutorouter(input),
   }
+}
 
-  switch (normalizedPreset) {
+function getBuiltInAutoroutingConfig(
+  presetName: string | undefined,
+  providedConfig: AutorouterConfig,
+): NormalizedAutorouterConfig {
+  switch (presetName) {
     case "tscircuit":
     case "default":
     case "auto":
@@ -157,7 +142,7 @@ export function getPresetAutoroutingConfig(
       return {
         local: false,
         groupMode: "subcircuit",
-        ...defaults,
+        ...serverDefaults,
         ...rest,
       }
     }
