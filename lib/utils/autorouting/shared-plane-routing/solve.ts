@@ -10,6 +10,7 @@ import {
   terminalAccess,
 } from "@tscircuit/capacity-autorouter"
 import {
+  getCopperLayerNames,
   lostDrillAccess,
   reserveSharedDrillAccess,
 } from "@tscircuit/fanout-solver"
@@ -24,20 +25,23 @@ export function* routeSharedPlane(
 ): Generator<string, SimplifiedPcbTrace[][]> {
   const { input, phases } = request
   const groups = collectRequests(request)
-  const allLayers = [
-    "top",
-    ...Array.from(
-      { length: input.layerCount - 2 },
-      (_, i) => "inner" + (i + 1),
-    ),
-    "bottom",
-  ]
+  const allLayers = getCopperLayerNames(input.layerCount)
   const base = getProblem({ request, groups, allLayers })
   const stage = phases.findIndex((p) => p.srj.differentialPairs?.length)
   const bus = getBusLanesInputFromSrj(phases[stage].srj)
   const rails = new Set(
     bus.differentialPairs!.flatMap((p) => p.connectionNames),
   )
+  // A global surface permission also opts into native pad-layer routing.
+  // Keep the user's bus-level intent when it already excludes every plane.
+  const railsNeedingLimits = new Set(rails)
+  const signalLayers = base.board.layers
+  for (const { allowedLayers, connectionNames } of bus.buses ?? []) {
+    if (!allowedLayers) continue
+    if (allowedLayers.some((layer) => !signalLayers.includes(layer))) continue
+    for (const name of connectionNames) railsNeedingLimits.delete(name)
+  }
+  if (railsNeedingLimits.size) bus.allowedLayers = signalLayers
   const launching = new Set(
     groups
       .filter((g) => g.requests.some((r) => rails.has(r.connection.name)))
