@@ -125,13 +125,53 @@ function canEndAtPin({
 
 // From a layer-major grid index to a board-space point in millimetres
 // (+X right, +Y up, origin at the board center).
-function boardPoint(cell: GridCell, grid: RoutingGrid): Point {
-  const { x, y } = grid.point(cell)
+function boardPoint({
+  cell,
+  grid,
+  drill = false,
+}: {
+  cell: GridCell
+  grid: RoutingGrid
+  drill?: boolean
+}): Point {
+  const { x, y } = drill ? grid.drillPoint(cell) : grid.point(cell)
   return {
     x: Number(x.toFixed(6)),
     y: Number(y.toFixed(6)),
     layer: grid.board.layers[Math.floor(cell / grid.area)]!,
   }
+}
+
+// Keep the lattice centreline up to the barrel. The short connection
+// from a lattice site to the actual drill is inside the via annulus.
+function branchPoints({
+  grid,
+  cells,
+  drop,
+}: { grid: RoutingGrid; cells: GridCell[]; drop: boolean }): Point[] {
+  const points: Point[] = []
+  for (const [i, cell] of cells.entries()) {
+    const prev = cells[i - 1]
+    const next = cells[i + 1]
+    const entry = prev !== undefined && Math.abs(prev - cell) >= grid.area
+    const exit = next === undefined ? drop : Math.abs(next - cell) >= grid.area
+    if (prev !== undefined && next !== undefined && cell - prev === next - cell)
+      continue
+    const point = boardPoint({ cell, grid })
+    if (!entry && !exit) {
+      points.push(point)
+      continue
+    }
+    const center = boardPoint({ cell, grid, drill: true })
+    if (point.x === center.x && point.y === center.y) {
+      points.push(point)
+      continue
+    }
+    if (exit && prev !== undefined) points.push(point)
+    points.push(center)
+    if (entry && next !== undefined) points.push(point)
+  }
+  return points
 }
 
 export function exportBranches({
@@ -153,14 +193,7 @@ export function exportBranches({
   ).entries()) {
     const group = groups[owner - 1]!
     const pin = group.pins[pinIndex]!
-    const points = cells
-      .filter(
-        (v, i) =>
-          i === 0 ||
-          i === cells.length - 1 ||
-          v - cells[i - 1] !== cells[i + 1] - v,
-      )
-      .map((cell) => boardPoint(cell, grid))
+    const points = branchPoints({ grid, cells, drop })
     const first = points[0]!
     const last = points.at(-1)!
     if (!touches({ pin, p: first, pitch }))
