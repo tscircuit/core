@@ -4,7 +4,15 @@ import {
 } from "@tscircuit/props"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import type { BaseSymbolName } from "lib/utils/constants"
+import { createElectricalSiZodSchema } from "lib/utils/si-unit-parser"
 import { formatSiUnit } from "format-si-unit"
+
+const potentiometerZodProps = potentiometerProps.extend({
+  maxResistance: createElectricalSiZodSchema({
+    expectedUnit: "Ω",
+    propName: "maxResistance",
+  }),
+})
 
 function getPotentiometerSymbolName(
   variant: string | undefined,
@@ -26,7 +34,7 @@ export class Potentiometer extends NormalComponent<typeof potentiometerProps> {
       schematicSymbolName:
         this.props.symbolName ??
         getPotentiometerSymbolName(this.props.pinVariant),
-      zodProps: potentiometerProps,
+      zodProps: potentiometerZodProps,
       shouldRenderAsSchematicBox: false,
     }
   }
