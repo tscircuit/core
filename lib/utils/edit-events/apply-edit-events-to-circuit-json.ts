@@ -1,6 +1,7 @@
-import type { ManualEditEvent } from "@tscircuit/props"
 import { transformPCBElement } from "@tscircuit/circuit-json-util"
+import type { ManualEditEvent } from "@tscircuit/props"
 import type { AnyCircuitElement, CircuitJson, PcbComponent } from "circuit-json"
+import { transformPcbCourtyardPillElement } from "lib/utils/courtyard/transform-pcb-courtyard-pill"
 import { translate } from "transformation-matrix"
 import { applyTraceHintEditEvent } from "./apply-trace-hint-edit-event"
 
@@ -40,7 +41,9 @@ export const applyEditEvents = ({
         circuitJson = circuitJson.map((e: any) =>
           e.pcb_component_id !== editEvent.pcb_component_id
             ? e
-            : transformPCBElement(e, mat),
+            : e.type === "pcb_courtyard_pill"
+              ? transformPcbCourtyardPillElement(e, mat)
+              : transformPCBElement(e, mat),
         )
       }
     } else if (

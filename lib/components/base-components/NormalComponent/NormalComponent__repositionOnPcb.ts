@@ -1,8 +1,8 @@
-import type { NormalComponent } from "./NormalComponent"
 import {
-  repositionPcbComponentTo,
-  repositionPcbGroupTo,
-} from "@tscircuit/circuit-json-util"
+  repositionPcbComponentWithCourtyardPills,
+  repositionPcbGroupWithCourtyardPills,
+} from "lib/utils/courtyard/transform-pcb-courtyard-pill"
+import type { NormalComponent } from "./NormalComponent"
 
 /**
  * Reposition this component on the PCB to the specified coordinates
@@ -16,7 +16,7 @@ export const NormalComponent__repositionOnPcb = (
 
   // For regular components, reposition PCB component
   if (component.pcb_component_id) {
-    repositionPcbComponentTo(
+    repositionPcbComponentWithCourtyardPills(
       allCircuitJson,
       component.pcb_component_id,
       position,
@@ -26,7 +26,7 @@ export const NormalComponent__repositionOnPcb = (
 
   // For groups, reposition PCB group
   if ((component as any).source_group_id) {
-    repositionPcbGroupTo(
+    repositionPcbGroupWithCourtyardPills(
       allCircuitJson,
       (component as any).source_group_id,
       position,

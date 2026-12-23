@@ -1,10 +1,10 @@
 import {
   type CircuitJsonUtilObjects,
   findBoundsAndCenter,
-  transformPCBElements,
 } from "@tscircuit/circuit-json-util"
 import { normalizeDegrees } from "@tscircuit/math-utils"
 import type { PackOutput } from "calculate-packing"
+import { transformPcbElementsWithCourtyardPills } from "lib/utils/courtyard/transform-pcb-courtyard-pill"
 import { compose, rotate, translate } from "transformation-matrix"
 import type { Group } from "../Group"
 import type { ClusterInfo } from "./applyComponentConstraintClusters"
@@ -99,7 +99,7 @@ export const applyPackOutput = (
             (elm) =>
               "pcb_component_id" in elm && elm.pcb_component_id === memberId,
           )
-        transformPCBElements(related as any, transformMatrix)
+        transformPcbElementsWithCourtyardPills(related, transformMatrix)
         updateCadRotation({
           db,
           pcbComponentId: memberId,
@@ -142,7 +142,8 @@ export const applyPackOutput = (
           (elm) =>
             "pcb_component_id" in elm && elm.pcb_component_id === componentId,
         )
-      transformPCBElements(related as any, transformMatrix)
+      // Pack rotations are quarter turns (0°/90°/180°/270°), so pills transform in place.
+      transformPcbElementsWithCourtyardPills(related, transformMatrix)
       updateCadRotation({
         db,
         pcbComponentId: componentId,
@@ -222,7 +223,7 @@ export const applyPackOutput = (
       }
     }
 
-    transformPCBElements(relatedElements as any, transformMatrix)
+    transformPcbElementsWithCourtyardPills(relatedElements, transformMatrix)
     db.pcb_group.update(pcbGroup.pcb_group_id, { center })
   }
 
