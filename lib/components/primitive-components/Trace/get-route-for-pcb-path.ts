@@ -4,6 +4,7 @@ import { applyToPoint, identity } from "transformation-matrix"
 import type { Port } from "../Port"
 import { getPcbSelectorErrorForTracePort } from "./getPcbSelectorErrorForTracePort"
 import type { Trace } from "./Trace"
+import { getSharedPcbLayer } from "./get-shared-pcb-layer"
 
 interface GetRouteForPcbPathInput {
   trace: Trace
@@ -11,6 +12,15 @@ interface GetRouteForPcbPathInput {
   anchorPort: Port
   width: number
 }
+
+export type PcbPathRouteError =
+  | { type: "unresolved_selector"; selector: string }
+  | { type: "invalid_selector"; message: string }
+  | { type: "no_shared_copper_layer"; ports: Port[] }
+
+type PcbPathRouteResult =
+  | { route: PcbTraceRoutePoint[] }
+  | { error: PcbPathRouteError }
 
 /**
  * Numeric path entries are points in a right-handed local PCB frame measured
@@ -24,8 +34,7 @@ export const getRouteForPcbPath = ({
   path,
   anchorPort,
   width,
-}: GetRouteForPcbPathInput): PcbTraceRoutePoint[] | undefined => {
-  const { db } = trace.root!
+}: GetRouteForPcbPathInput): PcbPathRouteResult => {
   const subcircuit = trace.getSubcircuit()
   const pcbPathLocalToBoardTransform = subcircuit._isInflatedFromCircuitJson
     ? trace._computePcbGlobalTransformBeforeLayout()
@@ -33,6 +42,7 @@ export const getRouteForPcbPath = ({
   let currentLayer = (anchorPort.getAvailablePcbLayers()[0] ??
     "top") as LayerRef
   const route: PcbTraceRoutePoint[] = []
+  const pathPorts: Port[] = []
 
   for (const [index, point] of path.entries()) {
     if (typeof point === "string") {
@@ -40,31 +50,16 @@ export const getRouteForPcbPath = ({
         | Port
         | undefined
       if (!resolvedPort) {
-        db.pcb_trace_error.insert({
-          error_type: "pcb_trace_error",
-          source_trace_id: trace.source_trace_id!,
-          message: `Could not resolve pcbPaths selector "${point}" for ${trace}`,
-          pcb_trace_id: trace.pcb_trace_id!,
-          pcb_component_ids: [],
-          pcb_port_ids: [],
-        })
-        return
+        return { error: { type: "unresolved_selector", selector: point } }
       }
       const pcbTargetError = getPcbSelectorErrorForTracePort(
         point,
         resolvedPort,
       )
       if (pcbTargetError) {
-        db.pcb_trace_error.insert({
-          error_type: "pcb_trace_error",
-          source_trace_id: trace.source_trace_id!,
-          message: pcbTargetError,
-          pcb_trace_id: trace.pcb_trace_id!,
-          pcb_component_ids: [],
-          pcb_port_ids: [],
-        })
-        return
+        return { error: { type: "invalid_selector", message: pcbTargetError } }
       }
+      pathPorts.push(resolvedPort)
       if (index === 0) {
         currentLayer = (resolvedPort.getAvailablePcbLayers()[0] ??
           currentLayer) as LayerRef
@@ -112,5 +107,18 @@ export const getRouteForPcbPath = ({
     }
   }
 
-  return route
+  const hasVia = route.some((point) => point.route_type === "via")
+  // Independent paths constrain only their own selector ports. Coordinate-only
+  // paths keep the anchor layer; explicit vias keep their saved transitions.
+  if (!hasVia && pathPorts.length > 0) {
+    const sharedLayer = getSharedPcbLayer(pathPorts)
+    if (!sharedLayer) {
+      return { error: { type: "no_shared_copper_layer", ports: pathPorts } }
+    }
+    for (const point of route) {
+      if (point.route_type === "wire") point.layer = sharedLayer
+    }
+  }
+
+  return { route }
 }
