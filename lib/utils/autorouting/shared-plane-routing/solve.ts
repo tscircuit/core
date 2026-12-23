@@ -59,7 +59,7 @@ export function* routeSharedPlane(
     yield "Reserving differential corridors"
     paths = yield* routeCoupledCarriers(
       bus,
-      [...reserved].map((q) => grid.point(q)),
+      [...reserved].map((q) => grid.drillPoint(q)),
     )
     const trial = withCarriers({ base, groups, request, paths })
     const remaining = terminalAccess(prepareGrid(trial))

@@ -38,9 +38,12 @@ export function supportsSharedPlane(input: SimpleRouteJson): boolean {
     !drill ||
     !input.minBoardEdgeClearance ||
     !input.minTraceToHoleEdgeClearance ||
-    (input.minViaEdgeToPadEdgeClearance ?? gap) > gap ||
     drill + (input.minViaHoleEdgeToViaHoleEdgeClearance ?? 0) >
-      pad + (input.defaultObstacleMargin ?? gap)
+      pad +
+        Math.max(
+          input.defaultObstacleMargin ?? gap,
+          input.minViaEdgeToPadEdgeClearance ?? gap,
+        )
   )
     return false
   if (

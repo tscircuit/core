@@ -79,8 +79,9 @@ export function getProblem({
     })
   }
   const traceToPadClearance = input.minTraceToPadEdgeClearance!
-  const clearance = Math.max(
-    input.defaultObstacleMargin ?? traceToPadClearance,
+  const clearance = input.defaultObstacleMargin ?? traceToPadClearance
+  const viaClearance = Math.max(
+    clearance,
     input.minViaEdgeToPadEdgeClearance ?? traceToPadClearance,
   )
   const board = {
@@ -92,6 +93,7 @@ export function getProblem({
     // Keep even diagonal steps within one clearance, at 50 µm or finer.
     pitch: Math.min(0.05, clearance / Math.SQRT2),
     clearance,
+    viaClearance,
     traceToPadClearance,
     allowViaInPad: input.allowViaInPad,
     obstacles,
@@ -134,6 +136,7 @@ function reserveCarrier(
         angle: 0,
         round: true,
         layers: board.layers,
+        via: true,
         owner,
       })
       continue
