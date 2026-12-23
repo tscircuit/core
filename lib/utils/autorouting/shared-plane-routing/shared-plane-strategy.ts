@@ -17,7 +17,6 @@ function supportsStage({
   if (
     config.algorithmFn ||
     config.autorouterVersion ||
-    config.allowViaInPad ||
     p.reroute ||
     p.getPrecomputedRoutingResult ||
     p.testPointOptions ||
@@ -43,6 +42,12 @@ export function coordinatePlaneAccess({
   getElements: () => AnyCircuitElement[]
 }): void {
   if (!supportsSharedPlane(input) || !stages.every(supportsStage)) return
+  // One drill plan cannot satisfy conflicting phase permissions.
+  for (const { autorouterConfig } of stages) {
+    const override = autorouterConfig.allowViaInPad
+    if (override !== undefined && override !== Boolean(input.allowViaInPad))
+      return
+  }
   const active = stages.filter((s) => !s.usesPreviousStageOutput)
   if (
     !active.some((s) => s.strategy.name === "fanout") ||
