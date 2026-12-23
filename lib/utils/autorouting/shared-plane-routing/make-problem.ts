@@ -66,14 +66,12 @@ export function getProblem({
     })
   }
   for (const pad of pads) {
-    const angle = pad.ccwRotationDegrees ?? 0
-    const swap = Math.abs(angle % 180) === 90
     obstacles.push({
       ...pad.center,
       layers: pad.layers,
-      angle: angle % 90,
-      width: swap ? pad.height : pad.width,
-      height: swap ? pad.width : pad.height,
+      angle: pad.ccwRotationDegrees ?? 0,
+      width: pad.width,
+      height: pad.height,
       round: pad.shape === "circle" || String(pad.type) === "oval",
       owner: byPort.get(pad.circuitJsonMetadata?.pcb_port_id!),
       surfacePad: Boolean(pad.circuitJsonMetadata?.pcb_smtpad_id),
