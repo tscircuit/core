@@ -42,7 +42,6 @@ import { withRoutedPathTerminals } from "lib/utils/autorouting/with-routed-path-
 import { assignSchematicNetLabelSuperscripts } from "lib/utils/schematic/assign-schematic-net-label-superscripts"
 
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
-import type { RenderPhase } from "lib/components/base-components/Renderable"
 import { isAssemblyDeviceContainer } from "lib/components/base-components/is-assembly-device-container"
 import { AutorouterError } from "lib/errors/AutorouterError"
 import type { AutorouterOptions } from "lib/utils/autorouting/CapacityMeshAutorouter"
@@ -133,10 +132,7 @@ import {
   connectionIsInRoutingPhase,
 } from "./Group_phasedAutoroutingUtils"
 import { Group_syncFanoutExitsWithGlobalConnections } from "./Group_syncFanoutExitsWithGlobalConnections"
-import type {
-  ISubcircuit,
-  SourceRenderTraceCache,
-} from "./Subcircuit/ISubcircuit"
+import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
 import {
   addPortIdsToTracesAtJumperPads,
   getJumperPadInfos,
@@ -507,30 +503,6 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
   override doInitialSourceComponentPropertyValidation(): void {
     super.doInitialSourceComponentPropertyValidation()
     warnIfAutorouterTraceClearanceIsSet(this, this._parsedProps.autorouter)
-  }
-
-  _sourceRenderTraceCache?: SourceRenderTraceCache
-
-  override onChildChanged(child: PrimitiveComponent) {
-    // Changing a trace endpoint leaves the selectAll("trace") array intact.
-    if (this._sourceRenderTraceCache && child instanceof Trace) {
-      this._sourceRenderTraceCache = new WeakMap()
-    }
-    super.onChildChanged(child)
-  }
-
-  override runRenderPhaseForChildren(phase: RenderPhase) {
-    if (phase !== "SourceRender" || !this.isSubcircuit) {
-      return super.runRenderPhaseForChildren(phase)
-    }
-
-    // Trace props can change between renders without changing the component tree.
-    this._sourceRenderTraceCache = new WeakMap()
-    try {
-      super.runRenderPhaseForChildren(phase)
-    } finally {
-      this._sourceRenderTraceCache = undefined
-    }
   }
 
   doInitialSourceRender() {

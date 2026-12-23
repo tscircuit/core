@@ -10,6 +10,8 @@ import type { PrimitiveComponent } from "./components/base-components/PrimitiveC
 import type { RenderPhase } from "./components/base-components/Renderable"
 import type { BoardI } from "./components/normal-components/Board/BoardI"
 import { Group } from "./components/primitive-components/Group"
+import type { Port } from "./components/primitive-components/Port"
+import type { Trace } from "./components/primitive-components/Trace/Trace"
 import type { RootCircuitEventName } from "./events"
 import { createInstanceFromReactElement } from "./fiber/create-instance-from-react-element"
 import { isAssemblyDeviceContainer } from "./components/base-components/is-assembly-device-container"
@@ -79,6 +81,8 @@ export class IsolatedCircuit {
 
   _hasRenderedAtleastOnce = false
   private _isRendering = false
+  // Port references can resolve differently on the next render.
+  _sourceRenderTracesByPort?: WeakMap<Trace[], Map<Port, Trace[]>>
   private _asyncEffectIdsByPhase = new Map<RenderPhase, Set<string>>()
   private _asyncEffectPhaseById = new Map<string, RenderPhase>()
   private _hasUnrenderedUpdatesFromAsyncEffects = false
@@ -214,10 +218,12 @@ export class IsolatedCircuit {
       const { firstChild, db } = this
       if (!firstChild) throw new Error("IsolatedCircuit has no root component")
       firstChild.parent = this as any
+      this._sourceRenderTracesByPort = new WeakMap()
       firstChild.runRenderCycle()
       this._hasUnrenderedUpdatesFromAsyncEffects = false
       this._hasRenderedAtleastOnce = true
     } finally {
+      this._sourceRenderTracesByPort = undefined
       this._isRendering = false
     }
   }

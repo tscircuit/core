@@ -4,10 +4,6 @@ import type { NormalComponent } from "lib/components/base-components/NormalCompo
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
 import { z } from "zod"
 import type { RoutingPhasePlan } from "../GroupRoutingPhasePlan"
-import type { Port } from "../../Port"
-import type { Trace } from "../../Trace/Trace"
-
-export type SourceRenderTraceCache = WeakMap<Trace[], Map<Port, Trace[]>>
 
 export interface ISubcircuit extends PrimitiveComponent {
   _isLegacyAutorouterDisabled(): boolean
@@ -24,6 +20,5 @@ export interface ISubcircuit extends PrimitiveComponent {
   _isIsolatedSubcircuit: boolean
   _isolatedCircuitJson: AnyCircuitElement[] | null
   _normalComponentNameMap: Map<string, NormalComponent[]> | null
-  _sourceRenderTraceCache?: SourceRenderTraceCache
   getSubcircuitPropHash?(): string
 }

@@ -16,6 +16,7 @@ import { getCenterOfPcbPrimitives } from "./getCenterOfPcbPrimitives"
 import { type PinAttributeMap, portProps } from "@tscircuit/props"
 import type { INormalComponent } from "lib/components/base-components/NormalComponent/INormalComponent"
 import { TraceConnectionError } from "lib/errors"
+import { indexDirectTracesByPort } from "./index-direct-traces-by-port"
 import { resolvePortSourcePinAttributes } from "./resolve-port-source-pin-attributes"
 import { Port_doInitialCreateTracesFromProps } from "./Port_doInitialCreateTracesFromProps"
 import { Port_isConnectedToGround } from "./Port_isConnectedToGround"
@@ -396,34 +397,23 @@ export class Port extends PrimitiveComponent<typeof portProps> {
    * Return traces that are explicitly connected to this port (not via a net)
    */
   _getDirectlyConnectedTraces(): Trace[] {
-    const subcircuit = this.getSubcircuit()
-    const allSubcircuitTraces = subcircuit.selectAll<Trace>("trace")
+    const allSubcircuitTraces = this.getSubcircuit().selectAll<Trace>("trace")
+    const cache = this.root?._sourceRenderTracesByPort
+    if (cache && this.getCurrentRenderPhase() === "SourceRender") {
+      let tracesByPort = cache.get(allSubcircuitTraces)
+      if (!tracesByPort) {
+        tracesByPort = indexDirectTracesByPort(allSubcircuitTraces)
+        cache.set(allSubcircuitTraces, tracesByPort)
+      }
+      return tracesByPort.get(this)?.slice() ?? []
+    }
 
-    // Share one pass over the traces across capacitor power and ground queries.
-    // selectAll returns a new array when traces or ports are added or removed.
-    const cache = subcircuit._sourceRenderTraceCache
-    const cached = cache?.get(allSubcircuitTraces)
-    // Callers own the returned array, just as they do for an uncached query.
-    if (cached) return cached.get(this)?.slice() ?? []
-
-    const tracesByPort = cache && new Map<Port, Trace[]>()
     const connectedTraces: Trace[] = []
     for (const trace of allSubcircuitTraces) {
       if (trace._couldNotFindPort) continue
       try {
-        if (!tracesByPort) {
-          if (trace._isExplicitlyConnectedToPort(this))
-            connectedTraces.push(trace)
-          continue
-        }
-
-        // A path may reference the same port more than once, including by alias.
-        const { ports } = trace._findConnectedPorts()
-        if (!ports) continue
-        for (const port of new Set(ports)) {
-          const traces = tracesByPort.get(port)
-          if (traces) traces.push(trace)
-          else tracesByPort.set(port, [trace])
+        if (trace._isExplicitlyConnectedToPort(this)) {
+          connectedTraces.push(trace)
         }
       } catch (error) {
         if (error instanceof TraceConnectionError) continue
@@ -431,10 +421,6 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       }
     }
 
-    if (cache && tracesByPort) {
-      cache.set(allSubcircuitTraces, tracesByPort)
-      return tracesByPort.get(this)?.slice() ?? []
-    }
     return connectedTraces
   }
 
