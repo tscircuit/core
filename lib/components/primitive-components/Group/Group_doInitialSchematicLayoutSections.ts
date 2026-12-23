@@ -2,6 +2,7 @@ import type { CircuitJsonTreeNode } from "@tscircuit/circuit-json-util"
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
 import type { SchematicSheet } from "circuit-json"
 import Debug from "debug"
+import { getSchematicSheetDrawingAreaWidth } from "lib/utils/schematic/get-circuit-json-schematic-sheet-size"
 import type { z } from "zod"
 import type { Group } from "./Group"
 
@@ -140,6 +141,10 @@ export function Group_doInitialSchematicLayoutSections<
   // Phase 3: pack sections into rows
   const groupSchPositionBeforeLayout =
     group._getGlobalSchematicPositionBeforeLayout()
+  const schematicSheet = schematicSheetId
+    ? db.schematic_sheet.get(schematicSheetId)
+    : undefined
+  const maxRowWidth = getSchematicSheetDrawingAreaWidth(schematicSheet)
   const sectionPlacements = computeSchematicSectionLayoutUsingRows({
     sectionBlocks: Array.from(sectionNameToBoundsWithChildren.values()).map(
       (bounds) => ({
@@ -148,6 +153,7 @@ export function Group_doInitialSchematicLayoutSections<
       }),
     ),
     groupSchPositionBeforeLayout,
+    maxRowWidth,
   })
 
   for (const [sectionName, placement] of sectionPlacements) {
