@@ -34,15 +34,14 @@ export function* routeSharedPlane(
   )
   // A global surface permission also opts into native pad-layer routing.
   // Keep the user's bus-level intent when it already excludes every plane.
-  const unrestricted = new Set(rails)
-  for (const group of bus.buses ?? []) {
-    if (
-      !group.allowedLayers?.every((layer) => base.board.layers.includes(layer))
-    )
-      continue
-    for (const name of group.connectionNames) unrestricted.delete(name)
+  const railsNeedingLimits = new Set(rails)
+  const signalLayers = base.board.layers
+  for (const { allowedLayers, connectionNames } of bus.buses ?? []) {
+    if (!allowedLayers) continue
+    if (allowedLayers.some((layer) => !signalLayers.includes(layer))) continue
+    for (const name of connectionNames) railsNeedingLimits.delete(name)
   }
-  if (unrestricted.size) bus.allowedLayers = base.board.layers
+  if (railsNeedingLimits.size) bus.allowedLayers = signalLayers
   const launching = new Set(
     groups
       .filter((g) => g.requests.some((r) => rails.has(r.connection.name)))
