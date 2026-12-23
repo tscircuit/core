@@ -76,7 +76,7 @@ test("fixed net labels preserve routes from projected custom-symbol terminals", 
           fontSize={0.18}
         />
         <schematictext
-          text="Expected: the green wire connects U1's border to R1 and GND."
+          text="Expected: the green wire connects U1's OUT pin to R1 and GND."
           schX={captionX}
           schY={captionY - 0.75}
           fontSize={0.18}
@@ -132,9 +132,9 @@ test("fixed net labels preserve routes from projected custom-symbol terminals", 
     const groundLabel = circuit.db.schematic_net_label
       .list()
       .find((groundLabel) => groundLabel.text === "GND")!
-    // The custom symbol intentionally starts its pin inside its body. Routing
-    // projects that terminal to the body boundary instead of drawing through
-    // the symbol. Derive the expected point from emitted bounds and direction.
+    // The solver projects this interior terminal to the body boundary. The final
+    // wire must reach the actual pin as well as retain its route through that
+    // boundary. Derive the projected point from emitted bounds and direction.
     // Points are in circuit-world mm, +X right and +Y up.
     const projectedTerminal = { ...schematicPort.center }
     switch (schematicPort.facing_direction) {
@@ -188,11 +188,18 @@ test("fixed net labels preserve routes from projected custom-symbol terminals", 
     expect(
       [...connectedEdges].some(
         (edge) =>
+          pointToSegmentDistance(schematicPort.center, edge.from, edge.to) <
+          1e-6,
+      ),
+    ).toBe(true)
+    expect(
+      [...connectedEdges].some(
+        (edge) =>
           pointToSegmentDistance(projectedTerminal, edge.from, edge.to) < 1e-6,
       ),
     ).toBe(true)
     await expect(circuit).toMatchSchematicSnapshot(
-      import.meta.path + `.${direction}`,
+      `${import.meta.path}.${direction}`,
       { grid: false },
     )
   }

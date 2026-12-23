@@ -50,7 +50,7 @@ beforeAll(async () => {
   await expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })
 
-test.failing("A reaches its wire without touching B or B's net label", () => {
+test("A reaches its wire without touching B or B's net label", () => {
   const sourceA = circuit.db.source_port.getWhere({ name: "A" })!
   const sourceB = circuit.db.source_port.getWhere({ name: "B" })!
   const portA = circuit.db.schematic_port.getWhere({

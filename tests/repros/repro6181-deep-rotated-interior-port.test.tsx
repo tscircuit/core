@@ -54,21 +54,18 @@ beforeAll(async () => {
   await expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })
 
-test.failing(
-  "trace reaches a deep interior port in a translated, rotated symbol",
-  () => {
-    const sourcePort = circuit.db.source_port.getWhere({ name: "IN" })!
-    const port = circuit.db.schematic_port.getWhere({
-      source_port_id: sourcePort.source_port_id,
-    })!
-    expect(
-      circuit.db.schematic_trace
-        .list()
-        .flatMap((trace) => trace.edges)
-        .some(
-          (edge) =>
-            pointToSegmentDistance(port.center, edge.from, edge.to) < 1e-6,
-        ),
-    ).toBe(true)
-  },
-)
+test("trace reaches a deep interior port in a translated, rotated symbol", () => {
+  const sourcePort = circuit.db.source_port.getWhere({ name: "IN" })!
+  const port = circuit.db.schematic_port.getWhere({
+    source_port_id: sourcePort.source_port_id,
+  })!
+  expect(
+    circuit.db.schematic_trace
+      .list()
+      .flatMap((trace) => trace.edges)
+      .some(
+        (edge) =>
+          pointToSegmentDistance(port.center, edge.from, edge.to) < 1e-6,
+      ),
+  ).toBe(true)
+})
