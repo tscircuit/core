@@ -1,3 +1,4 @@
+import { getCopperLayerNames } from "@tscircuit/fanout-solver"
 import { coversBoardOutline } from "../getUnbrokenCopperPourObstacles"
 import type { SimpleRouteJson } from "../SimpleRouteJson"
 
@@ -15,15 +16,12 @@ function isConvex(points: NonNullable<SimpleRouteJson["outline"]>): boolean {
   return winding !== 0
 }
 
-// This solver measures planar lengths and uses through vias. Explicit
-// stackup depths require length matching with via barrel contributions.
 // Preserve constrained layer domains and user-supplied traces verbatim.
 export function supportsSharedPlane(input: SimpleRouteJson): boolean {
   if (
     !input.differentialPairs?.length ||
     !input.buses?.some((b) => b.maxLengthSkew !== undefined) ||
     input.traces?.length ||
-    input.layerDepths ||
     input.allowBlindAndBuriedVias ||
     input.allowJumpers ||
     input.allowViaInPad ||
@@ -65,16 +63,15 @@ export function supportsSharedPlane(input: SimpleRouteJson): boolean {
   const [plane] = planes
   if (plane === "top" || plane === "bottom") return false
   const pours = input.obstacles.filter((o) => o.isCopperPour)
-  if (!pours.length || pours.some((p) => p.layers.some((l) => l !== plane)))
-    return false
-  const signalLayers = new Set(["top", "bottom"])
-  for (let z = 1; z < input.layerCount - 1; z++) signalLayers.add("inner" + z)
-  if (!signalLayers.delete(plane)) return false
-  if (!coversBoardOutline({ outline: input.outline, pours })) return false
-  for (const bus of input.buses ?? []) {
-    if (bus.termination?.type === "plane" || !bus.allowedLayers) continue
-    const allowed = new Set(bus.allowedLayers)
-    for (const layer of signalLayers) if (!allowed.has(layer)) return false
+  const byLayer = Map.groupBy(pours, (p) => p.layers[0])
+  if (!byLayer.has(plane)) return false
+  const layers = getCopperLayerNames(input.layerCount)
+  for (const [layer, regions] of byLayer) {
+    if (layer === "top" || layer === "bottom" || !layers.includes(layer))
+      return false
+    if (regions.some((p) => p.layers.length !== 1)) return false
+    if (!coversBoardOutline({ outline: input.outline, pours: regions }))
+      return false
   }
   return true
 }
