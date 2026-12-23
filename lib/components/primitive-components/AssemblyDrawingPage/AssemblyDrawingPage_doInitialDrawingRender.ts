@@ -59,6 +59,10 @@ type DrawingViewport = Omit<
 export function AssemblyDrawingPage_doInitialDrawingRender(
   page: AssemblyDrawingPage,
 ) {
+  // Netlist builds skip PCB and CAD geometry. A physical view cannot resolve
+  // dimensions in that mode. Keep independent documentation pages available.
+  if (page.root?.pcbDisabled && page.children.some(isAssemblyDrawingView))
+    return
   const { db } = page.root!
   const props = page._parsedProps
   const circuitJson = db.toArray()
