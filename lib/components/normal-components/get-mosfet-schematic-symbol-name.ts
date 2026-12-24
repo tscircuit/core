@@ -1,4 +1,4 @@
-import type { MosfetProps } from "@tscircuit/props"
+import { type MosfetProps, mosfetProps } from "@tscircuit/props"
 import type { BaseSymbolName } from "lib/utils/constants"
 
 type SymbolSide = "left" | "right" | "top" | "bottom"
@@ -43,7 +43,11 @@ const getRequestedOrientation = (props: MosfetProps): MosfetSymbolSides => {
     source: props.symbolSourceSide,
     gate: props.symbolGateSide,
   }
-  const baseline = getBaselineOrientation(Number(props.schRotation ?? 0))
+  const parsedRotation =
+    props.schRotation !== undefined
+      ? (mosfetProps.shape.schRotation.parse(props.schRotation) ?? 0)
+      : 0
+  const baseline = getBaselineOrientation(parsedRotation)
   const matchingOrientations = possibleOrientations.filter((orientation) =>
     (Object.keys(requestedSides) as Array<keyof MosfetSymbolSides>).every(
       (portName) =>
