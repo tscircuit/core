@@ -265,6 +265,30 @@ function buildSourceConnectivityMap(sourceTraces: SourceTrace[]) {
   return connMap
 }
 
+function getMaxWireWidthFromTrace(trace: RoutedTrace): number | undefined {
+  let maxWidth: number | undefined
+  for (const point of trace.route as RoutePointWithPortIds[]) {
+    if (point.route_type !== "wire" || typeof point.width !== "number") continue
+    if (!Number.isFinite(point.width)) continue
+    maxWidth =
+      maxWidth === undefined ? point.width : Math.max(maxWidth, point.width)
+  }
+  return maxWidth
+}
+
+function getThicknessMismatchScore(
+  sourceTrace: SourceTrace,
+  routedWireWidth: number | undefined,
+): number {
+  if (routedWireWidth === undefined) return 0
+  if (sourceTrace.min_trace_thickness !== undefined) {
+    return Math.abs(sourceTrace.min_trace_thickness - routedWireWidth) <= 1e-3
+      ? 0
+      : 2
+  }
+  return 1
+}
+
 export function getSourceTraceIdForRoutedTrace({
   db,
   trace,
@@ -336,10 +360,49 @@ export function getSourceTraceIdForRoutedTrace({
     ),
   )
 
+  const routedWireWidth = getMaxWireWidthFromTrace(trace)
+  const portDegree = (portId: SourcePortId) =>
+    sourceTracesInEndpointNets.filter((st) =>
+      st.connected_source_port_ids.includes(portId),
+    ).length
+
+  const fullyContainedEndpointTraces = connectedToEndpoint.filter(
+    (sourceTrace) =>
+      sourceTrace.connected_source_port_ids.length > 0 &&
+      sourceTrace.connected_source_port_ids.every((sourcePortId) =>
+        sourcePortIds.includes(sourcePortId),
+      ),
+  )
+
+  const prioritizedEndpointTraces =
+    fullyContainedEndpointTraces.length > 0
+      ? [...fullyContainedEndpointTraces].sort((a, b) => {
+          const thicknessDiff =
+            getThicknessMismatchScore(a, routedWireWidth) -
+            getThicknessMismatchScore(b, routedWireWidth)
+          if (thicknessDiff !== 0) return thicknessDiff
+          const minDegreeA = Math.min(
+            ...a.connected_source_port_ids.map(portDegree),
+          )
+          const minDegreeB = Math.min(
+            ...b.connected_source_port_ids.map(portDegree),
+          )
+          return minDegreeA - minDegreeB
+        })
+      : [...connectedToEndpoint].sort(
+          (a, b) =>
+            getThicknessMismatchScore(a, routedWireWidth) -
+            getThicknessMismatchScore(b, routedWireWidth),
+        )
+
   const candidates =
-    connectedToEndpoint.length > 0
-      ? connectedToEndpoint
-      : sourceTracesInEndpointNets
+    prioritizedEndpointTraces.length > 0
+      ? prioritizedEndpointTraces
+      : [...sourceTracesInEndpointNets].sort(
+          (a, b) =>
+            getThicknessMismatchScore(a, routedWireWidth) -
+            getThicknessMismatchScore(b, routedWireWidth),
+        )
   if (candidates.length === 0) return undefined
 
   // A branch that reaches one end of a multi-port trace is not that trace's
