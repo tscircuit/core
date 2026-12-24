@@ -1,10 +1,8 @@
 import type { Group } from "./Group"
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
 import type { IGroup } from "./IGroup"
-import {
-  repositionPcbComponentTo,
-  repositionPcbGroupTo,
-} from "@tscircuit/circuit-json-util"
+import { repositionPcbComponentWithFootprintVias } from "lib/utils/pcb/repositionPcbComponentWithFootprintVias"
+import { repositionPcbGroupTo } from "@tscircuit/circuit-json-util"
 import { length } from "circuit-json"
 import { CssGrid } from "minicssgrid"
 
@@ -303,7 +301,7 @@ function positionChildren(params: {
       coordinates.height / 2
 
     if (child.pcb_component_id) {
-      repositionPcbComponentTo(allCircuitJson, child.pcb_component_id, {
+      repositionPcbComponentWithFootprintVias(child as PrimitiveComponent, {
         x: targetX,
         y: targetY,
       })
