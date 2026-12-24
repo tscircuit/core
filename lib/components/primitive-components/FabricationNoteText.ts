@@ -22,15 +22,17 @@ export class FabricationNoteText extends PrimitiveComponent<
     const { db } = this.root!
     const { _parsedProps: props } = this
     const position = this._getGlobalPcbPositionBeforeLayout()
+    const { maybeFlipLayer, isFlipped } = this._getPcbPrimitiveFlippedHelpers()
     const decomposedTransform = decomposeTSR(
       this._computePcbGlobalTransformBeforeLayout(),
+      false,
+      isFlipped,
     )
     const ccwRotationDegrees =
       (decomposedTransform.rotation.angle * 180) / Math.PI
     const ccwRotation = ((ccwRotationDegrees % 360) + 360) % 360
     const container = this.getPrimitiveContainer()!
     const subcircuit = this.getSubcircuit()
-    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
     const layer = maybeFlipLayer(props.layer ?? "top")
 
     if (layer !== "top" && layer !== "bottom") {
