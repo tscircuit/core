@@ -4,10 +4,13 @@ import {
   getBoundFromCenteredRect,
   pointToBoundsDistance,
   pointToSegmentDistance,
+  segmentToBoundsMinDistance,
+  segmentToSegmentMinDistance,
 } from "@tscircuit/math-utils"
 import { SchematicTracePipelineSolver } from "@tscircuit/schematic-trace-solver"
 import type { SchematicTrace } from "circuit-json"
 import Debug from "debug"
+import { computeSchematicNetLabelCenter } from "lib/utils/schematic/computeSchematicNetLabelCenter"
 import { getSchematicComponentWithTextBounds } from "lib/utils/schematic/getSchematicComponentWithTextBounds"
 import { isCircuitJsonSymbol } from "lib/utils/schematic/isCircuitJsonSymbol"
 import { isValidElement } from "react"
@@ -16,7 +19,18 @@ import type { SolverInputContext } from "./createSchematicTraceSolverInputProble
 import { Group } from "../Group"
 import { computeCrossings } from "./compute-crossings"
 import { computeJunctions } from "./compute-junctions"
+import { createCanonicalSchematicNetLabelTextResolver } from "./createCanonicalSchematicNetLabelTextResolver"
+import {
+  type DetourRoutingObstacles,
+  type FacingDirection,
+  findInteriorPinOrthogonalDetour,
+  getAnchoredNetLabelObstacleBounds,
+  getPinLabelObstacleBounds,
+  type SiblingPortObstacle,
+} from "./find-interior-pin-orthogonal-detour"
 import { getConnectedSchematicTracePaths } from "./get-connected-schematic-trace-paths"
+import type { AxisDirection } from "./getSide"
+import { oppositeSide } from "./oppositeSide"
 import { type SchematicPortId, asSchematicPortId } from "./port-id-types"
 import { removeOverlappingSameNetCrossingSegments } from "./remove-overlapping-same-net-crossing-segments"
 import type { Point } from "./segment-intersection"
@@ -25,11 +39,87 @@ import {
   type SchematicRoutingTerminal,
 } from "./remove-redundant-traces-to-net-labels"
 
+export type { SiblingPortObstacle }
+
 const debug = Debug("Group_doInitialSchematicTraceRender")
 
 const MAX_PIN_SNAP_GAP = 1.5
 const COLLINEARITY_AREA_TOLERANCE = 1e-12
 const PIN_CONNECTION_DISTANCE_TOLERANCE = 1e-6
+const SIBLING_PORT_CLEARANCE = 0.05
+const SIBLING_PORT_STEM_CLEARANCE = 0.02
+
+const doesSegmentCrossSiblingPort = (args: {
+  from: Point
+  to: Point
+  portId: SchematicPortId
+  schematicComponentId?: string
+  sourcePortId?: string
+  connectivityKey?: string
+  siblingPortObstaclesByComponentId?: Map<string, SiblingPortObstacle[]>
+  checkNetLabelBounds: boolean
+}): boolean => {
+  const {
+    from,
+    to,
+    portId,
+    schematicComponentId,
+    sourcePortId,
+    connectivityKey,
+    siblingPortObstaclesByComponentId,
+    checkNetLabelBounds,
+  } = args
+  if (!schematicComponentId || !siblingPortObstaclesByComponentId) return false
+  const siblings = siblingPortObstaclesByComponentId.get(schematicComponentId)
+  if (!siblings || siblings.length <= 1) return false
+
+  for (const sibling of siblings) {
+    if (sibling.schematicPortId === portId) continue
+    if (sibling.sourcePortId && sibling.sourcePortId === sourcePortId) continue
+    if (
+      (sibling.center.x - from.x) ** 2 + (sibling.center.y - from.y) ** 2 <=
+      PIN_CONNECTION_DISTANCE_TOLERANCE ** 2
+    ) {
+      continue
+    }
+    if (
+      connectivityKey &&
+      sibling.connectivityKey &&
+      sibling.connectivityKey === connectivityKey
+    ) {
+      continue
+    }
+
+    if (
+      pointToSegmentDistance(sibling.center, from, to) <= SIBLING_PORT_CLEARANCE
+    ) {
+      return true
+    }
+
+    if (
+      sibling.stemSegment &&
+      segmentToSegmentMinDistance(
+        from,
+        to,
+        sibling.stemSegment.from,
+        sibling.stemSegment.to,
+      ) <= SIBLING_PORT_STEM_CLEARANCE
+    ) {
+      return true
+    }
+
+    if (
+      checkNetLabelBounds &&
+      sibling.netLabelBounds &&
+      segmentToBoundsMinDistance(from, to, sibling.netLabelBounds) <=
+        PIN_CONNECTION_DISTANCE_TOLERANCE
+    ) {
+      return true
+    }
+  }
+
+  return false
+}
 
 /**
  * Adds the internal pin stub omitted by the schematic trace solver.
@@ -46,25 +136,50 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
     schematicPortIds: SchematicPortId[]
     componentBoundsByPortId: Map<SchematicPortId, Bounds>
     connectedTracePaths: Point[][]
+    siblingPortObstaclesByComponentId?: Map<string, SiblingPortObstacle[]>
+    customSymbolPortIds?: Set<SchematicPortId>
+    stemSegmentBySchematicPortId?: Map<
+      SchematicPortId,
+      { from: Point; to: Point }
+    >
+    detourObstacles?: DetourRoutingObstacles
+    blockedCustomSymbolPortIdsOut?: Set<SchematicPortId>
   },
   db: CircuitJsonUtilObjects,
 ): Array<{ x: number; y: number }> {
-  const { points, schematicPortIds, componentBoundsByPortId } = params
+  const {
+    points,
+    schematicPortIds,
+    componentBoundsByPortId,
+    siblingPortObstaclesByComponentId,
+    customSymbolPortIds,
+    stemSegmentBySchematicPortId,
+    detourObstacles,
+    blockedCustomSymbolPortIdsOut,
+  } = params
   const centers = schematicPortIds
     .map((id) => {
-      const center = db.schematic_port.get(id)?.center
+      const schematicPort = db.schematic_port.get(id)
+      const center = schematicPort?.center
       const bounds = componentBoundsByPortId.get(id)
-      if (!center || !bounds) return null
-      return { center, bounds }
+      if (!schematicPort || !center || !bounds) return null
+      const connectivityKey = schematicPort.source_port_id
+        ? db.source_port.get(schematicPort.source_port_id)
+            ?.subcircuit_connectivity_map_key
+        : undefined
+      return {
+        id,
+        schematicComponentId: schematicPort.schematic_component_id,
+        sourcePortId: schematicPort.source_port_id,
+        connectivityKey,
+        facingDirection: schematicPort.facing_direction as
+          | FacingDirection
+          | undefined,
+        center,
+        bounds,
+      }
     })
-    .filter(
-      (
-        port,
-      ): port is {
-        center: { x: number; y: number }
-        bounds: Bounds
-      } => Boolean(port),
-    )
+    .filter((port): port is NonNullable<typeof port> => port !== null)
   if (centers.length === 0) return points
 
   const result = points.map((p) => ({ x: p.x, y: p.y }))
@@ -85,12 +200,35 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
     centerIndex: number
     dist: number
   }> = []
+  const blockedCandidates: Array<{
+    endpoint: "start" | "end"
+    centerIndex: number
+    dist: number
+  }> = []
+  const isPinAlreadyConnected = (center: Point) =>
+    params.connectedTracePaths.some((path) =>
+      path.some((point, pointIndex) => {
+        const nextPoint = path[pointIndex + 1] ?? point
+        return (
+          pointToSegmentDistance(center, point, nextPoint) <=
+          PIN_CONNECTION_DISTANCE_TOLERANCE
+        )
+      }),
+    )
+
   for (const endpoint of endpoints) {
     const endpointPoint =
       endpoint === "start" ? result[0]! : result[result.length - 1]!
     for (let i = 0; i < centers.length; i++) {
       if (usedCenters.has(i)) continue
-      const { center, bounds } = centers[i]!
+      const {
+        id,
+        schematicComponentId,
+        sourcePortId,
+        connectivityKey,
+        center,
+        bounds,
+      } = centers[i]!
       const dist = d2(center, endpointPoint)
       if (
         Math.abs(center.x - endpointPoint.x) > ALIGN_EPS &&
@@ -102,6 +240,21 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
         dist > MAX_PIN_SNAP_GAP ** 2 &&
         pointToBoundsDistance(endpointPoint, bounds) > ALIGN_EPS
       ) {
+        continue
+      }
+      if (
+        doesSegmentCrossSiblingPort({
+          from: center,
+          to: endpointPoint,
+          portId: id,
+          schematicComponentId,
+          sourcePortId,
+          connectivityKey,
+          siblingPortObstaclesByComponentId,
+          checkNetLabelBounds: Boolean(customSymbolPortIds?.has(id)),
+        })
+      ) {
+        blockedCandidates.push({ endpoint, centerIndex: i, dist })
         continue
       }
       const neighbor =
@@ -119,17 +272,7 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
       // Keep ordinary pin stubs. Only omit a reverse extension when a
       // physically connected solver path already reaches the pin.
       if (doublesBack) {
-        const pinAlreadyConnected = params.connectedTracePaths.some((path) =>
-          path.some((point, pointIndex) => {
-            const nextPoint = path[pointIndex + 1] ?? point
-            // Pin-to-wire distance is measured in mm.
-            return (
-              pointToSegmentDistance(center, point, nextPoint) <=
-              PIN_CONNECTION_DISTANCE_TOLERANCE
-            )
-          }),
-        )
-        if (pinAlreadyConnected) {
+        if (isPinAlreadyConnected(center)) {
           // Neither endpoint should claim this pin, including queued candidates.
           usedCenters.add(i)
           continue
@@ -139,6 +282,7 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
     }
   }
   candidates.sort((a, b) => a.dist - b.dist)
+  blockedCandidates.sort((a, b) => a.dist - b.dist)
 
   const usedEndpoints = new Set<"start" | "end">()
   for (const { endpoint, centerIndex, dist } of candidates) {
@@ -150,6 +294,42 @@ export function extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
     if (endpoint === "start") result.unshift({ x: center.x, y: center.y })
     else result.push({ x: center.x, y: center.y })
   }
+
+  for (const { endpoint, centerIndex, dist } of blockedCandidates) {
+    if (usedEndpoints.has(endpoint) || usedCenters.has(centerIndex)) continue
+    const portInfo = centers[centerIndex]!
+    if (dist <= 1e-12 || isPinAlreadyConnected(portInfo.center)) {
+      usedCenters.add(centerIndex)
+      continue
+    }
+    const pathFromBlockedEndpoint =
+      endpoint === "start" ? result : [...result].reverse()
+    const detour = findInteriorPinOrthogonalDetour({
+      pathFromBlockedEndpoint,
+      rawTracePoints: points,
+      center: portInfo.center,
+      bounds: portInfo.bounds,
+      portId: portInfo.id,
+      schematicComponentId: portInfo.schematicComponentId,
+      sourcePortId: portInfo.sourcePortId,
+      connectivityKey: portInfo.connectivityKey,
+      facingDirection: portInfo.facingDirection,
+      ownStemSegment: stemSegmentBySchematicPortId?.get(portInfo.id),
+      siblingPortObstaclesByComponentId,
+      connectedTracePaths: params.connectedTracePaths,
+      detourObstacles,
+    })
+    if (detour) {
+      usedCenters.add(centerIndex)
+      usedEndpoints.add(endpoint)
+      const orientedDetour =
+        endpoint === "start" ? detour : [...detour].reverse()
+      result.splice(0, result.length, ...orientedDetour)
+    } else if (customSymbolPortIds?.has(portInfo.id)) {
+      blockedCustomSymbolPortIdsOut?.add(portInfo.id)
+    }
+  }
+
   return result
 }
 
@@ -175,9 +355,9 @@ export function applyTracesFromSolverOutput(args: {
     ),
   )
 
+  const allPortComponents = group.selectAll<Port>("port")
   const customSymbolPortIds = new Set(
-    group
-      .selectAll<Port>("port")
+    allPortComponents
       .filter((port) => {
         if (!port._getSymbolAncestor()) return false
         const symbol = port.getParentNormalComponent()?._parsedProps.symbol
@@ -191,6 +371,39 @@ export function applyTracesFromSolverOutput(args: {
       .map(asSchematicPortId),
   )
 
+  const stemSegmentBySchematicPortId = new Map<
+    SchematicPortId,
+    { from: Point; to: Point }
+  >()
+  for (const portComponent of allPortComponents) {
+    if (
+      !portComponent.schematic_port_id ||
+      !portComponent.schematic_stem_line_id
+    ) {
+      continue
+    }
+    const line = db.schematic_line.get(portComponent.schematic_stem_line_id)
+    if (!line) continue
+    stemSegmentBySchematicPortId.set(
+      asSchematicPortId(portComponent.schematic_port_id),
+      {
+        from: { x: line.x1, y: line.y1 },
+        to: { x: line.x2, y: line.y2 },
+      },
+    )
+  }
+
+  const solverChipBoundsByChipId = new Map<string, Bounds>(
+    solver.inputProblem.chips.map((chip) => [
+      chip.chipId,
+      getBoundFromCenteredRect({
+        center: chip.center,
+        width: chip.width,
+        height: chip.height,
+      }),
+    ]),
+  )
+
   const componentBoundsByPortId = new Map<SchematicPortId, Bounds>()
   for (const schematicComponent of db.schematic_component.list()) {
     const textInclusiveBounds = getSchematicComponentWithTextBounds({
@@ -202,30 +415,28 @@ export function applyTracesFromSolverOutput(args: {
       width: schematicComponent.size.width,
       height: schematicComponent.size.height,
     })
+    const solverChipBounds = solverChipBoundsByChipId.get(
+      schematicComponent.schematic_component_id,
+    )
     for (const port of db.schematic_port.list({
       schematic_component_id: schematicComponent.schematic_component_id,
     })) {
-      const isInsideComponentBounds =
-        port.center.x > componentBounds.minX &&
-        port.center.x < componentBounds.maxX &&
-        port.center.y > componentBounds.minY &&
-        port.center.y < componentBounds.maxY
-
       const schematicPortId = asSchematicPortId(port.schematic_port_id)
       if (!textInclusiveBounds && !customSymbolPortIds.has(schematicPortId)) {
         continue
       }
 
-      // A custom symbol may intentionally place a port inside its body and
-      // rely on the solver to project the trace to the body edge. Do not draw
-      // back through the symbol in that case. Ports on or outside the normal
-      // boundary can still require reconnection after asymmetric expansion.
-      if (!textInclusiveBounds && isInsideComponentBounds) continue
+      const baseBounds = textInclusiveBounds ?? componentBounds
+      const routingBounds = solverChipBounds
+        ? {
+            minX: Math.min(baseBounds.minX, solverChipBounds.minX),
+            maxX: Math.max(baseBounds.maxX, solverChipBounds.maxX),
+            minY: Math.min(baseBounds.minY, solverChipBounds.minY),
+            maxY: Math.max(baseBounds.maxY, solverChipBounds.maxY),
+          }
+        : baseBounds
 
-      componentBoundsByPortId.set(
-        schematicPortId,
-        textInclusiveBounds ?? componentBounds,
-      )
+      componentBoundsByPortId.set(schematicPortId, routingBounds)
     }
   }
 
@@ -237,6 +448,236 @@ export function applyTracesFromSolverOutput(args: {
     solver.traceCleanupSolver?.getOutput().traces ??
     solver.traceLabelOverlapAvoidanceSolver?.getOutput().traces ??
     solver.schematicTraceLinesSolver?.solvedTracePaths
+
+  const netLabelPlacements =
+    solver.inlineNetLabelSolver?.getOutput().netLabelPlacements ??
+    solver.netLabelNetLabelCollisionSolver?.getOutput().netLabelPlacements ??
+    solver.netLabelTraceCollisionSolver?.getOutput().netLabelPlacements ??
+    solver.netLabelPlacementSolver?.netLabelPlacements ??
+    solver.traceLabelOverlapAvoidanceSolver?.getOutput().netLabelPlacements ??
+    []
+
+  const routedSchematicPortIds = new Set(
+    (traces ?? []).flatMap((trace) =>
+      (trace.pinIds ?? []).map(asSchematicPortId),
+    ),
+  )
+  const resolveCanonicalNetLabelText =
+    createCanonicalSchematicNetLabelTextResolver(group)
+  const globalConnMap = solver.mspConnectionPairSolver?.globalConnMap
+  const netLabelBoundsBySchematicPortId = new Map<SchematicPortId, Bounds>()
+  const allNetLabelObstacles: DetourRoutingObstacles["netLabelObstacles"] = []
+  for (const existingLabel of db.schematic_net_label.list()) {
+    if (
+      schematicSheetId !== undefined &&
+      existingLabel.schematic_sheet_id !== schematicSheetId
+    ) {
+      continue
+    }
+    if (
+      !existingLabel.anchor_position ||
+      !existingLabel.center ||
+      !existingLabel.text
+    ) {
+      continue
+    }
+    const bounds = getAnchoredNetLabelObstacleBounds({
+      anchorPosition: existingLabel.anchor_position,
+      anchorSide: existingLabel.anchor_side,
+      center: existingLabel.center,
+      text: existingLabel.text,
+    })
+    allNetLabelObstacles.push({
+      bounds,
+      connectivityKey: existingLabel.source_net_id ?? undefined,
+    })
+    for (const port of db.schematic_port.list()) {
+      if (
+        Math.hypot(
+          port.center.x - existingLabel.anchor_position.x,
+          port.center.y - existingLabel.anchor_position.y,
+        ) <= SIBLING_PORT_CLEARANCE
+      ) {
+        netLabelBoundsBySchematicPortId.set(
+          asSchematicPortId(port.schematic_port_id),
+          bounds,
+        )
+      }
+    }
+  }
+  for (const placement of netLabelPlacements) {
+    if (placement.pinIds.length !== 1 || !placement.pinIds[0]) continue
+    const portId = asSchematicPortId(placement.pinIds[0])
+    if (
+      routedSchematicPortIds.has(portId) ||
+      schematicPortIdsWithPreExistingNetLabels.has(portId)
+    ) {
+      continue
+    }
+    const anchorSchPort = db.schematic_port.get(portId)
+    if (!anchorSchPort?.center) continue
+    const placementUserNetId = globalConnMap
+      ?.getIdsConnectedToNet(placement.globalConnNetId)
+      .find((id) => userNetIdToConnKey.get(id))
+    const sourcePortConnKey = anchorSchPort.source_port_id
+      ? db.source_port.get(anchorSchPort.source_port_id)
+          ?.subcircuit_connectivity_map_key
+      : undefined
+    const placementConnKey =
+      sourcePortConnKey ??
+      (placementUserNetId
+        ? userNetIdToConnKey.get(placementUserNetId)
+        : undefined)
+    const text =
+      placement.netLabelText ??
+      (placementConnKey
+        ? resolveCanonicalNetLabelText({
+            subcircuitConnectivityMapKey: placementConnKey,
+          }).name
+        : (placement.netId ?? placement.globalConnNetId))
+    const anchor_side = oppositeSide(placement.orientation as AxisDirection)
+    const center = computeSchematicNetLabelCenter({
+      anchor_position: anchorSchPort.center,
+      anchor_side,
+      text,
+    })
+    const bounds = getAnchoredNetLabelObstacleBounds({
+      anchorPosition: anchorSchPort.center,
+      anchorSide: anchor_side,
+      center,
+      text,
+    })
+    netLabelBoundsBySchematicPortId.set(portId, bounds)
+    allNetLabelObstacles.push({
+      bounds,
+      connectivityKey: placementConnKey,
+    })
+  }
+
+  const componentObstacles: DetourRoutingObstacles["componentObstacles"] = []
+  const siblingPortObstaclesByComponentId = new Map<
+    string,
+    SiblingPortObstacle[]
+  >()
+  for (const schematicComponent of db.schematic_component.list()) {
+    if (
+      schematicSheetId !== undefined &&
+      schematicComponent.schematic_sheet_id !== schematicSheetId
+    ) {
+      continue
+    }
+    componentObstacles.push({
+      schematicComponentId: schematicComponent.schematic_component_id,
+      bounds: getBoundFromCenteredRect({
+        center: schematicComponent.center,
+        width: schematicComponent.size.width,
+        height: schematicComponent.size.height,
+      }),
+    })
+    const obstacles: SiblingPortObstacle[] = db.schematic_port
+      .list({
+        schematic_component_id: schematicComponent.schematic_component_id,
+      })
+      .map((port) => {
+        const schematicPortId = asSchematicPortId(port.schematic_port_id)
+        const connectivityKey = port.source_port_id
+          ? db.source_port.get(port.source_port_id)
+              ?.subcircuit_connectivity_map_key
+          : undefined
+        const facingDirection = port.facing_direction as
+          | FacingDirection
+          | undefined
+        const stemSegment = stemSegmentBySchematicPortId.get(schematicPortId)
+        return {
+          schematicPortId,
+          sourcePortId: port.source_port_id,
+          connectivityKey,
+          center: port.center,
+          facingDirection,
+          stemSegment,
+          pinLabelBounds: customSymbolPortIds.has(schematicPortId)
+            ? getPinLabelObstacleBounds({
+                center: port.center,
+                facingDirection,
+                stemSegment,
+                displayPinLabel: port.display_pin_label,
+              })
+            : undefined,
+          netLabelBounds: netLabelBoundsBySchematicPortId.get(schematicPortId),
+        }
+      })
+    siblingPortObstaclesByComponentId.set(
+      schematicComponent.schematic_component_id,
+      obstacles,
+    )
+  }
+
+  const resolveSolvedTraceConnKey = (
+    solvedTracePath: NonNullable<typeof traces>[number],
+    solvedTraceSchematicPortIds: SchematicPortId[],
+  ): string | undefined => {
+    const fromUserNetId = userNetIdToConnKey.get(
+      String(solvedTracePath.userNetId),
+    )
+    if (fromUserNetId) return fromUserNetId
+    const sourcePortConnKeys = solvedTraceSchematicPortIds
+      .map((schematicPortId) => {
+        const schematicPort = db.schematic_port.get(schematicPortId)
+        const sourcePortId = schematicPort?.source_port_id
+        if (!sourcePortId) return undefined
+        return db.source_port.get(sourcePortId)?.subcircuit_connectivity_map_key
+      })
+      .filter((key): key is string => Boolean(key))
+    const uniqueSourcePortConnKeys = new Set(sourcePortConnKeys)
+    return uniqueSourcePortConnKeys.size === 1
+      ? sourcePortConnKeys[0]
+      : undefined
+  }
+
+  const traceObstacleEntryByRawPoints = new Map<
+    Point[],
+    DetourRoutingObstacles["traceObstacles"][number]
+  >()
+  const traceObstacles: DetourRoutingObstacles["traceObstacles"] = []
+  for (const existingTrace of db.schematic_trace.list()) {
+    if (existingTrace.schematic_sheet_id !== schematicSheetId) continue
+    const sourceTrace = existingTrace.source_trace_id
+      ? db.source_trace.get(existingTrace.source_trace_id)
+      : undefined
+    const existingConnKey =
+      existingTrace.subcircuit_connectivity_map_key ??
+      sourceTrace?.subcircuit_connectivity_map_key
+    for (const edge of existingTrace.edges) {
+      traceObstacles.push({
+        points: [edge.from, edge.to],
+        connectivityKey: existingConnKey,
+      })
+    }
+  }
+  for (const solvedTracePath of traces ?? []) {
+    const rawPts = solvedTracePath?.tracePath as Point[] | undefined
+    if (!Array.isArray(rawPts) || rawPts.length < 2) continue
+    const portIds = Array.from(new Set(solvedTracePath.pinIds ?? [])).map(
+      asSchematicPortId,
+    )
+    const entry = {
+      points: rawPts,
+      connectivityKey: resolveSolvedTraceConnKey(solvedTracePath, portIds),
+    }
+    traceObstacleEntryByRawPoints.set(rawPts, entry)
+    traceObstacles.push(entry)
+  }
+
+  const detourObstacles: DetourRoutingObstacles = {
+    netLabelObstacles: allNetLabelObstacles,
+    componentObstacles,
+    traceObstacles,
+  }
+
+  const droppedTraceMspPairIds = new Set<string>()
+  const portsRequiringFallbackNetLabel = new Set<SchematicPortId>()
+  const retainedTracePortIds = new Set<SchematicPortId>()
+
   const pendingTraces: Array<{
     source_trace_id: string
     edges: SchematicTrace["edges"]
@@ -281,6 +722,7 @@ export function applyTracesFromSolverOutput(args: {
       }
     }
 
+    const blockedCustomSymbolPortIds = new Set<SchematicPortId>()
     const snappedPoints =
       extendTraceEndpointsToReachPinsInsideExpandedBoundingBox(
         {
@@ -288,6 +730,11 @@ export function applyTracesFromSolverOutput(args: {
           schematicPortIds: solvedTraceSchematicPortIds,
           componentBoundsByPortId,
           connectedTracePaths,
+          siblingPortObstaclesByComponentId,
+          customSymbolPortIds,
+          stemSegmentBySchematicPortId,
+          detourObstacles,
+          blockedCustomSymbolPortIdsOut: blockedCustomSymbolPortIds,
         },
         db,
       )
@@ -298,6 +745,62 @@ export function applyTracesFromSolverOutput(args: {
         from: { x: snappedPoints[i]!.x, y: snappedPoints[i]!.y },
         to: { x: snappedPoints[i + 1]!.x, y: snappedPoints[i + 1]!.y },
       })
+    }
+
+    if (blockedCustomSymbolPortIds.size > 0) {
+      const hasUnreachedBlockedPort = [...blockedCustomSymbolPortIds].some(
+        (blockedPortId) => {
+          const blockedPort = db.schematic_port.get(blockedPortId)
+          if (!blockedPort) return false
+          const reachedBySnappedEdges = edges.some(
+            (edge) =>
+              pointToSegmentDistance(blockedPort.center, edge.from, edge.to) <=
+              PIN_CONNECTION_DISTANCE_TOLERANCE,
+          )
+          if (reachedBySnappedEdges) return false
+          const reachedBySameNetPath = connectedTracePaths.some((path) =>
+            path.some((pt, idx) => {
+              const nextPt = path[idx + 1] ?? pt
+              return (
+                pointToSegmentDistance(blockedPort.center, pt, nextPt) <=
+                PIN_CONNECTION_DISTANCE_TOLERANCE
+              )
+            }),
+          )
+          return !reachedBySameNetPath
+        },
+      )
+
+      if (hasUnreachedBlockedPort) {
+        const droppedId = String(solvedTracePath?.mspPairId)
+        droppedTraceMspPairIds.add(droppedId)
+        const obstacleEntry = traceObstacleEntryByRawPoints.get(points)
+        if (obstacleEntry) {
+          obstacleEntry.points = []
+        }
+        const allTracePorts = new Set<SchematicPortId>(
+          solvedTraceSchematicPortIds,
+        )
+        if (Array.isArray(solvedTracePath?.pins)) {
+          for (const pin of solvedTracePath.pins) {
+            if (pin?.pinId) allTracePorts.add(asSchematicPortId(pin.pinId))
+          }
+        }
+        for (const tracePortId of allTracePorts) {
+          if (!blockedCustomSymbolPortIds.has(tracePortId)) {
+            portsRequiringFallbackNetLabel.add(tracePortId)
+          }
+        }
+        continue
+      }
+    }
+
+    const obstacleEntry = traceObstacleEntryByRawPoints.get(points)
+    if (obstacleEntry) {
+      obstacleEntry.points = snappedPoints
+    }
+    for (const portId of solvedTraceSchematicPortIds) {
+      retainedTracePortIds.add(portId)
     }
 
     const source_trace_id = String(solvedTracePath?.mspPairId)
@@ -314,6 +817,7 @@ export function applyTracesFromSolverOutput(args: {
         // Mark ports as connected on schematic
         const routedSchematicPortIds = new Set([pA, pB])
         for (const routedSchematicPortId of routedSchematicPortIds) {
+          retainedTracePortIds.add(routedSchematicPortId)
           db.schematic_port.update(routedSchematicPortId, {
             is_connected: true,
           })
@@ -420,13 +924,6 @@ export function applyTracesFromSolverOutput(args: {
     .filter((trace) => trace.schematic_sheet_id === schematicSheetId)
   // Preserve solver label connectors that will still be rendered. Placements
   // covered by a fixed label are omitted by applyNetLabelPlacements as well.
-  const netLabelPlacements =
-    solver.inlineNetLabelSolver?.getOutput().netLabelPlacements ??
-    solver.netLabelNetLabelCollisionSolver?.getOutput().netLabelPlacements ??
-    solver.netLabelTraceCollisionSolver?.getOutput().netLabelPlacements ??
-    solver.netLabelPlacementSolver?.netLabelPlacements ??
-    solver.traceLabelOverlapAvoidanceSolver?.getOutput().netLabelPlacements ??
-    []
   for (const placement of netLabelPlacements) {
     if (
       placement.pinIds.some((pinId) =>
@@ -535,5 +1032,11 @@ export function applyTracesFromSolverOutput(args: {
         pendingTrace?.subcircuit_connectivity_map_key,
       schematic_sheet_id: traceSchematicSheetId,
     })
+  }
+
+  return {
+    droppedTraceMspPairIds,
+    portsRequiringFallbackNetLabel,
+    retainedTracePortIds,
   }
 }

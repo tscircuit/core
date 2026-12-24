@@ -89,12 +89,16 @@ const renderSchematicTracesForSheet = ({
   })
   solver.solve()
 
-  const schematicPortIdsWithRoutedTraces = getSchematicPortIdsWithRoutedTraces({
+  const solverRoutedPortIds = getSchematicPortIdsWithRoutedTraces({
     solver,
   })
 
   // Apply traces
-  applyTracesFromSolverOutput({
+  const {
+    droppedTraceMspPairIds,
+    portsRequiringFallbackNetLabel,
+    retainedTracePortIds,
+  } = applyTracesFromSolverOutput({
     sourceTraceIdByPinPairKey,
     group,
     solver,
@@ -102,6 +106,8 @@ const renderSchematicTracesForSheet = ({
     schematicPortIdsWithPreExistingNetLabels,
     schematicSheetId,
   })
+  const schematicPortIdsWithRoutedTraces =
+    droppedTraceMspPairIds.size > 0 ? retainedTracePortIds : solverRoutedPortIds
 
   // Apply net labels (from solver placements and net-only ports)
   applyNetLabelPlacements({
@@ -125,6 +131,7 @@ const renderSchematicTracesForSheet = ({
     userNetIdToConnKey,
     sourceTraceIdByPinPairKey,
     crossScopeSourceTraceIdBySchematicPortIdAndNetId,
+    droppedTraceMspPairIds,
   })
 
   // Physical aliases of a displayed terminal share its routing state. Inline
@@ -145,6 +152,7 @@ const renderSchematicTracesForSheet = ({
     schematicPortIdsWithExternallyRoutedRepresentations,
     schPortIdToSourcePortId,
     connKeyToSourceNet,
+    portsRequiringFallbackNetLabel,
   })
 }
 
