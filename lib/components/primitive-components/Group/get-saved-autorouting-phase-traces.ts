@@ -412,6 +412,21 @@ export function getValidatedCompleteSavedPaths(savedPhase: SavedPhasePaths) {
   return validatedPaths
 }
 
+function matchesViaContact(
+  neighbor: SavedPcbTracePath["route"][number] | undefined,
+  via: { x: number; y: number },
+  layer: string,
+  width: number,
+) {
+  return (
+    neighbor?.route_type === "wire" &&
+    neighbor.layer === layer &&
+    Math.hypot(neighbor.x - via.x, neighbor.y - via.y) <=
+      SAVED_ROUTE_CONTACT_TOLERANCE &&
+    Math.abs(neighbor.width - width) <= 1e-6
+  )
+}
+
 function makeSavedTrace(
   pcbTraceId: string,
   connection: SimpleRouteConnection,
@@ -443,10 +458,24 @@ function makeSavedTrace(
         layer: point.to_layer,
         width: toWidth,
       }
-      return [
-        { ...arrival, layer: point.from_layer, width: fromWidth },
+      const hasDeparture = matchesViaContact(
+        route[index - 1],
         point,
-        arrival,
+        point.from_layer,
+        fromWidth,
+      )
+      const hasArrival = matchesViaContact(
+        route[index + 1],
+        point,
+        point.to_layer,
+        toWidth,
+      )
+      return [
+        ...(hasDeparture
+          ? []
+          : [{ ...arrival, layer: point.from_layer, width: fromWidth }]),
+        point,
+        ...(hasArrival ? [] : [arrival]),
         ...(index === route.length - 1 ? [{ ...arrival }] : []),
       ]
     }),
