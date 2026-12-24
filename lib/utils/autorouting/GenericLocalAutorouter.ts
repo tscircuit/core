@@ -40,6 +40,10 @@ export interface GenericLocalAutorouter {
 
   solveSync(): SimplifiedPcbTrace[]
 
+  getPostProcessingErrors?(): ReadonlyArray<{
+    message: string
+    reason?: string
+  }>
   getComputeCostSummary?(): AutorouterComputeCostSummary | undefined
 
   /**
