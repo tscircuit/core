@@ -1,4 +1,9 @@
-import type { PcbSmtPad, PcbTrace, SourceTrace } from "circuit-json"
+import type {
+  PcbPlatedHole,
+  PcbSmtPad,
+  PcbTrace,
+  SourceTrace,
+} from "circuit-json"
 import type { TraceTeardropContact } from "lib/utils/autorouting/add-trace-teardrops"
 import type { Trace } from "./Trace"
 import { updatePcbTraceTeardropContacts } from "./update-pcb-trace-teardrop-contacts"
@@ -32,6 +37,17 @@ function getPadDiameter(pad: PcbSmtPad): number {
   if (pad.shape === "polygon") return 0
   if (pad.shape === "circle") return pad.radius * 2
   return Math.min(pad.width, pad.height)
+}
+
+function getPlatedHolePadDiameter(hole: PcbPlatedHole): number {
+  if (hole.shape === "circle") return hole.outer_diameter
+  if ("rect_pad_width" in hole) {
+    return Math.min(hole.rect_pad_width, hole.rect_pad_height)
+  }
+  if ("outer_width" in hole) {
+    return Math.min(hole.outer_width, hole.outer_height)
+  }
+  return 0
 }
 
 function getConnectedPcbTraces({
@@ -133,13 +149,14 @@ function getPadContacts({
     for (const hole of root.db.pcb_plated_hole.list({
       pcb_port_id: port.pcb_port_id,
     })) {
-      if (hole.shape !== "circle") continue
+      const diameter = getPlatedHolePadDiameter(hole)
+      if (diameter === 0) continue
       for (const layer of hole.layers) {
         padContacts.push({
           x: hole.x,
           y: hole.y,
           layer,
-          diameter: hole.outer_diameter,
+          diameter,
         })
       }
     }
