@@ -1,6 +1,7 @@
 import { decomposeTSR } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import { courtyardRectProps } from "@tscircuit/props"
+import { isTransformReflected } from "lib/utils/is-transform-reflected"
 
 export class CourtyardRect extends PrimitiveComponent<
   typeof courtyardRectProps
@@ -35,14 +36,13 @@ export class CourtyardRect extends PrimitiveComponent<
       this.parent?.pcb_component_id ??
       this.getPrimitiveContainer()?.pcb_component_id!
 
-    const decomposedTransform = decomposeTSR(
-      this._computePcbGlobalTransformBeforeLayout(),
-    )
+    const globalTransform = this._computePcbGlobalTransformBeforeLayout()
+    const decomposedTransform = decomposeTSR(globalTransform)
     const ccwRotationDegrees =
       (decomposedTransform.rotation.angle * 180) / Math.PI
     let ccw_rotation = ((ccwRotationDegrees % 360) + 360) % 360
 
-    if (isFlipped) {
+    if (isTransformReflected(globalTransform)) {
       ccw_rotation = (180 - ccw_rotation + 360) % 360
     }
 
