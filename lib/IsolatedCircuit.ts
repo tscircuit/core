@@ -1,7 +1,7 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { createCircuitJsonDatabase } from "./utils/circuit-json/create-circuit-json-database"
 import type { PlatformConfig } from "@tscircuit/props"
-import type { AnyCircuitElement } from "circuit-json"
+import type { AnyCircuitElement, PcbStackup } from "circuit-json"
 import Debug from "debug"
 import { type ReactElement, isValidElement } from "react"
 import { type Matrix, identity } from "transformation-matrix"
@@ -18,6 +18,8 @@ export class IsolatedCircuit {
   firstChild: PrimitiveComponent | null = null
   children: PrimitiveComponent[]
   db: CircuitJsonUtilObjects
+  /** Keep live autorouting on its via estimates for automatically emitted stackups. */
+  readonly implicitPcbStackupIds = new Set<PcbStackup["pcb_stackup_id"]>()
   root: IsolatedCircuit | null = null
   isRootCircuit = false
 

@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from "bun:test"
 import { jlc04161h3313Stackup } from "@tscircuit/jlcpcb-manufacturing-specs"
 import { convertCircuitJsonToPcbStackupSvg } from "circuit-to-svg"
+import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimpleRouteJsonFromCircuitJson"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const { circuit } = getTestFixture()
@@ -22,7 +23,7 @@ beforeAll(async () => {
   await expect(svg).toMatchSvgSnapshot(import.meta.path)
 })
 
-test.failing("a supported FR-4 board emits a stackup by default", () => {
+test("a supported FR-4 board emits a stackup by default", () => {
   const [board] = circuit.db.pcb_board.list()
   expect(circuit.db.pcb_stackup.list()).toMatchObject([
     {
@@ -32,4 +33,9 @@ test.failing("a supported FR-4 board emits a stackup by default", () => {
         jlc04161h3313Stackup.plated_hole_copper_thickness,
     },
   ])
+  const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
+    circuitJson: structuredClone(circuit.getCircuitJson()),
+    implicitPcbStackupIds: circuit.implicitPcbStackupIds,
+  })
+  expect(simpleRouteJson.layerDepths).toBeUndefined()
 })
