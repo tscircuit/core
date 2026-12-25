@@ -2608,10 +2608,13 @@ export const renderAm62lLpddr4Fanout = async ({
       }),
     ),
   )
-  // The checks upgrade detects three overlaps in addition to 48 open via ends.
+  // The checks upgrade detects three overlaps in addition to 38 open via ends:
+  // excluding the routingDisabled rail-membership traces leaves the ten
+  // single-ball rails with two-point decoupling-drop net connections, so ten
+  // dangling drop endpoints are no longer reported (48 -> 38).
   expect(pcbTraceErrors).toHaveLength(
     decouplingPlaneDrops.length +
-      (includeDirectDecouplingNetworkInInitialRender ? 51 : 0),
+      (includeDirectDecouplingNetworkInInitialRender ? 41 : 0),
   )
   expect(circuit.db.pcb_via_trace_clearance_error.list()).toEqual([])
   const pcbBoard = circuit.db.pcb_board.list()[0]!
@@ -3614,25 +3617,32 @@ export const renderAm62lLpddr4Fanout = async ({
   expect(
     new Set(globalPhaseInputTraces.map((trace) => trace.pcb_trace_id)).size,
   ).toBe(globalPhaseInputTraces.length)
+  // routingDisabled PDN membership traces are excluded from the global phase
+  // input. The ten single-ball rails keep only their two fixed decoupling-drop
+  // endpoints, so classify power-net connections by source net rather than by
+  // point count.
+  const sourceNetIds = new Set(
+    circuit.db.source_net.list().map((net) => net.source_net_id),
+  )
+  const pdnNetConnections = globalPhaseInput.connections.filter((connection) =>
+    sourceNetIds.has(connection.name),
+  )
+  const pdnNetConnectionSet = new Set(pdnNetConnections)
   const signalGlobalConnections = globalPhaseInput.connections.filter(
-    (connection) => connection.pointsToConnect.length === 2,
+    (connection) =>
+      connection.pointsToConnect.length === 2 &&
+      !pdnNetConnectionSet.has(connection),
   )
   const directPdnMembershipConnections = globalPhaseInput.connections.filter(
     (connection) => connection.pointsToConnect.length === 1,
   )
-  const pdnNetConnections = globalPhaseInput.connections.filter(
-    (connection) => connection.pointsToConnect.length > 2,
-  )
+  expect(directPdnMembershipConnections).toHaveLength(0)
   expect(signalGlobalConnections).toHaveLength(signalConnections.length)
   expect(
     signalGlobalConnections.length +
       directPdnMembershipConnections.length +
       pdnNetConnections.length,
   ).toBe(globalPhaseInput.connections.length)
-  for (const connection of directPdnMembershipConnections) {
-    const sourceTrace = circuit.db.source_trace.get(connection.name)
-    expect(sourceTrace?.name).toEndWith("_PDN_MEMBERSHIP")
-  }
   for (const connection of pdnNetConnections) {
     expect(circuit.db.source_net.get(connection.name)).toBeDefined()
   }
