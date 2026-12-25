@@ -1,5 +1,6 @@
 import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
 import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
+import { implicitPcbStackups } from "lib/utils/circuit-json/implicit-pcb-stackups"
 import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
@@ -909,6 +910,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     // Only include source and pcb elements
     const pcbAndSourceCircuitJson = this.root!.db.toArray().filter(
       (element) => {
+        if (element.type === "pcb_stackup" && implicitPcbStackups.has(element))
+          return false
         return (
           element.type.startsWith("source_") || element.type.startsWith("pcb_")
         )
@@ -2560,7 +2563,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       : db.pcb_board.list()[0]
     const stackup =
       board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
-    const layerDepths = stackup && getCopperLayerDepths(stackup)
+    const layerDepths =
+      stackup &&
+      !implicitPcbStackups.has(stackup) &&
+      getCopperLayerDepths(stackup)
     const routedViaHoleDiameter = board?.min_via_hole_diameter ?? holeDiameter
     const routedViaPadDiameter = board?.min_via_pad_diameter ?? padDiameter
 

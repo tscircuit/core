@@ -3,6 +3,7 @@ import {
   jlcStackups,
 } from "@tscircuit/jlcpcb-manufacturing-specs"
 import type { PcbBoard } from "circuit-json"
+import { implicitPcbStackups } from "lib/utils/circuit-json/implicit-pcb-stackups"
 import type { Board } from "./Board"
 
 export function Board_doInitialPcbStackupRender(
@@ -63,10 +64,11 @@ export function Board_doInitialPcbStackupRender(
   }
   if (!layers) return
 
-  db.pcb_stackup.insert({
+  const stackup = db.pcb_stackup.insert({
     plated_hole_copper_thickness: platedHoleCopperThickness,
     pcb_board_id,
     subcircuit_id: subcircuit_id ?? undefined,
     layers: structuredClone(layers),
   })
+  if (!importedStackup && !fabricatorPreset) implicitPcbStackups.add(stackup)
 }
