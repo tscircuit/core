@@ -9,7 +9,9 @@ test("0603 pad spacing alone does not trigger a supplier mismatch", async () => 
   // Model C25804's 1.507 mm pitch while keeping the same 0603 courtyard.
   const reference = fp.string("0603").circuitJson() as AnyCircuitElement[]
   for (const element of reference) {
-    if (element.type === "pcb_smtpad") element.x = Math.sign(element.x) * 0.7535
+    if (element.type === "pcb_smtpad" && element.shape === "rect") {
+      element.x = Math.sign(element.x) * 0.7535
+    }
   }
   const partsEngine: PartsEngine = {
     findPart: async () => ({ jlcpcb: ["C25804"] }),
