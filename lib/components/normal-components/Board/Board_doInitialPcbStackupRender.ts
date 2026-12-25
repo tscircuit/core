@@ -3,14 +3,13 @@ import {
   jlcStackups,
 } from "@tscircuit/jlcpcb-manufacturing-specs"
 import type { PcbBoard } from "circuit-json"
-import { implicitPcbStackups } from "lib/utils/circuit-json/implicit-pcb-stackups"
 import type { Board } from "./Board"
 
 export function Board_doInitialPcbStackupRender(
   board: Board,
   importedPcbBoard: PcbBoard | undefined,
 ): void {
-  const { db } = board.root!
+  const { db, implicitPcbStackupIds } = board.root!
   const { pcb_board_id, subcircuit_id } = board
   if (!pcb_board_id || db.pcb_stackup.getWhere({ pcb_board_id })) return
 
@@ -70,5 +69,6 @@ export function Board_doInitialPcbStackupRender(
     subcircuit_id: subcircuit_id ?? undefined,
     layers: structuredClone(layers),
   })
-  if (!importedStackup && !fabricatorPreset) implicitPcbStackups.add(stackup)
+  if (!importedStackup && !fabricatorPreset)
+    implicitPcbStackupIds.add(stackup.pcb_stackup_id)
 }

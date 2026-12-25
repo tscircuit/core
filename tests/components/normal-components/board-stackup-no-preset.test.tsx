@@ -34,7 +34,8 @@ test("a supported FR-4 board emits a stackup by default", () => {
     },
   ])
   const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
-    db: circuit.db,
+    circuitJson: structuredClone(circuit.getCircuitJson()),
+    implicitPcbStackupIds: circuit.implicitPcbStackupIds,
   })
   expect(simpleRouteJson.layerDepths).toBeUndefined()
 })

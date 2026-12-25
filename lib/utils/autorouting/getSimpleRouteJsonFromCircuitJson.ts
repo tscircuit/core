@@ -7,6 +7,7 @@ import type {
   PcbBoard,
   PcbPanel,
   PcbPort,
+  PcbStackup,
   PcbTraceHint,
   PcbVia,
   SourcePort,
@@ -20,7 +21,6 @@ import { Bus } from "lib/components/primitive-components/Bus"
 import { DifferentialPair } from "lib/components/primitive-components/DifferentialPair"
 import type { ISubcircuit } from "lib/components/primitive-components/Group/Subcircuit/ISubcircuit"
 import type { Trace } from "lib/components/primitive-components/Trace/Trace"
-import { implicitPcbStackups } from "lib/utils/circuit-json/implicit-pcb-stackups"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { findFloatingCopper } from "../copper-pour-connectivity/find-floating-copper"
 import { getObstaclesFromCircuitJson } from "../obstacles/getObstaclesFromCircuitJson"
@@ -131,6 +131,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   routingPcbGroupId,
   pcb_panel_id,
   fanoutPourNetMap,
+  implicitPcbStackupIds,
   ignoreExistingTopLevelPcbRouteState = false,
 }: {
   db?: CircuitJsonUtilObjects
@@ -163,6 +164,8 @@ export const getSimpleRouteJsonFromCircuitJson = ({
    * are mapped here become internal plane-terminated buses in SRJ.
    */
   fanoutPourNetMap?: FanoutPourNetMap
+  /** Stackups emitted by the live circuit without a fabricator preset. */
+  implicitPcbStackupIds?: ReadonlySet<PcbStackup["pcb_stackup_id"]>
   /**
    * Excludes existing root-level PCB route state from a fresh routing problem.
    * Routed child-subcircuit traces and vias remain fixed routing geometry.
@@ -241,9 +244,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   const stackup =
     board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
-  // Automatically emitted stackups are available for simulation and export.
-  // Keep the existing via estimates for routing unless a stackup was selected or imported.
-  const routingStackup = stackup && !implicitPcbStackups.has(stackup) && stackup
+  const layerDepths =
+    stackup && !implicitPcbStackupIds?.has(stackup.pcb_stackup_id)
+      ? getCopperLayerDepths(stackup)
+      : undefined
   db = su(subcircuitElements)
   const getPortSelector = (sourcePort: SourcePort | null | undefined) => {
     if (!sourcePort?.source_component_id) return undefined
@@ -1241,9 +1245,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           ? preservedRoutedSubcircuitTraces
           : undefined,
       layerCount: board?.num_layers ?? 2,
-      ...(routingStackup && {
-        layerDepths: getCopperLayerDepths(routingStackup),
-      }),
+      ...(layerDepths && { layerDepths }),
       allowBlindAndBuriedVias: board?.allow_blind_and_buried_vias ?? false,
       allowViaInPad: allowViaInPad ?? board?.is_via_in_pad_allowed ?? false,
       minTraceWidth: Math.min(

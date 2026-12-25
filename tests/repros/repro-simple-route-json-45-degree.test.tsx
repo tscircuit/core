@@ -29,6 +29,7 @@ test("45 degree rects bug", () => {
 
   const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
     db: circuit.db,
+    implicitPcbStackupIds: circuit.implicitPcbStackupIds,
   })
 
   // we should only be seeing one obstacle here, but we see 2
