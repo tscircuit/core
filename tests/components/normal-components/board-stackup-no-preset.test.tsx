@@ -22,7 +22,7 @@ beforeAll(async () => {
   await expect(svg).toMatchSvgSnapshot(import.meta.path)
 })
 
-test.failing("a supported FR-4 board emits a stackup by default", () => {
+test("a supported FR-4 board emits a stackup by default", () => {
   const [board] = circuit.db.pcb_board.list()
   expect(circuit.db.pcb_stackup.list()).toMatchObject([
     {
