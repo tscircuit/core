@@ -464,10 +464,10 @@ export class Port extends PrimitiveComponent<typeof portProps> {
 
   updateSourceRender(): void {
     if (!this.source_port_id || !this.shouldCreateSourcePort) return
-    this.root!.db.source_port.update(
-      this.source_port_id,
-      resolvePortSourcePinAttributes(this),
-    )
+    this.root!.db.source_port.update(this.source_port_id, {
+      port_hints: this.getNameAndAliases(),
+      ...resolvePortSourcePinAttributes(this),
+    })
   }
 
   doInitialSourceParentAttachment(): void {
