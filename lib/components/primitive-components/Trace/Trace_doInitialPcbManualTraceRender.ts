@@ -17,6 +17,7 @@ import { TraceConnectionError } from "lib/errors"
 import { getPcbSelectorErrorForTracePort } from "./getPcbSelectorErrorForTracePort"
 import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
+import { getPcbPathViaDiameters } from "./get-pcb-path-via-diameters"
 import { renderPcbPaths } from "./render-pcb-paths"
 import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
 
@@ -490,8 +491,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   const subcircuitConnectivityMapKey =
     trace.subcircuit_connectivity_map_key ??
     db.source_trace.get(trace.source_trace_id!)?.subcircuit_connectivity_map_key
-  const pcbStyle = trace.getInheritedMergedProperty("pcbStyle")
-  const { holeDiameter, padDiameter } = getViaDiameterDefaults(pcbStyle)
+  const { holeDiameter, padDiameter } = getPcbPathViaDiameters(trace)
   for (const point of route) {
     if (point.route_type === "via") {
       const fromLayer = point.from_layer as LayerRef
