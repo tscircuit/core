@@ -7,6 +7,16 @@ import {
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { formatSiUnit, parseAndConvertSiUnit } from "format-si-unit"
 
+const parseOptionalVoltageRating = (
+  voltageRating: number | string | undefined,
+): number | null => {
+  if (voltageRating == null) return null
+  if (typeof voltageRating === "string" && voltageRating.trim() === "") {
+    return null
+  }
+  return parseAndConvertSiUnit(voltageRating, "V").value
+}
+
 export class Fuse extends NormalComponent<typeof fuseProps, PassivePorts> {
   get config() {
     return {
@@ -24,13 +34,19 @@ export class Fuse extends NormalComponent<typeof fuseProps, PassivePorts> {
     }
 
     const rawCurrent = this._parsedProps.currentRating
-    const rawVoltage = this._parsedProps.voltageRating
 
     const current = parseAndConvertSiUnit(rawCurrent, "A").value
+    const voltage = parseOptionalVoltageRating(this._parsedProps.voltageRating)
 
-    const voltage = parseAndConvertSiUnit(rawVoltage, "V").value
+    const currentDisplay =
+      current == null ? undefined : `${formatSiUnit(current)}A`
+    const voltageDisplay =
+      voltage == null ? undefined : `${formatSiUnit(voltage)}V`
 
-    return `${formatSiUnit(current)}A / ${formatSiUnit(voltage)}V`
+    const ratings = [currentDisplay, voltageDisplay].filter(
+      (rating): rating is string => Boolean(rating),
+    )
+    return ratings.length > 0 ? ratings.join(" / ") : undefined
   }
 
   doInitialSourceRender() {
@@ -39,14 +55,18 @@ export class Fuse extends NormalComponent<typeof fuseProps, PassivePorts> {
 
     const currentRating = parseAndConvertSiUnit(props.currentRating, "A").value
 
-    const voltageRating = parseAndConvertSiUnit(props.voltageRating, "V").value
+    const voltageRating = parseOptionalVoltageRating(props.voltageRating)
 
     let display_current_rating: string | undefined
     let display_voltage_rating: string | undefined
 
     if (props.schShowRatings !== false) {
-      display_current_rating = `${formatSiUnit(currentRating)}A`
-      display_voltage_rating = `${formatSiUnit(voltageRating)}V`
+      if (currentRating != null) {
+        display_current_rating = `${formatSiUnit(currentRating)}A`
+      }
+      if (voltageRating != null) {
+        display_voltage_rating = `${formatSiUnit(voltageRating)}V`
+      }
     }
 
     const source_component = db.source_component.insert({
