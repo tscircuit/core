@@ -14,6 +14,7 @@ import type {
   SimpleRouteConnection,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
+import { SAVED_ROUTE_CONTACT_TOLERANCE } from "../Group/get-saved-route-contacts"
 import type { Breakout } from "./Breakout"
 import { SavedFanoutPoint } from "./SavedFanoutPoint"
 
@@ -106,60 +107,58 @@ export function getSavedFanoutTraces(
         throw new Error(
           `Saved fanout path "${path.connection}" does not cover its connection endpoints`,
         )
-      // Explicit wire contacts keep Circuit JSON connectivity checks aware of
-      // the pad/exit layer without changing the saved copper or via position.
-      const startContactWidths = getSavedTraceViaContactWidths(
-        route,
-        0,
-        input.minTraceWidth,
-      )
-      const endContactWidths = getSavedTraceViaContactWidths(
-        route,
-        route.length - 1,
-        input.minTraceWidth,
-      )
-      if (first.route_type === "via") {
-        route.splice(1, 0, {
-          route_type: "wire",
-          x: first.x,
-          y: first.y,
-          layer: first.to_layer,
-          width: startContactWidths.toWidth,
-        })
-        route.unshift({
-          route_type: "wire",
-          x: first.x,
-          y: first.y,
-          layer: first.from_layer,
-          width: startContactWidths.fromWidth,
-        })
-      }
-      if (last.route_type === "via") {
-        route.splice(route.length - 1, 0, {
-          route_type: "wire",
-          x: last.x,
-          y: last.y,
-          layer: last.from_layer,
-          width: endContactWidths.fromWidth,
-        })
-        route.push({
-          route_type: "wire",
-          x: last.x,
-          y: last.y,
-          layer: last.to_layer,
-          width: endContactWidths.toWidth,
-        })
-      }
-      if (last.route_type === "via") {
-        // A coincident wire pair represents the contact on the exit layer for
-        // consumers that build connectivity from wire segments.
-        route.push({
-          route_type: "wire",
-          x: last.x,
-          y: last.y,
-          layer: last.to_layer,
-          width: endContactWidths.toWidth,
-        })
+      const normalizedRoute: SimplifiedPcbTrace["route"] = []
+      for (const [index, point] of route.entries()) {
+        if (point.route_type === "through_pad") {
+          normalizedRoute.push(getSrjThroughObstacleFromPcb(point))
+          continue
+        }
+        if (point.route_type !== "via") {
+          normalizedRoute.push(point)
+          continue
+        }
+        const { fromWidth, toWidth } = getSavedTraceViaContactWidths(
+          route,
+          index,
+          input.minTraceWidth,
+        )
+        const hasWireContact = (
+          neighbor:
+            | (typeof route)[number]
+            | SimplifiedPcbTrace["route"][number]
+            | undefined,
+          layer: string,
+        ) =>
+          neighbor?.route_type === "wire" &&
+          neighbor.layer === layer &&
+          Math.hypot(neighbor.x - point.x, neighbor.y - point.y) <=
+            SAVED_ROUTE_CONTACT_TOLERANCE
+        const arrival = {
+          route_type: "wire" as const,
+          x: point.x,
+          y: point.y,
+          layer: point.to_layer,
+          width: toWidth,
+        }
+        // The previous via in a stack already emitted its arrival contact.
+        if (!hasWireContact(normalizedRoute.at(-1), point.from_layer)) {
+          normalizedRoute.push({
+            ...arrival,
+            layer: point.from_layer,
+            width: fromWidth,
+          })
+        }
+        normalizedRoute.push(point)
+        // Connectivity is built from wire segments. Keep two points at an
+        // exit via even if the saved path already supplies one of them.
+        const next = route[index + 1]
+        if (
+          !hasWireContact(next, point.to_layer) ||
+          index === route.length - 2
+        ) {
+          normalizedRoute.push(arrival)
+        }
+        if (!next) normalizedRoute.push({ ...arrival })
       }
       coveredConnections.add(connection)
       return {
@@ -171,11 +170,7 @@ export function getSavedFanoutTraces(
           connection.source_trace_id,
           ...connection.pointsToConnect.map((point) => point.pointId),
         ].filter((id): id is string => Boolean(id)),
-        route: route.map((point) => {
-          if (point.route_type === "through_pad")
-            return getSrjThroughObstacleFromPcb(point)
-          return point
-        }),
+        route: normalizedRoute,
       }
     },
   )
