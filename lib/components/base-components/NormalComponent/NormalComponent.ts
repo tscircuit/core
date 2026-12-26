@@ -35,6 +35,7 @@ import {
   pcb_manual_edit_conflict_warning,
   point3,
   rotation,
+  source_component_misconfigured_error,
   source_part_not_found_warning,
 } from "circuit-json"
 import Debug from "debug"
@@ -194,6 +195,7 @@ export class NormalComponent<
   _hasStartedSupplierFootprintMismatchWarningCheck = false
   _hasInflatedCircuitJsonSymbol = false
   private _invalidFootprintPropMessages: string[] = []
+  private _emptyConnectionTargetPins: string[] = []
 
   _invalidPinLabelMessages: string[] = []
   _impliedFootprintPinLabels?: Record<string, string | string[]>
@@ -2514,6 +2516,12 @@ export class NormalComponent<
       for (const [pinName, target] of Object.entries(props.connections)) {
         const targets = Array.isArray(target) ? target : [target]
         for (const targetPath of targets) {
+          if (typeof targetPath === "string" && targetPath.trim() === "") {
+            if (!this._emptyConnectionTargetPins.includes(pinName)) {
+              this._emptyConnectionTargetPins.push(pinName)
+            }
+            continue
+          }
           this.add(
             new Trace({
               from: `.${this.name} > .${pinName}`,
@@ -2523,6 +2531,24 @@ export class NormalComponent<
         }
       }
     }
+  }
+
+  private _insertEmptyConnectionTargetErrors(): void {
+    if (this._emptyConnectionTargetPins.length === 0) return
+    const { db } = this.root!
+    for (const pinName of this._emptyConnectionTargetPins) {
+      db.source_component_misconfigured_error.insert(
+        source_component_misconfigured_error.parse({
+          type: "source_component_misconfigured_error",
+          error_type: "source_component_misconfigured_error",
+          message: `${this.getDisplayName()} has an empty connections target for pin "${pinName}". Provide a selector such as ".R1 > .pin1" or "net.VCC", or remove the entry.`,
+          source_component_ids: this.source_component_id
+            ? [this.source_component_id]
+            : [],
+        }),
+      )
+    }
+    this._emptyConnectionTargetPins = []
   }
 
   doInitialSourceDesignRuleChecks(): void {
@@ -2536,6 +2562,7 @@ export class NormalComponent<
 
   doInitialSourceComponentPropertyValidation(): void {
     this._insertInvalidFootprintPropErrors()
+    this._insertEmptyConnectionTargetErrors()
   }
 
   doInitialValidatePcbCoordinates(): void {
