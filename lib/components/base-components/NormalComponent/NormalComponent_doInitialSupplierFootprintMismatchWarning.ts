@@ -302,6 +302,7 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
           {
             supplierPartNumber,
             platformFetch: component.root?.platform?.platformFetch,
+            localCacheEngine: component.root?.platform?.localCacheEngine,
           },
         )
       } catch {

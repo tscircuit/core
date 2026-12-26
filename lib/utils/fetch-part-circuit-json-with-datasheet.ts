@@ -1,6 +1,7 @@
 import type { PartsEngine } from "@tscircuit/props"
 import type { IsolatedCircuit } from "lib/IsolatedCircuit"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
+import type { LocalCacheEngine } from "lib/local-cache-engine"
 import { ZodError } from "zod"
 
 /** Optional request extension understood by parts-engine 0.0.36. */
@@ -10,6 +11,7 @@ export type DatasheetPartCircuitJsonRequest = Parameters<
 
 type FetchPartCircuitJson = NonNullable<PartsEngine["fetchPartCircuitJson"]>
 type DatasheetPartCacheKey = `datasheet_part:${string}`
+type PartCircuitJsonLocalCacheKey = `part-circuit-json:v1:${string}`
 type DatasheetPartFetchResult = {
   circuitJson: Awaited<ReturnType<FetchPartCircuitJson>>
   datasheetFailureReason?: string
@@ -24,6 +26,96 @@ const chipDatasheetPartFetches = new WeakMap<
     Map<DatasheetPartCacheKey, Promise<DatasheetPartFetchResult>>
   >
 >()
+
+// Deduplicate concurrent in-flight misses sharing the same (localCacheEngine, fetchPartCircuitJson).
+const inFlightLocalCachePartFetches = new WeakMap<
+  LocalCacheEngine,
+  WeakMap<
+    FetchPartCircuitJson,
+    Map<PartCircuitJsonLocalCacheKey, Promise<DatasheetPartFetchResult>>
+  >
+>()
+
+const normalizePartIdentifier = (value?: string): string | null => {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
+}
+
+export const getPartCircuitJsonCacheKey = ({
+  supplierPartNumber,
+  manufacturerPartNumber,
+  includeDatasheetInformation,
+}: {
+  supplierPartNumber?: string
+  manufacturerPartNumber?: string
+  includeDatasheetInformation?: boolean
+}): PartCircuitJsonLocalCacheKey | null => {
+  const normalizedSupplier = normalizePartIdentifier(supplierPartNumber)
+  const normalizedMpn = normalizePartIdentifier(manufacturerPartNumber)
+  if (!normalizedSupplier && !normalizedMpn) return null
+  return `part-circuit-json:v1:${JSON.stringify([
+    normalizedSupplier,
+    normalizedMpn,
+    Boolean(includeDatasheetInformation),
+  ])}`
+}
+
+const cloneCircuitJson = <T extends Awaited<ReturnType<FetchPartCircuitJson>>>(
+  circuitJson: T,
+): T => {
+  if (!Array.isArray(circuitJson)) return circuitJson
+  return structuredClone(circuitJson)
+}
+
+const readCachedPartCircuitJson = async (
+  localCacheEngine: LocalCacheEngine | undefined,
+  cacheKey: PartCircuitJsonLocalCacheKey | null,
+): Promise<NonNullable<Awaited<ReturnType<FetchPartCircuitJson>>> | null> => {
+  if (!localCacheEngine || !cacheKey) return null
+  try {
+    const raw = await localCacheEngine.getItem(cacheKey)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (
+      !Array.isArray(parsed) ||
+      parsed.length === 0 ||
+      !parsed.every(
+        (element) =>
+          element !== null &&
+          typeof element === "object" &&
+          typeof element.type === "string",
+      )
+    ) {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+const writeCachedPartCircuitJson = async (
+  localCacheEngine: LocalCacheEngine | undefined,
+  cacheKey: PartCircuitJsonLocalCacheKey | null,
+  result: DatasheetPartFetchResult,
+  includeDatasheetInformation?: boolean,
+): Promise<void> => {
+  if (!localCacheEngine || !cacheKey) return
+  if (!Array.isArray(result.circuitJson) || result.circuitJson.length === 0) {
+    return
+  }
+  // Never persist a degraded fallback under an enriched key so transient
+  // datasheet hiccups do not permanently suppress pin attribute metadata.
+  if (
+    Boolean(includeDatasheetInformation) &&
+    result.datasheetFailureReason !== undefined
+  ) {
+    return
+  }
+  try {
+    await localCacheEngine.setItem(cacheKey, JSON.stringify(result.circuitJson))
+  } catch {}
+}
 
 const fetchDatasheetPart = async (
   fetchPartCircuitJson: FetchPartCircuitJson,
@@ -97,15 +189,103 @@ const fetchDatasheetPart = async (
   }
 }
 
+const fetchDatasheetPartUsingLocalCache = async (
+  fetchPartCircuitJson: FetchPartCircuitJson,
+  request: DatasheetPartCircuitJsonRequest,
+  localCacheEngine: LocalCacheEngine,
+  cacheKey: PartCircuitJsonLocalCacheKey,
+): Promise<DatasheetPartFetchResult> => {
+  const cachedCircuitJson = await readCachedPartCircuitJson(
+    localCacheEngine,
+    cacheKey,
+  )
+  if (cachedCircuitJson) {
+    return { circuitJson: cachedCircuitJson }
+  }
+
+  let byEngine = inFlightLocalCachePartFetches.get(localCacheEngine)
+  if (!byEngine) {
+    byEngine = new WeakMap()
+    inFlightLocalCachePartFetches.set(localCacheEngine, byEngine)
+  }
+  let pendingByKey = byEngine.get(fetchPartCircuitJson)
+  if (!pendingByKey) {
+    pendingByKey = new Map()
+    byEngine.set(fetchPartCircuitJson, pendingByKey)
+  }
+
+  const existingInFlight = pendingByKey.get(cacheKey)
+  if (existingInFlight) {
+    const shared = await existingInFlight
+    return {
+      ...shared,
+      circuitJson: cloneCircuitJson(shared.circuitJson),
+    }
+  }
+
+  const inFlight = (async () => {
+    try {
+      const rechecked = await readCachedPartCircuitJson(
+        localCacheEngine,
+        cacheKey,
+      )
+      if (rechecked) {
+        return { circuitJson: rechecked }
+      }
+      const result = await fetchDatasheetPart(fetchPartCircuitJson, request)
+      await writeCachedPartCircuitJson(
+        localCacheEngine,
+        cacheKey,
+        result,
+        request.includeDatasheetInformation,
+      )
+      return result
+    } finally {
+      pendingByKey.delete(cacheKey)
+    }
+  })()
+
+  pendingByKey.set(cacheKey, inFlight)
+  const result = await inFlight
+  return {
+    ...result,
+    circuitJson: cloneCircuitJson(result.circuitJson),
+  }
+}
+
+const fetchDatasheetPartWithCache = (
+  fetchPartCircuitJson: FetchPartCircuitJson,
+  request: DatasheetPartCircuitJsonRequest,
+  localCacheEngine?: LocalCacheEngine,
+): Promise<DatasheetPartFetchResult> => {
+  const cacheKey = getPartCircuitJsonCacheKey(request)
+  if (!localCacheEngine || !cacheKey) {
+    return fetchDatasheetPart(fetchPartCircuitJson, request)
+  }
+  return fetchDatasheetPartUsingLocalCache(
+    fetchPartCircuitJson,
+    request,
+    localCacheEngine,
+    cacheKey,
+  )
+}
+
 /** Geometry-only reads must override engine-level datasheet enrichment. */
 export const fetchPartCircuitJsonWithoutDatasheet = async (
   fetchPartCircuitJson: FetchPartCircuitJson,
-  request: DatasheetPartCircuitJsonRequest,
+  request: DatasheetPartCircuitJsonRequest & {
+    localCacheEngine?: LocalCacheEngine
+  },
 ) => {
-  const { circuitJson } = await fetchDatasheetPart(fetchPartCircuitJson, {
-    ...request,
-    includeDatasheetInformation: false,
-  })
+  const { localCacheEngine, ...fetchRequest } = request
+  const { circuitJson } = await fetchDatasheetPartWithCache(
+    fetchPartCircuitJson,
+    {
+      ...fetchRequest,
+      includeDatasheetInformation: false,
+    },
+    localCacheEngine,
+  )
   return circuitJson
 }
 
@@ -134,6 +314,7 @@ export const fetchPartCircuitJsonWithDatasheet = async (
     platformFetch: sourcePortOwner.root?.platform?.platformFetch,
     includeDatasheetInformation,
   }
+  const localCacheEngine = sourcePortOwner.root?.platform?.localCacheEngine
   let partFetch: Promise<DatasheetPartFetchResult>
   const circuit = sourcePortOwner.root
   if (sourcePortOwner.config.componentName === "Chip" && circuit) {
@@ -154,10 +335,18 @@ export const fetchPartCircuitJsonWithDatasheet = async (
     )}`
     partFetch =
       partFetches.get(partCacheKey) ??
-      fetchDatasheetPart(fetchPartCircuitJson, request)
+      fetchDatasheetPartWithCache(
+        fetchPartCircuitJson,
+        request,
+        localCacheEngine,
+      )
     partFetches.set(partCacheKey, partFetch)
   } else {
-    partFetch = fetchDatasheetPart(fetchPartCircuitJson, request)
+    partFetch = fetchDatasheetPartWithCache(
+      fetchPartCircuitJson,
+      request,
+      localCacheEngine,
+    )
   }
   const { circuitJson, datasheetFailureReason } = await partFetch
   // Cache the fetch outcome, not a component's diagnostics: each chip gets its
@@ -175,5 +364,5 @@ export const fetchPartCircuitJsonWithDatasheet = async (
       console.warn(message)
     }
   }
-  return circuitJson
+  return cloneCircuitJson(circuitJson)
 }
