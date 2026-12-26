@@ -12,6 +12,11 @@ interface AxisAlignedBox {
   maxY: number
 }
 
+export interface BoundedPackRetryResult {
+  components: PackedComponent[] | null
+  timedOut: boolean
+}
+
 const EPSILON = 1e-6
 
 const normalizeRotation = (degrees: number): number =>
@@ -131,17 +136,23 @@ const attemptBottomLeftBoundedPack = ({
   bounds,
   minGap,
   preferredRotations,
+  isTimedOut,
 }: {
   components: InputComponent[]
   obstacleBoxes: AxisAlignedBox[]
   bounds: AxisAlignedBox
   minGap: number
   preferredRotations: number[]
-}): PackedComponent[] | null => {
+  isTimedOut: () => boolean
+}): BoundedPackRetryResult => {
   const placedBoxes: AxisAlignedBox[] = [...obstacleBoxes]
   const packedComponents: PackedComponent[] = []
 
   for (const component of components) {
+    if (isTimedOut()) {
+      return { components: null, timedOut: true }
+    }
+
     const allowedSet = new Set(
       (component.availableRotationDegrees ?? [0, 90, 180, 270]).map(
         normalizeRotation,
@@ -179,15 +190,25 @@ const attemptBottomLeftBoundedPack = ({
       | undefined
 
     for (const rotationDegrees of rotationsToTry) {
+      if (isTimedOut()) {
+        return { components: null, timedOut: true }
+      }
+
       const localBox = getRotatedComponentLocalBox(component, rotationDegrees)
       const width = localBox.maxX - localBox.minX
       const height = localBox.maxY - localBox.minY
 
       for (const yMin of candidateYs) {
+        if (isTimedOut()) {
+          return { components: null, timedOut: true }
+        }
         if (bestPlacement && yMin > bestPlacement.yMin + EPSILON) break
         if (yMin + height > bounds.maxY + EPSILON) continue
 
         for (const xMin of candidateXs) {
+          if (isTimedOut()) {
+            return { components: null, timedOut: true }
+          }
           if (
             bestPlacement &&
             Math.abs(yMin - bestPlacement.yMin) <= EPSILON &&
@@ -225,7 +246,9 @@ const attemptBottomLeftBoundedPack = ({
       }
     }
 
-    if (!bestPlacement) return null
+    if (!bestPlacement) {
+      return { components: null, timedOut: false }
+    }
 
     placedBoxes.push(bestPlacement.placedBox)
     packedComponents.push(
@@ -237,7 +260,7 @@ const attemptBottomLeftBoundedPack = ({
     )
   }
 
-  return packedComponents
+  return { components: packedComponents, timedOut: false }
 }
 
 /**
@@ -251,16 +274,29 @@ export const tryPackLayerComponentsInBounds = ({
   obstacles,
   bounds,
   minGap,
+  deadlineMs,
+  getCurrentTime = () => performance.now(),
 }: {
   components: InputComponent[]
   obstacles: InputObstacle[]
   bounds: AxisAlignedBox
   minGap: number
-}): PackedComponent[] | null => {
+  deadlineMs?: number
+  getCurrentTime?: () => number
+}): BoundedPackRetryResult => {
+  const isTimedOut = (): boolean =>
+    deadlineMs !== undefined && getCurrentTime() >= deadlineMs
+
+  if (isTimedOut()) {
+    return { components: null, timedOut: true }
+  }
+
   const nonStaticComponents = components.filter(
     (component) => !component.isStatic,
   )
-  if (nonStaticComponents.length === 0) return []
+  if (nonStaticComponents.length === 0) {
+    return { components: [], timedOut: false }
+  }
 
   const obstacleBoxes: AxisAlignedBox[] = obstacles.map((obstacle) => ({
     minX: obstacle.absoluteCenter.x - obstacle.width / 2,
@@ -281,15 +317,21 @@ export const tryPackLayerComponentsInBounds = ({
     [0, 180, 90, 270],
     [90, 270, 0, 180],
   ]) {
-    const packed = attemptBottomLeftBoundedPack({
+    if (isTimedOut()) {
+      return { components: null, timedOut: true }
+    }
+    const attempt = attemptBottomLeftBoundedPack({
       components: sortedComponents,
       obstacleBoxes,
       bounds,
       minGap,
       preferredRotations,
+      isTimedOut,
     })
-    if (packed) return packed
+    if (attempt.timedOut || attempt.components) {
+      return attempt
+    }
   }
 
-  return null
+  return { components: null, timedOut: false }
 }

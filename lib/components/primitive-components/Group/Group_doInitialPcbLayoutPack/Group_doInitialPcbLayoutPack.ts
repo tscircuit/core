@@ -1,14 +1,15 @@
+import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import {
   type InputComponent,
   type InputObstacle,
   type PackInput,
   type PackOutput,
   PackSolver2,
+  type PackedComponent,
   convertCircuitJsonToPackOutput,
   convertPackOutputToPackInput,
   getGraphicsFromPackOutput,
 } from "calculate-packing"
-import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { type LayerRef, length } from "circuit-json"
 import Debug from "debug"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
@@ -405,7 +406,14 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
 
       const pcbPackSolverTimeoutMs =
         group.root?.platform?.pcbPackSolverTimeoutMs
-      const { timedOut } = solvePackSolverWithTimeout(
+      const hasTimeout =
+        pcbPackSolverTimeoutMs !== undefined &&
+        Number.isFinite(pcbPackSolverTimeoutMs) &&
+        pcbPackSolverTimeoutMs > 0
+      const layerDeadlineMs = hasTimeout
+        ? performance.now() + pcbPackSolverTimeoutMs
+        : undefined
+      let { timedOut } = solvePackSolverWithTimeout(
         solver,
         pcbPackSolverTimeoutMs,
       )
@@ -417,20 +425,30 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
         )
       }
 
-      const retriedComponents =
-        !timedOut && solver.failed && hasExplicitPcbPack && bounds
-          ? tryPackLayerComponentsInBounds({
-              components: layerPackInput.components,
-              obstacles: solverObstacles,
-              bounds,
-              minGap: gapMm,
-            })
-          : null
+      let retriedComponents: PackedComponent[] | null = null
+      if (!timedOut && solver.failed && hasExplicitPcbPack && bounds) {
+        const retryResult = tryPackLayerComponentsInBounds({
+          components: layerPackInput.components,
+          obstacles: solverObstacles,
+          bounds,
+          minGap: gapMm,
+          deadlineMs: layerDeadlineMs,
+        })
+        if (retryResult.timedOut) {
+          timedOut = true
+          packingFailed = true
+          reportPackingError(
+            `PackSolver2 timed out after ${pcbPackSolverTimeoutMs}ms`,
+          )
+        } else {
+          retriedComponents = retryResult.components
+        }
+      }
 
       if (retriedComponents) {
         packOutput.components.push(...retriedComponents)
       } else {
-        if (solver.failed) {
+        if (!timedOut && solver.failed) {
           packingFailed = true
           const solverErrorMessage =
             solver.error ??

@@ -3,7 +3,14 @@ import type { InputObstacle } from "calculate-packing"
 import type { LayerRef, PcbComponent, SourceGroup } from "circuit-json"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
-import { type Matrix, applyToPoint, inverse } from "transformation-matrix"
+import {
+  type Matrix,
+  applyToPoint,
+  compose,
+  inverse,
+  rotateDEG,
+  translate,
+} from "transformation-matrix"
 import type { Group } from "../Group"
 
 type SourceGroupId = SourceGroup["source_group_id"]
@@ -32,6 +39,26 @@ const isDescendantSourceGroup = (
   return false
 }
 
+const hasPendingFlexLayout = (group: Group): boolean => {
+  if (group.renderPhaseStates?.PcbLayout?.initialized) {
+    return false
+  }
+  const pcbChildren = (group.children ?? []).filter(
+    (child) =>
+      (child as PrimitiveComponent).pcb_component_id ||
+      (child as Group).pcb_group_id,
+  )
+  // Matches Group_doInitialPcbLayoutFlex: flex layout is skipped when any
+  // direct PCB child specifies explicit pcbX or pcbY.
+  const anyChildHasExplicitPcbPosition = pcbChildren.some((child) => {
+    const childProps = (child as PrimitiveComponent)._parsedProps as
+      | { pcbX?: number; pcbY?: number }
+      | undefined
+    return childProps?.pcbX !== undefined || childProps?.pcbY !== undefined
+  })
+  return !anyChildHasExplicitPcbPosition
+}
+
 const isAnchoredInBoardFrame = (
   component: PrimitiveComponent,
   board: PrimitiveComponent,
@@ -39,12 +66,23 @@ const isAnchoredInBoardFrame = (
   let current: PrimitiveComponent | null | undefined = component
   while (current && current !== board) {
     const parentGroup = current.parent?.getGroup?.() as Group | undefined
-    if (
-      parentGroup &&
-      parentGroup._getPcbLayoutMode() === "pack" &&
-      !(current as NormalComponent).isRelativelyPositioned?.()
-    ) {
-      return false
+    if (parentGroup) {
+      const parentLayoutMode = parentGroup._getPcbLayoutMode()
+      if (
+        parentLayoutMode === "pack" &&
+        !(current as NormalComponent).isRelativelyPositioned?.()
+      ) {
+        return false
+      }
+      if (
+        parentLayoutMode === "grid" &&
+        !parentGroup.renderPhaseStates?.PcbLayout?.initialized
+      ) {
+        return false
+      }
+      if (parentLayoutMode === "flex" && hasPendingFlexLayout(parentGroup)) {
+        return false
+      }
     }
     current = parentGroup
   }
@@ -89,6 +127,38 @@ const expandBoxWithRect = (
 }
 
 /**
+ * Expands a board-world-frame axis-aligned box (mm, +X right, +Y up) with a
+ * rectangle centered at `(cx, cy)` whose local width/height are rotated CCW by
+ * `ccwRotationDegrees` (matching `CourtyardRect.doInitialPcbPrimitiveRender`).
+ */
+const expandBoxWithRotatedRect = (
+  box: AxisAlignedBox | undefined,
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  ccwRotationDegrees = 0,
+): AxisAlignedBox => {
+  if (!ccwRotationDegrees) {
+    return expandBoxWithRect(box, cx, cy, width, height)
+  }
+
+  const rectToWorld = compose(translate(cx, cy), rotateDEG(ccwRotationDegrees))
+  const localCorners = [
+    { x: -width / 2, y: -height / 2 },
+    { x: width / 2, y: -height / 2 },
+    { x: width / 2, y: height / 2 },
+    { x: -width / 2, y: height / 2 },
+  ]
+  let nextBox = box
+  for (const corner of localCorners) {
+    const worldPoint = applyToPoint(rectToWorld, corner)
+    nextBox = expandBoxWithPoint(nextBox, worldPoint.x, worldPoint.y)
+  }
+  return nextBox!
+}
+
+/**
  * Computes the world-frame (board space, mm, +X right, +Y up) bounding box of
  * a placed PCB component using its courtyard elements when present, falling
  * back to its pads and `pcb_component` body bounds.
@@ -102,12 +172,13 @@ const getComponentWorldBounds = (
 
   for (const rect of db.pcb_courtyard_rect.list()) {
     if (rect.pcb_component_id !== pcbComponentId) continue
-    courtyardBox = expandBoxWithRect(
+    courtyardBox = expandBoxWithRotatedRect(
       courtyardBox,
       rect.center.x,
       rect.center.y,
       rect.width,
       rect.height,
+      rect.ccw_rotation ?? 0,
     )
   }
 
@@ -283,29 +354,44 @@ export const getOutsideFixedObstaclesForBoundedPack = ({
       if (!platedHole.layers?.includes(targetLayer)) continue
 
       const width =
-        "outer_width" in platedHole &&
-        typeof platedHole.outer_width === "number"
-          ? platedHole.outer_width
-          : "outer_diameter" in platedHole &&
-              typeof platedHole.outer_diameter === "number"
-            ? platedHole.outer_diameter
-            : 0
+        "rect_pad_width" in platedHole &&
+        typeof platedHole.rect_pad_width === "number"
+          ? platedHole.rect_pad_width
+          : "outer_width" in platedHole &&
+              typeof platedHole.outer_width === "number"
+            ? platedHole.outer_width
+            : "outer_diameter" in platedHole &&
+                typeof platedHole.outer_diameter === "number"
+              ? platedHole.outer_diameter
+              : 0
       const height =
-        "outer_height" in platedHole &&
-        typeof platedHole.outer_height === "number"
-          ? platedHole.outer_height
-          : "outer_diameter" in platedHole &&
-              typeof platedHole.outer_diameter === "number"
-            ? platedHole.outer_diameter
-            : 0
+        "rect_pad_height" in platedHole &&
+        typeof platedHole.rect_pad_height === "number"
+          ? platedHole.rect_pad_height
+          : "outer_height" in platedHole &&
+              typeof platedHole.outer_height === "number"
+            ? platedHole.outer_height
+            : "outer_diameter" in platedHole &&
+                typeof platedHole.outer_diameter === "number"
+              ? platedHole.outer_diameter
+              : 0
       if (width <= 0 || height <= 0) continue
 
-      const holeWorldBox = expandBoxWithRect(
+      const holeRotation =
+        "ccw_rotation" in platedHole &&
+        typeof platedHole.ccw_rotation === "number"
+          ? platedHole.ccw_rotation
+          : "rect_ccw_rotation" in platedHole &&
+              typeof platedHole.rect_ccw_rotation === "number"
+            ? platedHole.rect_ccw_rotation
+            : 0
+      const holeWorldBox = expandBoxWithRotatedRect(
         undefined,
         platedHole.x,
         platedHole.y,
         width,
         height,
+        holeRotation,
       )
       const holeLocalBox = transformWorldBoxToGroupLocal(
         holeWorldBox,
