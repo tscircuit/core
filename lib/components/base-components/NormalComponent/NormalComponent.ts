@@ -104,6 +104,11 @@ import { NormalComponent_doInitialPcbFootprintStringRender } from "./NormalCompo
 import { NormalComponent_doInitialResolveFootprintPinLabels } from "./NormalComponent_doInitialResolveFootprintPinLabels"
 import { NormalComponent_doInitialSchematicComponentRender } from "./NormalComponent_doInitialSchematicComponentRender"
 import { NormalComponent_doInitialSilkscreenOverlapAdjustment } from "./NormalComponent_doInitialSilkscreenOverlapAdjustment"
+import {
+  NormalComponent_doInitialPin1SilkscreenMarkWarning,
+  NormalComponent_removePin1SilkscreenMarkWarning,
+  NormalComponent_updatePin1SilkscreenMarkWarning,
+} from "./NormalComponent_doInitialPin1SilkscreenMarkWarning"
 import { NormalComponent_doInitialSourceDesignRuleChecks } from "./NormalComponent_doInitialSourceDesignRuleChecks"
 import { NormalComponent_doInitialMissingManufacturerPartNumberWarning } from "./NormalComponent_doInitialMissingManufacturerPartNumberWarning"
 import { NormalComponent_doInitialComponentAvailabilityWarning } from "./NormalComponent_doInitialComponentAvailabilityWarning"
@@ -188,6 +193,8 @@ export class NormalComponent<
   _isCadModelChild?: boolean
   _inferredInternallyConnectedPinNames: string[][] = []
   pcb_missing_footprint_error_id?: string
+  _pin1SilkscreenWarningId?: string
+  _autoPin1SilkscreenCircleId?: string
   _hasStartedFootprintUrlLoad = false
   _hasStartedPartOrientationAnalysis = false
   _asyncSupplierPin1LocationMap?: import("circuit-json").SupplierPin1LocationMap
@@ -2703,6 +2710,18 @@ export class NormalComponent<
 
   doInitialSilkscreenOverlapAdjustment() {
     return NormalComponent_doInitialSilkscreenOverlapAdjustment(this)
+  }
+
+  doInitialPin1SilkscreenMarkWarning() {
+    return NormalComponent_doInitialPin1SilkscreenMarkWarning(this)
+  }
+
+  updatePin1SilkscreenMarkWarning() {
+    return NormalComponent_updatePin1SilkscreenMarkWarning(this)
+  }
+
+  removePin1SilkscreenMarkWarning() {
+    return NormalComponent_removePin1SilkscreenMarkWarning(this)
   }
 
   /**
