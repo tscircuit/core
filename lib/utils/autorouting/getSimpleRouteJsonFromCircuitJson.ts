@@ -1,4 +1,3 @@
-import { getCopperLayerDepths } from "./getCopperLayerDepths"
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { su } from "@tscircuit/circuit-json-util"
 import type {
@@ -30,6 +29,10 @@ import type {
   SimpleRouteJson,
   SingleLayerConnectionPoint,
 } from "./SimpleRouteJson"
+import {
+  applyNetTraceClearancesToSrj,
+  hasDeclaredNetTraceClearance,
+} from "./apply-net-trace-clearances-to-srj"
 import { expandSrjBoundsToIncludeConnectionPoints } from "./expand-srj-bounds-to-include-connection-points"
 import { getSrjOutlineForRoutingBounds } from "./get-srj-outline-for-routing-bounds"
 import { getDescendantSubcircuitIds } from "./getAncestorSubcircuitIds"
@@ -38,6 +41,7 @@ import {
   getBusesForSimpleRouteJson,
   getPlaneTerminatedSourceTraceLayers,
 } from "./getBusesForSimpleRouteJson"
+import { getCopperLayerDepths } from "./getCopperLayerDepths"
 import { getDifferentialPairSourceTraceIds } from "./getDifferentialPairSourceTraceIds"
 import { getDifferentialPairsForSimpleRouteJson } from "./getDifferentialPairsForSimpleRouteJson"
 import { getPreservedRoutedSubcircuitTraces } from "./getPreservedRoutedSubcircuitTraces"
@@ -1225,48 +1229,60 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const resolvedMinBoardEdgeClearance =
     minBoardEdgeClearance ?? board?.min_board_edge_clearance
 
-  return {
-    simpleRouteJson: {
+  const baseSimpleRouteJson: SimpleRouteJson = {
+    bounds,
+    obstacles,
+    connections: allConns,
+    differentialPairs: srjDifferentialPairs,
+    ...(srjBuses ? { buses: srjBuses } : {}),
+    traces:
+      preservedRoutedSubcircuitTraces.length > 0
+        ? preservedRoutedSubcircuitTraces
+        : undefined,
+    layerCount: board?.num_layers ?? 2,
+    ...(stackup && { layerDepths: getCopperLayerDepths(stackup) }),
+    allowBlindAndBuriedVias: board?.allow_blind_and_buried_vias ?? false,
+    allowViaInPad: allowViaInPad ?? board?.is_via_in_pad_allowed ?? false,
+    minTraceWidth: Math.min(
+      defaultTraceWidth,
+      ...allConns.map((c) => c.width!),
+    ),
+    minViaDiameter: resolvedMinViaPadDiameter,
+    minViaHoleDiameter: resolvedMinViaHoleDiameter,
+    minViaPadDiameter: resolvedMinViaPadDiameter,
+    min_via_hole_diameter: resolvedMinViaHoleDiameter,
+    min_via_pad_diameter: resolvedMinViaPadDiameter,
+    minTraceToPadEdgeClearance: resolvedMinTraceToPadEdgeClearance,
+    minTraceToHoleEdgeClearance: resolvedMinTraceToHoleEdgeClearance,
+    minViaEdgeToPadEdgeClearance: resolvedMinViaEdgeToPadEdgeClearance,
+    minViaHoleEdgeToViaHoleEdgeClearance:
+      resolvedMinViaHoleEdgeToViaHoleEdgeClearance,
+    minPlatedHoleDrillEdgeToDrillEdgeClearance:
+      resolvedMinPlatedHoleDrillEdgeToDrillEdgeClearance,
+    minPadEdgeToPadEdgeClearance: resolvedMinPadEdgeToPadEdgeClearance,
+    minBoardEdgeClearance: resolvedMinBoardEdgeClearance,
+    nominalTraceWidth: preferredTraceWidth,
+    outline: getSrjOutlineForRoutingBounds(
+      {
+        bounds: boardBounds ?? bounds,
+        outline: board?.outline?.map((point) => ({ ...point })),
+      },
       bounds,
-      obstacles,
-      connections: allConns,
-      differentialPairs: srjDifferentialPairs,
-      ...(srjBuses ? { buses: srjBuses } : {}),
-      traces:
-        preservedRoutedSubcircuitTraces.length > 0
-          ? preservedRoutedSubcircuitTraces
-          : undefined,
-      layerCount: board?.num_layers ?? 2,
-      ...(stackup && { layerDepths: getCopperLayerDepths(stackup) }),
-      allowBlindAndBuriedVias: board?.allow_blind_and_buried_vias ?? false,
-      allowViaInPad: allowViaInPad ?? board?.is_via_in_pad_allowed ?? false,
-      minTraceWidth: Math.min(
-        defaultTraceWidth,
-        ...allConns.map((c) => c.width!),
-      ),
-      minViaDiameter: resolvedMinViaPadDiameter,
-      minViaHoleDiameter: resolvedMinViaHoleDiameter,
-      minViaPadDiameter: resolvedMinViaPadDiameter,
-      min_via_hole_diameter: resolvedMinViaHoleDiameter,
-      min_via_pad_diameter: resolvedMinViaPadDiameter,
-      minTraceToPadEdgeClearance: resolvedMinTraceToPadEdgeClearance,
-      minTraceToHoleEdgeClearance: resolvedMinTraceToHoleEdgeClearance,
-      minViaEdgeToPadEdgeClearance: resolvedMinViaEdgeToPadEdgeClearance,
-      minViaHoleEdgeToViaHoleEdgeClearance:
-        resolvedMinViaHoleEdgeToViaHoleEdgeClearance,
-      minPlatedHoleDrillEdgeToDrillEdgeClearance:
-        resolvedMinPlatedHoleDrillEdgeToDrillEdgeClearance,
-      minPadEdgeToPadEdgeClearance: resolvedMinPadEdgeToPadEdgeClearance,
-      minBoardEdgeClearance: resolvedMinBoardEdgeClearance,
-      nominalTraceWidth: preferredTraceWidth,
-      outline: getSrjOutlineForRoutingBounds(
-        {
-          bounds: boardBounds ?? bounds,
-          outline: board?.outline?.map((point) => ({ ...point })),
-        },
-        bounds,
-      ),
-    },
+    ),
+  }
+
+  const simpleRouteJson = hasDeclaredNetTraceClearance(scopedElements)
+    ? applyNetTraceClearancesToSrj({
+        simpleRouteJson: baseSimpleRouteJson,
+        elements: scopedElements,
+        connMap: subcircuit_id
+          ? getFullConnectivityMapFromCircuitJson(scopedElements)
+          : sharedConnMap,
+      })
+    : baseSimpleRouteJson
+
+  return {
+    simpleRouteJson,
     connMap: sharedConnMap,
   }
 }

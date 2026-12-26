@@ -171,6 +171,9 @@ export function getSavedFanoutTraces(
           connection.source_trace_id,
           ...connection.pointsToConnect.map((point) => point.pointId),
         ].filter((id): id is string => Boolean(id)),
+        ...(connection.minTraceClearance !== undefined
+          ? { minTraceClearance: connection.minTraceClearance }
+          : {}),
         route: route.map((point) => {
           if (point.route_type === "through_pad")
             return getSrjThroughObstacleFromPcb(point)

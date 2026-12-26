@@ -24,6 +24,8 @@ export type SimplifiedPcbTrace = Omit<
   pcb_trace_id: string
   connection_name?: string
   connectsTo?: string[]
+  /** Per-net minimum trace clearance in mm (from source_net.min_trace_clearance). */
+  minTraceClearance?: number
   route: Array<
     | {
         route_type: "wire"
@@ -97,6 +99,8 @@ export type SimpleRouteConnection = {
   maxLength?: number
   /** Maximum number of vias on this connection. */
   maxViaCount?: number
+  /** Per-net minimum trace clearance in mm (from source_net.min_trace_clearance). */
+  minTraceClearance?: number
   nominalTraceWidth?: number
   /** @deprecated Use `nominalTraceWidth` instead. */
   width?: number

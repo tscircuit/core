@@ -1580,7 +1580,11 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       // Keep completed phases and manual paths immutable without losing
       // their trace topology in subsequent routing phases.
       if (!isTestPointPhase) {
-        simpleRouteJson = withFixedTraces(simpleRouteJson, fixedTraceIds)
+        simpleRouteJson = withFixedTraces(
+          simpleRouteJson,
+          fixedTraceIds,
+          baseSimpleRouteJson.connections,
+        )
       }
       simpleRouteJson = Group_applyDrcTolerancesToSimpleRouteJson(
         simpleRouteJson,

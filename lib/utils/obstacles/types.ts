@@ -25,6 +25,8 @@ export type Obstacle = {
   height: number
   ccwRotationDegrees?: number
   connectedTo: string[]
+  /** Per-net minimum trace clearance in mm (from source_net.min_trace_clearance). */
+  minTraceClearance?: number
   isCopperPour?: boolean
   netIsAssignable?: boolean
   offBoardConnectsTo?: string[]
