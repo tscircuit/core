@@ -107,53 +107,59 @@ export function getSavedFanoutTraces(
         throw new Error(
           `Saved fanout path "${path.connection}" does not cover its connection endpoints`,
         )
-      // Explicit wire contacts keep Circuit JSON connectivity checks aware of
-      // pad, interior, and exit layers without duplicating existing contacts.
-      const normalizedRoute = route.flatMap(
-        (point, index): SimplifiedPcbTrace["route"] => {
-          if (point.route_type === "through_pad")
-            return [getSrjThroughObstacleFromPcb(point)]
-          if (point.route_type !== "via") return [point]
-          const { fromWidth, toWidth } = getSavedTraceViaContactWidths(
-            route,
-            index,
-            input.minTraceWidth,
-          )
-          const arrival = {
-            route_type: "wire" as const,
-            x: point.x,
-            y: point.y,
-            layer: point.to_layer,
-            width: toWidth,
-          }
-          const hasWireContact = (
-            neighbor: (typeof route)[number] | undefined,
-            layer: string,
-          ) =>
-            neighbor?.route_type === "wire" &&
-            neighbor.layer === layer &&
-            Math.hypot(neighbor.x - point.x, neighbor.y - point.y) <=
-              SAVED_ROUTE_CONTACT_TOLERANCE
-          const prev = route[index - 1]
-          const hasPrevViaContact =
-            prev?.route_type === "via" &&
-            prev.to_layer === point.from_layer &&
-            Math.hypot(prev.x - point.x, prev.y - point.y) <=
-              SAVED_ROUTE_CONTACT_TOLERANCE
-          return [
-            ...(hasWireContact(prev, point.from_layer) || hasPrevViaContact
-              ? []
-              : [{ ...arrival, layer: point.from_layer, width: fromWidth }]),
-            point,
-            ...(hasWireContact(route[index + 1], point.to_layer)
-              ? []
-              : [arrival]),
-            // A coincident wire pair represents the contact on the exit layer
-            // for consumers that build connectivity from wire segments.
-            ...(index === route.length - 1 ? [{ ...arrival }] : []),
-          ]
-        },
-      )
+      const normalizedRoute: SimplifiedPcbTrace["route"] = []
+      for (const [index, point] of route.entries()) {
+        if (point.route_type === "through_pad") {
+          normalizedRoute.push(getSrjThroughObstacleFromPcb(point))
+          continue
+        }
+        if (point.route_type !== "via") {
+          normalizedRoute.push(point)
+          continue
+        }
+        const { fromWidth, toWidth } = getSavedTraceViaContactWidths(
+          route,
+          index,
+          input.minTraceWidth,
+        )
+        const hasWireContact = (
+          neighbor:
+            | (typeof route)[number]
+            | SimplifiedPcbTrace["route"][number]
+            | undefined,
+          layer: string,
+        ) =>
+          neighbor?.route_type === "wire" &&
+          neighbor.layer === layer &&
+          Math.hypot(neighbor.x - point.x, neighbor.y - point.y) <=
+            SAVED_ROUTE_CONTACT_TOLERANCE
+        const arrival = {
+          route_type: "wire" as const,
+          x: point.x,
+          y: point.y,
+          layer: point.to_layer,
+          width: toWidth,
+        }
+        // The previous via in a stack already emitted its arrival contact.
+        if (!hasWireContact(normalizedRoute.at(-1), point.from_layer)) {
+          normalizedRoute.push({
+            ...arrival,
+            layer: point.from_layer,
+            width: fromWidth,
+          })
+        }
+        normalizedRoute.push(point)
+        // Connectivity is built from wire segments. Keep two points at an
+        // exit via even if the saved path already supplies one of them.
+        const next = route[index + 1]
+        if (
+          !hasWireContact(next, point.to_layer) ||
+          index === route.length - 2
+        ) {
+          normalizedRoute.push(arrival)
+        }
+        if (!next) normalizedRoute.push({ ...arrival })
+      }
       coveredConnections.add(connection)
       return {
         type: "pcb_trace" as const,
