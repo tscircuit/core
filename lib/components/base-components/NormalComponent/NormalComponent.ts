@@ -627,6 +627,33 @@ export class NormalComponent<
       )
     }
 
+    if (schPortArrangement) {
+      // An internal pad port must not make an omitted schematic pin selectable.
+      const primaryPinNumbers = new Set(
+        [...existingPorts, ...portsToCreate]
+          .filter((port) => port._isPrimaryPort)
+          .map((port) => port._parsedProps.pinNumber),
+      )
+      const omittedPadPortNames = new Set<string>()
+      for (let i = portsToCreate.length - 1; i >= 0; i--) {
+        const port = portsToCreate[i]
+        const primaryPinNumber = port._primaryPinNumber
+        if (
+          port._isPrimaryPort ||
+          primaryPinNumber === null ||
+          primaryPinNumbers.has(primaryPinNumber)
+        ) {
+          continue
+        }
+        if (port.props.name) omittedPadPortNames.add(port.props.name)
+        portsToCreate.splice(i, 1)
+      }
+      this._inferredInternallyConnectedPinNames =
+        this._inferredInternallyConnectedPinNames.filter((pinNames) =>
+          pinNames.every((pinName) => !omittedPadPortNames.has(pinName)),
+        )
+    }
+
     inferInternallyConnectedPinNamesFromPorts(
       Array.from(
         new Set(
