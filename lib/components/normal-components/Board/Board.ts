@@ -25,7 +25,7 @@ import type { SubcircuitI } from "../../primitive-components/Group/Subcircuit/Su
 import { Subcircuit_doInitialRenderIsolatedSubcircuits } from "../../primitive-components/Group/Subcircuit/Subcircuit_doInitialRenderIsolatedSubcircuits"
 import { Subcircuit_getSubcircuitPropHash } from "../../primitive-components/Group/Subcircuit_getSubcircuitPropHash"
 import { Board_updatePcbDesignRuleChecks } from "./Board_updatePcbDesignRuleChecks"
-import type { BoardI, PcbStackupId } from "./BoardI"
+import type { BoardI } from "./BoardI"
 import { Board_doInitialPcbCopperPourCleanup } from "./Board_doInitialPcbCopperPourCleanup"
 import { Board_doInitialPcbPlacementDesignRuleChecks } from "./Board_doInitialPcbPlacementDesignRuleChecks"
 import { Board_doInitialPcbStackupRender } from "./Board_doInitialPcbStackupRender"
@@ -112,7 +112,7 @@ export class Board
   pcbFold: PcbFold | undefined
   pcb_board_id: string | null = null
   /** The default construction keeps estimated via lengths in live routing. */
-  _implicitPcbStackupId?: PcbStackupId
+  _hasImplicitPcbStackup = false
   source_board_id: string | null = null
   _drcChecksComplete = false
   _drcChecksInProgress = false
@@ -693,9 +693,10 @@ export class Board
   removePcbComponentRender(): void {
     const { db } = this.root!
     if (!this.pcb_board_id) return
-    if (this._implicitPcbStackupId) {
-      db.pcb_stackup.delete(this._implicitPcbStackupId)
-      this._implicitPcbStackupId = undefined
+    if (this._hasImplicitPcbStackup) {
+      const stackup = db.pcb_stackup.getWhere({ pcb_board_id: this.pcb_board_id })
+      if (stackup) db.pcb_stackup.delete(stackup.pcb_stackup_id)
+      this._hasImplicitPcbStackup = false
     }
     db.pcb_board.delete(this.pcb_board_id)
     this.pcb_board_id = null

@@ -1,6 +1,6 @@
 import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
 import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
-import { isImplicitPcbStackup } from "lib/utils/autorouting/is-implicit-pcb-stackup"
+import { hasImplicitPcbStackup } from "lib/utils/autorouting/has-implicit-pcb-stackup"
 import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
@@ -911,7 +911,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     // Match live routing by leaving default constructions out of raw requests.
     const pcbAndSourceCircuitJson = db.toArray().filter((element) => {
       if (element.type === "pcb_stackup")
-        return !isImplicitPcbStackup(element.pcb_stackup_id, root)
+        return !hasImplicitPcbStackup(element.pcb_board_id, root)
       return (
         element.type.startsWith("source_") || element.type.startsWith("pcb_")
       )

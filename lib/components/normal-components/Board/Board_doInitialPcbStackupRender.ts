@@ -33,15 +33,13 @@ export function Board_doInitialPcbStackupRender(
       : undefined)
 
   if (stackup) {
-    const { pcb_stackup_id } = db.pcb_stackup.insert({
+    db.pcb_stackup.insert({
       pcb_board_id,
       subcircuit_id: subcircuit_id ?? undefined,
       layers: structuredClone(stackup.layers),
       plated_hole_copper_thickness: stackup.plated_hole_copper_thickness,
     })
-    if (!importedStackup && !fabricatorPreset) {
-      board._implicitPcbStackupId = pcb_stackup_id
-    }
+    board._hasImplicitPcbStackup = !importedStackup && !fabricatorPreset
     return
   }
 
