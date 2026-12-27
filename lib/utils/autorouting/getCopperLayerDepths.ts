@@ -1,10 +1,17 @@
 import type { PcbStackup } from "circuit-json"
+import type { IsolatedCircuit } from "lib/IsolatedCircuit"
+import { isImplicitPcbStackup } from "./is-implicit-pcb-stackup"
 
 /** Copper center depths in mm below the top of the stack, including mask
- * and dielectric thickness. Board thickness alone cannot locate inner layers. */
+ * and dielectric thickness. Live routing uses estimated via lengths when
+ * the board's inferred stackup is the only construction available.
+ */
 export function getCopperLayerDepths(
-  stackup: PcbStackup,
-): Record<string, number> {
+  stackup: PcbStackup | null | undefined,
+  root?: IsolatedCircuit | null,
+): Record<string, number> | undefined {
+  if (!stackup || isImplicitPcbStackup(stackup.pcb_stackup_id, root)) return
+
   const depths: Record<string, number> = {}
   let depth = 0
   for (const layer of stackup.layers) {

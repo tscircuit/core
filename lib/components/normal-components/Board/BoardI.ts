@@ -1,5 +1,7 @@
 import type { PcbFold } from "@tscircuit/flex-utils"
-import type { LayerRef, PcbVia } from "circuit-json"
+import type { LayerRef, PcbStackup, PcbVia } from "circuit-json"
+
+export type PcbStackupId = PcbStackup["pcb_stackup_id"]
 
 export interface BoardI {
   pcbFold?: PcbFold
@@ -10,4 +12,5 @@ export interface BoardI {
   allLayers: ReadonlyArray<LayerRef>
   _getBoardCalcVariables(): Record<string, number>
   pcb_board_id?: string | null
+  _implicitPcbStackupId?: PcbStackupId
 }
