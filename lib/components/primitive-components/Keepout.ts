@@ -145,12 +145,21 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
     const { db } = this.root!
     const keepout = db.pcb_keepout.get(this.pcb_keepout_id)
     if (!keepout) return
-    db.pcb_keepout.update(this.pcb_keepout_id, {
-      center: {
-        x: keepout.center.x + deltaX,
-        y: keepout.center.y + deltaY,
-      },
-    })
+    if ("center" in keepout) {
+      db.pcb_keepout.update(this.pcb_keepout_id, {
+        center: {
+          x: keepout.center.x + deltaX,
+          y: keepout.center.y + deltaY,
+        },
+      })
+    } else if ("outline" in keepout) {
+      db.pcb_keepout.update(this.pcb_keepout_id, {
+        outline: keepout.outline.map((point) => ({
+          x: point.x + deltaX,
+          y: point.y + deltaY,
+        })),
+      })
+    }
   }
 
   removePcbPrimitiveRender(): void {
