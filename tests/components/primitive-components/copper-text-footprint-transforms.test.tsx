@@ -101,12 +101,12 @@ test("coppertext inside rotated groups and flipped footprints mirrors position, 
   const { circuit: standalone } = getTestFixture()
   standalone.add(
     <group pcbRotation={60}>
-      <coppertext name=" loose_cu " text="REV2" fontSize={2} />
+      <coppertext text="REV2" fontSize={2} />
     </group>,
   )
   await standalone.renderUntilSettled()
   const [looseRecord] = standalone.db.pcb_copper_text.list()
-  expect(looseRecord.pcb_component_id).toBeUndefined()
+  expect(looseRecord.pcb_component_id).toBe("")
   expect(looseRecord.ccw_rotation).toBeCloseTo(60, 5)
   const loosePrim = standalone.selectOne("coppertext")!
   expect(loosePrim.getPcbSize()).toEqual({ width: 8, height: 2 })
