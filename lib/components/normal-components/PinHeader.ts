@@ -41,20 +41,16 @@ export class PinHeader extends NormalComponent<typeof pinHeaderProps> {
     const gender = this._parsedProps.gender
 
     if (pinCount > 0) {
-      let footprintString: string
+      let footprintString = `pinrow${pinCount}`
 
-      if (pitch) {
-        if (!holeDiameter && !platedDiameter) {
-          footprintString = `pinrow${pinCount}_p${pitch}`
-        } else {
-          footprintString = `pinrow${pinCount}_p${pitch}_id${holeDiameter}_od${platedDiameter}`
-        }
-      } else {
-        if (!holeDiameter && !platedDiameter) {
-          footprintString = `pinrow${pinCount}`
-        } else {
-          return null
-        }
+      if (pitch !== undefined) {
+        footprintString += `_p${pitch}`
+      }
+      if (holeDiameter !== undefined) {
+        footprintString += `_id${holeDiameter}`
+      }
+      if (platedDiameter !== undefined) {
+        footprintString += `_od${platedDiameter}`
       }
 
       // Add _nopinlabels by default, only show pin labels if showSilkscreenPinLabels is explicitly true
