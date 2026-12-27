@@ -49,7 +49,7 @@ export class CopperText extends PrimitiveComponent<typeof copperTextProps> {
       ccw_rotation: ccwRotation,
       is_mirrored: props.mirrored,
       is_knockout: props.knockout,
-      pcb_component_id: container?.pcb_component_id ?? undefined,
+      pcb_component_id: container?.pcb_component_id ?? "",
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
     })
