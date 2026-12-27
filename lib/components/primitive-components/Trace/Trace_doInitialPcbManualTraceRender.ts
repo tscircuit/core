@@ -204,17 +204,27 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
             ? pcb_via.parse(originalPcbVia)
             : undefined
           const routePointViaDiameter = getViaDiameterFromRoutePoint(point)
+          const routeViaFromLayer = (
+            originalPoint.route_type === "via"
+              ? originalPoint.from_layer
+              : point.from_layer
+          ) as LayerRef
+          const routeViaToLayer = (
+            originalPoint.route_type === "via"
+              ? originalPoint.to_layer
+              : point.to_layer
+          ) as LayerRef
           const fromLayer = maybeFlipLayer(
-            (inflatedPcbVia?.from_layer ?? point.from_layer) as LayerRef,
+            (inflatedPcbVia?.from_layer ?? routeViaFromLayer) as LayerRef,
           )
           const toLayer = maybeFlipLayer(
-            (inflatedPcbVia?.to_layer ?? point.to_layer) as LayerRef,
+            (inflatedPcbVia?.to_layer ?? routeViaToLayer) as LayerRef,
           )
           const layers = (
             inflatedPcbVia?.layers ??
             getViaSpanLayers({
-              fromLayer: point.from_layer as LayerRef,
-              toLayer: point.to_layer as LayerRef,
+              fromLayer: routeViaFromLayer,
+              toLayer: routeViaToLayer,
               layerCount: subcircuit._getSubcircuitLayerCount(),
             })
           ).map((layer) => maybeFlipLayer(layer as LayerRef))

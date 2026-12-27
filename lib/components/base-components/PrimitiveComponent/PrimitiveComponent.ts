@@ -28,6 +28,7 @@ import {
   extractCalcIdentifiers,
 } from "lib/utils/evaluateCalcString"
 import { getSubcircuitPcbCalcVariables } from "lib/utils/getSubcircuitPcbCalcVariables"
+import { getViaBoardLayers } from "lib/utils/getViaSpanLayers"
 import { isFootprintFlipped } from "lib/utils/pcb/transform-footprint-insertion-direction"
 import { getResolvedPcbSx } from "lib/utils/pcbSx/get-resolved-pcb-sx"
 import type {
@@ -787,9 +788,20 @@ export abstract class PrimitiveComponent<
           componentLayer,
           originalLayer: footprint?._parsedProps.originalLayer,
         })
-    const maybeFlipLayer = (layer: LayerRef) => {
+    let layerCount = 2
+    try {
+      layerCount = this.getSubcircuit()?._getSubcircuitLayerCount?.() ?? 2
+    } catch {}
+    const maybeFlipLayer = (layer: LayerRef): LayerRef => {
       if (isFlipped) {
-        return layer === "top" ? "bottom" : "top"
+        const stack = getViaBoardLayers(layerCount)
+        const idx = stack.indexOf(layer)
+        if (idx !== -1) {
+          return stack[stack.length - 1 - idx]!
+        }
+        if (layer === "top") return "bottom"
+        if (layer === "bottom") return "top"
+        return layer
       }
       return layer
     }
