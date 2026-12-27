@@ -694,7 +694,9 @@ export class Board
     const { db } = this.root!
     if (!this.pcb_board_id) return
     if (this._hasImplicitPcbStackup) {
-      const stackup = db.pcb_stackup.getWhere({ pcb_board_id: this.pcb_board_id })
+      const stackup = db.pcb_stackup.getWhere({
+        pcb_board_id: this.pcb_board_id,
+      })
       if (stackup) db.pcb_stackup.delete(stackup.pcb_stackup_id)
       this._hasImplicitPcbStackup = false
     }
