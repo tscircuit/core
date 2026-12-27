@@ -1,6 +1,7 @@
 import { pcbNoteTextProps } from "@tscircuit/props"
 import { normalizeTextForCircuitJson } from "lib/utils/normalizeTextForCircuitJson"
 import { applyToPoint } from "transformation-matrix"
+import { resolvePcbNoteLayer } from "lib/utils/pcb/resolve-pcb-note-layer"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
 export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
@@ -37,7 +38,7 @@ export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
       text: normalizeTextForCircuitJson(props.text),
       anchor_position: anchorPosition,
       anchor_alignment: props.anchorAlignment ?? "center",
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: resolvePcbNoteLayer(this, props.layer),
       color: props.color,
     })
 

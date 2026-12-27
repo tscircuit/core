@@ -1,5 +1,6 @@
 import { pcbNotePathProps } from "@tscircuit/props"
 import { applyToPoint } from "transformation-matrix"
+import { resolvePcbNoteLayer } from "lib/utils/pcb/resolve-pcb-note-layer"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
 export class PcbNotePath extends PrimitiveComponent<typeof pcbNotePathProps> {
@@ -39,7 +40,7 @@ export class PcbNotePath extends PrimitiveComponent<typeof pcbNotePathProps> {
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       pcb_group_id: group?.pcb_group_id ?? undefined,
       route: transformedRoute,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: resolvePcbNoteLayer(this, props.layer),
       stroke_width: props.strokeWidth ?? 0.1,
       color: props.color,
     })

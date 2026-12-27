@@ -1,5 +1,6 @@
 import { pcbNoteRectProps } from "@tscircuit/props"
 import { applyToPoint } from "transformation-matrix"
+import { resolvePcbNoteLayer } from "lib/utils/pcb/resolve-pcb-note-layer"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
 export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
@@ -34,7 +35,7 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
       center,
       width: props.width,
       height: props.height,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: resolvePcbNoteLayer(this, props.layer),
       stroke_width: props.strokeWidth ?? 0.1,
       is_filled: props.isFilled ?? false,
       has_stroke: props.hasStroke ?? true,
