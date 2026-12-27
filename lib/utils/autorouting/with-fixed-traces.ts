@@ -9,11 +9,6 @@ import type {
 type PcbTraceId = SimplifiedPcbTrace["pcb_trace_id"]
 type SrjConnectionRefId = SrjConnectionName | Obstacle["connectedTo"][number]
 
-const getValidMinTraceClearance = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? value
-    : undefined
-
 const mergeMaxClearance = (
   current: number | undefined,
   next: number | undefined,
@@ -44,7 +39,7 @@ const buildClearanceByRefId = (
     ...input.connections,
     ...(referenceConnections ?? []),
   ]) {
-    const clearance = getValidMinTraceClearance(connection.minTraceClearance)
+    const clearance = connection.minTraceClearance
     if (clearance === undefined) continue
     recordRefId(connection.name, clearance)
     recordRefId(connection.source_trace_id, clearance)
@@ -60,7 +55,7 @@ const buildClearanceByRefId = (
   }
 
   for (const obstacle of input.obstacles) {
-    const clearance = getValidMinTraceClearance(obstacle.minTraceClearance)
+    const clearance = obstacle.minTraceClearance
     if (clearance === undefined) continue
     for (const connectedId of obstacle.connectedTo) {
       recordRefId(connectedId, clearance)
@@ -95,7 +90,7 @@ export function withFixedTraces(
     ...input,
     traces: input.traces.map((trace) => {
       if (!fixedTraceIds.has(trace.pcb_trace_id)) return trace
-      let resolvedClearance = getValidMinTraceClearance(trace.minTraceClearance)
+      let resolvedClearance = trace.minTraceClearance
       if (clearanceByRefId.size > 0) {
         const candidateIds: Array<SrjConnectionRefId | undefined> = [
           trace.pcb_trace_id,

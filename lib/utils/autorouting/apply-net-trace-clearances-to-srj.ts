@@ -43,8 +43,14 @@ export type NetTraceClearanceLookup = {
   sourceNetIdByViaId: Map<PcbViaId, SourceNetId>
 }
 
-const getValidMinTraceClearance = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0
+/**
+ * Refine `source_net.min_trace_clearance` once at the circuit-json input
+ * boundary; non-finite or negative values are ignored per RFC circuit-json#1019.
+ */
+const parseSourceNetMinTraceClearance = (
+  value: SourceNet["min_trace_clearance"],
+): number | undefined =>
+  value !== undefined && Number.isFinite(value) && value >= 0
     ? value
     : undefined
 
@@ -54,7 +60,8 @@ export const hasDeclaredNetTraceClearance = (
   elements.some(
     (element) =>
       element.type === "source_net" &&
-      getValidMinTraceClearance(element.min_trace_clearance) !== undefined,
+      parseSourceNetMinTraceClearance(element.min_trace_clearance) !==
+        undefined,
   )
 
 const mergeMaxClearance = (
@@ -92,7 +99,9 @@ export const buildNetTraceClearanceLookup = ({
 
   for (const element of elements) {
     if (element.type === "source_net") {
-      const clearance = getValidMinTraceClearance(element.min_trace_clearance)
+      const clearance = parseSourceNetMinTraceClearance(
+        element.min_trace_clearance,
+      )
       if (clearance === undefined) continue
 
       const existingDirect = clearanceBySourceNetId.get(element.source_net_id)
@@ -293,7 +302,7 @@ export const applyNetTraceClearancesToSrj = ({
 
   const connections = simpleRouteJson.connections.map((connection) => {
     const resolved = mergeMaxClearance(
-      getValidMinTraceClearance(connection.minTraceClearance),
+      connection.minTraceClearance,
       resolveNetTraceClearanceForIds(
         lookup,
         getConnectionCandidateIds(connection),
@@ -305,7 +314,7 @@ export const applyNetTraceClearancesToSrj = ({
 
   const obstacles = simpleRouteJson.obstacles.map((obstacle) => {
     const resolved = mergeMaxClearance(
-      getValidMinTraceClearance(obstacle.minTraceClearance),
+      obstacle.minTraceClearance,
       resolveNetTraceClearanceForIds(lookup, getObstacleCandidateIds(obstacle)),
     )
     if (resolved === undefined) return obstacle
@@ -314,7 +323,7 @@ export const applyNetTraceClearancesToSrj = ({
 
   const traces = simpleRouteJson.traces?.map((trace) => {
     const resolved = mergeMaxClearance(
-      getValidMinTraceClearance(trace.minTraceClearance),
+      trace.minTraceClearance,
       resolveNetTraceClearanceForIds(lookup, getTraceCandidateIds(trace)),
     )
     if (resolved === undefined) return trace
