@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { PcbSmtPadCircle } from "circuit-json"
+import type { Keepout } from "lib/components/primitive-components/Keepout"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("keepout inside flipped footprints flips outer layers and swaps rect dimensions on 90/270 degree rotations", async () => {
@@ -112,11 +113,15 @@ test("keepout inside flipped footprints flips outer layers and swaps rect dimens
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 
   // Verify _moveCircuitJsonElements and removePcbPrimitiveRender lifecycle
-  const keepoutPrim = circuit.selectAll("keepout")[0]!
-  const idBefore = (keepoutPrim as any).pcb_keepout_id as string
-  const centerBefore = { ...circuit.db.pcb_keepout.get(idBefore)!.center }
+  const keepoutPrim = circuit.selectAll("keepout")[0] as unknown as Keepout
+  const idBefore = keepoutPrim.pcb_keepout_id!
+  const recordBefore = circuit.db.pcb_keepout.get(idBefore)!
+  if (!("center" in recordBefore)) throw new Error("Expected centered keepout")
+  const centerBefore = { ...recordBefore.center }
   keepoutPrim._moveCircuitJsonElements({ deltaX: 2.5, deltaY: -1.25 })
-  expect(circuit.db.pcb_keepout.get(idBefore)!.center).toEqual({
+  const recordAfter = circuit.db.pcb_keepout.get(idBefore)!
+  if (!("center" in recordAfter)) throw new Error("Expected centered keepout")
+  expect(recordAfter.center).toEqual({
     x: centerBefore.x + 2.5,
     y: centerBefore.y - 1.25,
   })
