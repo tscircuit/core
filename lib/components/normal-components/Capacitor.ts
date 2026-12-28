@@ -9,8 +9,10 @@ import {
 } from "lib/utils/constants"
 import { symbols } from "schematic-symbols"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+import { isFootprinterString } from "../base-components/NormalComponent/utils/isFootprinterString"
 import { parseFootprinterDefinition } from "lib/utils/footprints/parse-footprinter-definition"
 import { resolveTwoTerminalPinMapping } from "lib/utils/footprints/resolve-two-terminal-pin-mapping"
+import type { Port } from "../primitive-components/Port"
 import { Trace } from "../primitive-components/Trace/Trace"
 import { Capacitor_getAutomaticMaxDecouplingTraceLength } from "./Capacitor_getAutomaticMaxDecouplingTraceLength"
 
@@ -96,13 +98,21 @@ export class Capacitor extends NormalComponent<
   }
 
   initPorts() {
-    // Keep electrical polarity aliases aligned with footprint terminal options.
-    if (typeof this.props.footprint === "string") {
-      const parsed = parseFootprinterDefinition(this.props.footprint)
+    const hasFootprintChild = this.children.some(
+      (child) => child.componentName === "Footprint",
+    )
+    const footprint = super.resolveFootprint()
+    const pinLabels = this._resolvePinLabels()
+    const hasPinLabels = Boolean(pinLabels)
+    const isFootprinter = Boolean(footprint && isFootprinterString(footprint))
+
+    // Keep electrical polarity aliases aligned with Footprinter terminal options.
+    if (isFootprinter) {
+      const parsed = parseFootprinterDefinition(footprint)
       const { positivePin, negativePin } = parsed
         ? resolveTwoTerminalPinMapping({
             name: this.name,
-            pinLabels: this._resolvePinLabels(),
+            pinLabels,
             explicitPositive: parsed.parameters.positivepin,
             explicitNegative: parsed.parameters.negativepin,
             positiveOption: "positivepin",
@@ -122,9 +132,105 @@ export class Capacitor extends NormalComponent<
           [`pin${negativePin}`]: ["cathode", "neg"],
         },
       })
-    } else {
-      super.initPorts()
+      return
     }
+
+    // Wait for non-Footprinter footprints (KiCad/external library or inline JSX
+    // <footprint>) to attach pads and implied pin labels before binding
+    // default polarity or schematic symbol terminals.
+    if (footprint && !hasFootprintChild && !hasPinLabels) {
+      super.initPorts({
+        pinCount: 2,
+        ignoreSymbolPorts: true,
+      })
+      return
+    }
+
+    if (!hasPinLabels) {
+      super.initPorts({
+        pinCount: 2,
+        implicitPinLabels: hasFootprintChild
+          ? {
+              pin1: ["anode", "pos"],
+              pin2: ["cathode", "neg"],
+            }
+          : undefined,
+        additionalAliases: {
+          pin1: ["anode", "pos"],
+          pin2: ["cathode", "neg"],
+        },
+      })
+      return
+    }
+
+    const { positivePin, negativePin, hasPolarityLabels } =
+      resolveTwoTerminalPinMapping({
+        name: this.name,
+        pinLabels,
+        positiveOption: "positivepin",
+        negativeOption: "negativepin",
+      })
+    if (hasPolarityLabels) {
+      const polarityAliases: Record<`pin${number}`, string[]> = {
+        [`pin${positivePin}`]: ["anode", "pos"],
+        [`pin${negativePin}`]: ["cathode", "neg"],
+      }
+      const oppositeAliases: Record<`pin${number}`, Set<string>> = {
+        [`pin${positivePin}`]: new Set(["cathode", "neg"]),
+        [`pin${negativePin}`]: new Set(["anode", "pos"]),
+      }
+      for (const child of this._getAllPortsFromChildren()) {
+        const pinNumber = child._parsedProps.pinNumber
+        if (pinNumber === undefined) continue
+        const pinKey = `pin${pinNumber}` as `pin${number}`
+        const conflicting = oppositeAliases[pinKey]
+        if (
+          conflicting &&
+          !child.source_port_id &&
+          child.originDescription?.startsWith("schematicSymbol:") &&
+          child.getNameAndAliases().some((alias) => conflicting.has(alias))
+        ) {
+          this.remove(child)
+          continue
+        }
+        const aliases = polarityAliases[pinKey]
+        if (!aliases) continue
+        const existing = child.getNameAndAliases()
+        let didAddAlias = false
+        for (const alias of aliases) {
+          if (!existing.includes(alias)) {
+            child.externallyAddedAliases.push(alias)
+            didAddAlias = true
+          }
+        }
+        if (didAddAlias && child.source_port_id) {
+          child._markDirty("SourceRender")
+        }
+      }
+      super.initPorts({
+        pinCount: 2,
+        additionalAliases: polarityAliases,
+      })
+      return
+    }
+
+    super.initPorts({ pinCount: 2 })
+  }
+
+  get pos(): Port {
+    return this.portMap.pos
+  }
+
+  get anode(): Port {
+    return this.portMap.anode
+  }
+
+  get neg(): Port {
+    return this.portMap.neg
+  }
+
+  get cathode(): Port {
+    return this.portMap.cathode
   }
 
   _getSchematicSymbolDisplayValue(): string | undefined {

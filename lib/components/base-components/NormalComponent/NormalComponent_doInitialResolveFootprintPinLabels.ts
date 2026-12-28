@@ -47,10 +47,15 @@ export function NormalComponent_doInitialResolveFootprintPinLabels(
     const labelList = Array.isArray(labels) ? labels : [labels]
 
     const existingLabels = port.getNameAndAliases()
+    let didAddAlias = false
     for (const label of labelList) {
       if (!existingLabels.includes(label)) {
         port.externallyAddedAliases.push(label)
+        didAddAlias = true
       }
+    }
+    if (didAddAlias && port.source_port_id) {
+      port._markDirty("SourceRender")
     }
   }
 }
