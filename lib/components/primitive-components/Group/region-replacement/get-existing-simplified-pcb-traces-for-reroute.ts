@@ -10,7 +10,15 @@ import { getExistingPcbTracesForReroute } from "./get-existing-pcb-traces-for-re
 export function getExistingSimplifiedPcbTracesForReroute(
   group: Group<any>,
 ): SimplifiedPcbTrace[] {
-  return getExistingPcbTracesForReroute(group).map(
-    convertPcbTraceToSimplifiedPcbTrace,
-  )
+  return getExistingPcbTracesForReroute(group).map((trace) => {
+    const simplified = convertPcbTraceToSimplifiedPcbTrace(trace)
+    const minTraceClearance = trace.source_trace_id
+      ? group.root!.db.source_trace.get(trace.source_trace_id)
+          ?.min_trace_clearance
+      : undefined
+    if (minTraceClearance !== undefined) {
+      simplified.minTraceClearance = minTraceClearance
+    }
+    return simplified
+  })
 }

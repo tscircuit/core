@@ -145,7 +145,14 @@ export function getSavedAutoroutingPhaseTracesFromPaths({
               trace: { ...trace, source_trace_id: sourceNet?.source_net_id },
               subcircuit_id: port.getSubcircuit().subcircuit_id,
             }) ?? connection.source_trace_id
-          return { ...trace, source_trace_id: sourceTraceId }
+          const minTraceClearance = sourceTraceId
+            ? db.source_trace.get(sourceTraceId)?.min_trace_clearance
+            : undefined
+          return {
+            ...trace,
+            source_trace_id: sourceTraceId,
+            ...(minTraceClearance !== undefined && { minTraceClearance }),
+          }
         },
       ),
     }
@@ -422,6 +429,9 @@ function makeSavedTrace(
     type: "pcb_trace",
     pcb_trace_id: pcbTraceId,
     connection_name: connection.name,
+    ...(connection.minTraceClearance !== undefined && {
+      minTraceClearance: connection.minTraceClearance,
+    }),
     connectsTo: [
       connection.source_trace_id,
       ...connection.pointsToConnect.map((point) => point.pointId),

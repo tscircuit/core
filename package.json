@@ -41,7 +41,7 @@
     "@tscircuit/bga-fanout-solver": "github:tscircuit/bga-fanout-solver#247c835cb8d69b65e53891dcf869731079415b39",
     "@tscircuit/bus-lanes-solver": "https://jscdn.tscircuit.com/@tscircuit/bus-lanes-solver/0.0.104.tgz",
     "@tscircuit/cableprinter": "^0.0.6",
-    "@tscircuit/capacity-autorouter": "0.0.1192",
+    "@tscircuit/capacity-autorouter": "https://npm-releases.tscircuit.com/npm-tarballs/52276527974-1/tscircuit-capacity-autorouter-0.0.1192.tgz",
     "@tscircuit/checks": "^0.0.287",
     "@tscircuit/circuit-json-util": "^0.0.135",
     "@tscircuit/common": "^0.0.20",
@@ -63,7 +63,7 @@
     "@tscircuit/miniflex": "^0.0.4",
     "@tscircuit/modelprinter": "^0.0.37",
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
-    "@tscircuit/props": "^0.0.755",
+    "@tscircuit/props": "^0.0.757",
     "@tscircuit/schematic-match-adapt": "^0.0.18",
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.254.tgz",
     "@tscircuit/solver-utils": "0.0.27",
@@ -79,7 +79,7 @@
     "bun-match-svg": "0.0.16",
     "calculate-elbow": "^0.0.12",
     "chokidar-cli": "^3.0.0",
-    "circuit-json": "0.0.574",
+    "circuit-json": "https://pkg.pr.new/circuit-json@cc9b770",
     "circuit-json-to-bom-csv": "^0.0.28",
     "circuit-json-to-bpc": "^0.0.13",
     "circuit-json-to-connectivity-map": "0.0.38",
@@ -170,9 +170,10 @@
     "@dagrejs/dagre": "^2.0.4"
   },
   "overrides": {
+    "circuit-json": "https://pkg.pr.new/circuit-json@cc9b770",
     "graphics-debug": "$graphics-debug",
     "@tscircuit/graphics-debug-3d": "https://jscdn.tscircuit.com/@tscircuit/graphics-debug-3d/0.0.1.tgz",
-    "@tscircuit/props": "^0.0.755",
+    "@tscircuit/props": "^0.0.757",
     "@tscircuit/cableprinter": "^0.0.6"
   },
   "browser": {

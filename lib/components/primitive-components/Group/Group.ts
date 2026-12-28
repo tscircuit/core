@@ -1890,7 +1890,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
               db,
               trace: {
                 ...trace,
-                source_trace_id: trace.connection_name,
+                source_trace_id: trace.source_trace_id ?? trace.connection_name,
               },
               subcircuit_id: this.subcircuit_id,
             })
@@ -2479,7 +2479,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     for (const routedTrace of routedTraces) {
       // SRJ names identify declared source connections. Copper geometry must
       // not choose the intended owner when the routed endpoint is wrong.
-      const sourceConnectionId = routedTrace.connection_name
+      const sourceConnectionId =
+        routedTrace.source_trace_id ?? routedTrace.connection_name
       const sourceOwnerId = sourceConnectionId
         ? (db.source_trace.get(sourceConnectionId)?.source_trace_id ??
           db.source_net.get(sourceConnectionId)?.source_net_id)
