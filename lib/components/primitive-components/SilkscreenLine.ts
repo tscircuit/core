@@ -46,7 +46,7 @@ export class SilkscreenLine extends PrimitiveComponent<
       y2: p2.y,
       stroke_width: props.strokeWidth ?? 0.1,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-      pcb_group_id: subcircuit?.getGroup()?.pcb_group_id ?? undefined,
+      pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
     })
 
     this.pcb_silkscreen_line_id = pcb_silkscreen_line.pcb_silkscreen_line_id
