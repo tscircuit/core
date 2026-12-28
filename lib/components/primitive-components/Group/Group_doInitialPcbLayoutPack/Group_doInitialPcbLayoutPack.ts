@@ -1,14 +1,15 @@
+import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import {
   type InputComponent,
   type InputObstacle,
   type PackInput,
   type PackOutput,
   PackSolver2,
+  type PackedComponent,
   convertCircuitJsonToPackOutput,
   convertPackOutputToPackInput,
   getGraphicsFromPackOutput,
 } from "calculate-packing"
-import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { type LayerRef, length } from "circuit-json"
 import Debug from "debug"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
@@ -16,10 +17,12 @@ import { solvePackSolverWithTimeout } from "lib/utils/packing/solvePackSolverWit
 import type { Group } from "../Group"
 import { applyComponentConstraintClusters } from "./applyComponentConstraintClusters"
 import { applyPackOutput } from "./applyPackOutput"
+import { getOutsideFixedObstaclesForBoundedPack } from "./getOutsideFixedObstaclesForBoundedPack"
 import {
   getPackComponentPcbLayer,
   getPackInputsByPcbLayer,
 } from "./getPackInputsByPcbLayer"
+import { tryPackLayerComponentsInBounds } from "./tryPackLayerComponentsInBounds"
 
 const DEFAULT_MIN_GAP = "1mm"
 const debug = Debug("Group_doInitialPcbLayoutPack")
@@ -126,6 +129,9 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
 
   const gap = pcbPackGap ?? pcbGap ?? gapProp
   const gapMm = length.parse(gap ?? DEFAULT_MIN_GAP)
+  const hasExplicitPcbPack = Boolean(
+    props.pcbPack || props.pack || props.pcbLayout?.pack,
+  )
 
   const chipMarginsMap: Record<
     string,
@@ -357,18 +363,30 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
             db,
           })
         : []
+      const outsideFixedObstacles =
+        hasExplicitPcbPack && bounds
+          ? getOutsideFixedObstaclesForBoundedPack({
+              group,
+              db,
+              bounds,
+              gapMm,
+              targetLayer,
+            })
+          : []
+      const solverObstacles = [
+        ...(layerPackInput.obstacles ?? []),
+        ...staticLayerObstacles,
+        ...fallbackCrossLayerObstacles,
+        ...crossLayerPadObstacles,
+        ...outsideFixedObstacles,
+      ]
       const solverInput = {
         ...layerPackInput,
         weightedConnections: layerPackInput.weightedConnections?.filter(
           (connection) =>
             connection.padIds.every((padId) => !collisionOnlyPadIds.has(padId)),
         ),
-        obstacles: [
-          ...(layerPackInput.obstacles ?? []),
-          ...staticLayerObstacles,
-          ...fallbackCrossLayerObstacles,
-          ...crossLayerPadObstacles,
-        ],
+        obstacles: solverObstacles,
         components: [
           ...networkReferenceComponents,
           ...layerPackInput.components.filter(
@@ -388,7 +406,14 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
 
       const pcbPackSolverTimeoutMs =
         group.root?.platform?.pcbPackSolverTimeoutMs
-      const { timedOut } = solvePackSolverWithTimeout(
+      const hasTimeout =
+        pcbPackSolverTimeoutMs !== undefined &&
+        Number.isFinite(pcbPackSolverTimeoutMs) &&
+        pcbPackSolverTimeoutMs > 0
+      const layerDeadlineMs = hasTimeout
+        ? performance.now() + pcbPackSolverTimeoutMs
+        : undefined
+      let { timedOut } = solvePackSolverWithTimeout(
         solver,
         pcbPackSolverTimeoutMs,
       )
@@ -400,20 +425,44 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
         )
       }
 
-      if (solver.failed) {
-        packingFailed = true
-        const solverErrorMessage =
-          solver.error ??
-          solver.activeSubSolver?.error ??
-          "No valid packing solution found"
-        reportPackingError(solverErrorMessage)
+      let retriedComponents: PackedComponent[] | null = null
+      if (!timedOut && solver.failed && hasExplicitPcbPack && bounds) {
+        const retryResult = tryPackLayerComponentsInBounds({
+          components: layerPackInput.components,
+          obstacles: solverObstacles,
+          bounds,
+          minGap: gapMm,
+          deadlineMs: layerDeadlineMs,
+        })
+        if (retryResult.timedOut) {
+          timedOut = true
+          packingFailed = true
+          reportPackingError(
+            `PackSolver2 timed out after ${pcbPackSolverTimeoutMs}ms`,
+          )
+        } else {
+          retriedComponents = retryResult.components
+        }
       }
 
-      packOutput.components.push(
-        ...solver.packedComponents.filter((component) =>
-          componentIdsForLayer.has(component.componentId),
-        ),
-      )
+      if (retriedComponents) {
+        packOutput.components.push(...retriedComponents)
+      } else {
+        if (!timedOut && solver.failed) {
+          packingFailed = true
+          const solverErrorMessage =
+            solver.error ??
+            solver.activeSubSolver?.error ??
+            "No valid packing solution found"
+          reportPackingError(solverErrorMessage)
+        }
+
+        packOutput.components.push(
+          ...solver.packedComponents.filter((component) =>
+            componentIdsForLayer.has(component.componentId),
+          ),
+        )
+      }
 
       if (timedOut) break
     }
