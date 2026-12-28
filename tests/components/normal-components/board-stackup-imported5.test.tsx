@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
 import { pcb_stackup, type PcbStackup } from "circuit-json"
-import { getCircuitJsonForLiveRouting } from "lib/utils/autorouting/get-circuit-json-for-live-routing"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimpleRouteJsonFromCircuitJson"
 import {
   getBoardStackupFixture,
@@ -67,7 +66,7 @@ test("an imported stackup is preserved and reassociated without duplication", as
     expect(stackups[0]!.pcb_stackup_id).not.toBe(stackup.pcb_stackup_id)
     expect(importedJson).toEqual(originalJson)
     const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
-      circuitJson: getCircuitJsonForLiveRouting(circuit),
+      db: circuit.db,
     })
     expect(simpleRouteJson.layerDepths?.inner1).toBeCloseTo(1.2576)
   }

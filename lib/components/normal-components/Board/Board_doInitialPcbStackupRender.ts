@@ -4,7 +4,6 @@ import {
 } from "@tscircuit/jlcpcb-manufacturing-specs"
 import type { PcbBoard } from "circuit-json"
 import type { Board } from "./Board"
-import { getImportedPcbStackup } from "./get-imported-pcb-stackup"
 
 export function Board_doInitialPcbStackupRender(
   board: Board,
@@ -15,8 +14,12 @@ export function Board_doInitialPcbStackupRender(
   if (!pcb_board_id || db.pcb_stackup.getWhere({ pcb_board_id })) return
 
   // Imported stackups take precedence and must use the new board ID.
-  const { circuitJson, fabricatorPreset } = board.props
-  const importedStackup = getImportedPcbStackup(circuitJson, importedPcbBoard)
+  const { circuitJson, fabricatorPreset } = board._parsedProps
+  const importedStackup = circuitJson?.find(
+    (element) =>
+      element.type === "pcb_stackup" &&
+      element.pcb_board_id === importedPcbBoard?.pcb_board_id,
+  )
   const {
     num_layers,
     thickness: boardThickness,

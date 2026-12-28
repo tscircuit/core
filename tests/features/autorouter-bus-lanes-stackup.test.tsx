@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
 import { getBusLanesInputFromSrj } from "lib/utils/autorouting/get-bus-lanes-input-from-srj"
-import { getCircuitJsonForLiveRouting } from "lib/utils/autorouting/get-circuit-json-for-live-routing"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimpleRouteJsonFromCircuitJson"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
@@ -16,9 +15,8 @@ test("the routing input locates each copper center in the board stackup", async 
     />,
   )
   await circuit.renderUntilSettled()
-  circuit.firstChild!.setProps({ width: 21 })
   const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
-    circuitJson: getCircuitJsonForLiveRouting(circuit),
+    circuitJson: circuit.getCircuitJson(),
   })
   expect(simpleRouteJson.layerDepths).toEqual({
     top: expect.closeTo(0.03274, 6),

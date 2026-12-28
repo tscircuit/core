@@ -1,7 +1,5 @@
 import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
-import { getCircuitJsonForLiveRouting } from "lib/utils/autorouting/get-circuit-json-for-live-routing"
 import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
-import { isInferredPcbStackup } from "lib/utils/autorouting/is-inferred-pcb-stackup"
 import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
@@ -889,8 +887,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
   }
 
   async _runEffectMakeHttpAutoroutingRequest() {
-    const root = this.root!
-    const { db } = root
+    const { db } = this.root!
     const debug = Debug("tscircuit:core:_runEffectMakeHttpAutoroutingRequest")
     const props = this._parsedProps as SubcircuitGroupProps
 
@@ -909,10 +906,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       return fetch(url, options)
     }
 
-    const circuitJson = getCircuitJsonForLiveRouting(root)
-    const pcbAndSourceCircuitJson = circuitJson.filter(
-      (element) =>
-        element.type.startsWith("source_") || element.type.startsWith("pcb_"),
+    // Only include source and pcb elements
+    const pcbAndSourceCircuitJson = this.root!.db.toArray().filter(
+      (element) => {
+        return (
+          element.type.startsWith("source_") || element.type.startsWith("pcb_")
+        )
+      },
     )
 
     // Copper pours render after routing, so raw Circuit JSON cannot carry
@@ -923,7 +923,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const { simpleRouteJson, connMap: desiredConnMap } =
       getSimpleRouteJsonFromCircuitJson({
         pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
-        circuitJson,
+        db,
         allowViaInPad: autorouterConfig.allowViaInPad,
         minTraceWidth: Number(props.minTraceWidth ?? 0.15),
         nominalTraceWidth:
@@ -1052,8 +1052,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
    * Run local autorouting using the CapacityMeshAutorouter
    */
   async _runLocalAutorouting() {
-    const root = this.root!
-    const { db } = root
+    const { db } = this.root!
     const props = this._parsedProps as SubcircuitGroupProps
     const debug = Debug("tscircuit:core:_runLocalAutorouting")
     debug(`[${this.getString()}] starting local autorouting`)
@@ -1192,7 +1191,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const { simpleRouteJson, connMap: desiredConnMap } =
       getSimpleRouteJsonFromCircuitJson({
         pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
-        circuitJson: getCircuitJsonForLiveRouting(root),
+        db,
         minTraceWidth,
         nominalTraceWidth,
         subcircuit_id: this.subcircuit_id,
@@ -1546,7 +1545,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         if (activeCustomBreakoutRoutingGroupId) {
           const activeGroupSimpleRouteJson = getSimpleRouteJsonFromCircuitJson({
             pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
-            circuitJson: getCircuitJsonForLiveRouting(root),
+            db,
             minTraceWidth,
             nominalTraceWidth,
             subcircuit_id: this.subcircuit_id,
@@ -2542,8 +2541,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const emittedPcbTraceIds: PcbTraceId[] = []
     if (!output_pcb_traces) return emittedPcbTraceIds
 
-    const root = this.root!
-    const { db } = root
+    const { db } = this.root!
     const testPoints = autoroutingResult.output_test_points
     if (testPoints?.length) {
       materializeRoutedTestPoints(db, testPoints, this.subcircuit_id!)
@@ -2562,10 +2560,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       : db.pcb_board.list()[0]
     const stackup =
       board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
-    const layerDepths =
-      stackup && !isInferredPcbStackup(stackup, root)
-        ? getCopperLayerDepths(stackup)
-        : undefined
+    const layerDepths = stackup && getCopperLayerDepths(stackup)
     const routedViaHoleDiameter = board?.min_via_hole_diameter ?? holeDiameter
     const routedViaPadDiameter = board?.min_via_pad_diameter ?? padDiameter
 

@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test"
-import { getCircuitJsonForLiveRouting } from "lib/utils/autorouting/get-circuit-json-for-live-routing"
-import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimpleRouteJsonFromCircuitJson"
+import type { AutoroutingStartEvent } from "lib/events"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test("routing uses the selected board's stackup on a mixed panel", async () => {
+test("routing uses matching depths for default and preset stackups on a panel", async () => {
   const { circuit } = getTestFixture()
+  const routingStarts: AutoroutingStartEvent[] = []
+  circuit.on("autorouting:start", (event) => routingStarts.push(event))
   circuit.add(
     <panel
       width={40}
@@ -13,35 +14,34 @@ test("routing uses the selected board's stackup on a mixed panel", async () => {
       col={2}
       panelizationMethod="none"
     >
-      <board name="implicit" width={10} height={10} layers={4} />
+      <board name="default" width={10} height={10} layers={4}>
+        <resistor name="R1" resistance="1k" footprint="0402" pcbX={-2} />
+        <resistor name="R2" resistance="1k" footprint="0402" pcbX={2} />
+        <trace from=".R1 > .pin1" to=".R2 > .pin1" />
+      </board>
       <board
-        name="explicit"
+        name="preset"
         width={10}
         height={10}
         layers={4}
         fabricatorPreset="jlcpcb_standard"
-      />
+      >
+        <resistor name="R1" resistance="1k" footprint="0402" pcbX={-2} />
+        <resistor name="R2" resistance="1k" footprint="0402" pcbX={2} />
+        <trace from=".R1 > .pin1" to=".R2 > .pin1" />
+      </board>
     </panel>,
   )
   await circuit.renderUntilSettled()
 
-  const [implicitBoard, explicitBoard] = circuit.db.pcb_board.list()
-  const [panel] = circuit.db.pcb_panel.list()
-  const { simpleRouteJson: implicitRouteJson } =
-    getSimpleRouteJsonFromCircuitJson({
-      circuitJson: getCircuitJsonForLiveRouting(circuit),
-      subcircuitComponent: circuit.firstChild!,
-      subcircuit_id: implicitBoard!.subcircuit_id,
-      pcb_panel_id: panel!.pcb_panel_id,
-    })
-  const { simpleRouteJson: explicitRouteJson } =
-    getSimpleRouteJsonFromCircuitJson({
-      circuitJson: getCircuitJsonForLiveRouting(circuit),
-      subcircuitComponent: circuit.firstChild!,
-      subcircuit_id: explicitBoard!.subcircuit_id,
-      pcb_panel_id: panel!.pcb_panel_id,
-    })
-
-  expect(implicitRouteJson.layerDepths).toBeUndefined()
-  expect(explicitRouteJson.layerDepths).toHaveProperty("inner1")
+  const [defaultBoard, presetBoard] = circuit.db.pcb_board.list()
+  const defaultRouteInput = routingStarts.find(
+    (event) => event.subcircuit_id === defaultBoard!.subcircuit_id,
+  )?.simpleRouteJson
+  const presetRouteInput = routingStarts.find(
+    (event) => event.subcircuit_id === presetBoard!.subcircuit_id,
+  )?.simpleRouteJson
+  expect(presetRouteInput?.layerDepths).toHaveProperty("inner1")
+  expect(defaultRouteInput?.layerDepths).toEqual(presetRouteInput?.layerDepths)
+  expect(circuit.db.pcb_trace.list()).toHaveLength(2)
 })

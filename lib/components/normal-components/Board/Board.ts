@@ -495,13 +495,14 @@ export class Board
   doInitialPcbComponentRender(): void {
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
-    const { _parsedProps: props, props: rawProps } = this
+    const { _parsedProps: props } = this
 
-    const circuitJsonElements = rawProps.circuitJson
+    const circuitJsonElements = props.circuitJson
     const pcbBoardFromCircuitJson = circuitJsonElements?.find(
       (elm) => elm.type === "pcb_board",
     )
     const viaTenting = getViaTenting(props.defaultViaTenting)
+    const rawProps = this.props
     const resolvedIsViaInPadAllowed =
       rawProps.isViaInPadAllowed ??
       pcbBoardFromCircuitJson?.is_via_in_pad_allowed
