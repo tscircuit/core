@@ -1,4 +1,4 @@
-import { test, expect } from "bun:test"
+import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const orientations = [
@@ -48,10 +48,76 @@ test("polarized capacitor schOrientation", () => {
     "capacitor_polarized_right",
     "capacitor_polarized_left",
     "capacitor_polarized_up",
-    "capacitor_polarized_up",
+    "capacitor_polarized_down",
     "capacitor_polarized_left",
     "capacitor_polarized_right",
   ])
 
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
+})
+
+test("schOrientation neg_bottom places the negative pin below the positive pin across polarized components", () => {
+  const { circuit } = getTestFixture()
+
+  circuit.add(
+    <board width="20mm" height="20mm">
+      <led name="LED1" footprint="0402" schOrientation="neg_bottom" schX={0} />
+      <diode name="D1" footprint="0402" schOrientation="neg_bottom" schX={3} />
+      <battery
+        name="BAT1"
+        capacity="1000mAh"
+        schOrientation="neg_bottom"
+        schX={6}
+      />
+      <capacitor
+        name="C1"
+        capacitance="1uF"
+        polarized
+        schOrientation="neg_bottom"
+        schX={9}
+      />
+    </board>,
+  )
+
+  circuit.render()
+
+  const expectedSymbols: Record<string, string> = {
+    LED1: "led_down",
+    D1: "diode_down",
+    BAT1: "battery_down",
+    C1: "capacitor_polarized_down",
+  }
+
+  for (const [name, expectedSymbol] of Object.entries(expectedSymbols)) {
+    const sourceComponent = circuit.db.source_component.getWhere({ name })!
+    const schematicComponent = circuit.db.schematic_component.getWhere({
+      source_component_id: sourceComponent.source_component_id,
+    })!
+    expect(schematicComponent.symbol_name).toBe(expectedSymbol)
+
+    const sourcePorts = circuit.db.source_port
+      .list()
+      .filter(
+        (port) =>
+          port.source_component_id === sourceComponent.source_component_id,
+      )
+    const posSourcePort = sourcePorts.find(
+      (port) =>
+        port.port_hints?.includes("pos") || port.port_hints?.includes("anode"),
+    )!
+    const negSourcePort = sourcePorts.find(
+      (port) =>
+        port.port_hints?.includes("neg") ||
+        port.port_hints?.includes("cathode"),
+    )!
+
+    const posSchPort = circuit.db.schematic_port.getWhere({
+      source_port_id: posSourcePort.source_port_id,
+    })!
+    const negSchPort = circuit.db.schematic_port.getWhere({
+      source_port_id: negSourcePort.source_port_id,
+    })!
+
+    expect(negSchPort.center.y).toBeLessThan(posSchPort.center.y)
+  }
 })
