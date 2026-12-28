@@ -205,11 +205,11 @@ const readCachedSupplierPartOrientationAnalysis = async ({
   | { cacheHit: true; analysis: SupplierPartOrientationAnalysis }
   | { cacheHit: false }
 > => {
-  const cachedValue =
-    await component.root?.platform?.localCacheEngine?.getItem(cacheKey)
-  if (!cachedValue) return { cacheHit: false }
-
   try {
+    const cachedValue =
+      await component.root?.platform?.localCacheEngine?.getItem(cacheKey)
+    if (!cachedValue) return { cacheHit: false }
+
     const cached = JSON.parse(
       cachedValue,
     ) as CachedSupplierPartOrientationAnalysis
@@ -246,7 +246,7 @@ const analyzeSupplierPartOrientation = async ({
   supplierPartCandidate,
 }: {
   component: NormalComponent<any, any>
-  partsEngine: PartsEngine
+  partsEngine: PartsEngine | undefined
   supplierPartCandidate: SupplierPartCandidate
 }): Promise<SupplierPartOrientationAnalysis> => {
   const cacheKey = getSupplierPartOrientationCacheKey(supplierPartCandidate)
@@ -256,13 +256,20 @@ const analyzeSupplierPartOrientation = async ({
   })
   if (cached.cacheHit) return cached.analysis
 
+  // A render can have cached supplier data without a footprint provider.
+  // On a miss, the authored orientation alone cannot identify supplier pin 1.
+  const fetchPartCircuitJson = partsEngine?.fetchPartCircuitJson
+  if (!partsEngine || !fetchPartCircuitJson) {
+    return { pin1Location: null, pin1Polarity: null }
+  }
+
   const pendingAnalyses = getPendingSupplierPartOrientationAnalyses(partsEngine)
   const existingAnalysis = pendingAnalyses.get(cacheKey)
   if (existingAnalysis) return existingAnalysis
 
   const analysis = (async () => {
     const supplierCircuitJson = await Promise.resolve(
-      fetchPartCircuitJsonWithoutDatasheet(partsEngine.fetchPartCircuitJson!, {
+      fetchPartCircuitJsonWithoutDatasheet(fetchPartCircuitJson, {
         supplierPartNumber: supplierPartCandidate.supplierPartNumber,
         platformFetch: component.root?.platform?.platformFetch,
       }),
@@ -325,11 +332,17 @@ export const NormalComponent_doInitialPartOrientationAnalysis = (
   }
 
   if (component.getInheritedProperty("bomDisabled")) return
-  if (component.getInheritedProperty("partsEngineDisabled")) return
-  const partsEngine = component.getInheritedProperty("partsEngine") as
-    | PartsEngine
-    | undefined
-  if (!partsEngine?.fetchPartCircuitJson) return
+  // Disabling the parts engine prevents live lookups. Explicitly assigned
+  // supplier numbers can still use the platform's local orientation cache.
+  const partsEngine = component.getInheritedProperty("partsEngineDisabled")
+    ? undefined
+    : (component.getInheritedProperty("partsEngine") as PartsEngine | undefined)
+  if (
+    !partsEngine?.fetchPartCircuitJson &&
+    !component.root.platform?.localCacheEngine
+  ) {
+    return
+  }
   const sourceComponent = db.source_component.get(
     component.source_component_id!,
   )
