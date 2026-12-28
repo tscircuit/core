@@ -796,6 +796,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       // - inflated subcircuits are already fully routed from circuitJson
       // - subcircuits with no traces to route never start autorouting
       if (subcircuitChild._isInflatedFromCircuitJson) continue
+      if (subcircuitChild.getInheritedProperty("routingDisabled")) continue
       if (!subcircuitChild._hasTracesToRoute()) continue
       if (
         subcircuitChild._shouldRouteAsync() &&

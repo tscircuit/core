@@ -8,6 +8,7 @@ import {
   POWER_NET_REGEX,
 } from "lib/utils/gnd-power-net-regex"
 import type { AnyCircuitElement, SourceTrace } from "circuit-json"
+import { isRoutingDisabledWithinSubcircuit } from "lib/utils/autorouting/is-routing-disabled-within-subcircuit"
 import { autoroute } from "@tscircuit/infgrid-ijump-astar"
 
 export class Net extends PrimitiveComponent<typeof netProps> {
@@ -123,7 +124,11 @@ export class Net extends PrimitiveComponent<typeof netProps> {
     const subcircuit = this.getSubcircuit()
     if (
       this.root?.pcbRoutingDisabled ||
-      subcircuit.getInheritedProperty("routingDisabled")
+      subcircuit.getInheritedProperty("routingDisabled") ||
+      isRoutingDisabledWithinSubcircuit(
+        this,
+        subcircuit as unknown as PrimitiveComponent,
+      )
     )
       return
     if (subcircuit._isInflatedFromCircuitJson) return

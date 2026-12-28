@@ -2003,7 +2003,12 @@ async function routeAm62lFixtureSrjConnections(
       // Plane-terminated PDN branches already end at their authored fanout or
       // decoupling via. This fixture's straight router is only valid for true
       // point-to-point signal connections.
-      if (srjConnection.pointsToConnect.length !== 2) return []
+      if (
+        !srjConnection.source_trace_id ||
+        srjConnection.pointsToConnect.length !== 2
+      ) {
+        return []
+      }
       return [
         {
           type: "pcb_trace",
@@ -3615,24 +3620,23 @@ export const renderAm62lLpddr4Fanout = async ({
     new Set(globalPhaseInputTraces.map((trace) => trace.pcb_trace_id)).size,
   ).toBe(globalPhaseInputTraces.length)
   const signalGlobalConnections = globalPhaseInput.connections.filter(
-    (connection) => connection.pointsToConnect.length === 2,
+    (connection) =>
+      connection.source_trace_id !== undefined &&
+      connection.pointsToConnect.length === 2,
   )
   const directPdnMembershipConnections = globalPhaseInput.connections.filter(
     (connection) => connection.pointsToConnect.length === 1,
   )
   const pdnNetConnections = globalPhaseInput.connections.filter(
-    (connection) => connection.pointsToConnect.length > 2,
+    (connection) =>
+      connection.source_trace_id === undefined &&
+      connection.pointsToConnect.length >= 2,
   )
   expect(signalGlobalConnections).toHaveLength(signalConnections.length)
-  expect(
-    signalGlobalConnections.length +
-      directPdnMembershipConnections.length +
-      pdnNetConnections.length,
-  ).toBe(globalPhaseInput.connections.length)
-  for (const connection of directPdnMembershipConnections) {
-    const sourceTrace = circuit.db.source_trace.get(connection.name)
-    expect(sourceTrace?.name).toEndWith("_PDN_MEMBERSHIP")
-  }
+  expect(directPdnMembershipConnections).toEqual([])
+  expect(signalGlobalConnections.length + pdnNetConnections.length).toBe(
+    globalPhaseInput.connections.length,
+  )
   for (const connection of pdnNetConnections) {
     expect(circuit.db.source_net.get(connection.name)).toBeDefined()
   }

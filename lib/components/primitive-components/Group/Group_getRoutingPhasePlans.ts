@@ -4,14 +4,16 @@ import type {
   AutoroutingPhaseProps,
   BreakoutProps,
 } from "@tscircuit/props"
-import type { z } from "zod"
-import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
-import { getSavedAutoroutingPhaseTraces } from "./get-saved-autorouting-phase-traces"
-import { getTracesCoveredBySavedPhase } from "./get-traces-covered-by-saved-phase"
 import { getPresetAutoroutingConfig } from "lib/utils/autorouting/getPresetAutoroutingConfig"
+import {
+  hasRoutingDisabledDescendant,
+  isRoutingDisabledWithinSubcircuit,
+  isTraceExcludedByRoutingDisabled,
+} from "lib/utils/autorouting/is-routing-disabled-within-subcircuit"
+import type { z } from "zod"
 import type { AutoroutingPhase } from "../AutoroutingPhase"
-import { getSavedFanoutTraces } from "../Breakout/get-saved-fanout-traces"
 import type { Breakout } from "../Breakout/Breakout"
+import { getSavedFanoutTraces } from "../Breakout/get-saved-fanout-traces"
 import { BreakoutPoint } from "../BreakoutPoint"
 import type { Bus } from "../Bus"
 import type { Net } from "../Net"
@@ -22,6 +24,9 @@ import type {
   RoutingPhaseDrcTolerances,
   RoutingPhasePlan,
 } from "./GroupRoutingPhasePlan"
+import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
+import { getSavedAutoroutingPhaseTraces } from "./get-saved-autorouting-phase-traces"
+import { getTracesCoveredBySavedPhase } from "./get-traces-covered-by-saved-phase"
 
 type ConnectionSelector = string
 
@@ -344,11 +349,31 @@ function getDrcTolerancesFromAutoroutingPhaseProps(
 export function Group_getRoutingPhasePlans(
   group: Group<z.ZodType>,
 ): RoutingPhasePlan[] {
-  const traces = group.selectAll("trace") as Trace[]
+  const allTraces = group.selectAll("trace") as Trace[]
+  const hasRoutingDisabled = hasRoutingDisabledDescendant(group)
+  const hasDisabledPorts =
+    hasRoutingDisabled &&
+    (group.selectAll("port") as Port[]).some((port) =>
+      isRoutingDisabledWithinSubcircuit(port, group),
+    )
+  const excludedTraces = hasRoutingDisabled
+    ? new Set(
+        allTraces.filter((trace) =>
+          isTraceExcludedByRoutingDisabled(trace, group, { hasDisabledPorts }),
+        ),
+      )
+    : new Set<Trace>()
+  const traces =
+    excludedTraces.size > 0
+      ? allTraces.filter((trace) => !excludedTraces.has(trace))
+      : allTraces
   const nets = group.selectAll("net") as Net[]
   const buses = group.selectAll("bus") as Bus[]
   const breakouts = (group.selectAll("group") as Group<z.ZodType>[]).filter(
-    (candidate): candidate is Breakout => candidate.isRoutingDirective,
+    (candidate): candidate is Breakout =>
+      candidate.isRoutingDirective &&
+      (!hasRoutingDisabled ||
+        !isRoutingDisabledWithinSubcircuit(candidate, group)),
   )
   const breakoutByTrace = new Map<Trace, Breakout>()
   const breakoutByNet = new Map<Net, Breakout>()
@@ -386,9 +411,13 @@ export function Group_getRoutingPhasePlans(
   const selectedTracesByPhaseIndex = new Map(
     Array.from(phasePropsByPhaseIndex, ([phaseIndex, phaseProps]) => [
       phaseIndex,
-      resolvePhaseConnectionTraces(
-        { group, traces, phaseProps },
-        selectionContext,
+      new Set(
+        [
+          ...resolvePhaseConnectionTraces(
+            { group, traces: allTraces, phaseProps },
+            selectionContext,
+          ),
+        ].filter((trace) => !excludedTraces.has(trace)),
       ),
     ]),
   )
@@ -448,7 +477,8 @@ export function Group_getRoutingPhasePlans(
       !defaultPhaseProps.reroute &&
       getConnectionSelectorsFromAutoroutingPhaseProps(defaultPhaseProps)
         .length === 0)
-  const hasDirectRoutingTargets = traces.length > 0 || nets.length > 0
+  const hasDirectRoutingTargets =
+    traces.length > 0 || (nets.length > 0 && excludedTraces.size === 0)
   const hasReroutePhase = Array.from(phasePropsByPhaseIndex.values()).some(
     (phaseProps) => phaseProps.reroute,
   )

@@ -21,6 +21,7 @@ type GetDifferentialPairsParams = {
   differentialPairs: DifferentialPair[]
   sourceTraces: SourceTrace[]
   subcircuitId?: SubcircuitId | null
+  excludedSourceTraceIds?: ReadonlySet<SourceTraceId>
 }
 
 type GetDifferentialPairSourceTraceOrThrowParams = {
@@ -207,6 +208,7 @@ export const getDifferentialPairsForSimpleRouteJson = ({
   differentialPairs,
   sourceTraces,
   subcircuitId,
+  excludedSourceTraceIds,
 }: GetDifferentialPairsParams): SimpleRouteDifferentialPair[] | undefined => {
   const srjDifferentialPairs: SimpleRouteDifferentialPair[] = []
   for (const differentialPair of differentialPairs) {
@@ -234,6 +236,12 @@ export const getDifferentialPairsForSimpleRouteJson = ({
       differentialPairSourceTraces,
       traceNameOrPortSelector: negativeTraceNameOrPortSelector,
     })
+    if (
+      excludedSourceTraceIds?.has(positiveSourceTrace.sourceTraceId) ||
+      excludedSourceTraceIds?.has(negativeSourceTrace.sourceTraceId)
+    ) {
+      continue
+    }
 
     const positiveSrjConnectionNamesByCohort =
       getDifferentialPairSrjConnectionNamesByCohortOrThrow({
