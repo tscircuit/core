@@ -73,7 +73,7 @@ export const mergeRoutes = (routes: PcbTrace["route"][]) => {
   // console.table(merged)
 
   // Wherever a layer changes, insert a via
-  for (let i = 1; i < merged.length - 1; i++) {
+  for (let i = 1; i < merged.length; i++) {
     const lastPoint = merged[i - 1]
     const currentPoint = merged[i]
 
