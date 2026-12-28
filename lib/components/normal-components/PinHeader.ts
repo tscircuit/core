@@ -7,6 +7,7 @@ import { NormalComponent } from "../base-components/NormalComponent/NormalCompon
 import { Port } from "../primitive-components/Port"
 import type { SourceSimplePinHeader } from "circuit-json"
 import type { BaseSymbolName } from "lib/utils/constants"
+import { parseFootprinterDefinition } from "lib/utils/footprints/parse-footprinter-definition"
 import { getSingleColumnSchematicBoxWidth } from "lib/utils/schematic/getSingleColumnSchematicBoxWidth"
 
 export class PinHeader extends NormalComponent<typeof pinHeaderProps> {
@@ -23,6 +24,23 @@ export class PinHeader extends NormalComponent<typeof pinHeaderProps> {
       zodProps: pinHeaderProps,
       shouldRenderAsSchematicBox: true,
     }
+  }
+
+  override resolveFootprint() {
+    const footprint = super.resolveFootprint()
+    const gender = this._parsedProps?.gender ?? this.props.gender
+    if (gender !== "female" || typeof footprint !== "string") {
+      return footprint
+    }
+    const parsed = parseFootprinterDefinition(footprint)
+    if (
+      parsed?.parameters.fn === "pinrow" &&
+      !parsed.parameters.female &&
+      !parsed.parameters.male
+    ) {
+      return `${parsed.definition}_female`
+    }
+    return footprint
   }
 
   _getImpliedFootprintString(): string | null {
