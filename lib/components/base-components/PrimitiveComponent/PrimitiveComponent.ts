@@ -1,15 +1,3 @@
-import {
-  PrimitiveComponent_doInitialCadExplosionCollisionCheck,
-  PrimitiveComponent_removeCadExplosionCollisionCheck,
-} from "./PrimitiveComponent_doInitialCadExplosionCollisionCheck"
-import type { Port } from "lib/components/primitive-components/Port"
-import { assertUnambiguousPhysicalPortSelection } from "lib/components/primitive-components/Port/assertUnambiguousPhysicalPortSelection"
-import { getConstructionPropsSchema } from "./get-construction-props-schema"
-import {
-  selectNetByLiteralSelector,
-  type NetSelector,
-} from "./select-net-by-literal-selector"
-import type { Net } from "lib/components/primitive-components/Net"
 import type { PcbSx } from "@tscircuit/props"
 import type { AnySourceComponent, LayerRef } from "circuit-json"
 import { type Options, selectAll, selectOne } from "css-select"
@@ -20,6 +8,9 @@ import { Renderable } from "lib/components/base-components/Renderable"
 import type { BoardI } from "lib/components/normal-components/Board/BoardI"
 import type { IGroup } from "lib/components/primitive-components/Group/IGroup"
 import type { ISubcircuit } from "lib/components/primitive-components/Group/Subcircuit/ISubcircuit"
+import type { Net } from "lib/components/primitive-components/Net"
+import type { Port } from "lib/components/primitive-components/Port"
+import { assertUnambiguousPhysicalPortSelection } from "lib/components/primitive-components/Port/assertUnambiguousPhysicalPortSelection"
 import type { ISymbol } from "lib/components/primitive-components/Symbol/ISymbol"
 import { InvalidProps } from "lib/errors/InvalidProps"
 import type { Ftype } from "lib/utils/constants"
@@ -49,11 +40,20 @@ import {
 import type { Primitive, ZodType } from "zod"
 import { z } from "zod"
 import {
+  PrimitiveComponent_doInitialCadExplosionCollisionCheck,
+  PrimitiveComponent_removeCadExplosionCollisionCheck,
+} from "./PrimitiveComponent_doInitialCadExplosionCollisionCheck"
+import {
   cssSelectPrimitiveComponentAdapter,
   cssSelectPrimitiveComponentAdapterOnlySubcircuits,
   cssSelectPrimitiveComponentAdapterWithoutSubcircuits,
 } from "./cssSelectPrimitiveComponentAdapter"
+import { getConstructionPropsSchema } from "./get-construction-props-schema"
 import { preprocessSelector } from "./preprocessSelector"
+import {
+  type NetSelector,
+  selectNetByLiteralSelector,
+} from "./select-net-by-literal-selector"
 
 const cssSelectOptionsInsideSubcircuit: Options<
   PrimitiveComponent,
@@ -845,7 +845,7 @@ export abstract class PrimitiveComponent<
       pos_right: 180,
       neg_left: 180,
       pos_top: 270,
-      neg_bottom: 90,
+      neg_bottom: 270,
       vertical: 270,
       pos_bottom: 90,
       neg_top: 90,
