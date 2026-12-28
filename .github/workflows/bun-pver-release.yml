@@ -34,17 +34,34 @@ jobs:
       - run: npm install -g pver
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: pver release
+      - name: Publish release
+        id: package-version
+        run: |
+          previous=$(jq -r .version package.json)
+          pver release
+          version=$(jq -r .version package.json)
+          # The version commit pushed by pver runs this workflow again without releasing.
+          if [[ "$version" != "$previous" ]]; then
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.TSCIRCUIT_BOT_GITHUB_TOKEN }}
-      - name: Trigger workflow dispatch in @tscircuit/eval repo
+
+      - name: Wait for the release on npm
+        if: steps.package-version.outputs.version != ''
+        uses: tscircuit/plop/.github/actions/wait-for-npm@5dd9fe3adc60c7e4e2b00ebde364aaa8c6f7ef4b
+        with:
+          version: ${{ steps.package-version.outputs.version }}
+
+      - name: Trigger Eval update
+        if: steps.package-version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.TSCIRCUIT_BOT_GITHUB_TOKEN }}
         run: |
-          curl -X POST \
-            -H "Accept: application/vnd.github.v3+json" \
-            -H "Authorization: token ${{ secrets.TSCIRCUIT_BOT_GITHUB_TOKEN }}" \
-            https://api.github.com/repos/tscircuit/eval/actions/workflows/update-tscircuit-core.yml/dispatches \
-            -d '{"ref":"main"}'
+          gh workflow run update-tscircuit-core.yml -R tscircuit/eval --ref main
+
       - name: Notify release-tracker of version update
+        if: steps.package-version.outputs.version != ''
         # Continue-on-error just in case the tracker is down
         continue-on-error: true
         run: |
