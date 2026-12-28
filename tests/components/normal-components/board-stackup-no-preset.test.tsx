@@ -26,13 +26,13 @@ test("a supported FR-4 board emits a stackup by default", async () => {
 
   const { simpleRouteJson: liveRouteJson } = getSimpleRouteJsonFromCircuitJson({
     db: circuit.db,
-    subcircuitComponent: circuit.firstChild!,
+    liveCircuit: circuit,
   })
-  expect(liveRouteJson.layerDepths).toHaveProperty("inner1")
+  expect(liveRouteJson.layerDepths).toBeUndefined()
 
   const { simpleRouteJson: exportedRouteJson } =
     getSimpleRouteJsonFromCircuitJson({
       circuitJson: structuredClone(circuitJson),
     })
-  expect(exportedRouteJson.layerDepths).toEqual(liveRouteJson.layerDepths)
+  expect(exportedRouteJson.layerDepths).toHaveProperty("inner1")
 })

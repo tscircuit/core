@@ -495,14 +495,13 @@ export class Board
   doInitialPcbComponentRender(): void {
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
-    const { _parsedProps: props } = this
+    const { _parsedProps: props, props: rawProps } = this
 
-    const circuitJsonElements = props.circuitJson
+    const circuitJsonElements = rawProps.circuitJson
     const pcbBoardFromCircuitJson = circuitJsonElements?.find(
       (elm) => elm.type === "pcb_board",
     )
     const viaTenting = getViaTenting(props.defaultViaTenting)
-    const rawProps = this.props
     const resolvedIsViaInPadAllowed =
       rawProps.isViaInPadAllowed ??
       pcbBoardFromCircuitJson?.is_via_in_pad_allowed
@@ -695,7 +694,6 @@ export class Board
       pcb_board_id: this.pcb_board_id,
     })
     if (stackup) {
-      this.root!.implicitPcbStackupIds.delete(stackup.pcb_stackup_id)
       db.pcb_stackup.delete(stackup.pcb_stackup_id)
     }
     db.pcb_board.delete(this.pcb_board_id)

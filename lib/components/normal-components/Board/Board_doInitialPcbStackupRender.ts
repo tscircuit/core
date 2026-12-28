@@ -4,22 +4,19 @@ import {
 } from "@tscircuit/jlcpcb-manufacturing-specs"
 import type { PcbBoard } from "circuit-json"
 import type { Board } from "./Board"
+import { getImportedPcbStackup } from "./get-imported-pcb-stackup"
 
 export function Board_doInitialPcbStackupRender(
   board: Board,
   importedPcbBoard: PcbBoard | undefined,
 ): void {
-  const { db, implicitPcbStackupIds } = board.root!
+  const { db } = board.root!
   const { pcb_board_id, subcircuit_id } = board
   if (!pcb_board_id || db.pcb_stackup.getWhere({ pcb_board_id })) return
 
   // Imported stackups take precedence and must use the new board ID.
-  const importedStackup = board._parsedProps.circuitJson?.find(
-    (element) =>
-      element.type === "pcb_stackup" &&
-      element.pcb_board_id === importedPcbBoard?.pcb_board_id,
-  )
-  const { fabricatorPreset } = board._parsedProps
+  const { circuitJson, fabricatorPreset } = board.props
+  const importedStackup = getImportedPcbStackup(circuitJson, importedPcbBoard)
   const {
     num_layers,
     thickness: boardThickness,
@@ -33,15 +30,12 @@ export function Board_doInitialPcbStackupRender(
       : undefined)
 
   if (stackup) {
-    const emitted = db.pcb_stackup.insert({
+    db.pcb_stackup.insert({
       pcb_board_id,
       subcircuit_id: subcircuit_id ?? undefined,
       layers: structuredClone(stackup.layers),
       plated_hole_copper_thickness: stackup.plated_hole_copper_thickness,
     })
-    if (!importedStackup && !fabricatorPreset) {
-      implicitPcbStackupIds.add(emitted.pcb_stackup_id)
-    }
     return
   }
 

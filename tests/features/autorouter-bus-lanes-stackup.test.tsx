@@ -15,8 +15,10 @@ test("the routing input locates each copper center in the board stackup", async 
     />,
   )
   await circuit.renderUntilSettled()
+  circuit.firstChild!.setProps({ width: 21 })
   const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
-    circuitJson: circuit.getCircuitJson(),
+    db: circuit.db,
+    liveCircuit: circuit,
   })
   expect(simpleRouteJson.layerDepths).toEqual({
     top: expect.closeTo(0.03274, 6),

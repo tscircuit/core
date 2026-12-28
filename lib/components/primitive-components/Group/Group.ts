@@ -1,5 +1,6 @@
 import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
 import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
+import { isInferredPcbStackup } from "lib/utils/autorouting/is-inferred-pcb-stackup"
 import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
@@ -887,7 +888,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
   }
 
   async _runEffectMakeHttpAutoroutingRequest() {
-    const { db, implicitPcbStackupIds } = this.root!
+    const root = this.root!
+    const { db } = root
     const debug = Debug("tscircuit:core:_runEffectMakeHttpAutoroutingRequest")
     const props = this._parsedProps as SubcircuitGroupProps
 
@@ -906,10 +908,10 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       return fetch(url, options)
     }
 
-    // Only include source and pcb elements
+    // Keep inferred stackups out of the raw remote routing input.
     const pcbAndSourceCircuitJson = db.toArray().filter((element) => {
       if (element.type === "pcb_stackup")
-        return !implicitPcbStackupIds.has(element.pcb_stackup_id)
+        return !isInferredPcbStackup(element, root)
       return (
         element.type.startsWith("source_") || element.type.startsWith("pcb_")
       )
@@ -924,7 +926,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       getSimpleRouteJsonFromCircuitJson({
         pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
         db,
-        excludedStackupIds: implicitPcbStackupIds,
+        liveCircuit: root,
         allowViaInPad: autorouterConfig.allowViaInPad,
         minTraceWidth: Number(props.minTraceWidth ?? 0.15),
         nominalTraceWidth:
@@ -1053,7 +1055,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
    * Run local autorouting using the CapacityMeshAutorouter
    */
   async _runLocalAutorouting() {
-    const { db, implicitPcbStackupIds } = this.root!
+    const root = this.root!
+    const { db } = root
     const props = this._parsedProps as SubcircuitGroupProps
     const debug = Debug("tscircuit:core:_runLocalAutorouting")
     debug(`[${this.getString()}] starting local autorouting`)
@@ -1193,7 +1196,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       getSimpleRouteJsonFromCircuitJson({
         pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
         db,
-        excludedStackupIds: implicitPcbStackupIds,
+        liveCircuit: root,
         minTraceWidth,
         nominalTraceWidth,
         subcircuit_id: this.subcircuit_id,
@@ -1548,7 +1551,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           const activeGroupSimpleRouteJson = getSimpleRouteJsonFromCircuitJson({
             pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
             db,
-            excludedStackupIds: implicitPcbStackupIds,
+            liveCircuit: root,
             minTraceWidth,
             nominalTraceWidth,
             subcircuit_id: this.subcircuit_id,
@@ -2544,7 +2547,8 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const emittedPcbTraceIds: PcbTraceId[] = []
     if (!output_pcb_traces) return emittedPcbTraceIds
 
-    const { db, implicitPcbStackupIds } = this.root!
+    const root = this.root!
+    const { db } = root
     const testPoints = autoroutingResult.output_test_points
     if (testPoints?.length) {
       materializeRoutedTestPoints(db, testPoints, this.subcircuit_id!)
@@ -2564,7 +2568,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const stackup =
       board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
     const layerDepths =
-      stackup && !implicitPcbStackupIds.has(stackup.pcb_stackup_id)
+      stackup && !isInferredPcbStackup(stackup, root)
         ? getCopperLayerDepths(stackup)
         : undefined
     const routedViaHoleDiameter = board?.min_via_hole_diameter ?? holeDiameter
