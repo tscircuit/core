@@ -537,7 +537,7 @@ export abstract class PrimitiveComponent<
 
     // If this is a primitive, and the parent primitive container is flipped,
     // we flip it's position
-    if (this.isPcbPrimitive) {
+    if (this._mirrorsWithFlippedFootprint()) {
       const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
 
       if (isFlipped) {
@@ -553,6 +553,16 @@ export abstract class PrimitiveComponent<
       this.parent?._computePcbGlobalTransformBeforeLayout() ?? identity(),
       this.computePcbPropsTransform(),
     )
+  }
+
+  /**
+   * Whether this component's position mirrors with its footprint when the
+   * footprint is flipped to the other side of the board. Components that are
+   * not PCB primitives but are still drawn as part of a footprint (such as
+   * stiffeners) override this.
+   */
+  _mirrorsWithFlippedFootprint(): boolean {
+    return this.isPcbPrimitive
   }
 
   private _getEnclosingFootprint(): PrimitiveComponent | null {

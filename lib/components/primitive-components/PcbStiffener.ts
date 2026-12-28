@@ -11,17 +11,23 @@ export class PcbStiffener extends PrimitiveComponent<typeof pcbStiffenerProps> {
     return { componentName: "PcbStiffener", zodProps: pcbStiffenerProps }
   }
 
+  /** A stiffener drawn in a footprint mirrors with it like the pads do. */
+  _mirrorsWithFlippedFootprint(): boolean {
+    return true
+  }
+
   doInitialPcbFlexRender(): void {
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
     const props = this._parsedProps
     const { board, transform } = getPcbFlexBoardTransform(this)
+    const { maybeFlipLayer, isFlipped } = this._getPcbPrimitiveFlippedHelpers()
     const base = {
       pcb_board_id: board.pcb_board_id,
       pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
       subcircuit_id: this.getSubcircuit().subcircuit_id ?? undefined,
       name: props.name,
-      layer: props.layer,
+      layer: maybeFlipLayer(props.layer) as "top" | "bottom",
       material: props.material,
       thickness: props.thickness,
       adhesive_thickness: props.adhesiveThickness,
@@ -31,7 +37,11 @@ export class PcbStiffener extends PrimitiveComponent<typeof pcbStiffenerProps> {
         ? {
             shape: "rect" as const,
             center: applyToPoint(transform, { x: 0, y: 0 }),
-            rotation: (decomposeTSR(transform).rotation.angle * 180) / Math.PI,
+            // Remove the footprint's reflection before reading the rotation,
+            // as PcbSoldermaskOpening does.
+            rotation:
+              (decomposeTSR(transform, false, isFlipped).rotation.angle * 180) /
+              Math.PI,
             width: props.width,
             height: props.height,
           }
