@@ -65,40 +65,18 @@ export const reversePcbTraceRoute = (
       }
     }
 
-    for (
-      let reversedIndex = 0;
-      reversedIndex < reversedRoute.length;
-      reversedIndex++
-    ) {
-      const reversedPoint = reversedRoute[reversedIndex]
-      if (reversedPoint?.route_type !== "wire") continue
-
-      const nextReversedPoint = reversedRoute[reversedIndex + 1]
-      if (
-        nextReversedPoint?.route_type === "wire" &&
-        nextReversedPoint.layer === reversedPoint.layer
-      ) {
+    // The last point of a run starts no segment. Give it the width of the
+    // copper that reaches it, since the width at the other end may not fit.
+    for (let index = 1; index < reversedRoute.length; index++) {
+      const previous = reversedRoute[index - 1]
+      const point = reversedRoute[index]
+      const next = reversedRoute[index + 1]
+      if (point.route_type !== "wire" || previous.route_type !== "wire") {
         continue
       }
-
-      let originalRunEndIndex = route.length - reversedIndex - 1
-      while (originalRunEndIndex < route.length - 1) {
-        const originalRunPoint = route[originalRunEndIndex]
-        const nextOriginalRunPoint = route[originalRunEndIndex + 1]
-        if (
-          originalRunPoint?.route_type !== "wire" ||
-          nextOriginalRunPoint?.route_type !== "wire" ||
-          originalRunPoint.layer !== nextOriginalRunPoint.layer
-        ) {
-          break
-        }
-        originalRunEndIndex++
-      }
-
-      const originalRunEnd = route[originalRunEndIndex]
-      if (originalRunEnd?.route_type === "wire") {
-        reversedPoint.width = originalRunEnd.width
-      }
+      if (previous.layer !== point.layer) continue
+      if (next?.route_type === "wire" && next.layer === point.layer) continue
+      point.width = previous.width
     }
   }
 
