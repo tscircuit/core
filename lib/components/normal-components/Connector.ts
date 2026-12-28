@@ -13,13 +13,13 @@ import { convertCircuitJsonToJstStandardCircuitJson } from "lib/utils/connectors
 import { convertCircuitJsonToUsbCStandardCircuitJson } from "lib/utils/connectors/convertCircuitJsonToUsbCStandardCircuitJson"
 import { extractCadModelFromCircuitJson } from "lib/utils/connectors/extractCadModelFromCircuitJson"
 import { STANDARD_USB_C_PIN_LABELS } from "lib/utils/connectors/usb-c-canonical-pin-definitions"
-import { fetchPartCircuitJsonWithDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
 import { createComponentsFromCircuitJson } from "lib/utils/createComponentsFromCircuitJson"
+import { fetchPartCircuitJsonWithDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
 import { inferCableInsertionCenterForComponent } from "lib/utils/pcb/infer-cable-insertion-center-for-component"
 import {
+  type PortArrangement,
   type SchematicBoxDimensions,
   getAllDimensionsForSchematicBox,
-  type PortArrangement,
 } from "lib/utils/schematic/getAllDimensionsForSchematicBox"
 import { getNumericSchPinStyle } from "lib/utils/schematic/getNumericSchPinStyle"
 import { symbols } from "schematic-symbols"
@@ -326,7 +326,7 @@ export class Connector<
     if (this._getConnectorProps().standard !== "usb_c") {
       return super._computeSchematicBoxDimensions()
     }
-    if (this.getSchematicSymbol()) return null
+    if (this.getSchematicSymbol() || this._hasCustomSymbolPorts()) return null
     if (!this.config.shouldRenderAsSchematicBox) return null
 
     const { _parsedProps: props } = this
