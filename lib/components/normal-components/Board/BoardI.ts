@@ -10,5 +10,4 @@ export interface BoardI {
   allLayers: ReadonlyArray<LayerRef>
   _getBoardCalcVariables(): Record<string, number>
   pcb_board_id?: string | null
-  _hasImplicitPcbStackup?: boolean
 }

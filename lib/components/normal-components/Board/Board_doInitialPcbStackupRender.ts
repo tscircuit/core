@@ -9,7 +9,7 @@ export function Board_doInitialPcbStackupRender(
   board: Board,
   importedPcbBoard: PcbBoard | undefined,
 ): void {
-  const { db } = board.root!
+  const { db, implicitPcbStackupIds } = board.root!
   const { pcb_board_id, subcircuit_id } = board
   if (!pcb_board_id || db.pcb_stackup.getWhere({ pcb_board_id })) return
 
@@ -33,13 +33,15 @@ export function Board_doInitialPcbStackupRender(
       : undefined)
 
   if (stackup) {
-    db.pcb_stackup.insert({
+    const emitted = db.pcb_stackup.insert({
       pcb_board_id,
       subcircuit_id: subcircuit_id ?? undefined,
       layers: structuredClone(stackup.layers),
       plated_hole_copper_thickness: stackup.plated_hole_copper_thickness,
     })
-    board._hasImplicitPcbStackup = !importedStackup && !fabricatorPreset
+    if (!importedStackup && !fabricatorPreset) {
+      implicitPcbStackupIds.add(emitted.pcb_stackup_id)
+    }
     return
   }
 

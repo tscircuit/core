@@ -111,8 +111,6 @@ export class Board
 {
   pcbFold: PcbFold | undefined
   pcb_board_id: string | null = null
-  /** The default construction keeps estimated via lengths in live routing. */
-  _hasImplicitPcbStackup = false
   source_board_id: string | null = null
   _drcChecksComplete = false
   _drcChecksInProgress = false
@@ -693,12 +691,12 @@ export class Board
   removePcbComponentRender(): void {
     const { db } = this.root!
     if (!this.pcb_board_id) return
-    if (this._hasImplicitPcbStackup) {
-      const stackup = db.pcb_stackup.getWhere({
-        pcb_board_id: this.pcb_board_id,
-      })
-      if (stackup) db.pcb_stackup.delete(stackup.pcb_stackup_id)
-      this._hasImplicitPcbStackup = false
+    const stackup = db.pcb_stackup.getWhere({
+      pcb_board_id: this.pcb_board_id,
+    })
+    if (stackup) {
+      this.root!.implicitPcbStackupIds.delete(stackup.pcb_stackup_id)
+      db.pcb_stackup.delete(stackup.pcb_stackup_id)
     }
     db.pcb_board.delete(this.pcb_board_id)
     this.pcb_board_id = null

@@ -29,6 +29,7 @@ test("routing uses the selected board's stackup on a mixed panel", async () => {
   const { simpleRouteJson: implicitRouteJson } =
     getSimpleRouteJsonFromCircuitJson({
       db: circuit.db,
+      excludedStackupIds: circuit.implicitPcbStackupIds,
       subcircuitComponent: circuit.firstChild!,
       subcircuit_id: implicitBoard!.subcircuit_id,
       pcb_panel_id: panel!.pcb_panel_id,
@@ -36,6 +37,7 @@ test("routing uses the selected board's stackup on a mixed panel", async () => {
   const { simpleRouteJson: explicitRouteJson } =
     getSimpleRouteJsonFromCircuitJson({
       db: circuit.db,
+      excludedStackupIds: circuit.implicitPcbStackupIds,
       subcircuitComponent: circuit.firstChild!,
       subcircuit_id: explicitBoard!.subcircuit_id,
       pcb_panel_id: panel!.pcb_panel_id,

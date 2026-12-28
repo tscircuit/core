@@ -7,6 +7,7 @@ import type {
   PcbBoard,
   PcbPanel,
   PcbPort,
+  PcbStackup,
   PcbTraceHint,
   PcbVia,
   SourcePort,
@@ -130,6 +131,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   routingPcbGroupId,
   pcb_panel_id,
   fanoutPourNetMap,
+  excludedStackupIds,
   ignoreExistingTopLevelPcbRouteState = false,
 }: {
   db?: CircuitJsonUtilObjects
@@ -147,10 +149,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   minBoardEdgeClearance?: number
   minViaHoleDiameter?: number
   minViaPadDiameter?: number
-  subcircuitComponent?: Pick<ISubcircuit, "selectAll"> &
-    Partial<Pick<ISubcircuit, "root">> & {
-      pcb_group_id?: PcbGroupId | null
-    }
+  subcircuitComponent?: Pick<ISubcircuit, "selectAll"> & {
+    pcb_group_id?: PcbGroupId | null
+  }
   /** Manufacturing panel boundary for inter-board routing. */
   pcb_panel_id?: PcbPanel["pcb_panel_id"]
   /**
@@ -163,6 +164,8 @@ export const getSimpleRouteJsonFromCircuitJson = ({
    * are mapped here become internal plane-terminated buses in SRJ.
    */
   fanoutPourNetMap?: FanoutPourNetMap
+  /** Use estimated via lengths for these stackups during routing. */
+  excludedStackupIds?: ReadonlySet<PcbStackup["pcb_stackup_id"]>
   /**
    * Excludes existing root-level PCB route state from a fresh routing problem.
    * Routed child-subcircuit traces and vias remain fixed routing geometry.
@@ -241,7 +244,10 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   const stackup =
     board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
-  const layerDepths = getCopperLayerDepths(stackup, subcircuitComponent?.root)
+  const layerDepths =
+    stackup && !excludedStackupIds?.has(stackup.pcb_stackup_id)
+      ? getCopperLayerDepths(stackup)
+      : undefined
   db = su(subcircuitElements)
   const getPortSelector = (sourcePort: SourcePort | null | undefined) => {
     if (!sourcePort?.source_component_id) return undefined
