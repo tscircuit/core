@@ -47,7 +47,7 @@ export interface TscircuitElements {
   keepout: Props.PcbKeepoutProps
   hole: Props.HoleProps
   port: Props.PortProps
-  group: Props.GroupProps
+  group: Props.GroupProps & { routingDisabled?: boolean }
   netlabel: Props.NetLabelProps
   opamp: Props.OpAmpProps
   cadmodel: Exclude<Props.CadModelPropsInput, null | string>

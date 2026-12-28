@@ -1,4 +1,3 @@
-import { getCopperLayerDepths } from "./getCopperLayerDepths"
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { su } from "@tscircuit/circuit-json-util"
 import type {
@@ -16,9 +15,11 @@ import {
   ConnectivityMap,
   getFullConnectivityMapFromCircuitJson,
 } from "circuit-json-to-connectivity-map"
+import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
 import { Bus } from "lib/components/primitive-components/Bus"
 import { DifferentialPair } from "lib/components/primitive-components/DifferentialPair"
 import type { ISubcircuit } from "lib/components/primitive-components/Group/Subcircuit/ISubcircuit"
+import type { Port } from "lib/components/primitive-components/Port"
 import type { Trace } from "lib/components/primitive-components/Trace/Trace"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { findFloatingCopper } from "../copper-pour-connectivity/find-floating-copper"
@@ -38,10 +39,16 @@ import {
   getBusesForSimpleRouteJson,
   getPlaneTerminatedSourceTraceLayers,
 } from "./getBusesForSimpleRouteJson"
+import { getCopperLayerDepths } from "./getCopperLayerDepths"
 import { getDifferentialPairSourceTraceIds } from "./getDifferentialPairSourceTraceIds"
 import { getDifferentialPairsForSimpleRouteJson } from "./getDifferentialPairsForSimpleRouteJson"
 import { getPreservedRoutedSubcircuitTraces } from "./getPreservedRoutedSubcircuitTraces"
 import { getUnbrokenCopperPourObstacles } from "./getUnbrokenCopperPourObstacles"
+import {
+  hasRoutingDisabledDescendant,
+  isRoutingDisabledWithinSubcircuit,
+  isTraceExcludedByRoutingDisabled,
+} from "./is-routing-disabled-within-subcircuit"
 import { reduceNetConnectionPointsForDifferentialPairPaths } from "./reduceNetConnectionPointsForDifferentialPairPaths"
 
 /**
@@ -580,8 +587,32 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   // For cross-boundary traces, add breakout points as additional
   // waypoints so the autorouter routes through the boundary.
   const sourceTraces = db.source_trace.list()
-  const differentialPairs: DifferentialPair[] =
+  const subcircuitRoot = subcircuitComponent as unknown as
+    | PrimitiveComponent
+    | undefined
+  const hasRoutingDisabled = hasRoutingDisabledDescendant(subcircuitRoot)
+  const routingDisabledSourcePortIds = new Set<string>()
+  const routingDisabledSourceTraceIds = new Set<
+    SourceTrace["source_trace_id"]
+  >()
+  if (hasRoutingDisabled) {
+    for (const port of subcircuitComponent?.selectAll<Port>("port") ?? []) {
+      if (
+        port.source_port_id &&
+        isRoutingDisabledWithinSubcircuit(port, subcircuitRoot)
+      ) {
+        routingDisabledSourcePortIds.add(port.source_port_id)
+      }
+    }
+  }
+  const hasDisabledPorts = routingDisabledSourcePortIds.size > 0
+  const differentialPairs: DifferentialPair[] = (
     subcircuitComponent?.selectAll<DifferentialPair>("differentialpair") ?? []
+  ).filter(
+    (dp) =>
+      !hasRoutingDisabled ||
+      !isRoutingDisabledWithinSubcircuit(dp, subcircuitRoot),
+  )
   const differentialPairSourceTraceIds = getDifferentialPairSourceTraceIds({
     differentialPairs,
     sourceTraces,
@@ -592,6 +623,15 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   for (const trace of subcircuitComponent?.selectAll<Trace>("trace") ?? []) {
     const sourceTraceId = trace.source_trace_id
     if (!sourceTraceId) continue
+    if (
+      hasRoutingDisabled &&
+      isTraceExcludedByRoutingDisabled(trace, subcircuitRoot, {
+        hasDisabledPorts,
+      })
+    ) {
+      routingDisabledSourceTraceIds.add(sourceTraceId)
+      continue
+    }
     if (trace._exposesSubcircuitConnection) {
       exposedBridgeSourceTraceIds.add(sourceTraceId)
     }
@@ -609,7 +649,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     NonNullable<SimpleRouteConnection["path"]>
   >()
   for (const sourceTrace of sourceTraces) {
-    const portCount = sourceTrace.connected_source_port_ids.length
+    if (routingDisabledSourceTraceIds.has(sourceTrace.source_trace_id)) continue
+    const enabledPortIds = sourceTrace.connected_source_port_ids.filter(
+      (sourcePortId) => !routingDisabledSourcePortIds.has(sourcePortId),
+    )
+    const portCount = enabledPortIds.length
     const hasWidthOnPair =
       portCount === 2 && sourceTrace.min_trace_thickness !== undefined
     const hasOrderedChain =
@@ -618,15 +662,13 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     if (!hasWidthOnPair && !hasOrderedChain) continue
     // The path lists ports only. A `net.X` entry attaches the chain to that
     // net through the net connection; it is not a position in the chain.
-    const path = sourceTrace.connected_source_port_ids.flatMap(
-      (source_port_id) => {
-        const port = db.pcb_port.getWhere({ source_port_id })
-        if (!port || port.x === undefined || port.y === undefined) return []
-        return [getPcbPortRoutePoint(port).pointId]
-      },
-    )
+    const path = enabledPortIds.flatMap((source_port_id) => {
+      const port = db.pcb_port.getWhere({ source_port_id })
+      if (!port || port.x === undefined || port.y === undefined) return []
+      return [getPcbPortRoutePoint(port).pointId]
+    })
     if (
-      path.length === sourceTrace.connected_source_port_ids.length &&
+      path.length === enabledPortIds.length &&
       new Set(path).size === path.length
     ) {
       orderedPathsBySourceTraceId.set(sourceTrace.source_trace_id, path)
@@ -654,8 +696,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     // Emitting plane terminations too would duplicate them without a source pad.
     sourceTraces: sourceTraces.filter(
       (sourceTrace) =>
-        !sourceTrace.connected_source_port_ids.some((sourcePortId) =>
-          sourcePortIdToBreakoutPoint.has(sourcePortId),
+        !routingDisabledSourceTraceIds.has(sourceTrace.source_trace_id) &&
+        !sourceTrace.connected_source_port_ids.some(
+          (sourcePortId) =>
+            sourcePortIdToBreakoutPoint.has(sourcePortId) ||
+            routingDisabledSourcePortIds.has(sourcePortId),
         ),
     ),
     subcircuitId: subcircuit_id,
@@ -663,7 +708,8 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const directTraceConnections = sourceTraces
     .filter(
       (trace) =>
-        !sourceTraceIdsAlreadyPreservedAsSrjTraces.has(trace.source_trace_id),
+        !sourceTraceIdsAlreadyPreservedAsSrjTraces.has(trace.source_trace_id) &&
+        !routingDisabledSourceTraceIds.has(trace.source_trace_id),
     )
     .filter(
       (trace) =>
@@ -679,6 +725,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     )
     .map((trace) => {
       const connectedPcbPorts = trace.connected_source_port_ids
+        .filter(
+          (sourcePortId) => !routingDisabledSourcePortIds.has(sourcePortId),
+        )
         .map((sourcePortId) =>
           db.pcb_port.getWhere({ source_port_id: sourcePortId }),
         )
@@ -821,7 +870,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const sourceTracesEligibleForNetConnections = db.source_trace
     .list()
     .filter(
-      (trace) => !planeTerminatedSourceTraceLayers.has(trace.source_trace_id),
+      (trace) =>
+        !routingDisabledSourceTraceIds.has(trace.source_trace_id) &&
+        !planeTerminatedSourceTraceLayers.has(trace.source_trace_id),
     )
     .filter(
       (trace) =>
@@ -908,7 +959,11 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     for (const st of connectedSourceTraces) {
       const pcb_ports = db.pcb_port
         .list()
-        .filter((p) => st.connected_source_port_ids.includes(p.source_port_id))
+        .filter(
+          (p) =>
+            st.connected_source_port_ids.includes(p.source_port_id) &&
+            !routingDisabledSourcePortIds.has(p.source_port_id),
+        )
 
       for (const p of pcb_ports) {
         const routePoint = getPcbPortRoutePoint(p)
@@ -942,6 +997,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       if (
         (trace.max_length === undefined && trace.max_via_count === undefined) ||
         trace.connected_source_port_ids.length !== 1 ||
+        routingDisabledSourcePortIds.has(trace.connected_source_port_ids[0]!) ||
         !trace.connected_source_net_ids.length ||
         sourceTraceIdsAlreadyPreservedAsSrjTraces.has(trace.source_trace_id)
       )
@@ -974,6 +1030,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   for (const bp of breakoutPoints) {
     const bpSourcePortId = (bp as any).source_port_id as string | undefined
+    if (bpSourcePortId && routingDisabledSourcePortIds.has(bpSourcePortId)) {
+      continue
+    }
     const pt = {
       x: bp.x,
       y: bp.y,
@@ -1152,7 +1211,20 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     connections: allConns,
   })
 
-  const buses: Bus[] = subcircuitComponent?.selectAll<Bus>("bus") ?? []
+  const buses: Bus[] = (
+    subcircuitComponent?.selectAll<Bus>("bus") ?? []
+  ).filter(
+    (bus) =>
+      !hasRoutingDisabled ||
+      !isRoutingDisabledWithinSubcircuit(bus, subcircuitRoot),
+  )
+  const preservedOrDisabledSourceTraceIds =
+    routingDisabledSourceTraceIds.size > 0
+      ? new Set([
+          ...sourceTraceIdsAlreadyPreservedAsSrjTraces,
+          ...routingDisabledSourceTraceIds,
+        ])
+      : sourceTraceIdsAlreadyPreservedAsSrjTraces
 
   const srjDifferentialPairs: SimpleRouteDifferentialPair[] | undefined =
     getDifferentialPairsForSimpleRouteJson({
@@ -1160,6 +1232,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       differentialPairs,
       sourceTraces: db.source_trace.list(),
       subcircuitId: subcircuit_id,
+      excludedSourceTraceIds: routingDisabledSourceTraceIds,
     })
 
   const srjBuses = getBusesForSimpleRouteJson({
@@ -1168,7 +1241,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     sourceTraces: db.source_trace.list(),
     subcircuitId: subcircuit_id,
     planeTerminatedSourceTraceLayers,
-    preservedSourceTraceIds: sourceTraceIdsAlreadyPreservedAsSrjTraces,
+    preservedSourceTraceIds: preservedOrDisabledSourceTraceIds,
   })
 
   if (subcircuit_id) {

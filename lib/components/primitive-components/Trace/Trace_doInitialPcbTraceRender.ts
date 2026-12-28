@@ -11,6 +11,11 @@ import {
   getCircuitJsonPcbTraceRoute,
 } from "lib/utils/autorouting/get-circuit-json-pcb-trace-route"
 import { mergeRoutes } from "lib/utils/autorouting/mergeRoutes"
+import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
+import {
+  isRoutingDisabledWithinSubcircuit,
+  isTraceExcludedByRoutingDisabled,
+} from "lib/utils/autorouting/is-routing-disabled-within-subcircuit"
 import { shouldSkipAutoroutingBecauseOfPlacementErrors } from "lib/utils/autorouting/should-skip-autorouting-because-of-placement-errors"
 import { shouldSkipAutoroutingBecauseOfTraceLengthViolations } from "lib/utils/autorouting/should-skip-autorouting-because-of-trace-length-violations"
 import { getClosest } from "lib/utils/getClosest"
@@ -86,7 +91,12 @@ export function Trace_doInitialPcbTraceRender(trace: Trace) {
 
   if (
     trace.root?.pcbRoutingDisabled ||
-    subcircuit.getInheritedProperty("routingDisabled")
+    subcircuit.getInheritedProperty("routingDisabled") ||
+    trace.getInheritedProperty("routingDisabled") ||
+    isTraceExcludedByRoutingDisabled(
+      trace,
+      subcircuit as unknown as PrimitiveComponent,
+    )
   ) {
     return
   }
@@ -142,8 +152,13 @@ export function Trace_doInitialPcbTraceRender(trace: Trace) {
   try {
     const connectedPorts = trace._findConnectedPorts()
     allPortsFound = connectedPorts.allPortsFound
-    ports = connectedPorts.ports ?? []
-    portsWithSelectors = connectedPorts.portsWithSelectors ?? []
+    const subcircuitRoot = subcircuit as unknown as PrimitiveComponent
+    ports = (connectedPorts.ports ?? []).filter(
+      (port) => !isRoutingDisabledWithinSubcircuit(port, subcircuitRoot),
+    )
+    portsWithSelectors = (connectedPorts.portsWithSelectors ?? []).filter(
+      ({ port }) => !isRoutingDisabledWithinSubcircuit(port, subcircuitRoot),
+    )
   } catch (error) {
     if (error instanceof TraceConnectionError) {
       db.source_trace_not_connected_error.insert({
