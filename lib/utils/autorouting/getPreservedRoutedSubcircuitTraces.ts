@@ -123,10 +123,14 @@ export const getPreservedRoutedSubcircuitTraces = ({
     .map((trace) => {
       const preservedTrace = trace as PreservedTrace
       const connectionName = getPreservedTraceConnectionName(preservedTrace)
+      const minTraceClearance = trace.source_trace_id
+        ? scopedDb.source_trace.get(trace.source_trace_id)?.min_trace_clearance
+        : undefined
       return {
         type: "pcb_trace" as const,
         pcb_trace_id: trace.pcb_trace_id,
         source_trace_id: trace.source_trace_id,
+        ...(minTraceClearance !== undefined && { minTraceClearance }),
         connection_name: connectionName,
         connectsTo: getPhysicalConnectionIdsForPreservedTrace(preservedTrace),
         route: getSimpleRouteForPreservedTrace(preservedTrace),

@@ -300,6 +300,15 @@ export class Trace
           this._traceConnectionHash,
     )
     if (existingTrace) {
+      if (
+        props.minTraceClearance !== undefined &&
+        (existingTrace.min_trace_clearance === undefined ||
+          props.minTraceClearance > existingTrace.min_trace_clearance)
+      ) {
+        db.source_trace.update(existingTrace.source_trace_id, {
+          min_trace_clearance: props.minTraceClearance,
+        })
+      }
       this.source_trace_id = existingTrace.source_trace_id
       return
     }
@@ -321,6 +330,9 @@ export class Trace
           { db },
         ),
       max_via_count: props.maxViaCount,
+      ...(props.minTraceClearance !== undefined && {
+        min_trace_clearance: props.minTraceClearance,
+      }),
       display_name: props.displayName ?? displayName,
       min_trace_thickness: this._getExplicitTraceThickness(),
     })

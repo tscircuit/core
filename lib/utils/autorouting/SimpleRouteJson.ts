@@ -97,6 +97,8 @@ export type SimpleRouteConnection = {
   maxLength?: number
   /** Maximum number of vias on this connection. */
   maxViaCount?: number
+  /** Minimum edge gap in mm to copper of other nets on shared layers. */
+  minTraceClearance?: number
   nominalTraceWidth?: number
   /** @deprecated Use `nominalTraceWidth` instead. */
   width?: number

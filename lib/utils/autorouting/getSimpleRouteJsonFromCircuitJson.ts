@@ -610,12 +610,14 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   >()
   for (const sourceTrace of sourceTraces) {
     const portCount = sourceTrace.connected_source_port_ids.length
-    const hasWidthOnPair =
-      portCount === 2 && sourceTrace.min_trace_thickness !== undefined
+    const hasConstrainedPair =
+      portCount === 2 &&
+      (sourceTrace.min_trace_thickness !== undefined ||
+        (sourceTrace.min_trace_clearance ?? 0) > 0)
     const hasOrderedChain =
       portCount > 2 &&
       writtenPathSourceTraceIds.has(sourceTrace.source_trace_id)
-    if (!hasWidthOnPair && !hasOrderedChain) continue
+    if (!hasConstrainedPair && !hasOrderedChain) continue
     // The path lists ports only. A `net.X` entry attaches the chain to that
     // net through the net connection; it is not a position in the chain.
     const path = sourceTrace.connected_source_port_ids.flatMap(
@@ -711,7 +713,8 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       if (
         traceHints.length &&
         path?.length === 2 &&
-        trace.min_trace_thickness !== undefined
+        (trace.min_trace_thickness !== undefined ||
+          (trace.min_trace_clearance ?? 0) > 0)
       ) {
         // Follow each pad's escape hints outwards, then enter the destination
         // in reverse order. Otherwise the direct edge would bypass the hints.
@@ -742,6 +745,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           sharedConnMap.getNetConnectedToId(trace.source_trace_id) ??
           "",
         source_trace_id: trace.source_trace_id,
+        ...(trace.min_trace_clearance !== undefined && {
+          minTraceClearance: trace.min_trace_clearance,
+        }),
         ...(trace.max_length !== undefined && { maxLength: trace.max_length }),
         ...(trace.max_via_count !== undefined && {
           maxViaCount: trace.max_via_count,
@@ -940,7 +946,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
     for (const trace of connectedSourceTraces) {
       if (
-        (trace.max_length === undefined && trace.max_via_count === undefined) ||
+        (trace.max_length === undefined &&
+          trace.max_via_count === undefined &&
+          trace.min_trace_clearance === undefined) ||
         trace.connected_source_port_ids.length !== 1 ||
         !trace.connected_source_net_ids.length ||
         sourceTraceIdsAlreadyPreservedAsSrjTraces.has(trace.source_trace_id)
@@ -958,6 +966,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         pointsToConnect: [terminal],
         nominalTraceWidth: connection.nominalTraceWidth,
         width: connection.width,
+        ...(trace.min_trace_clearance !== undefined && {
+          minTraceClearance: trace.min_trace_clearance,
+        }),
         ...(trace.max_length !== undefined && { maxLength: trace.max_length }),
         ...(trace.max_via_count !== undefined && {
           maxViaCount: trace.max_via_count,
