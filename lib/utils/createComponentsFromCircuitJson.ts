@@ -624,6 +624,8 @@ export const createComponentsFromCircuitJson = (
           pcbX: elm.x,
           pcbY: elm.y,
           diameter: elm.hole_diameter,
+          coveredWithSolderMask: elm.is_covered_with_solder_mask,
+          solderMaskMargin: elm.soldermask_margin,
         }),
       )
     } else if (elm.type === "pcb_hole" && elm.hole_shape === "rect") {
@@ -634,6 +636,8 @@ export const createComponentsFromCircuitJson = (
           shape: "rect",
           width: elm.hole_width,
           height: elm.hole_height,
+          coveredWithSolderMask: elm.is_covered_with_solder_mask,
+          solderMaskMargin: elm.soldermask_margin,
         }),
       )
     } else if (elm.type === "pcb_hole" && elm.hole_shape === "pill") {
@@ -644,6 +648,8 @@ export const createComponentsFromCircuitJson = (
           shape: "pill",
           width: elm.hole_width,
           height: elm.hole_height,
+          coveredWithSolderMask: elm.is_covered_with_solder_mask,
+          solderMaskMargin: elm.soldermask_margin,
         }),
       )
     } else if (elm.type === "pcb_hole" && elm.hole_shape === "oval") {
@@ -654,6 +660,8 @@ export const createComponentsFromCircuitJson = (
           shape: "oval",
           width: elm.hole_width,
           height: elm.hole_height,
+          coveredWithSolderMask: elm.is_covered_with_solder_mask,
+          solderMaskMargin: elm.soldermask_margin,
         }),
       )
     } else if (elm.type === "pcb_hole" && elm.hole_shape === "rotated_pill") {
@@ -665,6 +673,8 @@ export const createComponentsFromCircuitJson = (
           width: elm.hole_width,
           height: elm.hole_height,
           pcbRotation: elm.ccw_rotation,
+          coveredWithSolderMask: elm.is_covered_with_solder_mask,
+          solderMaskMargin: elm.soldermask_margin,
         }),
       )
     } else if (elm.type === "pcb_cutout") {
