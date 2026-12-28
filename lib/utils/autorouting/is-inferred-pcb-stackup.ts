@@ -5,18 +5,16 @@ import { getImportedPcbStackup } from "lib/components/normal-components/Board/ge
 
 export function isInferredPcbStackup(
   stackup: PcbStackup,
-  liveCircuit?: Pick<IsolatedCircuit, "children"> | null,
+  root: Pick<IsolatedCircuit, "children">,
 ): boolean {
-  return (
-    liveCircuit?.children.some((child) => {
-      if (child.componentName !== "Board") {
-        return isInferredPcbStackup(stackup, child)
-      }
+  return root.children.some((child) => {
+    if (child.componentName !== "Board") {
+      return isInferredPcbStackup(stackup, child)
+    }
 
-      const board = child as Board
-      if (board.pcb_board_id !== stackup.pcb_board_id) return false
-      const { fabricatorPreset, circuitJson } = board.props
-      return !fabricatorPreset && !getImportedPcbStackup(circuitJson)
-    }) ?? false
-  )
+    const board = child as Board
+    if (board.pcb_board_id !== stackup.pcb_board_id) return false
+    const { fabricatorPreset, circuitJson } = board.props
+    return !fabricatorPreset && !getImportedPcbStackup(circuitJson)
+  })
 }

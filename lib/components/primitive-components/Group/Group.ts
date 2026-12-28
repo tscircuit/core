@@ -1,4 +1,5 @@
 import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
+import { getCircuitJsonForLiveRouting } from "lib/utils/autorouting/get-circuit-json-for-live-routing"
 import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
 import { isInferredPcbStackup } from "lib/utils/autorouting/is-inferred-pcb-stackup"
 import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
@@ -908,14 +909,11 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
       return fetch(url, options)
     }
 
-    // Keep inferred stackups out of the raw remote routing input.
-    const pcbAndSourceCircuitJson = db.toArray().filter((element) => {
-      if (element.type === "pcb_stackup")
-        return !isInferredPcbStackup(element, root)
-      return (
-        element.type.startsWith("source_") || element.type.startsWith("pcb_")
-      )
-    })
+    const circuitJson = getCircuitJsonForLiveRouting(root)
+    const pcbAndSourceCircuitJson = circuitJson.filter(
+      (element) =>
+        element.type.startsWith("source_") || element.type.startsWith("pcb_"),
+    )
 
     // Copper pours render after routing, so raw Circuit JSON cannot carry
     // unbroken-plane intent yet. Build SRJ from the live component tree so
@@ -925,8 +923,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const { simpleRouteJson, connMap: desiredConnMap } =
       getSimpleRouteJsonFromCircuitJson({
         pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
-        db,
-        liveCircuit: root,
+        circuitJson,
         allowViaInPad: autorouterConfig.allowViaInPad,
         minTraceWidth: Number(props.minTraceWidth ?? 0.15),
         nominalTraceWidth:
@@ -1195,8 +1192,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const { simpleRouteJson, connMap: desiredConnMap } =
       getSimpleRouteJsonFromCircuitJson({
         pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
-        db,
-        liveCircuit: root,
+        circuitJson: getCircuitJsonForLiveRouting(root),
         minTraceWidth,
         nominalTraceWidth,
         subcircuit_id: this.subcircuit_id,
@@ -1550,8 +1546,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         if (activeCustomBreakoutRoutingGroupId) {
           const activeGroupSimpleRouteJson = getSimpleRouteJsonFromCircuitJson({
             pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
-            db,
-            liveCircuit: root,
+            circuitJson: getCircuitJsonForLiveRouting(root),
             minTraceWidth,
             nominalTraceWidth,
             subcircuit_id: this.subcircuit_id,

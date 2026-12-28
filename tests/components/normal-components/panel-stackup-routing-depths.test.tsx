@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { getCircuitJsonForLiveRouting } from "lib/utils/autorouting/get-circuit-json-for-live-routing"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimpleRouteJsonFromCircuitJson"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
@@ -28,16 +29,14 @@ test("routing uses the selected board's stackup on a mixed panel", async () => {
   const [panel] = circuit.db.pcb_panel.list()
   const { simpleRouteJson: implicitRouteJson } =
     getSimpleRouteJsonFromCircuitJson({
-      db: circuit.db,
-      liveCircuit: circuit,
+      circuitJson: getCircuitJsonForLiveRouting(circuit),
       subcircuitComponent: circuit.firstChild!,
       subcircuit_id: implicitBoard!.subcircuit_id,
       pcb_panel_id: panel!.pcb_panel_id,
     })
   const { simpleRouteJson: explicitRouteJson } =
     getSimpleRouteJsonFromCircuitJson({
-      db: circuit.db,
-      liveCircuit: circuit,
+      circuitJson: getCircuitJsonForLiveRouting(circuit),
       subcircuitComponent: circuit.firstChild!,
       subcircuit_id: explicitBoard!.subcircuit_id,
       pcb_panel_id: panel!.pcb_panel_id,

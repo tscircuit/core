@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { jlc04161h3313Stackup } from "@tscircuit/jlcpcb-manufacturing-specs"
+import { getCircuitJsonForLiveRouting } from "lib/utils/autorouting/get-circuit-json-for-live-routing"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimpleRouteJsonFromCircuitJson"
 import {
   getBoardStackupFixture,
@@ -24,8 +25,7 @@ test("an imported FR-4 board resolves its construction without a preset", async 
     },
   ])
   const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
-    db: circuit.db,
-    liveCircuit: circuit,
+    circuitJson: getCircuitJsonForLiveRouting(circuit),
   })
   expect(simpleRouteJson.layerDepths).toBeUndefined()
 })
