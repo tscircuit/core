@@ -120,7 +120,7 @@ export class PcbSoldermaskOpening extends PrimitiveComponent<
     )
   }
 
-  doRemovePcbPrimitiveRender(): void {
+  removePcbPrimitiveRender(): void {
     if (!this.pcb_soldermask_opening_id) return
     this.root!.db.pcb_soldermask_opening.delete(this.pcb_soldermask_opening_id)
     this.pcb_soldermask_opening_id = null

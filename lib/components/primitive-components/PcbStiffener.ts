@@ -47,7 +47,7 @@ export class PcbStiffener extends PrimitiveComponent<typeof pcbStiffenerProps> {
     }).pcb_stiffener_id
   }
 
-  doRemovePcbFlexRender(): void {
+  removePcbFlexRender(): void {
     if (!this.pcb_stiffener_id) return
     this.root!.db.pcb_stiffener.delete(this.pcb_stiffener_id)
     this.pcb_stiffener_id = null
