@@ -39,12 +39,16 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
       ? { pcb_component_id: pcbComponentId }
       : {}
     const pcbGroupId = this.getGroup()?.pcb_group_id ?? undefined
+    const { maybeFlipLayer, isFlipped } = this._getPcbPrimitiveFlippedHelpers()
     const position = this._getGlobalPcbPositionBeforeLayout()
     const decomposedMat = decomposeTSR(
       this._computePcbGlobalTransformBeforeLayout(),
+      false,
+      isFlipped,
     )
-    const isRotated90 =
-      Math.abs(decomposedMat.rotation.angle * (180 / Math.PI) - 90) % 180 < 0.01
+    const angleDeg = (decomposedMat.rotation.angle * 180) / Math.PI
+    const normalizedMod180 = ((angleDeg % 180) + 180) % 180
+    const isRotated90 = Math.abs(normalizedMod180 - 90) < 0.01
     let layers = props.layers
     if (!layers && props.layer) {
       layers = [props.layer]
@@ -52,6 +56,13 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
     if (!layers) {
       layers = ["top"]
     }
+    layers = Array.from(
+      new Set(
+        layers.map((layer) =>
+          layer === "top" || layer === "bottom" ? maybeFlipLayer(layer) : layer,
+        ),
+      ),
+    )
     const excludedPcbComponentIds = this.getExcludedPcbComponentIds()
     const pcbKeepoutExclusionProps =
       excludedPcbComponentIds.length > 0
@@ -124,5 +135,36 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
       return { width: props.width, height: props.height }
     }
     return { width: 0, height: 0 }
+  }
+
+  _moveCircuitJsonElements({
+    deltaX,
+    deltaY,
+  }: { deltaX: number; deltaY: number }): void {
+    if (this.root?.pcbDisabled || !this.pcb_keepout_id) return
+    const { db } = this.root!
+    const keepout = db.pcb_keepout.get(this.pcb_keepout_id)
+    if (!keepout) return
+    if ("center" in keepout) {
+      db.pcb_keepout.update(this.pcb_keepout_id, {
+        center: {
+          x: keepout.center.x + deltaX,
+          y: keepout.center.y + deltaY,
+        },
+      })
+    } else if ("outline" in keepout) {
+      db.pcb_keepout.update(this.pcb_keepout_id, {
+        outline: keepout.outline.map((point) => ({
+          x: point.x + deltaX,
+          y: point.y + deltaY,
+        })),
+      })
+    }
+  }
+
+  removePcbPrimitiveRender(): void {
+    if (!this.pcb_keepout_id) return
+    this.root!.db.pcb_keepout.delete(this.pcb_keepout_id)
+    this.pcb_keepout_id = null
   }
 }
