@@ -122,6 +122,24 @@ function tokenize(expr: string, units: Record<string, number>): Token[] {
         }
       }
 
+      // Optional scientific notation exponent (e.g. "1e-3", "2.5E+2", "1e3mm")
+      if (i < expr.length && (expr[i] === "e" || expr[i] === "E")) {
+        let expEnd = i + 1
+        if (
+          expEnd < expr.length &&
+          (expr[expEnd] === "+" || expr[expEnd] === "-")
+        ) {
+          expEnd++
+        }
+        const expDigitsStart = expEnd
+        while (expEnd < expr.length && isDigit(expr[expEnd])) {
+          expEnd++
+        }
+        if (expEnd > expDigitsStart) {
+          i = expEnd
+        }
+      }
+
       const numberText = expr.slice(start, i)
       let num = Number(numberText)
       if (Number.isNaN(num)) {
