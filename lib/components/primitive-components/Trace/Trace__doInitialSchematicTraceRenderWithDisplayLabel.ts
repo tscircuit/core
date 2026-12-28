@@ -6,6 +6,7 @@ export function Trace__doInitialSchematicTraceRenderWithDisplayLabel(
   trace: Trace,
 ): void {
   if (trace.root?.schematicDisabled) return
+  if (trace.root?.schematicTraceRoutingDisabled) return
   const { db } = trace.root!
   const { _parsedProps: props, parent } = trace
 
