@@ -247,6 +247,13 @@ export abstract class PrimitiveComponent<
   }
 
   _getPcbRotationBeforeLayout(): number | null {
+    const parsedPcbRotation = (this._parsedProps as any)?.pcbRotation
+    if (
+      typeof parsedPcbRotation === "number" &&
+      Number.isFinite(parsedPcbRotation)
+    ) {
+      return parsedPcbRotation
+    }
     const { pcbRotation } = this.props as any
     if (typeof pcbRotation === "string") {
       return parseFloat(pcbRotation)
