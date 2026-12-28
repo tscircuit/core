@@ -52,6 +52,13 @@ export class Keepout extends PrimitiveComponent<typeof pcbKeepoutProps> {
     if (!layers) {
       layers = ["top"]
     }
+    // Footprint keepouts change side with their component, like its pads.
+    // Only surface layers swap: maybeFlipLayer would turn an inner layer into
+    // "top", so inner layers are left as written.
+    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
+    layers = layers.map((layer) =>
+      layer === "top" || layer === "bottom" ? maybeFlipLayer(layer) : layer,
+    )
     const excludedPcbComponentIds = this.getExcludedPcbComponentIds()
     const pcbKeepoutExclusionProps =
       excludedPcbComponentIds.length > 0
