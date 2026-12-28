@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
-import type { Port } from "lib/components/primitive-components/Port"
 import type { RootCircuit } from "lib/RootCircuit"
+import type { Port } from "lib/components/primitive-components/Port"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 function getSourcePortName(circuit: RootCircuit, selector: string) {
@@ -8,7 +8,7 @@ function getSourcePortName(circuit: RootCircuit, selector: string) {
   return circuit.db.source_port.get(port.source_port_id!)!.name
 }
 
-test("opamp supply pins move and vanish from the schematic when wired with traces", () => {
+test("opamp supply wired with traces keeps identical pin numbers and renders supply ports on schematic", () => {
   const { circuit } = getTestFixture({ platform: { pcbDisabled: true } })
 
   circuit.add(
@@ -45,15 +45,35 @@ test("opamp supply pins move and vanish from the schematic when wired with trace
 
   circuit.render()
 
-  // Same aliases, different pin numbers (and footprint pads)
-  expect(getSourcePortName(circuit, ".U_CONNECTIONS > .output")).toBe("pin4")
-  expect(getSourcePortName(circuit, ".U_TRACES > .output")).toBe("pin3")
-  expect(getSourcePortName(circuit, ".U_CONNECTIONS > .positive_supply")).toBe(
-    "pin5",
-  )
-  expect(getSourcePortName(circuit, ".U_TRACES > .positive_supply")).toBe(
-    "pin4",
-  )
+  // Both wiring styles resolve aliases to identical pin numbers
+  for (const [alias, expectedPin] of [
+    ["non_inverting_input", "pin1"],
+    ["inverting_input", "pin2"],
+    ["negative_supply", "pin3"],
+    ["output", "pin4"],
+    ["positive_supply", "pin5"],
+  ] as const) {
+    expect(getSourcePortName(circuit, `.U_CONNECTIONS > .${alias}`)).toBe(
+      expectedPin,
+    )
+    expect(getSourcePortName(circuit, `.U_TRACES > .${alias}`)).toBe(
+      expectedPin,
+    )
+  }
+
+  // Both components render the powered op-amp symbol with all 5 schematic ports
+  for (const name of ["U_CONNECTIONS", "U_TRACES"]) {
+    const sourceComp = circuit.db.source_component.getWhere({ name })!
+    const schComp = circuit.db.schematic_component.getWhere({
+      source_component_id: sourceComp.source_component_id,
+    })!
+    expect(schComp.symbol_name).toBe("opamp_with_power_right")
+    expect(
+      circuit.db.schematic_port.list({
+        schematic_component_id: schComp.schematic_component_id,
+      }),
+    ).toHaveLength(5)
+  }
 
   expect(circuit).toMatchSchematicSnapshot(import.meta.path)
 })
