@@ -48,7 +48,7 @@
     "@tscircuit/copper-pour-solver": "^0.0.74",
     "@tscircuit/create-fdm-enclosure": "0.0.6",
     "@tscircuit/dogbone-solver": "https://jscdn.tscircuit.com/@tscircuit/dogbone-solver/0.0.4.tgz",
-    "@tscircuit/fanout-solver": "github:tscircuit/fanout-solver#6a70a2cb1ce8859520d75465b24e4f9a668cc8d2",
+    "@tscircuit/fanout-solver": "github:tscircuit/fanout-solver#d697b4808474a4e812fdee95bed574405bd13294",
     "@tscircuit/flex-utils": "https://jscdn.tscircuit.com/@tscircuit/flex-utils/0.0.8.tgz",
     "@tscircuit/footprinter": "^0.0.451",
     "@tscircuit/image-utils": "^0.0.8",
@@ -167,8 +167,7 @@
     "jscad-fiber": "^0.0.93",
     "poppygl": "0.0.38",
     "@jscad/modeling": "^2.13.0",
-    "@dagrejs/dagre": "^2.0.4",
-    "@tscircuit/fanout-solver": "github:tscircuit/fanout-solver#d697b4808474a4e812fdee95bed574405bd13294"
+    "@dagrejs/dagre": "^2.0.4"
   },
   "overrides": {
     "graphics-debug": "$graphics-debug",
