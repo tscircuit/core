@@ -8,6 +8,7 @@ import type {
   SimpleRouteConnection,
   SimpleRouteJson,
 } from "lib/utils/autorouting/SimpleRouteJson"
+import { getSrjPointLayers } from "lib/utils/autorouting/compare-srj-points"
 import { getAutoroutedViaLayers } from "lib/utils/getViaSpanLayers"
 import { getRoutePointEndpoint } from "lib/utils/pcb-trace-route-point-utils"
 import type { SavedPcbTracePath } from "./get-saved-pcb-trace-path-transform"
@@ -66,9 +67,9 @@ export function getSavedPhaseRouteContacts(
       point,
       x: point.x,
       y: point.y,
-      layers: (point.pcb_port_id && getPcbPort(point.pcb_port_id)?.layers) || [
-        point.layer,
-      ],
+      layers:
+        (point.pcb_port_id && getPcbPort(point.pcb_port_id)?.layers) ||
+        getSrjPointLayers(point),
     })),
   )
   const contacts = getSavedRouteContacts(routes, terminals, input)

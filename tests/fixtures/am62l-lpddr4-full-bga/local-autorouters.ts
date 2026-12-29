@@ -7,6 +7,7 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
+import { getSingleLayerTerminalsSrjOrThrow } from "lib/utils/autorouting/getSingleLayerTerminalsSrjOrThrow"
 import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
 
 const solveFixedTargetBgaFanout = async (
@@ -43,7 +44,9 @@ const solveFixedTargetBgaFanout = async (
     }
   }
 
-  const solver = new FixedTargetBgaFanoutSolver(solverInput)
+  const solver = new FixedTargetBgaFanoutSolver(
+    getSingleLayerTerminalsSrjOrThrow(solverInput, "BGA fanout"),
+  )
   solver.solve()
   if (solver.failed || !solver.solved) {
     throw new Error(solver.error ?? "Fixed-target BGA fanout failed")
@@ -140,12 +143,12 @@ const solveCapacityChannel = async (
     const terminalLayers = new Set(
       connection.pointsToConnect.map((point) => point.layer),
     )
-    if (terminalLayers.size !== 1) {
+    const [terminalLayer] = terminalLayers
+    if (terminalLayers.size !== 1 || terminalLayer === undefined) {
       throw new Error(
         `Capacity channel routing requires one preassigned terminal layer for ${connection.name}`,
       )
     }
-    const [terminalLayer] = terminalLayers
     const outputTrace = routed[0] as SimplifiedPcbTrace
     if (outputTrace.route.some((point) => point.route_type !== "wire")) {
       throw new Error(

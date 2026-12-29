@@ -8,8 +8,9 @@ import {
 import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
-  SingleLayerConnectionPoint,
+  SimpleRoutePoint,
 } from "lib/utils/autorouting/SimpleRouteJson"
+import { getSrjPointLayers } from "lib/utils/autorouting/compare-srj-points"
 import type { Port } from "../Port"
 import type { IGroup } from "./IGroup"
 import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
@@ -32,7 +33,7 @@ type PcbPortId = PcbPort["pcb_port_id"]
 
 const touches = (
   point: SavedPcbTracePath["route"][number],
-  terminal: SingleLayerConnectionPoint,
+  terminal: SimpleRoutePoint,
   end = false,
 ) => {
   let side: "start" | "end" = "start"
@@ -40,7 +41,7 @@ const touches = (
   const endpoint = getRoutePointEndpoint(point, side)
   return (
     Math.hypot(endpoint.x - terminal.x, endpoint.y - terminal.y) < 1e-4 &&
-    endpoint.layer === terminal.layer
+    getSrjPointLayers(terminal).includes(endpoint.layer)
   )
 }
 
@@ -98,7 +99,7 @@ export function getAutoroutingPhasePcbTracePaths({
     })
     const toSavedPath = (
       route: SavedPcbTracePath["route"],
-      terminal: SingleLayerConnectionPoint,
+      terminal: SimpleRoutePoint,
       port: Port,
     ) => {
       const selector = terminal.port_selector ?? port.getPortSelector()
@@ -148,7 +149,7 @@ export function getAutoroutingPhasePcbTracePaths({
       terminals.filter((terminal) => touches(route[0]!, terminal)),
       terminals.filter((terminal) => touches(route.at(-1)!, terminal, true)),
     ])
-    const degreeByTerminal = new Map<SingleLayerConnectionPoint, number>()
+    const degreeByTerminal = new Map<SimpleRoutePoint, number>()
     for (const routeEndpoints of endpoints) {
       for (const terminal of new Set(routeEndpoints.flat())) {
         degreeByTerminal.set(

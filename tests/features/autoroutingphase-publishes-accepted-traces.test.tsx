@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test"
 import { Group } from "lib/components/primitive-components/Group/Group"
 import type { SimplifiedPcbTrace } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("accepted phase traces render while the next routing phase is pending", async () => {
@@ -27,7 +30,7 @@ test("accepted phase traces render while the next routing phase is pending", asy
           x: point.x,
           y: point.y,
           width: 0.15,
-          layer: point.layer,
+          layer: fixedTestPoint(point).layer,
         })),
       }),
     )

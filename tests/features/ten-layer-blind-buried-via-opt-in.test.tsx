@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test"
 import type { LayerRef } from "circuit-json"
 import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("allowBlindAndBuriedVias preserves logical autorouted via spans", async () => {
@@ -18,7 +21,7 @@ test("allowBlindAndBuriedVias preserves logical autorouted via spans", async () 
         algorithmFn: createBasicAutorouter(async (simpleRouteJson) => {
           autorouterInput = simpleRouteJson
           const connection = simpleRouteJson.connections[0]
-          const [start, end] = connection.pointsToConnect
+          const [start, end] = connection.pointsToConnect.map(fixedTestPoint)
           const width =
             connection.nominalTraceWidth ?? simpleRouteJson.minTraceWidth
           const leftViaX = start.x + 1

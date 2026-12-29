@@ -40,4 +40,22 @@ test("SRJ endpoint comparison prefers point identity and otherwise matches posit
   expect(
     srjPointsReferToSameEndpoint(sharedPointId, samePositionDifferentLayer),
   ).toBe(false)
+
+  const plated = { x: 0, y: 0, layers: ["top", "bottom"] }
+  expect(srjPointsReferToSameEndpoint(plated, samePositionDifferentLayer)).toBe(
+    true,
+  )
+  expect(
+    srjPointsReferToSameEndpoint(plated, {
+      x: 0,
+      y: 0,
+      layers: ["inner1", "inner2"],
+    }),
+  ).toBe(false)
+  expect(
+    srjPointsReferToSameEndpoint(
+      { ...plated, pointId: "other" },
+      sharedPointId,
+    ),
+  ).toBe(false)
 })

@@ -4,7 +4,10 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 function routeWithVia({
@@ -15,7 +18,7 @@ function routeWithVia({
   reroute: boolean
 }): SimplifiedPcbTrace[] {
   return simpleRouteJson.connections.map((connection) => {
-    const [start, end] = connection.pointsToConnect
+    const [start, end] = connection.pointsToConnect.map(fixedTestPoint)
     const viaX = (start.x + end.x) / 2 + (reroute ? 1 : 0)
     return {
       type: "pcb_trace",

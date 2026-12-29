@@ -1,4 +1,7 @@
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { expect, test } from "bun:test"
 import os from "node:os"
 import type { AutoroutingEndEvent, AutoroutingStartEvent } from "lib/events"
@@ -40,7 +43,7 @@ test.skipIf(!process.env.BENCHMARK_PCB_TRACE_PATHS)(
                           route_type: "wire",
                           x: point.x,
                           y: point.y,
-                          layer: point.layer,
+                          layer: fixedTestPoint(point).layer,
                           width: 0.2,
                         })),
                       })),

@@ -53,7 +53,9 @@ export function supportsSharedPlane(input: SimpleRouteJson): boolean {
         c.externallyConnectedPointIds?.length ||
         c.maxViaCount !== undefined ||
         c.maxLength !== undefined ||
-        c.pointsToConnect.some((p) => !p.pcb_port_id || p.terminalVia),
+        c.pointsToConnect.some(
+          (p) => !p.pcb_port_id || ("terminalVia" in p && p.terminalVia),
+        ),
     )
   )
     return false

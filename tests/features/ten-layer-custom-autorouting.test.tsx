@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test"
 import type { LayerRef } from "circuit-json"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("Core keeps an inner8 logical route on physical through-all vias", async () => {
@@ -28,7 +31,7 @@ test("Core keeps an inner8 logical route on physical through-all vias", async ()
         algorithmFn: createBasicAutorouter(async (simpleRouteJson) => {
           autorouterLayerCount = simpleRouteJson.layerCount
           const connection = simpleRouteJson.connections[0]
-          const [start, end] = connection.pointsToConnect
+          const [start, end] = connection.pointsToConnect.map(fixedTestPoint)
           const width =
             connection.nominalTraceWidth ?? simpleRouteJson.minTraceWidth
           const leftViaX = start.x + 1

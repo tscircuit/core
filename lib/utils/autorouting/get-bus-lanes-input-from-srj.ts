@@ -68,7 +68,15 @@ export function getBusLanesInputFromSrj(input: SimpleRouteJson): BusLanesInput {
     }
     flushFragment()
   }
-  const routingInput = { ...input, traces }
+  // The bus solver's Terminal requires a primary layer even when it also
+  // accepts a list of accessible layers. Keep that convention local to it.
+  const connections = input.connections.map((connection) => ({
+    ...connection,
+    pointsToConnect: connection.pointsToConnect.map((point) =>
+      point.layers ? { ...point, layer: point.layers[0] } : point,
+    ),
+  }))
+  const routingInput = { ...input, connections, traces }
   return {
     ...routingInput,
     ...(!input.layerDepths && { estimatedViaLength: DEFAULT_VIA_LENGTH }),

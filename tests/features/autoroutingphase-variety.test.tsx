@@ -3,7 +3,10 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("autoroutingphase supports net phases nested groups and configured phase autorouters", async () => {
@@ -42,7 +45,7 @@ test("autoroutingphase supports net phases nested groups and configured phase au
             x: point.x,
             y: point.y,
             width: connection.nominalTraceWidth ?? 0.15,
-            layer: point.layer,
+            layer: fixedTestPoint(point).layer,
           })),
         }),
       )

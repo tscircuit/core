@@ -3,7 +3,10 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("autoroutingphase algorithmFn routes matching phases and overrides nested callbacks", async () => {
@@ -38,7 +41,7 @@ test("autoroutingphase algorithmFn routes matching phases and overrides nested c
               x: point.x,
               y: point.y,
               width: connection.nominalTraceWidth ?? 0.15,
-              layer: point.layer,
+              layer: fixedTestPoint(point).layer,
             })),
           }),
         )

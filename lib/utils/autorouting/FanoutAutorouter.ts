@@ -25,9 +25,10 @@ import type {
   SimpleRouteBounds,
   SimpleRouteBus,
   SimpleRouteJson,
-  SingleLayerConnectionPoint,
+  SimpleRoutePoint,
   SimplifiedPcbTrace,
 } from "./SimpleRouteJson"
+import { getSrjPointLayers } from "./compare-srj-points"
 import { getFanoutSharedBoundary } from "./get-fanout-shared-boundary"
 import { getFanoutSpaceErrorMessage } from "./get-fanout-space-error-message"
 
@@ -210,12 +211,13 @@ const getLocalFanoutDirection = (
 
 const getSourceComponentIdForPoint = (
   input: SimpleRouteJson,
-  point: SingleLayerConnectionPoint,
+  point: SimpleRoutePoint,
 ): string | undefined => {
+  const layers = getSrjPointLayers(point)
   const matchingObstacle = input.obstacles.find(
     (obstacle) =>
       obstacle.componentId &&
-      obstacle.layers.includes(point.layer) &&
+      obstacle.layers.some((layer) => layers.includes(layer)) &&
       ((point.pointId && obstacle.connectedTo.includes(point.pointId)) ||
         (point.x >= obstacle.center.x - obstacle.width / 2 &&
           point.x <= obstacle.center.x + obstacle.width / 2 &&
@@ -235,10 +237,7 @@ const inferPlaneBusDirection = (
   bus: SimpleRouteBus,
 ): FanoutDirection | undefined => {
   const connectionNames = new Set(bus.connectionNames)
-  const sourcePointsByComponentId = new Map<
-    string,
-    SingleLayerConnectionPoint[]
-  >()
+  const sourcePointsByComponentId = new Map<string, SimpleRoutePoint[]>()
   for (const connection of input.connections) {
     if (!connectionNames.has(connection.name)) continue
     for (const point of connection.pointsToConnect) {

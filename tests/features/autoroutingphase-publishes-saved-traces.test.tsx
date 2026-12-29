@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test"
 import type { SimplifiedPcbTrace } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("synchronous saved phases publish after the initiating render", async () => {
@@ -67,7 +70,7 @@ test("synchronous saved phases publish after the initiating render", async () =>
               connection_name: connection.source_trace_id ?? connection.name,
               route: connection.pointsToConnect.map((point) => ({
                 route_type: "wire",
-                ...point,
+                ...fixedTestPoint(point),
                 width: 0.15,
               })),
             }),

@@ -2,11 +2,12 @@ import type {
   SimpleRouteConnection,
   SimpleRouteJson,
   SimplifiedPcbTrace,
-  SingleLayerConnectionPoint,
+  SimpleRoutePoint,
   SrjConnectionName,
 } from "./SimpleRouteJson"
+import { getSrjPointLayers } from "./compare-srj-points"
 
-type PathTerminal = SingleLayerConnectionPoint & { pointId: string }
+type PathTerminal = SimpleRoutePoint & { pointId: string }
 type WireRoutePoint = Extract<
   SimplifiedPcbTrace["route"][number],
   { route_type: "wire" }
@@ -28,7 +29,7 @@ function getTerminalsJoinedByTrace(
     const terminal = path.pointsToConnect.find(
       (point): point is PathTerminal =>
         point.pointId !== undefined &&
-        point.layer === end.layer &&
+        getSrjPointLayers(point).includes(end.layer) &&
         Math.hypot(point.x - end.x, point.y - end.y) <=
           TERMINAL_POSITION_TOLERANCE_MM,
     )

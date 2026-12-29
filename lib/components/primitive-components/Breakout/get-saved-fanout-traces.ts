@@ -3,6 +3,7 @@ import {
   getSavedTraceViaContactWidths,
 } from "lib/utils/autorouting/resolve-saved-trace-route-widths"
 import { getViaBoardLayers } from "lib/utils/getViaSpanLayers"
+import { getSrjPointLayers } from "lib/utils/autorouting/compare-srj-points"
 import { getSrjThroughObstacleFromPcb } from "lib/utils/autorouting/getPreservedRoutedSubcircuitTraces"
 import {
   getRoutePointEndpoint,
@@ -99,7 +100,7 @@ export function getSavedFanoutTraces(
             !endpoints.some(
               (endpoint) =>
                 Math.hypot(point.x - endpoint.x, point.y - endpoint.y) < 1e-4 &&
-                point.layer === endpoint.layer,
+                getSrjPointLayers(point).includes(endpoint.layer),
             ),
         )
       )

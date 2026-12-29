@@ -3,7 +3,10 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("autoroutingphase can reroute middle components with a zigzag route", async () => {
@@ -25,7 +28,7 @@ test("autoroutingphase can reroute middle components with a zigzag route", async
               x: point.x,
               y: point.y,
               width: connection.nominalTraceWidth ?? 0.15,
-              layer: point.layer,
+              layer: fixedTestPoint(point).layer,
             })),
           }
         },

@@ -6,8 +6,20 @@ import type {
 } from "../../lib/utils/autorouting/GenericLocalAutorouter"
 import type {
   SimpleRouteJson,
+  SimpleRoutePoint,
   SimplifiedPcbTrace,
+  SingleLayerConnectionPoint,
 } from "../../lib/utils/autorouting/SimpleRouteJson"
+
+/** Straight-wire fixtures use the top face of a plated test point. */
+export function fixedTestPoint(
+  point: SimpleRoutePoint,
+): SingleLayerConnectionPoint {
+  if (!point.layers) return point
+  const { layers, ...terminal } = point
+  if (!layers.includes("top")) throw new Error("Expected access on top")
+  return { ...terminal, layer: "top" }
+}
 
 /**
  * Creates a basic autorouter for testing purposes
