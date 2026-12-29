@@ -383,6 +383,7 @@ export const createComponentsFromCircuitJson = (
           width: elm.width,
           portHints: resolvedPortHints,
           rectBorderRadius: elm.rect_border_radius,
+          cornerRadius: elm.corner_radius,
           noSolderPaste,
           coveredWithSolderMask: elm.is_covered_with_solder_mask,
           solderMaskMargin: elm.soldermask_margin,
