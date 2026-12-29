@@ -163,8 +163,8 @@ export const getSimpleRouteJsonFromCircuitJson = ({
    */
   fanoutPourNetMap?: FanoutPourNetMap
   /**
-   * Excludes existing root-level PCB route state from a fresh routing problem.
-   * Routed child-subcircuit traces and vias remain fixed routing geometry.
+   * Excludes unscoped PCB routes, vias and filled pours from fresh routing.
+   * Subcircuit copper and fixed footprint bridges remain in the problem.
    */
   ignoreExistingTopLevelPcbRouteState?: boolean
 }): { simpleRouteJson: SimpleRouteJson; connMap: ConnectivityMap } => {
@@ -219,11 +219,24 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       ? { ...element, subcircuit_id: inheritedSubcircuitId }
       : element
   })
-  const subcircuitElements = scopedElements.filter(
-    (e) =>
-      !subcircuit_id ||
-      ("subcircuit_id" in e && relevantSubcircuitIds!.has(e.subcircuit_id!)),
-  )
+  const subcircuitElements = scopedElements.filter((element) => {
+    if (relevantSubcircuitIds) {
+      return (
+        "subcircuit_id" in element &&
+        relevantSubcircuitIds.has(element.subcircuit_id!)
+      )
+    }
+    // Discard root routes before building either the connectivity map or
+    // physical copper groups. Footprint bridges are obstacles, not routes.
+    if (!ignoreExistingTopLevelPcbRouteState) return true
+    if (element.type === "pcb_trace" && !element.subcircuit_id) {
+      return Boolean(element.pcb_component_id && !element.source_trace_id)
+    }
+    if (element.type === "pcb_via" || element.type === "pcb_copper_pour") {
+      return Boolean(element.subcircuit_id)
+    }
+    return true
+  })
 
   let board: PcbBoard | undefined | null = null
   let subcircuitIsBoard = false
@@ -339,12 +352,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       ...db.pcb_trace.list().filter((trace) => !trace.source_trace_id),
       ...db.pcb_via
         .list()
-        .filter(
-          (via) =>
-            (!ignoreExistingTopLevelPcbRouteState ||
-              Boolean(via.subcircuit_id)) &&
-            !isPcbViaRepresentedByPreservedSrjTrace(via),
-        ),
+        .filter((via) => !isPcbViaRepresentedByPreservedSrjTrace(via)),
       ...db.pcb_keepout.list(),
       ...db.pcb_cutout.list(),
     ].filter(
@@ -1117,11 +1125,6 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       return (
         !element.source_trace_id ||
         preservedSrjTraceByPcbTraceId.has(element.pcb_trace_id)
-      )
-    }
-    if (element.type === "pcb_via") {
-      return (
-        !ignoreExistingTopLevelPcbRouteState || Boolean(element.subcircuit_id)
       )
     }
     return true
