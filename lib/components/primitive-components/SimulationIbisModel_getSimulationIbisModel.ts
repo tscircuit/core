@@ -20,6 +20,12 @@ export function SimulationIbisModel_getSimulationIbisModel(
   declaration: SimulationIbisModel,
 ): SimulationIbisModelInput {
   const props = declaration._parsedProps
+  let projectRelativePath = props.ibisModelUrl
+  if (projectRelativePath.startsWith("./")) {
+    projectRelativePath = projectRelativePath.slice(2)
+  } else if (projectRelativePath.startsWith("/")) {
+    projectRelativePath = projectRelativePath.slice(1)
+  }
   const chips = declaration
     .getSubcircuit()
     .selectAll<NormalComponent>(props.componentRef)
@@ -93,7 +99,11 @@ export function SimulationIbisModel_getSimulationIbisModel(
   return {
     type: "simulation_ibis_model",
     source_component_id: chip.source_component_id!,
-    ibis_model_asset: props.ibisModelAsset,
+    ibis_model_asset: {
+      project_relative_path: projectRelativePath,
+      url: projectRelativePath,
+      mimetype: "text/plain",
+    },
     ibis_component_name: props.ibisComponentName,
     ibis_pin_name_to_model_name: props.ibisPinNameToModelName,
     ibis_pin_name_to_source_port_id: pinMap,

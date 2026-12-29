@@ -9,7 +9,7 @@ import {
   getGraphicsFromPackOutput,
 } from "calculate-packing"
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
-import { type LayerRef, type PcbComponent, length } from "circuit-json"
+import { type LayerRef, length } from "circuit-json"
 import Debug from "debug"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
 import { solvePackSolverWithTimeout } from "lib/utils/packing/solvePackSolverWithTimeout"
@@ -132,8 +132,8 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
     { left: number; right: number; top: number; bottom: number }
   > = {}
 
-  // Collect pcb_component_ids that should be treated as static by the packer
-  // Only collect from DIRECT children, not all descendants
+  // Collect the ids of components and groups that should be treated as static
+  // by the packer. Only collect from DIRECT children, not all descendants
   const staticPcbComponentIds = new Set<string>()
 
   // Recursively collect margins from all descendants
@@ -155,7 +155,6 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
 
   collectMargins(group)
 
-  const excludedPcbGroupIds = new Set<string>()
   for (const child of group.children) {
     const childIsGroupOrNormalComponent = child as NormalComponent
     if (
@@ -167,37 +166,12 @@ export const Group_doInitialPcbLayoutPack = (group: Group) => {
           childIsGroupOrNormalComponent.pcb_component_id,
         )
       }
-      if ((childIsGroupOrNormalComponent as Group).pcb_group_id) {
-        excludedPcbGroupIds.add(
-          (childIsGroupOrNormalComponent as Group).pcb_group_id!,
+      // A child group is packed as a single component whose id is its
+      // source_group_id, so that is the id that keeps the whole group static
+      if ((childIsGroupOrNormalComponent as Group).source_group_id) {
+        staticPcbComponentIds.add(
+          (childIsGroupOrNormalComponent as Group).source_group_id!,
         )
-      }
-    }
-  }
-
-  const isDescendantGroup = (
-    db: any,
-    groupId: string,
-    ancestorId: string,
-  ): boolean => {
-    if (groupId === ancestorId) return true
-    const group = db.source_group.get(groupId)
-    if (!group || !group.parent_source_group_id) return false
-    return isDescendantGroup(db, group.parent_source_group_id, ancestorId)
-  }
-
-  // Mark all components belonging to relatively positioned groups as static
-  if (excludedPcbGroupIds.size > 0) {
-    for (const element of db.toArray()) {
-      if (element.type !== "pcb_component") continue
-      const sourceComponent = db.source_component.get(
-        (element as PcbComponent).source_component_id,
-      )
-      if (!sourceComponent?.source_group_id) continue
-      for (const groupId of excludedPcbGroupIds) {
-        if (isDescendantGroup(db, sourceComponent.source_group_id, groupId)) {
-          staticPcbComponentIds.add(element.pcb_component_id)
-        }
       }
     }
   }

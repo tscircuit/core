@@ -10,11 +10,7 @@ test("a seed set on the channel is written unchanged", async () => {
       <trace from=".U1 > .pin1" to=".U1 > .pin2" />
       <simulation.ibismodel
         componentRef=".U1"
-        ibisModelAsset={{
-          url: "./synthetic.ibs",
-          project_relative_path: "synthetic.ibs",
-          mimetype: "text/plain",
-        }}
+        ibisModelUrl="./synthetic.ibs"
         ibisComponentName="U1"
         ibisPinNameToPortLabel={{ "1": "pin1", "2": "pin2" }}
       />

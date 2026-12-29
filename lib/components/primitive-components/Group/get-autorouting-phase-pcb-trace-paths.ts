@@ -1,7 +1,10 @@
 import { fanoutTracePath } from "@tscircuit/props"
 import { applyToPoint, inverse } from "transformation-matrix"
 import type { PcbPort } from "circuit-json"
-import type { z } from "zod"
+import {
+  getRoutePointEndpoint,
+  transformPcbTraceRoute,
+} from "lib/utils/pcb-trace-route-point-utils"
 import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
@@ -10,7 +13,10 @@ import type {
 import type { Port } from "../Port"
 import type { IGroup } from "./IGroup"
 import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
-import { getSavedPcbTracePathTransform } from "./get-saved-pcb-trace-path-transform"
+import {
+  getSavedPcbTracePathTransform,
+  type SavedPcbTracePath,
+} from "./get-saved-pcb-trace-path-transform"
 import {
   getSavedAutoroutingPhaseTracesFromPaths,
   getValidatedCompleteSavedPaths,
@@ -18,24 +24,25 @@ import {
 import { getSavedPhaseRouteContacts } from "./get-saved-route-contacts"
 
 export type AutoroutingPhasePcbTracePaths = {
-  pcbTracePaths?: z.output<typeof fanoutTracePath>[]
+  pcbTracePaths?: SavedPcbTracePath[]
   pcbTracePathsUnavailableReason?: string
 }
 
 type PcbPortId = PcbPort["pcb_port_id"]
-type WireOrVia = Extract<SimplifiedPcbTrace["route"][number], { x: number }>
 
 const touches = (
-  point: WireOrVia,
+  point: SavedPcbTracePath["route"][number],
   terminal: SingleLayerConnectionPoint,
   end = false,
-) =>
-  Math.hypot(point.x - terminal.x, point.y - terminal.y) < 1e-4 &&
-  (point.route_type === "wire"
-    ? point.layer
-    : end
-      ? point.to_layer
-      : point.from_layer) === terminal.layer
+) => {
+  let side: "start" | "end" = "start"
+  if (end) side = "end"
+  const endpoint = getRoutePointEndpoint(point, side)
+  return (
+    Math.hypot(endpoint.x - terminal.x, endpoint.y - terminal.y) < 1e-4 &&
+    endpoint.layer === terminal.layer
+  )
+}
 
 /**
  * Export only this routing stage's copper, using port selectors and the enclosing
@@ -44,7 +51,7 @@ const touches = (
  * SRJ and solver traces are board-world points. Neither is mutated.
  *
  * Every exported array is validated by the saved-path importer. Routes outside
- * that API's port-anchored wire/via model produce an explicit reason, never a
+ * that API's port-anchored route model produce an explicit reason, never a
  * partially replayable array. Export failure must not fail successful routing.
  */
 export function getAutoroutingPhasePcbTracePaths({
@@ -69,16 +76,28 @@ export function getAutoroutingPhasePcbTracePaths({
     const routes = traces.map((trace) => {
       if (
         trace.route.length < 2 ||
-        trace.route.some(
-          (point) => point.route_type !== "wire" && point.route_type !== "via",
-        )
+        trace.route.some((point) => point.route_type === "jumper")
       ) {
-        throw new Error("Only port-anchored wire/via routes can be saved")
+        throw new Error(
+          "Only port-anchored wire/via/through-pad routes can be saved",
+        )
       }
-      return trace.route as WireOrVia[]
+      return fanoutTracePath.shape.route.parse(
+        trace.route.map((point) => {
+          if (point.route_type !== "through_obstacle") return point
+          return {
+            route_type: "through_pad",
+            start: point.start,
+            end: point.end,
+            width: point.width,
+            start_layer: point.from_layer,
+            end_layer: point.to_layer,
+          }
+        }),
+      )
     })
     const toSavedPath = (
-      route: WireOrVia[],
+      route: SavedPcbTracePath["route"],
       terminal: SingleLayerConnectionPoint,
       port: Port,
     ) => {
@@ -88,20 +107,16 @@ export function getAutoroutingPhasePcbTracePaths({
       const transform = inverse(getSavedPcbTracePathTransform(group, port))
       return fanoutTracePath.parse({
         connection: selector,
-        route: route.map((point) => ({
-          ...point,
-          ...applyToPoint(transform, point),
-        })),
+        route: transformPcbTraceRoute(route, (point) =>
+          applyToPoint(transform, point),
+        ),
       })
     }
     if (!isFanout) {
-      const savedRoutes = routes.map((route) =>
-        fanoutTracePath.shape.route.parse(route),
-      )
-      const contacts = getSavedPhaseRouteContacts(savedRoutes, input, (id) =>
+      const contacts = getSavedPhaseRouteContacts(routes, input, (id) =>
         portsByPcbPortId.get(id)?.root?.db.pcb_port.get(id),
       )
-      const paths = savedRoutes.map((route, routeIndex) => {
+      const paths = routes.map((route, routeIndex) => {
         const terminals = contacts
           .getRouteTerminals(routeIndex)
           .filter(
@@ -142,7 +157,7 @@ export function getAutoroutingPhasePcbTracePaths({
         )
       }
     }
-    const paths: z.output<typeof fanoutTracePath>[] = []
+    const paths: SavedPcbTracePath[] = []
     const usedPorts = new Set<Port>()
     const remainingRoutes = new Set(routes.keys())
     // Peel off leaves so each path starts at a still-available PCB port. This
@@ -162,17 +177,28 @@ export function getAutoroutingPhasePcbTracePaths({
             continue
           const port = portsByPcbPortId.get(terminal.pcb_port_id)
           if (!port || usedPorts.has(port)) continue
-          const route = reverse
-            ? routes[routeIndex]!.toReversed().map((point) =>
-                point.route_type === "via"
-                  ? {
-                      ...point,
-                      from_layer: point.to_layer,
-                      to_layer: point.from_layer,
-                    }
-                  : point,
-              )
-            : routes[routeIndex]!
+          let route = routes[routeIndex]!
+          if (reverse) {
+            route = route.toReversed().map((point) => {
+              if (point.route_type === "through_pad") {
+                return {
+                  ...point,
+                  start: point.end,
+                  end: point.start,
+                  start_layer: point.end_layer,
+                  end_layer: point.start_layer,
+                }
+              }
+              if (point.route_type === "via") {
+                return {
+                  ...point,
+                  from_layer: point.to_layer,
+                  to_layer: point.from_layer,
+                }
+              }
+              return point
+            })
+          }
           paths.push(toSavedPath(route, terminal, port))
           usedPorts.add(port)
           remainingRoutes.delete(routeIndex)

@@ -8,6 +8,25 @@ extendCatalogue(Components)
 
 // Aliases (only when class name is different than the name of the component)
 extendCatalogue({
+  "datasheet.document": Components.DatasheetDocumentComponent,
+  "datasheet.page": Components.DatasheetPage,
+  "datasheet.region": Components.DatasheetRegion,
+  "datasheet.section": Components.DatasheetSection,
+  "datasheet.header": Components.DatasheetHeader,
+  "datasheet.group": Components.DatasheetGroup,
+  "datasheet.columns": Components.DatasheetColumns,
+  "datasheet.contents": Components.DatasheetContents,
+  "datasheet.p": Components.DatasheetParagraph,
+  "datasheet.code": Components.DatasheetCode,
+  "datasheet.list": Components.DatasheetList,
+  "datasheet.links": Components.DatasheetLinks,
+  "datasheet.equation": Components.DatasheetEquation,
+  "datasheet.table": Components.DatasheetTable,
+  "datasheet.image": Components.DatasheetImage,
+  "datasheet.schematic": Components.DatasheetSchematic,
+  "datasheet.plot": Components.DatasheetPlot,
+  "datasheet.pinout": Components.DatasheetPinout,
+  "datasheet.pinstate": Components.DatasheetPinState,
   "assembly.drawing.dimension": Components.AssemblyDrawingDimension,
   "assembly.drawing.explosionview": Components.AssemblyDrawingExplosionView,
   "assembly.drawing.stage": Components.AssemblyDrawingStage,
@@ -30,6 +49,7 @@ extendCatalogue({
   "assembly.referencesurface": Components.AssemblyReferenceSurface,
   "assembly.printedpart": Components.AssemblyPrintedPart,
   "assembly.screen": Components.AssemblyScreen,
+  "assembly.sticker": Components.AssemblySticker,
   "assembly.subassembly": Components.AssemblySubassembly,
   "assembly.cadassembly": Components.AssemblySubassembly,
   "simulation.pcbtransientchannelsimulation":
