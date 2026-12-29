@@ -25,7 +25,9 @@ export async function getDrawingSnapshotSvg(
   const { loadGLTFWithResourcesFromURL, createSceneFromGLTF } = await import(
     "poppygl"
   )
-  const circuitJson = circuit.getCircuitJson()
+  const circuitJson = circuit
+    .getCircuitJson()
+    .filter((element) => element.type !== "datasheet_document")
   const geometry = circuitJson.filter(
     (element) => !element.type.startsWith("drawing_"),
   )

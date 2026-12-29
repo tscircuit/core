@@ -3,6 +3,7 @@ import {
   BusLanesPipelineSolver,
 } from "@tscircuit/bus-lanes-solver"
 import {
+  NegotiatedRoutingSolver,
   AssignableAutoroutingPipeline2,
   AssignableAutoroutingPipeline3,
   AutoroutingPipeline1_OriginalUnravel,
@@ -34,6 +35,7 @@ export const SOLVERS = {
   PackSolver2,
   LayoutPipelineSolver,
   AutoroutingPipelineSolver,
+  NegotiatedRoutingSolver,
   AssignableAutoroutingPipeline2,
   AssignableAutoroutingPipeline3,
   AutoroutingPipeline1_OriginalUnravel,

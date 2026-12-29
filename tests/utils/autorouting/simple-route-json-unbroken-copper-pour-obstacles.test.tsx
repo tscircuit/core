@@ -63,3 +63,32 @@ test("simple route json only includes unbroken copper pours as copper-pour obsta
     ),
   ).toBe(true)
 })
+
+test("an unbroken pour exactly three scanlines tall produces three obstacles", () => {
+  const { circuit } = getTestFixture()
+  circuit.add(
+    <board width={4} height={4} layers={4} routingDisabled>
+      <net name="VCC" />
+      <copperpour
+        layer="inner1"
+        connectsTo="net.VCC"
+        unbroken
+        outline={[
+          { x: -1, y: -1.1 },
+          { x: 1, y: -1.1 },
+          { x: 1, y: 0.4 },
+          { x: -1, y: 0.4 },
+        ]}
+      />
+    </board>,
+  )
+  circuit.render()
+  const { simpleRouteJson } = getSimpleRouteJsonFromCircuitJson({
+    db: circuit.db,
+    subcircuitComponent: circuit.firstChild!,
+  })
+  const rows = simpleRouteJson.obstacles.filter(
+    (obstacle) => obstacle.isCopperPour,
+  )
+  expect(rows.map((row) => row.height)).toEqual([0.5, 0.5, 0.5])
+})
