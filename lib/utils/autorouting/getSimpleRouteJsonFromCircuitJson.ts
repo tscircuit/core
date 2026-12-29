@@ -1,3 +1,4 @@
+import { getCopperLayerDepths } from "./getCopperLayerDepths"
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { su } from "@tscircuit/circuit-json-util"
 import type {
@@ -237,6 +238,8 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     board = db.pcb_board.list()[0]
   }
 
+  const stackup =
+    board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
   db = su(subcircuitElements)
   const getPortSelector = (sourcePort: SourcePort | null | undefined) => {
     if (!sourcePort?.source_component_id) return undefined
@@ -1234,6 +1237,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
           ? preservedRoutedSubcircuitTraces
           : undefined,
       layerCount: board?.num_layers ?? 2,
+      ...(stackup && { layerDepths: getCopperLayerDepths(stackup) }),
       allowBlindAndBuriedVias: board?.allow_blind_and_buried_vias ?? false,
       allowViaInPad: allowViaInPad ?? board?.is_via_in_pad_allowed ?? false,
       minTraceWidth: Math.min(

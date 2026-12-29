@@ -105,8 +105,11 @@ const hostConfig: HostConfig<
   prepareUpdate() {
     return null
   },
-  shouldSetTextContent() {
-    return false
+  shouldSetTextContent(type) {
+    // React leaves children in props without also mounting them as components.
+    return (
+      typeof type === "string" && catalogue[type]?.handlesOwnChildren === true
+    )
   },
   getRootHostContext() {
     return {}

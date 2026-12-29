@@ -1,3 +1,6 @@
+import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
+import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
+import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
@@ -1195,6 +1198,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuitComponent: this,
         fanoutPourNetMap,
       })
+    if (hasFanoutStage) {
+      coordinatePlaneAccess({
+        stages: routingStages,
+        input: simpleRouteJson,
+        getElements: () => db.toArray(),
+      })
+    }
     let baseSimpleRouteJson = simpleRouteJson
 
     const emitFanoutBoundsConflictWarning = (
@@ -1598,7 +1608,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           pcb_error_id: `pcb_autorouting_error_remaining_routes_${this.subcircuit_id}`,
           subcircuit_id: this.subcircuit_id ?? undefined,
           error_type: "pcb_autorouting_error",
-          message: `Remaining routes left unrouted (over 50 traces remaining and preflightRoutingCheckPolicy="${preflightRoutingCheckPolicy}"). Set <board routeRemaining={true} /> or create <autoroutingphase /> elements for specific connections in the order you'd like to route them. The autorouter may hang unless you create autorouting phases incrementally.`,
+          message: `Remaining routes left unrouted (over 50 traces remaining and preflightRoutingCheckPolicy="${preflightRoutingCheckPolicy}"). Set <board routeRemaining={true} /> or create <autoroutingphase /> elements for specific connections in the order you'd like to route them. The autorouter may hang unless you create autorouting phases incrementally. Route buses first with <autoroutingphase autorouter="bus_lanes" />: https://docs.tscircuit.com/guides/tscircuit-essentials/routing-buses`,
         })
         continue
       }
@@ -1928,7 +1938,21 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             autorouter =
               await phaseAutorouterConfig.algorithmFn(simpleRouteJson)
           } else {
+            const next = routingStages[routingStageIndex + 1]
+            let nextConnections: SimpleRouteJson["connections"] | undefined
+            if (
+              localAutorouterStrategy.name === "bus_lanes" &&
+              next?.strategy.name === "tscircuit" &&
+              !next.usesPreviousStageOutput &&
+              !next.autorouterConfig.algorithmFn
+            ) {
+              nextConnections = Group_filterSimpleRouteJsonForPhase(
+                baseSimpleRouteJson,
+                next.routingPhasePlan,
+              ).connections
+            }
             autorouter = localAutorouterStrategy.create({
+              nextConnections,
               simpleRouteJson,
               hasLaterBusRequest: routingStages
                 .slice(routingStageIndex + 1)
@@ -2534,6 +2558,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const board = boardComponent?.pcb_board_id
       ? db.pcb_board.get(boardComponent.pcb_board_id)
       : db.pcb_board.list()[0]
+    const stackup =
+      board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
+    const layerDepths = stackup && getCopperLayerDepths(stackup)
     const routedViaHoleDiameter = board?.min_via_hole_diameter ?? holeDiameter
     const routedViaPadDiameter = board?.min_via_pad_diameter ?? padDiameter
 
@@ -2638,6 +2665,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
             source_trace_id: sourceTraceId,
             route: circuitJsonSegment,
+            ...(layerDepths && {
+              trace_length: getTraceLength(circuitJsonSegment, layerDepths),
+            }),
           })
           emittedPcbTraceIds.push(insertedPcbTrace.pcb_trace_id)
           claimSrjAssignablePcbViasTraversedByRoute({

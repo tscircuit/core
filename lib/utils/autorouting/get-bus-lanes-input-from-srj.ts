@@ -1,3 +1,4 @@
+import { DEFAULT_VIA_LENGTH } from "../../components/primitive-components/Trace/trace-utils/compute-trace-length"
 import { getBusLanesLengthMatchingBuses } from "./get-bus-lanes-length-matching-buses"
 import type {
   SimpleRouteJson as BusLanesInput,
@@ -70,6 +71,7 @@ export function getBusLanesInputFromSrj(input: SimpleRouteJson): BusLanesInput {
   const routingInput = { ...input, traces }
   return {
     ...routingInput,
+    ...(!input.layerDepths && { estimatedViaLength: DEFAULT_VIA_LENGTH }),
     buses: input.buses?.flatMap((bus) =>
       getBusLanesLengthMatchingBuses(bus, routingInput),
     ),
