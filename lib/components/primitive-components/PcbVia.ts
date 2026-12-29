@@ -81,9 +81,9 @@ export class PcbVia extends PrimitiveComponent<typeof pcbViaProps> {
       center: { x: via.x, y: via.y },
       bounds: {
         left: via.x - size.width / 2,
-        top: via.y - size.height / 2,
+        top: via.y + size.height / 2,
         right: via.x + size.width / 2,
-        bottom: via.y + size.height / 2,
+        bottom: via.y - size.height / 2,
       },
       width: size.width,
       height: size.height,

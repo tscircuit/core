@@ -169,9 +169,9 @@ export class Hole extends PrimitiveComponent<typeof holeProps> {
       center: { x: hole.x, y: hole.y },
       bounds: {
         left: hole.x - size.width / 2,
-        top: hole.y - size.height / 2,
+        top: hole.y + size.height / 2,
         right: hole.x + size.width / 2,
-        bottom: hole.y + size.height / 2,
+        bottom: hole.y - size.height / 2,
       },
       width: size.width,
       height: size.height,
