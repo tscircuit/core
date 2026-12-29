@@ -20,6 +20,7 @@ export class PcbNotePath extends PrimitiveComponent<typeof pcbNotePathProps> {
     const transform = this._computePcbGlobalTransformBeforeLayout()
     const subcircuit = this.getSubcircuit()
     const group = this.getGroup()
+    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
 
     const pcb_component_id =
       this.parent?.pcb_component_id ??
@@ -39,7 +40,9 @@ export class PcbNotePath extends PrimitiveComponent<typeof pcbNotePathProps> {
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       pcb_group_id: group?.pcb_group_id ?? undefined,
       route: transformedRoute,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: maybeFlipLayer(props.layer === "bottom" ? "bottom" : "top") as
+        | "top"
+        | "bottom",
       stroke_width: props.strokeWidth ?? 0.1,
       color: props.color,
     })

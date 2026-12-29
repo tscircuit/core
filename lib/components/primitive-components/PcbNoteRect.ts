@@ -21,6 +21,7 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
     const center = applyToPoint(transform, { x: 0, y: 0 })
     const subcircuit = this.getSubcircuit()
     const group = this.getGroup()
+    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
 
     const pcb_component_id =
       this.parent?.pcb_component_id ??
@@ -34,7 +35,9 @@ export class PcbNoteRect extends PrimitiveComponent<typeof pcbNoteRectProps> {
       center,
       width: props.width,
       height: props.height,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: maybeFlipLayer(props.layer === "bottom" ? "bottom" : "top") as
+        | "top"
+        | "bottom",
       stroke_width: props.strokeWidth ?? 0.1,
       is_filled: props.isFilled ?? false,
       has_stroke: props.hasStroke ?? true,

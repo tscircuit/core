@@ -22,6 +22,7 @@ export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
     const anchorPosition = applyToPoint(transform, { x: 0, y: 0 })
     const subcircuit = this.getSubcircuit()
     const group = this.getGroup()
+    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
 
     const pcb_component_id =
       this.parent?.pcb_component_id ??
@@ -37,7 +38,9 @@ export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
       text: normalizeTextForCircuitJson(props.text),
       anchor_position: anchorPosition,
       anchor_alignment: props.anchorAlignment ?? "center",
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: maybeFlipLayer(props.layer === "bottom" ? "bottom" : "top") as
+        | "top"
+        | "bottom",
       color: props.color,
     })
 
