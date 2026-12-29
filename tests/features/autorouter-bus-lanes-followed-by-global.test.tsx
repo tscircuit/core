@@ -6,6 +6,11 @@ test("global routing preserves the completed selected bus phase", async () => {
   const { circuit } = getTestFixture()
   const inputs: SimpleRouteJson[] = []
   const outputs: SimpleRouteJson[] = []
+  let reserved: SimpleRouteJson["connections"] | undefined
+  circuit.on("solver:started", ({ solverName, solverParams }) => {
+    if (solverName !== "BusLanesPipelineSolver") return
+    reserved = solverParams.pendingRoutingAccess?.[0]?.connections
+  })
   circuit.on("autorouting:start", (event) => inputs.push(event.simpleRouteJson))
   circuit.on("autorouting:end", (event) => outputs.push(event.simpleRouteJson))
   circuit.add(
@@ -48,6 +53,10 @@ test("global routing preserves the completed selected bus phase", async () => {
     .filter((e) => e.type === "source_trace")
     .find((e) => e.name === "DDR_DATA")!
   expect(inputs).toHaveLength(2)
+  expect(reserved?.map((c) => c.name)).toEqual(
+    inputs[1].connections.map((c) => c.name),
+  )
+  expect(outputs[0].traces).toHaveLength(1)
   expect(inputs[0].connections.map((c) => c.source_trace_id)).toEqual([
     ddrSourceTrace.source_trace_id,
   ])
@@ -56,15 +65,15 @@ test("global routing preserves the completed selected bus phase", async () => {
       (c) => c.source_trace_id === ddrSourceTrace.source_trace_id,
     ),
   ).toBe(false)
-  expect(
-    inputs[1].traces!.some(
-      (trace) => trace.connection_name === inputs[0].connections[0].name,
-    ),
-  ).toBe(false)
   const fixedDdr = outputs[0].traces!.find(
-    (t) => t.connection_name === inputs[0].connections[0].name,
+    (trace) => trace.connection_name === inputs[0].connections[0].name,
   )!
-  expect(fixedDdr).toBeDefined()
+  const nextPhaseDdr = inputs[1].traces!.find(
+    (trace) => trace.pcb_trace_id === fixedDdr.pcb_trace_id,
+  )!
+  expect(nextPhaseDdr.isFixed).toBe(true)
+  expect(nextPhaseDdr.route).toEqual(fixedDdr.route)
+  expect(inputs[1].obstacles).toEqual(inputs[0].obstacles)
   const finalDdr = json
     .filter((e) => e.type === "pcb_trace")
     .find((e) => e.source_trace_id === ddrSourceTrace.source_trace_id)!

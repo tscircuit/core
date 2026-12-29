@@ -7,6 +7,10 @@ import type {
   AssemblyDrawingPageProps,
   AssemblyDrawingPartViewProps,
   AssemblyDrawingTitleBlockProps,
+  AssemblyDrawingHarnessViewProps,
+  AssemblyDrawingWiringTableProps,
+  AssemblyDrawingBomTableProps,
+  AssemblyCableWireProps,
   AssemblyExplosionStagePropsInput,
   AssemblyExplosionMovePropsInput,
   AssemblyCablePropsInput,
@@ -17,6 +21,7 @@ import type {
   AssemblyReferenceSurfacePropsInput,
   AssemblyPrintedPartPropsInput,
   AssemblyScreenPropsInput,
+  AssemblyStickerPropsInput,
   AssemblySubassemblyPropsInput,
 } from "@tscircuit/props"
 import type { ReactNode } from "react"
@@ -41,7 +46,9 @@ export interface AssemblySubassemblyJsxProps
   extends AssemblySubassemblyPropsInput {}
 export type AssemblyCadAssemblyJsxProps = AssemblySubassemblyJsxProps
 
-export interface AssemblyCableJsxProps extends AssemblyCablePropsInput {}
+export interface AssemblyCableJsxProps extends AssemblyCablePropsInput {
+  children?: ReactNode
+}
 
 export const assembly = {
   drawing: {
@@ -70,6 +77,15 @@ export const assembly = {
     titleblock: createNamespacedElement<AssemblyDrawingTitleBlockProps>(
       "assembly.drawing.titleblock",
     ),
+    harnessview: createNamespacedElement<AssemblyDrawingHarnessViewProps>(
+      "assembly.drawing.harnessview",
+    ),
+    wiringtable: createNamespacedElement<AssemblyDrawingWiringTableProps>(
+      "assembly.drawing.wiringtable",
+    ),
+    bomtable: createNamespacedElement<AssemblyDrawingBomTableProps>(
+      "assembly.drawing.bomtable",
+    ),
   },
   explosion: {
     stage: createNamespacedElement<AssemblyExplosionStagePropsInput>(
@@ -85,6 +101,8 @@ export const assembly = {
   bolt: createNamespacedElement<AssemblyBoltPropsInput>("assembly.bolt"),
   part: createNamespacedElement<AssemblyPartJsxProps>("assembly.part"),
   cable: createNamespacedElement<AssemblyCableJsxProps>("assembly.cable"),
+  cablewire:
+    createNamespacedElement<AssemblyCableWireProps>("assembly.cablewire"),
   printedpart: createNamespacedElement<AssemblyPrintedPartJsxProps>(
     "assembly.printedpart",
   ),
@@ -97,4 +115,6 @@ export const assembly = {
   ),
   device: createNamespacedElement<AssemblyDeviceJsxProps>("assembly.device"),
   screen: createNamespacedElement<AssemblyScreenJsxProps>("assembly.screen"),
+  sticker:
+    createNamespacedElement<AssemblyStickerPropsInput>("assembly.sticker"),
 } as const

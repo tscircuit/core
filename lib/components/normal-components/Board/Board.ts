@@ -1,6 +1,9 @@
 import { getReadablePcbFoldIssueMessage } from "lib/utils/cad/get-readable-pcb-fold-issue-message"
 import { tryCreatePcbFold, type PcbFold } from "@tscircuit/flex-utils"
-import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
+import {
+  jlcFlexRules,
+  jlcMinTolerances,
+} from "@tscircuit/jlcpcb-manufacturing-specs"
 import { getBoundsFromPoints } from "@tscircuit/math-utils"
 import { boardProps } from "@tscircuit/props"
 import type {
@@ -181,9 +184,15 @@ export class Board
   }
 
   get boardThickness() {
-    // 1.6mm is the standard board thickness and has a JLC stackup for every
-    // layer count.
-    return this._parsedProps.thickness ?? 1.6
+    const { thickness, material } = this._parsedProps
+    if (thickness !== undefined) return thickness
+    // The 1.6 mm default has a JLC rigid stackup for every layer count.
+    if (material !== "flex") return 1.6
+
+    const layers = this._getSubcircuitLayerCount()
+    // Fall back to the standard two-layer thickness for unlisted layer counts.
+    const flexLayers = layers === 1 || layers === 4 ? layers : 2
+    return jlcFlexRules.default_thickness_by_num_layers[flexLayers]
   }
 
   /**
@@ -533,17 +542,29 @@ export class Board
     }
 
     // Compute width and height from outline if not provided
-    if (props.outline) {
-      const xValues = props.outline.map((point) => point.x)
-      const yValues = props.outline.map((point) => point.y)
-
-      const minX = Math.min(...xValues)
-      const maxX = Math.max(...xValues)
-      const minY = Math.min(...yValues)
-      const maxY = Math.max(...yValues)
+    const explicitOutlineBounds =
+      props.outline && getBoundsFromPoints(props.outline)
+    if (explicitOutlineBounds) {
+      const { minX, maxX, minY, maxY } = explicitOutlineBounds
 
       computedWidth = maxX - minX
       computedHeight = maxY - minY
+
+      // Default standalone bounds use circuit-world positions in mm in the
+      // right-handed PCB frame (+X right, +Y top, +Z above). Explicit placement,
+      // anchors, and panel layout retain their existing center semantics.
+      if (
+        props.pcbX === undefined &&
+        props.pcbY === undefined &&
+        !boardAnchorPosition &&
+        this.parent?.lowercaseComponentName !== "panel" &&
+        this.parent?.lowercaseComponentName !== "subpanel"
+      ) {
+        center = {
+          x: (minX + maxX) / 2 + (props.outlineOffsetX ?? 0),
+          y: (minY + maxY) / 2 + (props.outlineOffsetY ?? 0),
+        }
+      }
     }
 
     let outline = props.outline
@@ -567,22 +588,19 @@ export class Board
     // Explicit outlines in panels/subpanels need to be centered by panel layout.
     let outlineTranslation = { x: 0, y: 0 }
     if (
-      props.outline &&
-      outline &&
-      outline.length > 0 &&
+      explicitOutlineBounds &&
       (this.parent?.lowercaseComponentName === "panel" ||
         this.parent?.lowercaseComponentName === "subpanel")
     ) {
       // Find the center of the original outline
-      const outlineBounds = getBoundsFromPoints(outline)
-      if (outlineBounds) {
-        const outlineCenterX = (outlineBounds.minX + outlineBounds.maxX) / 2
-        const outlineCenterY = (outlineBounds.minY + outlineBounds.maxY) / 2
-        // Translation needed to move outline center to board center
-        outlineTranslation = {
-          x: center.x - outlineCenterX,
-          y: center.y - outlineCenterY,
-        }
+      const outlineCenterX =
+        (explicitOutlineBounds.minX + explicitOutlineBounds.maxX) / 2
+      const outlineCenterY =
+        (explicitOutlineBounds.minY + explicitOutlineBounds.maxY) / 2
+      // Translation needed to move outline center to board center
+      outlineTranslation = {
+        x: center.x - outlineCenterX,
+        y: center.y - outlineCenterY,
       }
     }
     const subcircuitProps = this.getSubcircuit()._parsedProps
