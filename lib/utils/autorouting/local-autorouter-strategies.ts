@@ -1,18 +1,18 @@
 import type { BusLanesPipelineOptions } from "@tscircuit/bus-lanes-solver"
-import { DogboneAutorouter } from "@tscircuit/dogbone-solver"
-import type { SolverEndedEvent } from "lib/events"
-import { BusLanesAutorouter } from "./BusLanesAutorouter"
 import type {
   AutorouterProp,
   AutoroutingPhaseProps,
   PlatformConfig,
 } from "@tscircuit/props"
+import type { SolverEndedEvent } from "lib/events"
 import type { SolverName } from "lib/solvers"
+import { BusLanesAutorouter } from "./BusLanesAutorouter"
 import {
   type AutorouterOptions,
   TscircuitAutorouter,
   getAutorouterSolverName,
 } from "./CapacityMeshAutorouter"
+import { DogboneAutorouter } from "./DogboneAutorouter"
 import { FanoutAutorouter, type FanoutAutorouterMode } from "./FanoutAutorouter"
 import type { GenericLocalAutorouter } from "./GenericLocalAutorouter"
 import type { SimpleRouteBounds, SimpleRouteJson } from "./SimpleRouteJson"

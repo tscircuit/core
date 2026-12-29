@@ -1,4 +1,3 @@
-import { getCopperLayerDepths } from "./getCopperLayerDepths"
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { su } from "@tscircuit/circuit-json-util"
 import type {
@@ -38,6 +37,7 @@ import {
   getBusesForSimpleRouteJson,
   getPlaneTerminatedSourceTraceLayers,
 } from "./getBusesForSimpleRouteJson"
+import { getCopperLayerDepths } from "./getCopperLayerDepths"
 import { getDifferentialPairSourceTraceIds } from "./getDifferentialPairSourceTraceIds"
 import { getDifferentialPairsForSimpleRouteJson } from "./getDifferentialPairsForSimpleRouteJson"
 import { getPreservedRoutedSubcircuitTraces } from "./getPreservedRoutedSubcircuitTraces"
@@ -240,12 +240,24 @@ export const getSimpleRouteJsonFromCircuitJson = ({
 
   const stackup =
     board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
+  const unscopedDb = db
   db = su(subcircuitElements)
+  const relevantSourceComponentIds = new Set<string>([
+    ...db.pcb_component
+      .list()
+      .flatMap((c) => (c.source_component_id ? [c.source_component_id] : [])),
+    ...db.source_port
+      .list()
+      .flatMap((p) => (p.source_component_id ? [p.source_component_id] : [])),
+  ])
+  const relevantSourceComponents = unscopedDb.source_component
+    .list()
+    .filter((sc) => relevantSourceComponentIds.has(sc.source_component_id))
   const getPortSelector = (sourcePort: SourcePort | null | undefined) => {
     if (!sourcePort?.source_component_id) return undefined
-    const sourceComponent = db.source_component.get(
-      sourcePort.source_component_id,
-    )
+    const sourceComponent =
+      db.source_component.get(sourcePort.source_component_id) ??
+      unscopedDb.source_component.get(sourcePort.source_component_id)
     if (!sourceComponent?.name) return undefined
     return `${sourceComponent.name}.${sourcePort.name}`
   }
@@ -328,7 +340,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
   const obstacles = getObstaclesFromCircuitJson(
     [
       ...(board ? [board] : []),
-      ...db.source_component.list(),
+      ...relevantSourceComponents,
       ...db.source_port.list(),
       ...db.pcb_port.list(),
       ...db.pcb_component.list(),

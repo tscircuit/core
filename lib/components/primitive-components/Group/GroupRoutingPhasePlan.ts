@@ -1,13 +1,13 @@
+import type { AutorouterProp, AutoroutingPhaseProps } from "@tscircuit/props"
 import type {
   TestPointOptions,
   TestPointRequest,
 } from "@tscircuit/test-point-rerouter"
-import type { AutorouterProp, AutoroutingPhaseProps } from "@tscircuit/props"
 import type {
   PcbGroupId,
+  SimpleRouteBounds,
   SimpleRouteJson,
   SimplifiedPcbTrace,
-  SimpleRouteBounds,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import type { AutoroutingPhase } from "../AutoroutingPhase"
 import type { Net } from "../Net"
@@ -41,6 +41,8 @@ export interface RoutingPhasePlan {
   routingPhaseIndex: number | null
   phaseName?: AutoroutingPhaseProps["name"]
   routingPcbGroupId?: PcbGroupId
+  /** True when the phase routes only local breakout-point escapes for its group. */
+  onlyGroupBreakoutConnections?: boolean
   /** Stable physical breakout region owning this fanout phase. */
   fanoutRegionPcbGroupId?: PcbGroupId
   routingBounds?: SimpleRouteBounds

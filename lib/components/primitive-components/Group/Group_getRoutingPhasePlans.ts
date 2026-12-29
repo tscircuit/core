@@ -4,14 +4,11 @@ import type {
   AutoroutingPhaseProps,
   BreakoutProps,
 } from "@tscircuit/props"
-import type { z } from "zod"
-import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
-import { getSavedAutoroutingPhaseTraces } from "./get-saved-autorouting-phase-traces"
-import { getTracesCoveredBySavedPhase } from "./get-traces-covered-by-saved-phase"
 import { getPresetAutoroutingConfig } from "lib/utils/autorouting/getPresetAutoroutingConfig"
+import type { z } from "zod"
 import type { AutoroutingPhase } from "../AutoroutingPhase"
-import { getSavedFanoutTraces } from "../Breakout/get-saved-fanout-traces"
 import type { Breakout } from "../Breakout/Breakout"
+import { getSavedFanoutTraces } from "../Breakout/get-saved-fanout-traces"
 import { BreakoutPoint } from "../BreakoutPoint"
 import type { Bus } from "../Bus"
 import type { Net } from "../Net"
@@ -22,6 +19,9 @@ import type {
   RoutingPhaseDrcTolerances,
   RoutingPhasePlan,
 } from "./GroupRoutingPhasePlan"
+import type { ISubcircuit } from "./Subcircuit/ISubcircuit"
+import { getSavedAutoroutingPhaseTraces } from "./get-saved-autorouting-phase-traces"
+import { getTracesCoveredBySavedPhase } from "./get-traces-covered-by-saved-phase"
 
 type ConnectionSelector = string
 
@@ -468,7 +468,8 @@ export function Group_getRoutingPhasePlans(
     return []
 
   for (const net of nets) {
-    if (breakoutByNet.has(net)) continue
+    const owningBreakout = breakoutByNet.get(net)
+    if (owningBreakout && !owningBreakout.isDogboneFanout) continue
     const routingPhaseIndex = getNetRoutingPhaseIndex(net)
     if (routingPhaseIndex === null && !includeUnassignedConnections) continue
     getOrCreateRoutingPhasePlan(plansByPhaseIndex, routingPhaseIndex).nets.push(
@@ -477,7 +478,10 @@ export function Group_getRoutingPhasePlans(
   }
 
   for (const trace of traces) {
-    if (breakoutByTrace.has(trace)) continue
+    const owningBreakout = breakoutByTrace.get(trace)
+    // Dogbone fanout escapes each pad locally; the bridge between those solved
+    // via exits still belongs to the enclosing routing scope when enabled.
+    if (owningBreakout && !owningBreakout.isDogboneFanout) continue
     const routingPhaseIndex = getTraceRoutingPhaseIndex(
       { trace, buses },
       selectionContext,
@@ -648,6 +652,7 @@ export function Group_getRoutingPhasePlans(
     const breakoutPlan: RoutingPhasePlan = {
       routingPhaseIndex: null,
       routingPcbGroupId: breakout.pcb_group_id ?? undefined,
+      onlyGroupBreakoutConnections: breakout.isDogboneFanout || undefined,
       fanoutRegionPcbGroupId: breakout.pcb_group_id ?? undefined,
       routingBounds,
       fanoutBounds: hasExplicitGeometry
