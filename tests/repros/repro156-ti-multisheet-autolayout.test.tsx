@@ -1,9 +1,9 @@
+import { expect, test } from "bun:test"
 import {
   LevelShifter_TXB0104,
   WirelessMCU_CC2745R10,
   WirelessMCU_CC3235SF,
 } from "@tsci/tscircuit.ti"
-import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("repro156: TI wireless subcircuits PCB autolayout", async () => {
@@ -22,5 +22,8 @@ test("repro156: TI wireless subcircuits PCB autolayout", async () => {
   const footprintOverlapErrors = circuit.db.pcb_footprint_overlap_error.list()
   expect(footprintOverlapErrors).toHaveLength(0)
 
-  expect(circuit).toMatchPcbSnapshot(import.meta.path)
+  // The Linux and macOS renders can differ by one edge pixel at 800 × 600.
+  await expect(circuit).toMatchPcbSnapshot(import.meta.path, {
+    diffThresholdPercent: 100 / (800 * 600),
+  })
 }, 30_000)

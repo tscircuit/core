@@ -7,7 +7,7 @@ import type { SimpleRouteBus } from "./SimpleRouteJson"
 
 /** Compile the public combined-member range into the solver's native goals.
  * Completed reference lengths follow the selected board-world endpoint paths
- * in mm (+X right, +Y up), excluding via depth and unrelated branch copper. */
+ * in mm (+X right, +Y up), including known via travel and excluding branch stubs. */
 export function getBusLanesLengthMatchingBuses(
   bus: SimpleRouteBus,
   input: BusLanesInput,

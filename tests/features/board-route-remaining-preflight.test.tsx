@@ -128,7 +128,7 @@ test("remaining routing preflight limits implicit phases to 50 connections", asy
     expect(routingErrors).toHaveLength(scenario.routingError ? 1 : 0)
     if (scenario.routingError) {
       expect(routingErrors[0].message).toBe(
-        `Remaining routes left unrouted (over 50 traces remaining and preflightRoutingCheckPolicy="${scenario.policy ?? "basic"}"). Set <board routeRemaining={true} /> or create <autoroutingphase /> elements for specific connections in the order you'd like to route them. The autorouter may hang unless you create autorouting phases incrementally.`,
+        `Remaining routes left unrouted (over 50 traces remaining and preflightRoutingCheckPolicy="${scenario.policy ?? "basic"}"). Set <board routeRemaining={true} /> or create <autoroutingphase /> elements for specific connections in the order you'd like to route them. The autorouter may hang unless you create autorouting phases incrementally. Route buses first with <autoroutingphase autorouter="bus_lanes" />: https://docs.tscircuit.com/guides/tscircuit-essentials/routing-buses`,
       )
     }
     if (scenario === scenarios[0]) {

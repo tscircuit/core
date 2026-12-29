@@ -1,6 +1,9 @@
 import { getReadablePcbFoldIssueMessage } from "lib/utils/cad/get-readable-pcb-fold-issue-message"
 import { tryCreatePcbFold, type PcbFold } from "@tscircuit/flex-utils"
-import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
+import {
+  jlcFlexRules,
+  jlcMinTolerances,
+} from "@tscircuit/jlcpcb-manufacturing-specs"
 import { getBoundsFromPoints } from "@tscircuit/math-utils"
 import { boardProps } from "@tscircuit/props"
 import type {
@@ -181,9 +184,15 @@ export class Board
   }
 
   get boardThickness() {
-    // 1.6mm is the standard board thickness and has a JLC stackup for every
-    // layer count.
-    return this._parsedProps.thickness ?? 1.6
+    const { thickness, material } = this._parsedProps
+    if (thickness !== undefined) return thickness
+    // The 1.6 mm default has a JLC rigid stackup for every layer count.
+    if (material !== "flex") return 1.6
+
+    const layers = this._getSubcircuitLayerCount()
+    // Fall back to the standard two-layer thickness for unlisted layer counts.
+    const flexLayers = layers === 1 || layers === 4 ? layers : 2
+    return jlcFlexRules.default_thickness_by_num_layers[flexLayers]
   }
 
   /**
