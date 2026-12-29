@@ -1,3 +1,7 @@
+import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
+import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
+import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
+import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
@@ -35,6 +39,7 @@ import {
 import Debug from "debug"
 import type { GraphicsObject } from "graphics-debug"
 import { withFixedTraces } from "lib/utils/autorouting/with-fixed-traces"
+import { withRoutedPathTerminals } from "lib/utils/autorouting/with-routed-path-terminals"
 import { assignSchematicNetLabelSuperscripts } from "lib/utils/schematic/assign-schematic-net-label-superscripts"
 
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
@@ -75,7 +80,10 @@ import {
 import { getRoutePointPosition } from "lib/utils/pcb-trace-route-point-utils"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/public-exports"
-import { reversePcbTraceRoute } from "lib/utils/reverse-pcb-trace-route"
+import {
+  reversePcbTraceRoute,
+  getReversedPcbTraceRouteIndices,
+} from "lib/utils/reverse-pcb-trace-route"
 import { getPinsFromPortArrangement } from "lib/utils/schematic/getSizeOfSidesFromPortArrangement"
 import { z } from "zod"
 import { NormalComponent } from "../../base-components/NormalComponent/NormalComponent"
@@ -149,7 +157,8 @@ import { computeCenterFromAnchorPosition } from "./utils/computeCenterFromAnchor
 
 type PcbTraceId = PcbTrace["pcb_trace_id"]
 type AutoroutedPcbTrace = (PcbTrace | SimplifiedPcbTrace) &
-  Partial<Pick<PcbTrace, "subcircuit_id" | "route_thickness_mode">>
+  Partial<Pick<PcbTrace, "subcircuit_id" | "route_thickness_mode">> &
+  Pick<BusLanesTrace, "coupledSection" | "curvedSegments">
 
 type GroupAutoroutingResult = {
   output_test_points?: ConnectedRoutedTestPoint[]
@@ -1189,6 +1198,13 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         subcircuitComponent: this,
         fanoutPourNetMap,
       })
+    if (hasFanoutStage) {
+      coordinatePlaneAccess({
+        stages: routingStages,
+        input: simpleRouteJson,
+        getElements: () => db.toArray(),
+      })
+    }
     let baseSimpleRouteJson = simpleRouteJson
 
     const emitFanoutBoundsConflictWarning = (
@@ -1550,13 +1566,16 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         }
         // Preserve every fixed obstacle and prior routed trace. Only outline-less
         // copper pours need phase-local group bounds.
-        simpleRouteJson = {
-          ...phaseInput,
-          traces: getAccumulatedPcbTracesWithStageOutputReplacements({
-            accumulatedPcbTraces: phaseInput.traces ?? [],
-            stageOutputPcbTraces: outputTraces,
-          }),
-        }
+        simpleRouteJson = withRoutedPathTerminals(
+          {
+            ...phaseInput,
+            traces: getAccumulatedPcbTracesWithStageOutputReplacements({
+              accumulatedPcbTraces: phaseInput.traces ?? [],
+              stageOutputPcbTraces: outputTraces,
+            }),
+          },
+          baseSimpleRouteJson.connections,
+        )
       }
       // Keep completed phases and manual paths immutable without losing
       // their trace topology in subsequent routing phases.
@@ -1589,7 +1608,7 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
           pcb_error_id: `pcb_autorouting_error_remaining_routes_${this.subcircuit_id}`,
           subcircuit_id: this.subcircuit_id ?? undefined,
           error_type: "pcb_autorouting_error",
-          message: `Remaining routes left unrouted (over 50 traces remaining and preflightRoutingCheckPolicy="${preflightRoutingCheckPolicy}"). Set <board routeRemaining={true} /> or create <autoroutingphase /> elements for specific connections in the order you'd like to route them. The autorouter may hang unless you create autorouting phases incrementally.`,
+          message: `Remaining routes left unrouted (over 50 traces remaining and preflightRoutingCheckPolicy="${preflightRoutingCheckPolicy}"). Set <board routeRemaining={true} /> or create <autoroutingphase /> elements for specific connections in the order you'd like to route them. The autorouter may hang unless you create autorouting phases incrementally. Route buses first with <autoroutingphase autorouter="bus_lanes" />: https://docs.tscircuit.com/guides/tscircuit-essentials/routing-buses`,
         })
         continue
       }
@@ -1919,8 +1938,25 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             autorouter =
               await phaseAutorouterConfig.algorithmFn(simpleRouteJson)
           } else {
+            const next = routingStages[routingStageIndex + 1]
+            let nextConnections: SimpleRouteJson["connections"] | undefined
+            if (
+              localAutorouterStrategy.name === "bus_lanes" &&
+              next?.strategy.name === "tscircuit" &&
+              !next.usesPreviousStageOutput &&
+              !next.autorouterConfig.algorithmFn
+            ) {
+              nextConnections = Group_filterSimpleRouteJsonForPhase(
+                baseSimpleRouteJson,
+                next.routingPhasePlan,
+              ).connections
+            }
             autorouter = localAutorouterStrategy.create({
+              nextConnections,
               simpleRouteJson,
+              hasLaterBusRequest: routingStages
+                .slice(routingStageIndex + 1)
+                .some((stage) => stage.strategy.name === "bus_lanes"),
               onSolverEnded: (event) =>
                 this.root?.emit("solver:ended", {
                   ...event,
@@ -2522,6 +2558,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     const board = boardComponent?.pcb_board_id
       ? db.pcb_board.get(boardComponent.pcb_board_id)
       : db.pcb_board.list()[0]
+    const stackup =
+      board && db.pcb_stackup.getWhere({ pcb_board_id: board.pcb_board_id })
+    const layerDepths = stackup && getCopperLayerDepths(stackup)
     const routedViaHoleDiameter = board?.min_via_hole_diameter ?? holeDiameter
     const routedViaPadDiameter = board?.min_via_pad_diameter ?? padDiameter
 
@@ -2575,12 +2614,22 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
         },
         subcircuit_id: this.subcircuit_id,
       })
+      const routeBeforeSourceOrientation = cjRoute
       cjRoute = ensureRouteStartsAtSourceTraceStart({
         db,
         route: cjRoute as PcbTrace["route"],
         routeThicknessMode: pcb_trace.route_thickness_mode,
         sourceTraceId: routeSourceTraceId,
       })
+      if (cjRoute !== routeBeforeSourceOrientation) {
+        Object.assign(
+          pcb_trace,
+          getReversedPcbTraceRouteIndices({
+            routePointCount: cjRoute.length,
+            trace: pcb_trace,
+          }),
+        )
+      }
       pcb_trace.route = cjRoute as typeof pcb_trace.route
 
       // Split traces at jumper locations (based on explicit jumper route markers)
@@ -2616,6 +2665,9 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
             pcb_panel_id: getOwningPanel(this)?.pcb_panel_id ?? undefined,
             source_trace_id: sourceTraceId,
             route: circuitJsonSegment,
+            ...(layerDepths && {
+              trace_length: getTraceLength(circuitJsonSegment, layerDepths),
+            }),
           })
           emittedPcbTraceIds.push(insertedPcbTrace.pcb_trace_id)
           claimSrjAssignablePcbViasTraversedByRoute({

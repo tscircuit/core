@@ -1,3 +1,4 @@
+import type { BusLanesPipelineOptions } from "@tscircuit/bus-lanes-solver"
 import { DogboneAutorouter } from "@tscircuit/dogbone-solver"
 import type { SolverEndedEvent } from "lib/events"
 import { BusLanesAutorouter } from "./BusLanesAutorouter"
@@ -29,6 +30,8 @@ export interface LocalAutorouterStrategyContext {
   busFanoutDirections?: AutoroutingPhaseProps["busFanoutDirections"]
   fanoutBounds?: SimpleRouteBounds
   fanoutRoutingLayers?: string[]
+  hasLaterBusRequest?: boolean
+  nextConnections?: SimpleRouteJson["connections"]
   allowBlindAndBuriedVias?: boolean
   componentNamesById?: ReadonlyMap<string, string>
   onSolverStarted?: (details: {
@@ -144,13 +147,30 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
       preserveOutputTraces: true,
       cacheable: false,
       getSolverName: () => "BusLanesPipelineSolver",
-      create: ({ simpleRouteJson, onSolverStarted }) => {
+      create: ({
+        simpleRouteJson,
+        hasLaterBusRequest,
+        nextConnections,
+        onSolverStarted,
+      }) => {
+        const options: BusLanesPipelineOptions = {
+          reserveEscapeSites: "auto",
+          hasLaterBusRequest,
+        }
+        // Access reservations are input to the bus search only. The next
+        // phase retains ownership of all of its connections.
+        const request = {
+          ...simpleRouteJson,
+          pendingRoutingAccess: nextConnections?.length
+            ? [{ connections: nextConnections }]
+            : undefined,
+        }
         onSolverStarted?.({
           solverName: "BusLanesPipelineSolver",
-          solverParams: simpleRouteJson,
-          solverConstructorArgs: [simpleRouteJson],
+          solverParams: request,
+          solverConstructorArgs: [request, options],
         })
-        return new BusLanesAutorouter(simpleRouteJson)
+        return new BusLanesAutorouter(request, options)
       },
     },
   ],

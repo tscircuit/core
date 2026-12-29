@@ -3,8 +3,6 @@ import { PanelTabKeepout } from "../primitive-components/PanelTabKeepout"
 import { generateControlledPanelTabs } from "lib/utils/panels/generate-controlled-panel-tabs"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 
-/** Width (mm) Group routes a trace at when nothing sets one. */
-const DEFAULT_PANEL_TRACE_WIDTH = 0.15
 import { subpanelProps } from "@tscircuit/props"
 import { distance } from "circuit-json"
 import type { Matrix } from "transformation-matrix"
@@ -19,6 +17,9 @@ import { packIntoGrid } from "../../utils/panels/pack-into-grid"
 import type { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import { Group } from "../primitive-components/Group/Group"
 import { Board } from "./Board/Board"
+
+/** Width (mm) Group routes a trace at when nothing sets one. */
+const DEFAULT_PANEL_TRACE_WIDTH = 0.15
 
 /** Fabrication layer that carries V-score lines. */
 const V_SCORE_LINE_LAYER = "top"

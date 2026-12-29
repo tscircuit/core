@@ -1,3 +1,4 @@
+import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
 import type { PcbTrace } from "circuit-json"
 
 /**
@@ -14,11 +15,22 @@ export const reversePcbTraceRoute = (
   const reversedRoute = route
     .slice()
     .reverse()
-    .map((point) => {
+    .map((point, reversedIndex) => {
       if (point.route_type === "wire") {
         const { start_width, end_width, width_interpolation_mode, ...wire } =
           point
         return wire
+      }
+      if (
+        point.route_type === "via" &&
+        reversedIndex > 0 &&
+        reversedIndex < route.length - 1
+      ) {
+        return {
+          ...point,
+          from_layer: point.to_layer,
+          to_layer: point.from_layer,
+        }
       }
       if (point.route_type !== "through_pad") return { ...point }
 
@@ -106,4 +118,24 @@ export const reversePcbTraceRoute = (
     })
   }
   return reversedRoute
+}
+
+/** Keep route-indexed coupling and curve labels on the same physical copper
+ * after reversing a route in board-world mm (+X right, +Y up). */
+export function getReversedPcbTraceRouteIndices({
+  routePointCount,
+  trace,
+}: {
+  routePointCount: number
+  trace: Pick<BusLanesTrace, "coupledSection" | "curvedSegments">
+}): Pick<BusLanesTrace, "coupledSection" | "curvedSegments"> {
+  return {
+    coupledSection: trace.coupledSection && [
+      routePointCount - 1 - trace.coupledSection[1],
+      routePointCount - 1 - trace.coupledSection[0],
+    ],
+    curvedSegments: trace.curvedSegments
+      ?.map((segment) => routePointCount - segment)
+      .sort((first, second) => first - second),
+  }
 }

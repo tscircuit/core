@@ -141,7 +141,7 @@ export type SimpleRouteBus = {
     Record<SrjConnectionName, { x: number; y: number; layer?: string }>
   >
   maxLengthSkew?: number
-  /** Pad-to-pad planar copper limits per member, including fixed fanouts, in mm. */
+  /** Pad-to-pad limits in mm, including fixed fanouts and known via spans. */
   minLength?: number
   maxLength?: number
   traceWidth?: number
@@ -166,6 +166,8 @@ export type SimpleRouteJson = Omit<
   | "buses"
 > & {
   layerCount: number
+  /** Copper center depths below the stack surface, in mm. */
+  layerDepths?: Record<string, number>
   /** Whether autorouters may use vias that do not span the full board stack. */
   allowBlindAndBuriedVias?: boolean
   minTraceWidth: number
