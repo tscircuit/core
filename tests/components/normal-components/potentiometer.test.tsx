@@ -82,3 +82,61 @@ test("should render multiple potentiometers with different rotations", async () 
 
   expect(circuit.getCircuitJson()).toMatchSchematicSnapshot(import.meta.path)
 })
+
+test("three-pad footprint without pinVariant gets the three-pin symbol", async () => {
+  // https://github.com/tscircuit/core/issues/6413
+  const { circuit } = getTestFixture()
+  circuit.add(
+    <board width="20mm" height="20mm" routingDisabled>
+      <potentiometer name="RV1" maxResistance="10k" footprint="potentiometer" />
+      <trace from=".RV1 > .pin1" to="net.VCC" />
+      <trace from=".RV1 > .pin2" to="net.WIPER" />
+      <trace from=".RV1 > .pin3" to="net.GND" />
+    </board>,
+  )
+  circuit.render()
+
+  const sourceComponent = circuit.db.source_component.list()[0] as any
+  expect(sourceComponent.pin_variant).toBe("three_pin")
+  expect(sourceComponent.are_pins_interchangeable).toBe(false)
+  expect(circuit.db.schematic_port.list()).toHaveLength(3)
+  // all three traces reach the schematic, including the wiper
+  expect(circuit.db.schematic_trace.list().length).toBe(3)
+
+  expect(circuit).toMatchSchematicSnapshot(
+    import.meta.path + "-potentiometer-three-pad-footprint",
+  )
+})
+
+test("explicit pinVariant overrides the footprint pad count", async () => {
+  const { circuit } = getTestFixture()
+  circuit.add(
+    <board width="20mm" height="20mm" routingDisabled>
+      <potentiometer
+        name="RV1"
+        maxResistance="10k"
+        pinVariant="two_pin"
+        footprint="potentiometer"
+      />
+    </board>,
+  )
+  circuit.render()
+
+  const sourceComponent = circuit.db.source_component.list()[0] as any
+  expect(sourceComponent.pin_variant).toBe("two_pin")
+  expect(circuit.db.schematic_port.list()).toHaveLength(2)
+})
+
+test("two-pad footprint without pinVariant stays two-pin", async () => {
+  const { circuit } = getTestFixture()
+  circuit.add(
+    <board width="20mm" height="20mm" routingDisabled>
+      <potentiometer name="RV1" maxResistance="10k" footprint="0402" />
+    </board>,
+  )
+  circuit.render()
+
+  const sourceComponent = circuit.db.source_component.list()[0] as any
+  expect(sourceComponent.pin_variant).toBe("two_pin")
+  expect(circuit.db.schematic_port.list()).toHaveLength(2)
+})
