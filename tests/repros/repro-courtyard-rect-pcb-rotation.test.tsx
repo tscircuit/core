@@ -140,56 +140,5 @@ test("repro: rotated courtyard rectangles expose packing bounds", async () => {
       showCourtyards: true,
     },
   )
-  expect(diagnostics.padsOutsideCourtyardRect).toMatchInlineSnapshot(`
-    {
-      "C1": {
-        "courtyard": {
-          "ccw_rotation": 270,
-          "center": {
-            "x": -10,
-            "y": 0,
-          },
-          "height": 1.46,
-          "width": 2.96,
-        },
-        "padCornersOutside": 4,
-      },
-      "F1": {
-        "courtyard": {
-          "ccw_rotation": 90,
-          "center": {
-            "x": -2,
-            "y": 0,
-          },
-          "height": 6.2,
-          "width": 9.2,
-        },
-        "padCornersOutside": 4,
-      },
-      "J1": {
-        "courtyard": {
-          "ccw_rotation": 270,
-          "center": {
-            "x": 11,
-            "y": -1,
-          },
-          "height": 10.2,
-          "width": 13.2,
-        },
-        "padCornersOutside": 4,
-      },
-      "R1": {
-        "courtyard": {
-          "ccw_rotation": 90,
-          "center": {
-            "x": -14,
-            "y": 0,
-          },
-          "height": 0.94,
-          "width": 1.86,
-        },
-        "padCornersOutside": 4,
-      },
-    }
-  `)
+  expect(diagnostics.padsOutsideCourtyardRect).toMatchInlineSnapshot(`{}`)
 })
