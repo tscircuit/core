@@ -3,8 +3,8 @@ import type {
   SimpleRouteDifferentialPair,
   SimpleRouteJson,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { getSrjOutlineForRoutingBounds } from "lib/utils/autorouting/get-srj-outline-for-routing-bounds"
 import { expandSrjBoundsToIncludeConnectionPoints } from "lib/utils/autorouting/expand-srj-bounds-to-include-connection-points"
+import { getSrjOutlineForRoutingBounds } from "lib/utils/autorouting/get-srj-outline-for-routing-bounds"
 import { RoutingPhasePreparationError } from "lib/utils/autorouting/routing-phase-preparation-error"
 import type {
   RoutingPhaseDrcTolerances,
@@ -16,6 +16,13 @@ export function connectionIsInRoutingPhase(
   connection: SimpleRouteConnection,
   phasePlan: RoutingPhasePlan,
 ): boolean {
+  if (phasePlan.onlyGroupBreakoutConnections) {
+    return (
+      Boolean(phasePlan.routingPcbGroupId) &&
+      connection.routingPcbGroupId === phasePlan.routingPcbGroupId
+    )
+  }
+
   if (connection.routingPcbGroupId) {
     return connection.routingPcbGroupId === phasePlan.routingPcbGroupId
   }
