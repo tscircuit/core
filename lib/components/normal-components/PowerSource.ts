@@ -50,8 +50,19 @@ export class PowerSource extends NormalComponent<
     this.source_component_id = source_component.source_component_id
   }
 
-  pos = this.portMap.pin1
-  positive = this.portMap.pin1
-  neg = this.portMap.pin2
-  negative = this.portMap.pin2
+  get pos(): Port {
+    return this.portMap.pin1
+  }
+
+  get positive(): Port {
+    return this.portMap.pin1
+  }
+
+  get neg(): Port {
+    return this.portMap.pin2
+  }
+
+  get negative(): Port {
+    return this.portMap.pin2
+  }
 }

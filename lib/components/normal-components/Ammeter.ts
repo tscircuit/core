@@ -57,6 +57,13 @@ export class Ammeter extends NormalComponent<
       },
     })
 
+    if (
+      this._getAllPortsFromChildren().length === 0 ||
+      this.children.some((child) => child.componentName === "Symbol")
+    ) {
+      return
+    }
+
     const symbol = symbols[this._getSchematicSymbolNameOrThrow()]!
     this.portMap.pos.schematicSymbolPortDef =
       symbol.ports.find((port) => port.labels.includes("1")) ?? null
@@ -135,6 +142,11 @@ export class Ammeter extends NormalComponent<
     Ammeter_doInitialSchematicLayout(this)
   }
 
-  pos = this.portMap.pos
-  neg = this.portMap.neg
+  get pos() {
+    return this.portMap.pos
+  }
+
+  get neg() {
+    return this.portMap.neg
+  }
 }
