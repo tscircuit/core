@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
-import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 
 test("generated test point labels move to the first clear position around the pad", async () => {
   const { circuit } = getTestFixture()

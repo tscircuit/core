@@ -1,4 +1,7 @@
-import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { expect, test } from "bun:test"
 import os from "node:os"
 import type { AutoroutingEndEvent, AutoroutingStartEvent } from "lib/events"

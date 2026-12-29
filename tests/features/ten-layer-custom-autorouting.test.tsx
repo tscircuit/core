@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test"
 import type { LayerRef } from "circuit-json"
-import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("Core keeps an inner8 logical route on physical through-all vias", async () => {

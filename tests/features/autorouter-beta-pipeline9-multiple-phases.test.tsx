@@ -4,7 +4,10 @@ import type {
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import { createAutoroutingPhaseIoStack } from "tests/fixtures/create-autorouting-phase-io-stack"
-import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const routeConnectionsDirectly = async (

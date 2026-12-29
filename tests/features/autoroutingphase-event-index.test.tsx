@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test"
 import type { AutoroutingExecutionMetadata } from "lib/events"
-import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("events distinguish sparse declared phase indices from actual routing order", async () => {

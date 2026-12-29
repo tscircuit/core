@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test"
 import type { SimplifiedPcbTrace } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("synchronous saved phases publish after the initiating render", async () => {

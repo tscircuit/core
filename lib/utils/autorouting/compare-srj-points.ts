@@ -3,9 +3,7 @@ import type { SimpleRoutePoint } from "./SimpleRouteJson"
 const SRJ_POINT_POSITION_TOLERANCE_MM = 1e-6
 
 /** Copper layers accessible at this board-world point (mm, +X right, +Y up). */
-export function getSrjPointLayers(
-  point: SimpleRoutePoint,
-): readonly string[] {
+export function getSrjPointLayers(point: SimpleRoutePoint): readonly string[] {
   return point.layers ?? [point.layer]
 }
 

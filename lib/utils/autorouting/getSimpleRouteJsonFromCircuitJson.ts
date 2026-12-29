@@ -553,7 +553,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       ...(layers.length === 1 ? { layer: layers[0] } : { layers }),
       pointId: pcbPort.pcb_port_id,
       pcb_port_id: pcbPort.pcb_port_id,
-      port_selector: getPortSelector(db.source_port.get(pcbPort.source_port_id)),
+      port_selector: getPortSelector(
+        db.source_port.get(pcbPort.source_port_id),
+      ),
     }
   }
 
@@ -573,7 +575,9 @@ export const getSimpleRouteJsonFromCircuitJson = ({
         y: breakoutPoint.y,
         layer: breakoutPoint.layer ?? pcbPort.layers[0] ?? "top",
         pointId: breakoutPoint.pcb_breakout_point_id,
-        port_selector: getPortSelector(db.source_port.get(pcbPort.source_port_id)),
+        port_selector: getPortSelector(
+          db.source_port.get(pcbPort.source_port_id),
+        ),
       }
     }
 

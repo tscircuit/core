@@ -136,7 +136,10 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
       }) => {
         return new DogboneAutorouter(
           {
-            input: getSingleLayerTerminalsSrjOrThrow(simpleRouteJson, "Dogbone fanout"),
+            input: getSingleLayerTerminalsSrjOrThrow(
+              simpleRouteJson,
+              "Dogbone fanout",
+            ),
             fanoutRoutingLayers,
           },
           { onSolverStarted, onSolverEnded },

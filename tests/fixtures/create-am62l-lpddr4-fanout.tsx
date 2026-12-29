@@ -12,7 +12,10 @@ import { getPresetAutoroutingConfig } from "lib/utils/autorouting/getPresetAutor
 import { getViaBoardLayers } from "lib/utils/getViaSpanLayers"
 import { Fragment } from "react"
 import { createAutoroutingPhaseIoStack } from "tests/fixtures/create-autorouting-phase-io-stack"
-import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 type DdrBusName =

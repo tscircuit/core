@@ -13,7 +13,9 @@ type FixedLayerConnection = Omit<SimpleRouteConnection, "pointsToConnect"> & {
 export function getSingleLayerTerminalsSrjOrThrow(
   input: SimpleRouteJson,
   solverName: string,
-): Omit<SimpleRouteJson, "connections"> & { connections: FixedLayerConnection[] } {
+): Omit<SimpleRouteJson, "connections"> & {
+  connections: FixedLayerConnection[]
+} {
   const connections = input.connections.map((connection) => ({
     ...connection,
     pointsToConnect: connection.pointsToConnect.map((point) => {

@@ -4,7 +4,10 @@ import type { AutoroutingStartEvent } from "lib/events"
 import type { LocalCacheEngine } from "lib/local-cache-engine"
 import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
 import pkgJson from "../../package.json"
-import { createBasicAutorouter, fixedTestPoint } from "../fixtures/createBasicAutorouter"
+import {
+  createBasicAutorouter,
+  fixedTestPoint,
+} from "../fixtures/createBasicAutorouter"
 import { getTestFixture } from "../fixtures/get-test-fixture"
 
 test("built-in local autorouting caches by solver options and custom algorithms bypass the cache", async () => {
