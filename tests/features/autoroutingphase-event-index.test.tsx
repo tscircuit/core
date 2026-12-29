@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import type { AutoroutingExecutionMetadata } from "lib/events"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("events distinguish sparse declared phase indices from actual routing order", async () => {
@@ -24,7 +24,7 @@ test("events distinguish sparse declared phase indices from actual routing order
         route_type: "wire" as const,
         x: point.x,
         y: point.y,
-        layer: point.layer,
+        layer: fixedTestPoint(point).layer,
         width: 0.2,
       })),
     })),

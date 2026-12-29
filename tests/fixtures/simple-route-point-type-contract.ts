@@ -15,8 +15,11 @@ type RejectMixedPoint = Assert<
 type RejectMixedLegacyName = Assert<
   MixedPoint extends SimpleRoutePoint ? false : true
 >
-type RejectMultilayerPoint = Assert<
-  MultilayerPoint extends SimpleRoutePoint ? false : true
+type RejectMultilayerFixedPoint = Assert<
+  MultilayerPoint extends SingleLayerConnectionPoint ? false : true
+>
+type AcceptMultilayerPoint = Assert<
+  MultilayerPoint extends SimpleRoutePoint ? true : false
 >
 type RejectMixedConnection = Assert<
   { name: string; pointsToConnect: MixedPoint[] } extends SimpleRouteConnection

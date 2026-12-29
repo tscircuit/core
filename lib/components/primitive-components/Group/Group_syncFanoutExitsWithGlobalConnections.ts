@@ -2,6 +2,7 @@ import type {
   SimpleRouteConnection,
   SimpleRouteDifferentialPair,
   SimpleRouteJson,
+  SimpleRoutePoint,
   SingleLayerConnectionPoint,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import {
@@ -76,7 +77,7 @@ const connectFanoutTracesToBreakoutPoints = (
 export interface SynchronizedBreakoutPoint {
   sourceTraceId: string
   routingPcbGroupId: string
-  previousPoint: SingleLayerConnectionPoint
+  previousPoint: SimpleRoutePoint
   fanoutExitPoint: SingleLayerConnectionPoint
 }
 
@@ -175,6 +176,9 @@ export function Group_syncFanoutExitsWithGlobalConnections({
     )
     if (changedPointIndex < 0) continue
     const fanoutExitPoint = outputConnection.pointsToConnect[changedPointIndex]
+    if (fanoutExitPoint.layers) {
+      throw new Error("A fanout boundary exit must have a fixed routing layer")
+    }
     if (globalPointMatches.length === 0) {
       synchronizedBreakoutPoints.push({
         sourceTraceId: inputConnection.source_trace_id,
@@ -189,10 +193,10 @@ export function Group_syncFanoutExitsWithGlobalConnections({
       pointIndex,
       previousPoint,
     } of globalPointMatches) {
-      const {
-        terminalVia: _previousTerminalVia,
-        ...previousPointWithoutLayerOverrides
-      } = previousPoint
+      const { layers: _layers, ...previousPointWithoutLayerOverrides } =
+        previousPoint
+      if ("terminalVia" in previousPointWithoutLayerOverrides)
+        delete previousPointWithoutLayerOverrides.terminalVia
       const synchronizedGlobalPoint: SingleLayerConnectionPoint = {
         ...previousPointWithoutLayerOverrides,
         x: fanoutExitPoint.x,

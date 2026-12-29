@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { convertCircuitJsonToPcbSvg } from "circuit-to-svg"
 import { stackSvgsHorizontally, stackSvgsVertically } from "stack-svgs"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 test("routeRemaining skips implicit routing while retaining explicit phases and unrouted DRC", async () => {
@@ -51,7 +51,7 @@ test("routeRemaining skips implicit routing while retaining explicit phases and 
           x: point.x,
           y: point.y,
           width: 0.15,
-          layer: point.layer,
+          layer: fixedTestPoint(point).layer,
         })),
       }))
     })

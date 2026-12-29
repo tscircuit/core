@@ -6,7 +6,6 @@ import { type SchematicNetLabel, type SchematicTrace } from "circuit-json"
 import { DirectLineRouter } from "lib/utils/autorouting/DirectLineRouter"
 import type {
   Obstacle,
-  SimpleRouteConnection,
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
@@ -114,10 +113,6 @@ export const Trace_doInitialSchematicTraceRender = (trace: Trace) => {
       return
     }
 
-  const connection: SimpleRouteConnection = {
-    name: trace.source_trace_id!,
-    pointsToConnect: [],
-  }
   const obstacles = getSchematicObstaclesForTrace(trace)
 
   const isPortAndNetConnection =
@@ -324,16 +319,18 @@ export const Trace_doInitialSchematicTraceRender = (trace: Trace) => {
     edges = null
   }
 
-  // Add points for autorouter to connect
-  connection.pointsToConnect = portsWithPosition.map(({ position }) => ({
-    ...position,
-    layer: "top",
-  }))
+  const connection = {
+    name: trace.source_trace_id!,
+    pointsToConnect: portsWithPosition.map(({ position }) => ({
+      ...position,
+      layer: "top",
+    })),
+  }
 
   const bounds = computeObstacleBounds(obstacles)
 
   const BOUNDS_MARGIN = 2 // mm
-  const simpleRouteJsonInput: SimpleRouteJson = {
+  const simpleRouteJsonInput = {
     minTraceWidth: 0.1,
     obstacles,
     connections: [connection],
@@ -344,7 +341,7 @@ export const Trace_doInitialSchematicTraceRender = (trace: Trace) => {
       maxY: bounds.maxY + BOUNDS_MARGIN,
     },
     layerCount: 1,
-  }
+  } satisfies SimpleRouteJson
 
   let Autorouter = MultilayerIjump
   let skipOtherTraceInteraction = false

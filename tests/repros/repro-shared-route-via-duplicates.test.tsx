@@ -3,7 +3,7 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 /**
@@ -21,8 +21,8 @@ async function routeSharedPhysicalViaFixtureSrj(
     (srjConnection, srjConnectionIndex): SimplifiedPcbTrace => {
       const [startSrjPoint, endSrjPoint] =
         srjConnectionIndex === 0
-          ? srjConnection.pointsToConnect
-          : [...srjConnection.pointsToConnect].reverse()
+          ? srjConnection.pointsToConnect.map(fixedTestPoint)
+          : srjConnection.pointsToConnect.map(fixedTestPoint).reverse()
       const nominalTraceWidthMm = 0.2
       return {
         type: "pcb_trace",

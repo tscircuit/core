@@ -28,7 +28,7 @@ import type {
   SimpleRouteConnection,
   SimpleRouteDifferentialPair,
   SimpleRouteJson,
-  SingleLayerConnectionPoint,
+  SimpleRoutePoint,
 } from "./SimpleRouteJson"
 import { expandSrjBoundsToIncludeConnectionPoints } from "./expand-srj-bounds-to-include-connection-points"
 import { getSrjOutlineForRoutingBounds } from "./get-srj-outline-for-routing-bounds"
@@ -540,15 +540,28 @@ export const getSimpleRouteJsonFromCircuitJson = ({
     if (spId) sourcePortIdToBreakoutPoint.set(spId, bp)
   }
 
+  /** One physical terminal in board-world mm (+X right, +Y up, +Z above).
+   * Layer choices belong to that point, not to separate routing requests. */
+  const getPhysicalPortRoutePoint = (
+    pcbPort: PcbPort,
+  ): SimpleRoutePoint & { pointId: string } => {
+    const layers = [...new Set(pcbPort.layers)]
+    if (!layers.length) throw new Error("A PCB terminal has no routing layers")
+    return {
+      x: pcbPort.x,
+      y: pcbPort.y,
+      ...(layers.length === 1 ? { layer: layers[0] } : { layers }),
+      pointId: pcbPort.pcb_port_id,
+      pcb_port_id: pcbPort.pcb_port_id,
+      port_selector: getPortSelector(db.source_port.get(pcbPort.source_port_id)),
+    }
+  }
+
   const getPcbPortRoutePoint = (
     pcbPort: PcbPort,
-  ): SingleLayerConnectionPoint & { pointId: string } => {
-    const layer = pcbPort.layers?.[0] ?? "top"
+  ): SimpleRoutePoint & { pointId: string } => {
     const breakoutPoint = sourcePortIdToBreakoutPoint.get(
       pcbPort.source_port_id,
-    )
-    const portSelector = getPortSelector(
-      db.source_port.get(pcbPort.source_port_id),
     )
 
     // A parent routing scope connects to the child's boundary endpoint. The
@@ -558,20 +571,13 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       return {
         x: breakoutPoint.x,
         y: breakoutPoint.y,
-        layer: breakoutPoint.layer ?? layer,
+        layer: breakoutPoint.layer ?? pcbPort.layers[0] ?? "top",
         pointId: breakoutPoint.pcb_breakout_point_id,
-        port_selector: portSelector,
+        port_selector: getPortSelector(db.source_port.get(pcbPort.source_port_id)),
       }
     }
 
-    return {
-      x: pcbPort.x,
-      y: pcbPort.y,
-      layer,
-      pointId: pcbPort.pcb_port_id,
-      pcb_port_id: pcbPort.pcb_port_id,
-      port_selector: portSelector,
-    }
+    return getPhysicalPortRoutePoint(pcbPort)
   }
 
   // Create connections from source traces in this routing scope. Any
@@ -987,16 +993,7 @@ export const getSimpleRouteJsonFromCircuitJson = ({
       })
       if (!pcb_port) continue
 
-      const portPt = {
-        x: pcb_port.x!,
-        y: pcb_port.y!,
-        layer: (pcb_port.layers?.[0] as any) ?? "top",
-        pointId: pcb_port.pcb_port_id,
-        pcb_port_id: pcb_port.pcb_port_id,
-        port_selector: getPortSelector(
-          db.source_port.get(pcb_port.source_port_id),
-        ),
-      }
+      const portPt = getPhysicalPortRoutePoint(pcb_port)
 
       const isInActiveRoutingGroup = breakoutPointIsInActiveRoutingGroup(bp)
       const isInTransparentChildRoutingGroup =

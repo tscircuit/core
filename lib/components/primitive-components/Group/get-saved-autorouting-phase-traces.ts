@@ -12,9 +12,10 @@ import { getRoutePointEndpoint } from "lib/utils/pcb-trace-route-point-utils"
 import type {
   SimpleRouteConnection,
   SimpleRouteJson,
-  SingleLayerConnectionPoint,
+  SimpleRoutePoint,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
+import { getSrjPointLayers } from "lib/utils/autorouting/compare-srj-points"
 import type { AutoroutingPhase } from "../AutoroutingPhase"
 import type { Port } from "../Port"
 import type { PrecomputedRoutingResult } from "./GroupRoutingPhasePlan"
@@ -45,7 +46,7 @@ const touchesEndpoint = (
     point,
     endpoint,
   }: {
-    point: SingleLayerConnectionPoint
+    point: SimpleRoutePoint
     endpoint: { x: number; y: number; layer: string }
   },
   db: RootCircuit["db"],
@@ -55,7 +56,7 @@ const touchesEndpoint = (
     ? db.pcb_port
         .get(point.pcb_port_id)!
         .layers.some((layer) => layer === endpoint.layer)
-    : point.layer === endpoint.layer)
+    : getSrjPointLayers(point).includes(endpoint.layer))
 
 /**
  * Saved points are local to the phase's enclosing PCB group, in mm (+X right,

@@ -3,7 +3,7 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const routeDirectly = (
@@ -21,7 +21,7 @@ const routeDirectly = (
         connection.nominalTraceWidth ??
         simpleRouteJson.nominalTraceWidth ??
         simpleRouteJson.minTraceWidth,
-      layer: point.layer,
+      layer: fixedTestPoint(point).layer,
     })),
   }))
 

@@ -16,6 +16,7 @@ import {
 import { FanoutAutorouter, type FanoutAutorouterMode } from "./FanoutAutorouter"
 import type { GenericLocalAutorouter } from "./GenericLocalAutorouter"
 import type { SimpleRouteBounds, SimpleRouteJson } from "./SimpleRouteJson"
+import { getSingleLayerTerminalsSrjOrThrow } from "./getSingleLayerTerminalsSrjOrThrow"
 import {
   type NormalizedAutorouterConfig,
   getPresetAutoroutingConfig,
@@ -134,7 +135,10 @@ const localAutorouterStrategies = new Map<string, LocalAutorouterStrategy>([
         onSolverEnded,
       }) => {
         return new DogboneAutorouter(
-          { input: simpleRouteJson, fanoutRoutingLayers },
+          {
+            input: getSingleLayerTerminalsSrjOrThrow(simpleRouteJson, "Dogbone fanout"),
+            fanoutRoutingLayers,
+          },
           { onSolverStarted, onSolverEnded },
         )
       },

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
 
 test("a designated trace receives an exposed, electrically connected probe pad", async () => {
   const { circuit } = getTestFixture()
@@ -22,7 +22,7 @@ test("a designated trace receives an exposed, electrically connected probe pad",
               route_type: "wire",
               x: p.x,
               y: p.y,
-              layer: p.layer,
+              layer: fixedTestPoint(p).layer,
               width: 0.2,
             })),
           })),

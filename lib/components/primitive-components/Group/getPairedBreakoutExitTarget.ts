@@ -1,14 +1,14 @@
 import type {
   SimpleRouteConnection,
   SimpleRouteJson,
-  SingleLayerConnectionPoint,
+  SimpleRoutePoint,
 } from "lib/utils/autorouting/SimpleRouteJson"
 import { srjPointsReferToSameEndpoint } from "lib/utils/autorouting/compare-srj-points"
 
 const getPairedGlobalPoint = (
   simpleRouteJson: SimpleRouteJson,
   connection: SimpleRouteConnection,
-): SingleLayerConnectionPoint | undefined => {
+): SimpleRoutePoint | undefined => {
   const globalConnection = simpleRouteJson.connections.find(
     (candidate) =>
       candidate.routingPcbGroupId !== connection.routingPcbGroupId &&
@@ -33,7 +33,7 @@ const getPairedGlobalPoint = (
 export const getPairedBreakoutExitTarget = (
   simpleRouteJson: SimpleRouteJson,
   connection: SimpleRouteConnection,
-): { x: number; y: number; layer: string } | undefined => {
+): { x: number; y: number; layer?: string } | undefined => {
   if (!connection.routingPcbGroupId || !connection.source_trace_id) {
     return undefined
   }

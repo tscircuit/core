@@ -12,7 +12,7 @@ import { getPresetAutoroutingConfig } from "lib/utils/autorouting/getPresetAutor
 import { getViaBoardLayers } from "lib/utils/getViaSpanLayers"
 import { Fragment } from "react"
 import { createAutoroutingPhaseIoStack } from "tests/fixtures/create-autorouting-phase-io-stack"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 type DdrBusName =
@@ -1820,7 +1820,7 @@ const routeConnectionsDirectly = async (
       x: point.x,
       y: point.y,
       width: connection.nominalTraceWidth ?? simpleRouteJson.minTraceWidth,
-      layer: point.layer,
+      layer: fixedTestPoint(point).layer,
     })),
   }))
 
@@ -2014,7 +2014,7 @@ async function routeAm62lFixtureSrjConnections(
             x: srjPoint.x,
             y: srjPoint.y,
             width: srjConnection.nominalTraceWidth ?? fixtureSrj.minTraceWidth,
-            layer: srjPoint.layer,
+            layer: fixedTestPoint(srjPoint).layer,
           })),
         },
       ]

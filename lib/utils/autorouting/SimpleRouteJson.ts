@@ -1,5 +1,6 @@
 import type { BusLengthMatchingPath } from "@tscircuit/bus-lanes-solver"
 import type {
+  ConnectionPoint as SimpleRoutePoint,
   SimpleRouteJson as AutorouterSimpleRouteJson,
   SimplifiedPcbTrace as AutorouterSimplifiedPcbTrace,
 } from "@tscircuit/capacity-autorouter"
@@ -65,25 +66,11 @@ export type SimplifiedPcbTrace = Omit<
 /** A connection identifier in Simple Route JSON. */
 export type SrjConnectionName = string
 
-/** Core emits fixed-layer routing terminals, not multilayer connection points. */
-export type SingleLayerConnectionPoint = {
-  x: number
-  y: number
-  layer: string
-  /** Reject mixed layer/layers objects even when assigned through a variable. */
-  layers?: never
-  pointId?: string
-  pcb_port_id?: string
-  /** Stable semantic selector for the source port, e.g. `U1.USB_DM`. */
-  port_selector?: string
-  terminalVia?: {
-    toLayer: string
-    viaDiameter?: number
-  }
-}
-
-/** Backward-compatible name for core's single-layer routing terminals. */
-export type SimpleRoutePoint = SingleLayerConnectionPoint
+export type { SimpleRoutePoint }
+export type {
+  MultiLayerConnectionPoint,
+  SingleLayerConnectionPoint,
+} from "@tscircuit/capacity-autorouter"
 
 export type SimpleRouteConnection = {
   name: SrjConnectionName
@@ -100,9 +87,9 @@ export type SimpleRouteConnection = {
   nominalTraceWidth?: number
   /** @deprecated Use `nominalTraceWidth` instead. */
   width?: number
-  pointsToConnect: SingleLayerConnectionPoint[]
+  pointsToConnect: SimpleRoutePoint[]
   /** Ordered point IDs on an explicitly declared trace path. */
-  path?: NonNullable<SingleLayerConnectionPoint["pointId"]>[]
+  path?: NonNullable<SimpleRoutePoint["pointId"]>[]
   /** @deprecated DO NOT USE **/
   externallyConnectedPointIds?: string[][]
 }

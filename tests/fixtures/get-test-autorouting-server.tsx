@@ -3,6 +3,7 @@ import { afterEach } from "bun:test"
 import { MultilayerIjump } from "@tscircuit/infgrid-ijump-astar"
 import type { SimpleRouteJson } from "lib/utils/autorouting/SimpleRouteJson"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/autorouting/getSimpleRouteJsonFromCircuitJson"
+import { getSingleLayerTerminalsSrjOrThrow } from "lib/utils/autorouting/getSingleLayerTerminalsSrjOrThrow"
 
 export const getTestAutoroutingServer = ({
   requireDisplayName = false,
@@ -51,7 +52,7 @@ export const getTestAutoroutingServer = ({
         }
 
         const autorouter = new MultilayerIjump({
-          input: simpleRouteJson,
+          input: getSingleLayerTerminalsSrjOrThrow(simpleRouteJson, "Ijump"),
           OBSTACLE_MARGIN: 0.2,
         })
 

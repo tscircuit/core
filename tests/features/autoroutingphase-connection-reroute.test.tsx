@@ -3,7 +3,7 @@ import type {
   SimpleRouteJson,
   SimplifiedPcbTrace,
 } from "lib/utils/autorouting/SimpleRouteJson"
-import { createBasicAutorouter } from "tests/fixtures/createBasicAutorouter"
+import { createBasicAutorouter, fixedTestPoint } from "tests/fixtures/createBasicAutorouter"
 import {
   createAutoroutingPhaseIoStack,
   type AutoroutingPhaseIo,
@@ -22,7 +22,7 @@ const createStraightAutorouter = () =>
           x: point.x,
           y: point.y,
           width: connection.nominalTraceWidth ?? 0.15,
-          layer: point.layer,
+          layer: fixedTestPoint(point).layer,
         })),
       }),
     )
