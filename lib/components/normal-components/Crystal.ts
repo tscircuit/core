@@ -1,6 +1,7 @@
 import {
   type CrystalPinLabels,
   crystalProps,
+  type PinVariant,
   resolveManufacturerPartNumber,
 } from "@tscircuit/props"
 import type {
@@ -11,6 +12,7 @@ import type {
 import { formatSiUnit } from "format-si-unit"
 import { type BaseSymbolName, type Ftype } from "lib/utils/constants"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+import { isFootprinterString } from "../base-components/NormalComponent/utils/isFootprinterString"
 
 type CrystalPorts = CrystalPinLabels | "X1" | "X2"
 type SourcePortId = SourcePort["source_port_id"]
@@ -28,7 +30,7 @@ export class Crystal extends NormalComponent<
   get config() {
     const symbolName =
       this.props.symbolName ??
-      ((this.props.pinVariant === "four_pin"
+      ((this._getPinVariant() === "four_pin"
         ? "crystal_4pin"
         : "crystal") as BaseSymbolName)
 
@@ -40,9 +42,45 @@ export class Crystal extends NormalComponent<
     }
   }
 
+  private _footprintPinCountCache?: {
+    childrenVersion: number
+    pinCount: number
+  }
+
+  /**
+   * Most 4-pad crystals (3225, 2520, 2016) have the crystal on pads 1 and 3
+   * and the lid on pads 2 and 4, which is the four_pin layout. So a 4-pin
+   * footprinter footprint uses four_pin when pinVariant isn't set.
+   *
+   * Only footprinter strings are inferred: their pads exist before the ports
+   * are created, and the X1/X2 aliases can't move to other ports afterwards.
+   */
+  _getPinVariant(): PinVariant {
+    const props = this._parsedProps
+    // config is read once before the props are parsed, only for zodProps
+    if (!props) return this.props.pinVariant ?? "two_pin"
+    if (props.pinVariant) return props.pinVariant
+    if (!isFootprinterString(props.footprint)) return "two_pin"
+    return this._getFootprintPinCount() === 4 ? "four_pin" : "two_pin"
+  }
+
+  private _getFootprintPinCount(): number {
+    if (
+      this._footprintPinCountCache?.childrenVersion !== this._childrenVersion
+    ) {
+      this._footprintPinCountCache = {
+        childrenVersion: this._childrenVersion,
+        pinCount: this.getPortsFromFootprint().filter(
+          (port) => port._isPrimaryPort,
+        ).length,
+      }
+    }
+    return this._footprintPinCountCache.pinCount
+  }
+
   initPorts() {
     const additionalAliases: Record<`pin${number}`, string[]> =
-      this.props.pinVariant === "four_pin"
+      this._getPinVariant() === "four_pin"
         ? {
             pin1: ["left1", "1", "X1"],
             pin2: ["top1", "2", "gnd1"],
@@ -72,6 +110,7 @@ export class Crystal extends NormalComponent<
   doInitialSourceRender() {
     const { db } = this.root!
     const { _parsedProps: props } = this
+    const pinVariant = this._getPinVariant()
     const source_component = db.source_component.insert({
       name: this.name,
       ftype: "simple_crystal",
@@ -81,8 +120,8 @@ export class Crystal extends NormalComponent<
       load_capacitance: props.loadCapacitance,
       display_frequency: `${formatSiUnit(props.frequency)}Hz`,
       display_load_capacitance: `${formatSiUnit(props.loadCapacitance)}F`,
-      pin_variant: props.pinVariant || "two_pin",
-      are_pins_interchangeable: (props.pinVariant || "two_pin") === "two_pin",
+      pin_variant: pinVariant,
+      are_pins_interchangeable: pinVariant === "two_pin",
       display_name: props.displayName,
     } as SourceSimpleCrystalInput)
 
