@@ -32,8 +32,15 @@ export class VoltageSource extends NormalComponent<
     }
   }
 
+  private _hasFootprint(): boolean {
+    return (
+      Boolean(this._parsedProps?.footprint) ||
+      this.children.some((child) => child.componentName === "Footprint")
+    )
+  }
+
   runRenderPhaseForChildren(phase: RenderPhase): void {
-    if (phase.startsWith("Pcb")) {
+    if (phase.startsWith("Pcb") && !this._hasFootprint()) {
       return
     }
     for (const child of this.children) {
@@ -44,7 +51,7 @@ export class VoltageSource extends NormalComponent<
 
   doInitialPcbComponentRender() {
     const hasExplicitPcbPosition = this._hasUserDefinedPcbPosition()
-    if (!this._parsedProps.footprint) {
+    if (!this._hasFootprint()) {
       if (!hasExplicitPcbPosition) return
       throw new Error(
         "VoltageSource requires a footprint when pcbX/pcbY or pcb edge position props are used",
