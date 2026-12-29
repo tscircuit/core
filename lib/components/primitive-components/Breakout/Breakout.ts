@@ -1,4 +1,5 @@
 import { breakoutProps } from "@tscircuit/props"
+import { getRoutePointEndpoint } from "lib/utils/pcb-trace-route-point-utils"
 import { SavedFanoutPoint } from "./SavedFanoutPoint"
 import { AutoplacedBreakoutPoint } from "../AutoplacedBreakoutPoint"
 import { BreakoutPoint } from "../BreakoutPoint"
@@ -40,13 +41,13 @@ export class Breakout extends Group<typeof breakoutProps> {
    */
   doInitialCreateAutoplacedBreakoutPoints(): void {
     for (const path of this._parsedProps.pcbTracePaths ?? []) {
-      const exit = path.route.at(-1)!
+      const exit = getRoutePointEndpoint(path.route.at(-1)!, "end")
       const point = new SavedFanoutPoint({
         connection: path.connection,
         pcbX: exit.x,
         pcbY: exit.y,
       })
-      point.exitLayer = exit.route_type === "wire" ? exit.layer : exit.to_layer
+      point.exitLayer = exit.layer
       this.add(point)
       point._matchConnection()
       if (
@@ -86,7 +87,10 @@ export class Breakout extends Group<typeof breakoutProps> {
     // checking only direct board children misses valid boundary crossings.
     const allTraces = this.getSubcircuit().selectAll("trace") as Trace[]
 
+    this.getSubcircuit().updateOptimizeSelectorCache()
+
     const autoPlacedPorts = new Set<Port>()
+    const pendingBreakoutPoints: AutoplacedBreakoutPoint[] = []
 
     for (const trace of allTraces) {
       const result = trace._findConnectedPorts()
@@ -108,9 +112,10 @@ export class Breakout extends Group<typeof breakoutProps> {
         const breakoutPoint = new AutoplacedBreakoutPoint({})
         breakoutPoint.matchedPort = port
         breakoutPoint.matchedSourceTraceId = trace.source_trace_id
-        this.add(breakoutPoint)
+        pendingBreakoutPoints.push(breakoutPoint)
       }
     }
+    this.addAll(pendingBreakoutPoints)
   }
 
   doInitialPcbAutoplaceBreakoutPoints(): void {

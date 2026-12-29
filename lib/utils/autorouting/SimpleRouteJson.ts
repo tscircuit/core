@@ -1,3 +1,4 @@
+import type { BusLengthMatchingPath } from "@tscircuit/bus-lanes-solver"
 import type {
   SimpleRouteJson as AutorouterSimpleRouteJson,
   SimplifiedPcbTrace as AutorouterSimplifiedPcbTrace,
@@ -92,6 +93,10 @@ export type SimpleRouteConnection = {
   mergedConnectionNames?: string[]
   isOffBoard?: boolean
   netConnectionName?: string
+  /** Maximum routed length of this connection, in mm. */
+  maxLength?: number
+  /** Maximum number of vias on this connection. */
+  maxViaCount?: number
   nominalTraceWidth?: number
   /** @deprecated Use `nominalTraceWidth` instead. */
   width?: number
@@ -121,6 +126,9 @@ export type SimpleRouteBusTermination =
     }
 
 export type SimpleRouteBus = {
+  lengthMatchingPaths?: BusLengthMatchingPath[]
+  /** Additional TSX lengthMatchTo members, resolved before invoking the router. */
+  lengthMatchToConnectionNames?: SrjConnectionName[]
   busId: string
   name?: string
   connectionNames: SrjConnectionName[]
@@ -133,7 +141,7 @@ export type SimpleRouteBus = {
     Record<SrjConnectionName, { x: number; y: number; layer?: string }>
   >
   maxLengthSkew?: number
-  /** Pad-to-pad planar copper limits per member, including fixed fanouts, in mm. */
+  /** Pad-to-pad limits in mm, including fixed fanouts and known via spans. */
   minLength?: number
   maxLength?: number
   traceWidth?: number
@@ -158,6 +166,8 @@ export type SimpleRouteJson = Omit<
   | "buses"
 > & {
   layerCount: number
+  /** Copper center depths below the stack surface, in mm. */
+  layerDepths?: Record<string, number>
   /** Whether autorouters may use vias that do not span the full board stack. */
   allowBlindAndBuriedVias?: boolean
   minTraceWidth: number

@@ -1,23 +1,24 @@
-import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 import { platedHoleProps } from "@tscircuit/props"
 import { distance } from "circuit-json"
-import type { Port } from "./Port"
 import type {
   LayerRef,
   PCBPlatedHoleInput,
-  PcbPlatedHoleOval,
   PcbHoleCircularWithRectPad,
   PcbHolePillWithRectPad,
   PcbHoleRotatedPillWithRectPad,
   PcbHoleWithPolygonPad,
+  PcbPlatedHoleOval,
 } from "circuit-json"
 import { decomposeTSR } from "transformation-matrix"
+import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
+import type { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
 
 export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
   pcb_plated_hole_id: string | null = null
   matchedPort: Port | null = null
   isPcbPrimitive = true
+  _preserveSolderPaste = false
 
   get config() {
     return {
@@ -131,7 +132,10 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
       this.parent?.pcb_component_id ??
       this.getPrimitiveContainer()?.pcb_component_id!
     const subcircuit = this.getSubcircuit()
-    const shouldCreateSolderPaste = this._getIsSmt()
+    const shouldCreateSolderPaste =
+      this._getIsSmt() &&
+      !this._preserveSolderPaste &&
+      !subcircuit._isInflatedFromCircuitJson
     const platedHoleLayers = this.getAvailablePcbLayers()
     const soldermaskMargin = props.solderMaskMargin
     const isCoveredWithSolderMask = props.coveredWithSolderMask ?? false
@@ -171,7 +175,7 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
       this.pcb_plated_hole_id = pcb_plated_hole.pcb_plated_hole_id
       // Cached apertures are restored as SolderPaste components. Preserve
       // their geometry or absence when inflating the hole.
-      if (shouldCreateSolderPaste && !subcircuit._isInflatedFromCircuitJson) {
+      if (shouldCreateSolderPaste) {
         db.pcb_solder_paste.insert({
           pcb_component_id: pcb_component_id ?? undefined,
           layer: "top",
@@ -219,8 +223,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
         rect_ccw_rotation: finalRotationDegrees,
         rect_pad_width: props.outerWidth,
         rect_pad_height: props.outerHeight,
-        hole_offset_x: props.holeOffsetX,
-        hole_offset_y: props.holeOffsetY,
+        hole_offset_x: props.holeOffsetX ?? 0,
+        hole_offset_y: props.holeOffsetY ?? 0,
       } as Omit<PcbHoleRotatedPillWithRectPad, "pcb_plated_hole_id">)
 
       this.pcb_plated_hole_id = pcb_plated_hole.pcb_plated_hole_id
@@ -315,8 +319,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
         is_covered_with_solder_mask: isCoveredWithSolderMask,
         subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
         pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
-        hole_offset_x: props.holeOffsetX,
-        hole_offset_y: props.holeOffsetY,
+        hole_offset_x: props.holeOffsetX ?? 0,
+        hole_offset_y: props.holeOffsetY ?? 0,
         rect_border_radius: props.rectBorderRadius ?? 0,
         rect_ccw_rotation: finalRotationDegrees,
       } as PcbHoleCircularWithRectPad)
@@ -330,8 +334,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
           hole_height: props.holeHeight,
           rect_pad_width: props.rectPadWidth,
           rect_pad_height: props.rectPadHeight,
-          hole_offset_x: props.holeOffsetX,
-          hole_offset_y: props.holeOffsetY,
+          hole_offset_x: props.holeOffsetX ?? 0,
+          hole_offset_y: props.holeOffsetY ?? 0,
           shape: "rotated_pill_hole_with_rect_pad" as const,
           type: "pcb_plated_hole",
           hole_shape: "rotated_pill",
@@ -357,8 +361,8 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
           hole_height: props.holeHeight,
           rect_pad_width: props.rectPadWidth,
           rect_pad_height: props.rectPadHeight,
-          hole_offset_x: props.holeOffsetX,
-          hole_offset_y: props.holeOffsetY,
+          hole_offset_x: props.holeOffsetX ?? 0,
+          hole_offset_y: props.holeOffsetY ?? 0,
           shape: "pill_hole_with_rect_pad" as const,
           rect_border_radius: props.rectBorderRadius,
           port_hints: this.getNameAndAliases(),
