@@ -1,13 +1,15 @@
+import { transformPCBElements } from "@tscircuit/circuit-json-util"
 import { getUnitVectorFromDirection } from "@tscircuit/math-utils"
 import type { PcbSoldermaskOpeningProps, PinLabelsProp } from "@tscircuit/props"
 import {
   type AnyCircuitElement,
   type PcbSmtPad,
-  type PcbSolderPastePolygon,
+  type PcbSolderPaste,
   type SchematicComponent,
   layer_ref,
   pcb_via,
 } from "circuit-json"
+import { translate } from "transformation-matrix"
 import type { NormalComponent } from "lib/components/base-components/NormalComponent"
 import { CopperText } from "lib/components/primitive-components/CopperText"
 import { CourtyardCircle } from "lib/components/primitive-components/CourtyardCircle"
@@ -166,7 +168,23 @@ export const createComponentsFromCircuitJson = (
     }
   }
   const components: PrimitiveComponent[] = []
+  const pasteByPad = new Map<PcbSmtPad["pcb_smtpad_id"], PcbSolderPaste[]>()
   const addImportedSmtPad = (record: PcbSmtPad, pad: SmtPad) => {
+    const windows = pasteByPad
+      .get(record.pcb_smtpad_id)
+      ?.filter((paste) => paste.shape === "polygon")
+    if (windows?.length) {
+      // These points (including hole contours) are in footprint-local mm,
+      // +X right, +Y up, right-handed +Z above. Centered pads apply their
+      // own translation at render time, so store their windows pad-local.
+      const localWindows = structuredClone(windows)
+      if (record.shape !== "polygon") {
+        transformPCBElements(localWindows, translate(-record.x, -record.y))
+      }
+      pad._inflatedPcbSolderPaste = localWindows
+    } else if (record.shape === "polygon" && preserveAuthoredSolderPaste) {
+      pad._inflatedPcbSolderPaste = []
+    }
     components.push(pad)
     importedSmtPads.set(record.pcb_smtpad_id, pad)
   }
@@ -184,6 +202,11 @@ export const createComponentsFromCircuitJson = (
   const schematicStrokeWidthBySymbolId = new Map<string, number>()
 
   for (const elm of circuitJson) {
+    if (elm.type === "pcb_solder_paste" && elm.pcb_smtpad_id) {
+      const apertures = pasteByPad.get(elm.pcb_smtpad_id) ?? []
+      apertures.push(elm)
+      pasteByPad.set(elm.pcb_smtpad_id, apertures)
+    }
     if (
       elm.type === "pcb_component" &&
       typeof elm.source_component_id === "string"
@@ -317,24 +340,12 @@ export const createComponentsFromCircuitJson = (
 
     // When rebuilding rendered copper, do not recreate an automatic aperture
     // that was deliberately suppressed (for example, for a windowed stencil).
-    const hasImportedAperture =
-      elm.type === "pcb_smtpad" &&
-      circuitJson.some(
-        (paste) =>
-          paste.type === "pcb_solder_paste" &&
-          paste.pcb_smtpad_id === elm.pcb_smtpad_id &&
-          paste.shape !== "polygon" &&
-          paste.shape !== "oval",
-      )
+    const padPaste =
+      elm.type === "pcb_smtpad" ? pasteByPad.get(elm.pcb_smtpad_id) : undefined
+    // Oval paste is not yet reconstructed, so retain the existing fallback.
     const noSolderPaste =
-      hasImportedAperture ||
-      (preserveAuthoredSolderPaste &&
-        elm.type === "pcb_smtpad" &&
-        !circuitJson.some(
-          (paste) =>
-            paste.type === "pcb_solder_paste" &&
-            paste.pcb_smtpad_id === elm.pcb_smtpad_id,
-        ))
+      padPaste?.some((paste) => paste.shape !== "oval") ??
+      preserveAuthoredSolderPaste
 
     if (elm.type === "pcb_solder_paste") {
       continue
@@ -464,15 +475,6 @@ export const createComponentsFromCircuitJson = (
         coveredWithSolderMask: elm.is_covered_with_solder_mask,
         solderMaskMargin: elm.soldermask_margin,
       })
-      const polygonPaste = circuitJson.filter(
-        (paste): paste is PcbSolderPastePolygon =>
-          paste.type === "pcb_solder_paste" &&
-          paste.shape === "polygon" &&
-          paste.pcb_smtpad_id === elm.pcb_smtpad_id,
-      )
-      if (preserveAuthoredSolderPaste || polygonPaste.length > 0) {
-        smtpad._inflatedPcbSolderPaste = polygonPaste
-      }
       addImportedSmtPad(elm, smtpad)
     } else if (elm.type === "pcb_silkscreen_path") {
       components.push(

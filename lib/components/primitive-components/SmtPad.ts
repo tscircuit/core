@@ -25,7 +25,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
   matchedPort: Port | null = null
 
   /**
-   * Inflated paste points are footprint-local mm (+X right, +Y up, +Z above,
+   * Inflated paste points are pad-local mm (+X right, +Y up, +Z above,
    * right-handed). An empty array preserves an explicitly absent aperture.
    */
   _inflatedPcbSolderPaste?: PcbSolderPastePolygon[]
@@ -180,6 +180,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
 
     const portHints = props.portHints?.map((ph) => ph.toString()) ?? []
 
+    let pasteContours: ReturnType<typeof getPolygonSolderPasteContours> = []
     let pcb_smtpad: PcbSmtPad | null = null
     const pcb_component_id =
       this.parent?.pcb_component_id ??
@@ -348,28 +349,12 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
         pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
       } as PcbSmtPadPolygon) as PcbSmtPadPolygon
       if (shouldCreateSolderPaste) {
-        const pasteContours =
+        pasteContours =
           this._inflatedPcbSolderPaste ??
           getPolygonSolderPasteContours({
             points: localPoints,
             solderPasteMargin,
           })
-        for (const contour of pasteContours) {
-          db.pcb_solder_paste.insert({
-            shape: "polygon",
-            layer: pcb_smtpad.layer,
-            points: contour.points.map((point) =>
-              applyToPoint(globalTransform, point),
-            ),
-            holes: contour.holes?.map((hole) =>
-              hole.map((point) => applyToPoint(globalTransform, point)),
-            ),
-            pcb_component_id: pcb_component_id ?? undefined,
-            pcb_smtpad_id: pcb_smtpad.pcb_smtpad_id,
-            subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-            pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
-          })
-        }
       }
     } else if (props.shape === "rotated_pill") {
       const combinedRotationBeforeFlip =
@@ -467,6 +452,25 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
     }
     if (pcb_smtpad) {
       this.pcb_smtpad_id = pcb_smtpad.pcb_smtpad_id
+      if (pcb_smtpad.shape !== "polygon") {
+        pasteContours = this._inflatedPcbSolderPaste ?? []
+      }
+      for (const contour of pasteContours) {
+        db.pcb_solder_paste.insert({
+          shape: "polygon",
+          layer: pcb_smtpad.layer,
+          points: contour.points.map((point) =>
+            applyToPoint(globalTransform, point),
+          ),
+          holes: contour.holes?.map((hole) =>
+            hole.map((point) => applyToPoint(globalTransform, point)),
+          ),
+          pcb_component_id: pcb_component_id ?? undefined,
+          pcb_smtpad_id: pcb_smtpad.pcb_smtpad_id,
+          subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
+          pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
+        })
+      }
     }
   }
 
@@ -616,8 +620,35 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
     )
   }
 
+  /** Board-world displacement in mm (+X right, +Y up, right-handed +Z above). */
+  private movePolygonPaste(deltaX: number, deltaY: number) {
+    const { db } = this.root!
+    for (const paste of db.pcb_solder_paste.list()) {
+      if (
+        paste.pcb_smtpad_id !== this.pcb_smtpad_id ||
+        paste.shape !== "polygon"
+      )
+        continue
+      db.pcb_solder_paste.update(paste.pcb_solder_paste_id, {
+        points: paste.points.map(({ x, y }) => ({
+          x: x + deltaX,
+          y: y + deltaY,
+        })),
+        holes: paste.holes?.map((hole) =>
+          hole.map(({ x, y }) => ({ x: x + deltaX, y: y + deltaY })),
+        ),
+      })
+    }
+  }
+
   _setPositionFromLayout(newCenter: { x: number; y: number }) {
     const { db } = this.root!
+    if (this._inflatedPcbSolderPaste?.length) {
+      const pad = db.pcb_smtpad.get(this.pcb_smtpad_id!)!
+      if (pad.shape !== "polygon") {
+        this.movePolygonPaste(newCenter.x - pad.x, newCenter.y - pad.y)
+      }
+    }
     db.pcb_smtpad.update(this.pcb_smtpad_id!, {
       x: newCenter.x,
       y: newCenter.y,
@@ -626,7 +657,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
     const solderPaste = db.pcb_solder_paste
       .list()
       .find((elm) => elm.pcb_smtpad_id === this.pcb_smtpad_id)
-    if (solderPaste) {
+    if (solderPaste && solderPaste.shape !== "polygon") {
       db.pcb_solder_paste.update(solderPaste.pcb_solder_paste_id, {
         x: newCenter.x,
         y: newCenter.y,
@@ -661,22 +692,7 @@ export class SmtPad extends PrimitiveComponent<typeof smtPadProps> {
           y: p.y + deltaY,
         })),
       })
-      for (const paste of db.pcb_solder_paste.list()) {
-        if (
-          paste.pcb_smtpad_id !== this.pcb_smtpad_id ||
-          paste.shape !== "polygon"
-        )
-          continue
-        db.pcb_solder_paste.update(paste.pcb_solder_paste_id, {
-          points: paste.points.map(({ x, y }) => ({
-            x: x + deltaX,
-            y: y + deltaY,
-          })),
-          holes: paste.holes?.map((hole) =>
-            hole.map(({ x, y }) => ({ x: x + deltaX, y: y + deltaY })),
-          ),
-        })
-      }
+      this.movePolygonPaste(deltaX, deltaY)
 
       const newCenter = {
         x: this._getPcbCircuitJsonBounds().center.x + deltaX / 2,
