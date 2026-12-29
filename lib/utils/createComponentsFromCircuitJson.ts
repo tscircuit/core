@@ -121,6 +121,27 @@ const getSchematicSymbolId = (elm: AnyCircuitElement): string | undefined => {
   return undefined
 }
 
+const unrotateHoleOffset = (
+  offsetX: number | undefined,
+  offsetY: number | undefined,
+  ccwRotationDegrees: number | undefined,
+): { x: number | undefined; y: number | undefined } => {
+  if (!ccwRotationDegrees || (!offsetX && !offsetY)) {
+    return { x: offsetX, y: offsetY }
+  }
+  const rad = (-ccwRotationDegrees * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const x = offsetX ?? 0
+  const y = offsetY ?? 0
+  const rx = x * cos - y * sin
+  const ry = x * sin + y * cos
+  return {
+    x: Math.abs(rx) < 1e-12 ? 0 : rx,
+    y: Math.abs(ry) < 1e-12 ? 0 : ry,
+  }
+}
+
 export const createComponentsFromCircuitJson = (
   {
     sourcePortOwner,
@@ -555,6 +576,11 @@ export const createComponentsFromCircuitJson = (
           }),
         )
       } else if (elm.shape === "rotated_pill_hole_with_rect_pad") {
+        const localOffset = unrotateHoleOffset(
+          elm.hole_offset_x,
+          elm.hole_offset_y,
+          elm.hole_ccw_rotation,
+        )
         components.push(
           new PlatedHole({
             pcbX: elm.x,
@@ -568,12 +594,17 @@ export const createComponentsFromCircuitJson = (
             rectPadHeight: elm.rect_pad_height,
             rectBorderRadius: elm.rect_border_radius,
             portHints: resolvedPortHints,
-            holeOffsetX: elm.hole_offset_x,
-            holeOffsetY: elm.hole_offset_y,
+            holeOffsetX: localOffset.x,
+            holeOffsetY: localOffset.y,
             pcbRotation: elm.hole_ccw_rotation,
           }),
         )
       } else if (elm.shape === "hole_with_polygon_pad") {
+        const localOffset = unrotateHoleOffset(
+          elm.hole_offset_x,
+          elm.hole_offset_y,
+          elm.ccw_rotation,
+        )
         components.push(
           new PlatedHole({
             pcbX: elm.x,
@@ -585,8 +616,8 @@ export const createComponentsFromCircuitJson = (
             holeHeight: elm.hole_height,
             padOutline: elm.pad_outline || [],
             pcbRotation: elm.ccw_rotation,
-            holeOffsetX: elm.hole_offset_x,
-            holeOffsetY: elm.hole_offset_y,
+            holeOffsetX: localOffset.x,
+            holeOffsetY: localOffset.y,
             portHints: resolvedPortHints,
           }),
         )
