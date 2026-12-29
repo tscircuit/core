@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-test.failing(
+test(
   "potentiometer with a 3-pin footprint keeps all three connections in the schematic",
   async () => {
     const { circuit } = getTestFixture()
