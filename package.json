@@ -167,7 +167,8 @@
     "jscad-fiber": "^0.0.93",
     "poppygl": "0.0.38",
     "@jscad/modeling": "^2.13.0",
-    "@dagrejs/dagre": "^2.0.4"
+    "@dagrejs/dagre": "^2.0.4",
+    "@tscircuit/fanout-solver": "github:tscircuit/fanout-solver#29ecb61ff7a52c8c4dba809b8708ea8f2e597701"
   },
   "overrides": {
     "graphics-debug": "$graphics-debug",
