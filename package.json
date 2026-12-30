@@ -68,7 +68,7 @@
     "@tscircuit/schematic-trace-solver": "https://jscdn.tscircuit.com/@tscircuit/schematic-trace-solver/0.0.254.tgz",
     "@tscircuit/solver-utils": "0.0.27",
     "@tscircuit/soup-util": "^0.0.41",
-    "@tscircuit/via-stitch-solver": "github:tscircuit/via-stitch-solver#a398e73e859390f36fb4af524c0228de59d9c5ed",
+    "@tscircuit/via-stitch-solver": "github:tscircuit/via-stitch-solver#2317be2fbcca2f2253289dcacba2717766ddeab6",
     "@tscircuit/winding-breakout-point-solver": "github:tscircuit/winding-breakout-point-solver#08d8da9d8dbb037eba332e7bfd685063f8805ed4",
     "@types/bun": "^1.2.16",
     "@types/debug": "^4.1.12",
