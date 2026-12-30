@@ -391,6 +391,18 @@ const generateCutoutsAndMousebitesForOutline = (
           segmentLength * 0.95,
         )
     const effectiveGapLength = gapEndDist - gapStartDist
+    if (
+      useMouseBites &&
+      isCrossed &&
+      biteDists.some(
+        (biteDistance) =>
+          biteDistance - mouseBiteHoleDiameter / 2 < gapStartDist - 1e-6 ||
+          biteDistance + mouseBiteHoleDiameter / 2 > gapEndDist + 1e-6,
+      )
+    )
+      throw new Error(
+        "Panel trace clearance needs more room for mouse-bite drills along this board edge",
+      )
 
     const extrusion = normalVec.multiply(cutoutWidth)
     const tabStart = p1.translate(segmentDir.multiply(gapStartDist))
