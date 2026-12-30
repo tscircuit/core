@@ -1,6 +1,7 @@
 import type { RoutingProblem } from "@tscircuit/capacity-autorouter"
-import type { PairPaths } from "@tscircuit/bus-lanes-solver"
-import { getPlanarLength } from "@tscircuit/bus-lanes-solver"
+import { traceLength, type PairPaths } from "@tscircuit/bus-lanes-solver"
+import type { SimpleRouteBus } from "../SimpleRouteJson"
+import { assignRoutingLayers } from "./assign-routing-layers"
 import {
   gridAnchor,
   type Pin,
@@ -22,14 +23,23 @@ export function getProblem({
   allLayers: string[]
 }): RoutingProblem {
   const { input, elements } = request
-  const planes = new Set(groups.flatMap((g) => (g.plane ? [g.plane] : [])))
   const pours = input.obstacles.filter((o) => o.isCopperPour)
+  const planes = new Set(pours.flatMap((p) => p.layers))
+  const terminationLayers = new Set<string>()
   for (const group of groups) {
-    if (group.plane && !pours.every((p) => p.connectedTo.includes(group.key))) {
+    const { plane } = group
+    if (!plane) continue
+    terminationLayers.add(plane)
+    const contacts = pours.filter((p) => p.layers.includes(plane))
+    if (
+      !contacts.length ||
+      contacts.some((p) => !p.connectedTo.includes(group.key))
+    ) {
       throw Error("Plane termination does not match the pour net")
     }
   }
   const layers = allLayers.filter((l) => !planes.has(l))
+  assignRoutingLayers({ groups, input, layers })
   const pads = input.obstacles.filter((o) => !o.isCopperPour)
   const byPort = new Map<Pin["id"], RequestGroup["key"]>()
   for (const group of groups) {
@@ -38,7 +48,9 @@ export function getProblem({
   const obstacles: Shape[] = []
   for (const region of elements) {
     if (region.type !== "pcb_keepout" || !region.allow_traces) continue
-    if (!region.layers.some((l) => planes.has(l))) continue
+    const pourExclusion = region.layers.some((l) => terminationLayers.has(l))
+    const viaExclusion = !region.warning_only && region.layers.length > 0
+    if (!pourExclusion && !viaExclusion) continue
     if (region.shape === "outline")
       throw Error("Cannot approximate a pour exclusion")
     const round = region.shape === "circle"
@@ -49,32 +61,41 @@ export function getProblem({
       round,
       width: round ? region.radius * 2 : region.width,
       height: round ? region.radius * 2 : region.height,
-      pourExclusion: true,
+      pourExclusion,
+      viaExclusion,
     })
   }
   for (const pad of pads) {
-    const angle = pad.ccwRotationDegrees ?? 0
-    const swap = Math.abs(angle % 180) === 90
     obstacles.push({
       ...pad.center,
       layers: pad.layers,
-      angle: angle % 90,
-      width: swap ? pad.height : pad.width,
-      height: swap ? pad.width : pad.height,
+      angle: pad.ccwRotationDegrees ?? 0,
+      width: pad.width,
+      height: pad.height,
       round: pad.shape === "circle" || String(pad.type) === "oval",
       owner: byPort.get(pad.circuitJsonMetadata?.pcb_port_id!),
+      surfacePad: Boolean(pad.circuitJsonMetadata?.pcb_smtpad_id),
       mechanicalHole: pad.isNonPlatedHole,
     })
   }
-  const clearance = input.minTraceToPadEdgeClearance!
+  const traceToPadClearance = input.minTraceToPadEdgeClearance!
+  const clearance = input.defaultObstacleMargin ?? traceToPadClearance
+  const viaClearance = Math.max(
+    clearance,
+    input.minViaEdgeToPadEdgeClearance ?? traceToPadClearance,
+  )
   const board = {
     nets: groups,
     layers,
+    layerDepths: input.layerDepths,
     outline: input.outline!,
     anchor: gridAnchor(pads),
     // Keep even diagonal steps within one clearance, at 50 µm or finer.
     pitch: Math.min(0.05, clearance / Math.SQRT2),
     clearance,
+    viaClearance,
+    traceToPadClearance,
+    allowViaInPad: input.allowViaInPad,
     obstacles,
     viaDiameter: input.minViaPadDiameter!,
     edgeClearance: input.minBoardEdgeClearance!,
@@ -115,13 +136,14 @@ function reserveCarrier(
         angle: 0,
         round: true,
         layers: board.layers,
+        via: true,
         owner,
       })
       continue
     }
     const q = route[i - 1]
     if (q?.route_type !== "wire") continue
-    if (!board.layers.includes(p.layer) || q.layer !== p.layer)
+    if (!group.allowedLayers?.includes(p.layer) || q.layer !== p.layer)
       throw Error("Invalid carrier layer")
     const dx = q.x - p.x
     const dy = q.y - p.y
@@ -135,6 +157,43 @@ function reserveCarrier(
       layers: [p.layer],
       owner,
     })
+  }
+}
+
+type FixedCarrier = NonNullable<
+  RoutingProblem["timing"][number]["fixedCarriers"]
+>[number]
+
+// A surface route or a pair with multiple layer changes has no single carrier.
+function getFixedCarrier({
+  route,
+}: PairPaths[number]): FixedCarrier | undefined {
+  const vias = route.filter((point) => point.route_type === "via")
+  if (vias.length !== 2) return
+  const [entry, exit] = vias
+  if (entry.to_layer !== exit.from_layer || entry.from_layer !== exit.to_layer)
+    return
+
+  const start = route[0]
+  const end = route[route.length - 1]
+  return {
+    layer: entry.to_layer,
+    start: { x: start.x, y: start.y },
+    end: { x: end.x, y: end.y },
+  }
+}
+
+// A lengthMatchTo reference shares the skew limit. Absolute bounds apply
+// only to members of the bus that declares them.
+function* timingBuses(buses: SimpleRouteBus[]): Generator<SimpleRouteBus> {
+  for (const bus of buses) {
+    const bounded = bus.minLength !== undefined || bus.maxLength !== undefined
+    if (!bounded || !bus.lengthMatchToConnectionNames?.length) {
+      yield bus
+      continue
+    }
+    yield { ...bus, lengthMatchToConnectionNames: undefined }
+    yield { ...bus, minLength: undefined, maxLength: undefined }
   }
 }
 
@@ -164,26 +223,37 @@ export function withCarriers({
     if (!group) throw Error("Unrequested carrier")
     reserveCarrier({ trace, group }, problem)
   }
-  const fixed = new Map(
-    paths.map((t) => [t.connection_name, getPlanarLength(t.route)]),
-  )
-  for (const bus of request.input.buses ?? []) {
+  const fixed = new Map(paths.map((trace) => [trace.connection_name, trace]))
+  for (const bus of timingBuses(request.input.buses ?? [])) {
     if (bus.maxLengthSkew === undefined) continue
     const names = new Set([
       ...bus.connectionNames,
       ...(bus.lengthMatchToConnectionNames ?? []),
     ])
     const fixedLengths = []
+    const fixedCarriers = []
     const members = []
     for (const name of names) {
       const group = byName.get(name)
       if (!group)
         throw Error("Length reference is missing from the routing plan")
-      const length = fixed.get(name)
-      if (length === undefined) members.push(group.key)
-      else fixedLengths.push(length)
+      const trace = fixed.get(name)
+      if (!trace) {
+        members.push(group.key)
+        continue
+      }
+      fixedLengths.push(traceLength(request.input, trace))
+      const carrier = getFixedCarrier(trace)
+      if (carrier) fixedCarriers.push(carrier)
     }
-    problem.timing.push({ skew: bus.maxLengthSkew, members, fixedLengths })
+    problem.timing.push({
+      skew: bus.maxLengthSkew,
+      minLength: bus.minLength,
+      maxLength: bus.maxLength,
+      members,
+      fixedLengths,
+      fixedCarriers,
+    })
   }
   return problem
 }

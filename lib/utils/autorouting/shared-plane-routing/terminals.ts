@@ -25,6 +25,7 @@ export type RequestGroup = {
   pins: Pin[]
   requests: { stage: number; connection: SimpleRouteConnection }[]
   plane?: string
+  allowedLayers?: string[]
   width: number
 }
 

@@ -10,7 +10,11 @@ function touches({
   pin,
   p,
   pitch,
-}: { pin: Pin; p: Point; pitch: number }): boolean {
+}: {
+  pin: Pin
+  p: Point
+  pitch: number
+}): boolean {
   return (
     pin.layers.includes(p.layer) &&
     Math.hypot(p.x - pin.x, p.y - pin.y) <= pitch / Math.SQRT2 + 1e-6
@@ -96,19 +100,78 @@ function splitAtTerminals(grid: RoutingGrid): Branch[] {
   })
 }
 
-function onGrid(pin: Pin, point: Point): boolean {
-  return Math.hypot(pin.x - point.x, pin.y - point.y) <= 1e-6 + 1e-12
+// The rounded grid endpoint may overshoot the pad center. Shorten a
+// straight run only if the center is already on it. A barrel stays put.
+function canEndAtPin({
+  pin,
+  endpoint,
+  neighbor,
+}: {
+  pin: Pin
+  endpoint: Point
+  neighbor?: Point
+}): boolean {
+  if (!neighbor || neighbor.layer !== endpoint.layer) return false
+  const dx = neighbor.x - endpoint.x
+  const dy = neighbor.y - endpoint.y
+  const run = Math.hypot(dx, dy)
+  const x = pin.x - endpoint.x
+  const y = pin.y - endpoint.y
+  if (Math.hypot(x, y) <= 1e-6 + 1e-12) return true
+  if (run === 0 || Math.abs(dx * y - dy * x) > 1e-8 * run) return false
+  const along = dx * x + dy * y
+  return along > 0 && along < run * run
 }
 
 // From a layer-major grid index to a board-space point in millimetres
 // (+X right, +Y up, origin at the board center).
-function boardPoint(cell: GridCell, grid: RoutingGrid): Point {
-  const { x, y } = grid.point(cell)
+function boardPoint({
+  cell,
+  grid,
+  drill = false,
+}: {
+  cell: GridCell
+  grid: RoutingGrid
+  drill?: boolean
+}): Point {
+  const { x, y } = drill ? grid.drillPoint(cell) : grid.point(cell)
   return {
     x: Number(x.toFixed(6)),
     y: Number(y.toFixed(6)),
     layer: grid.board.layers[Math.floor(cell / grid.area)]!,
   }
+}
+
+// Keep the lattice centreline up to the barrel. The short connection
+// from a lattice site to the actual drill is inside the via annulus.
+function branchPoints({
+  grid,
+  cells,
+  drop,
+}: { grid: RoutingGrid; cells: GridCell[]; drop: boolean }): Point[] {
+  const points: Point[] = []
+  for (const [i, cell] of cells.entries()) {
+    const prev = cells[i - 1]
+    const next = cells[i + 1]
+    const entry = prev !== undefined && Math.abs(prev - cell) >= grid.area
+    const exit = next === undefined ? drop : Math.abs(next - cell) >= grid.area
+    if (prev !== undefined && next !== undefined && cell - prev === next - cell)
+      continue
+    const point = boardPoint({ cell, grid })
+    if (!entry && !exit) {
+      points.push(point)
+      continue
+    }
+    const center = boardPoint({ cell, grid, drill: true })
+    if (point.x === center.x && point.y === center.y) {
+      points.push(point)
+      continue
+    }
+    if (exit && prev !== undefined) points.push(point)
+    points.push(center)
+    if (entry && next !== undefined) points.push(point)
+  }
+  return points
 }
 
 export function exportBranches({
@@ -130,14 +193,7 @@ export function exportBranches({
   ).entries()) {
     const group = groups[owner - 1]!
     const pin = group.pins[pinIndex]!
-    const points = cells
-      .filter(
-        (v, i) =>
-          i === 0 ||
-          i === cells.length - 1 ||
-          v - cells[i - 1] !== cells[i + 1] - v,
-      )
-      .map((cell) => boardPoint(cell, grid))
+    const points = branchPoints({ grid, cells, drop })
     const first = points[0]!
     const last = points.at(-1)!
     if (!touches({ pin, p: first, pitch }))
@@ -146,15 +202,16 @@ export function exportBranches({
       ? undefined
       : group.pins.find((p) => touches({ pin: p, p: last, pitch }))
     if (drop) points.push({ ...last, layer: group.plane! })
-    // Avoid a one-nanometre dogleg from rounding the grid to six decimals.
-    // A drill must stay coaxial. Only snap a wire with a planar neighbor.
-    if (points[1]?.layer === first.layer && onGrid(pin, first)) {
+    if (canEndAtPin({ pin, endpoint: first, neighbor: points[1] })) {
       first.x = pin.x
       first.y = pin.y
     } else if (Math.hypot(pin.x - first.x, pin.y - first.y) > 1e-6) {
       points.unshift({ x: pin.x, y: pin.y, layer: first.layer })
     }
-    if (end && points.at(-2)?.layer === last.layer && onGrid(end, last)) {
+    if (
+      end &&
+      canEndAtPin({ pin: end, endpoint: last, neighbor: points.at(-2) })
+    ) {
       last.x = end.x
       last.y = end.y
     } else if (end && Math.hypot(end.x - last.x, end.y - last.y) > 1e-6) {
