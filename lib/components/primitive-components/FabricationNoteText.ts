@@ -59,7 +59,7 @@ export class FabricationNoteText extends PrimitiveComponent<
       layer,
       color: props.color,
       ccw_rotation: ccwRotation,
-      text: normalizeTextForCircuitJson(props.text ?? ""),
+      text: normalizeTextForCircuitJson(this._resolveText()),
       pcb_component_id: container.pcb_component_id!,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
@@ -77,7 +77,7 @@ export class FabricationNoteText extends PrimitiveComponent<
 
     // Approximate the size based on the text length and font size
     const charWidth = fontSize * 0.6
-    const width = (props.text ?? "").length * charWidth
+    const width = this._resolveText().length * charWidth
     const height = fontSize
 
     return { width, height }

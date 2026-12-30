@@ -34,7 +34,7 @@ export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
       pcb_group_id: group?.pcb_group_id ?? undefined,
       font: props.font ?? "tscircuit2024",
       font_size: props.fontSize ?? 1,
-      text: normalizeTextForCircuitJson(props.text),
+      text: normalizeTextForCircuitJson(this._resolveText()),
       anchor_position: anchorPosition,
       anchor_alignment: props.anchorAlignment ?? "center",
       layer: props.layer === "bottom" ? "bottom" : "top",
@@ -53,7 +53,7 @@ export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
 
     // Approximate the size based on the text length and font size
     const charWidth = fontSize * 0.6
-    const width = props.text.length * charWidth
+    const width = this._resolveText().length * charWidth
     const height = fontSize
 
     return { width, height }

@@ -30,7 +30,7 @@ export class CopperText extends PrimitiveComponent<typeof copperTextProps> {
       font: "tscircuit2024",
       font_size: props.fontSize!,
       layer: props.layer ?? "top",
-      text: normalizeTextForCircuitJson(props.text),
+      text: normalizeTextForCircuitJson(this._resolveText()),
       ccw_rotation: props.pcbRotation,
       is_mirrored: props.mirrored,
       is_knockout: props.knockout,
@@ -44,7 +44,7 @@ export class CopperText extends PrimitiveComponent<typeof copperTextProps> {
   getPcbSize(): { width: number; height: number } {
     const { _parsedProps: props } = this
     const fontSize = props.fontSize ?? 1
-    const text = props.text ?? ""
+    const text = this._resolveText()
     const textWidth = text.length * fontSize
     const textHeight = fontSize
     return { width: textWidth * fontSize, height: textHeight * fontSize }
