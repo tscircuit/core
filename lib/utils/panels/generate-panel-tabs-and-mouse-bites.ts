@@ -84,11 +84,6 @@ export function getMouseBiteSize({ tabWidth }: { tabWidth: number }) {
 
 /** Copper-to-drill clearance (mm) kept around a panel trace crossing a tab. */
 const PANEL_TRACE_MOUSE_BITE_CLEARANCE = 0.2
-/**
- * Smallest crossing-angle sine used to size a corridor (about 11.5 degrees),
- * so a trace nearly parallel to an edge cannot demand an unbounded corridor.
- */
-const MIN_PANEL_TRACE_CROSSING_SINE = 0.2
 
 /** A panel trace's straight path between its two pads, in circuit-world mm. */
 export interface PanelTraceSegment {
@@ -350,10 +345,9 @@ const generateCutoutsAndMousebitesForOutline = (
         Flatten.point(start.x, start.y),
         Flatten.point(end.x, end.y),
       ).normalize()
-      const crossingSine = Math.max(
-        Math.abs(traceDir.cross(edgeDir)),
-        MIN_PANEL_TRACE_CROSSING_SINE,
-      )
+      // Use the actual angle: flooring the sine narrows the drill-free
+      // corridor and can put drill edges inside shallow-angle trace copper.
+      const crossingSine = Math.abs(traceDir.cross(edgeDir))
       const halfWidth =
         (mouseBiteHoleDiameter / 2 +
           width / 2 +

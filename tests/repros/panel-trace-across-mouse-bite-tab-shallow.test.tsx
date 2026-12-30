@@ -34,7 +34,7 @@ test("a shallow-angle panel trace keeps mouse-bite drill clearance", async () =>
   expect(getPanelTraceDrillClearances(circuit)).toMatchInlineSnapshot(`
     [
       {
-        "smallestDrillGap": -0.344,
+        "smallestDrillGap": 0.2,
         "trace": ".B1 .R1 .pin2 to .B2 .R2 .pin1",
       },
     ]
