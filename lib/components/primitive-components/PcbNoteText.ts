@@ -28,15 +28,13 @@ export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
       this.getPrimitiveContainer()?.pcb_component_id ??
       undefined
 
-    const text = this._resolveText()
-
     const pcb_note_text = db.pcb_note_text.insert({
       pcb_component_id,
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       pcb_group_id: group?.pcb_group_id ?? undefined,
       font: props.font ?? "tscircuit2024",
       font_size: props.fontSize ?? 1,
-      text: normalizeTextForCircuitJson(text),
+      text: normalizeTextForCircuitJson(this._resolveText()),
       anchor_position: anchorPosition,
       anchor_alignment: props.anchorAlignment ?? "center",
       layer: props.layer === "bottom" ? "bottom" : "top",
@@ -50,12 +48,12 @@ export class PcbNoteText extends PrimitiveComponent<typeof pcbNoteTextProps> {
     const { _parsedProps: props } = this
     const fontSize =
       typeof props.fontSize === "string"
-        ? Number.parseFloat(props.fontSize)
+        ? parseFloat(props.fontSize)
         : (props.fontSize ?? 1)
 
-    const text = this._resolveText()
+    // Approximate the size based on the text length and font size
     const charWidth = fontSize * 0.6
-    const width = text.length * charWidth
+    const width = this._resolveText().length * charWidth
     const height = fontSize
 
     return { width, height }

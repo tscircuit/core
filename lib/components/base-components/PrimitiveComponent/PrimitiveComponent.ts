@@ -647,10 +647,8 @@ export abstract class PrimitiveComponent<
 
     if (!refdes) return text
 
-    return text
-      .replace(/(?<!\$)\{NAME\}/g, refdes)
-      .replace(/(?<!\$)\{REF\}/g, refdes)
-      .replace(/(?<!\$)\{REFERENCE\}/g, refdes)
+    // Preserve literal KiCad expressions like ${REFERENCE} in imported text.
+    return text.replace(/(?<!\$)\{(?:NAME|REF|REFERENCE)\}/g, () => refdes)
   }
 
   /**

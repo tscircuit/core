@@ -1,67 +1,48 @@
 import { expect, test } from "bun:test"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
-const TwoPadWithNotes = (props: { name: string; pcbX: number }) => (
-  <chip
-    name={props.name}
-    pcbX={props.pcbX}
-    footprint={
-      <footprint>
-        <smtpad
-          shape="rect"
-          pcbX={-1}
-          pcbY={0}
-          width={0.8}
-          height={1}
-          portHints={["1"]}
-        />
-        <smtpad
-          shape="rect"
-          pcbX={1}
-          pcbY={0}
-          width={0.8}
-          height={1}
-          portHints={["2"]}
-        />
-        <fabricationnotetext text="{REF}" pcbY={1.5} fontSize={0.8} />
-        <fabricationnotetext
-          text={"${REFERENCE} / {REF}"}
-          pcbY={2.5}
-          fontSize={0.3}
-        />
-        <coppertext text="{REFERENCE}" pcbY={0} fontSize={0.6} />
-        <pcbnotetext text="{NAME}" pcbY={-1.5} fontSize={0.8} />
-      </footprint>
-    }
-  />
-)
-
-test("resolves component name placeholders in fabrication note, copper, and pcb note text", () => {
+test("PCB text and bounds follow each instance of a shared footprint", async () => {
   const { circuit } = getTestFixture()
+  const footprint = (
+    <footprint>
+      <smtpad shape="rect" pcbX={-2} width={0.8} height={1} portHints={["1"]} />
+      <smtpad shape="rect" pcbX={2} width={0.8} height={1} portHints={["2"]} />
+      <fabricationnotetext text="{REF}" pcbY={1.5} fontSize={0.8} />
+      <coppertext text="{REFERENCE}" fontSize={0.6} />
+      <pcbnotetext text="{NAME}" pcbY={-1.5} fontSize={0.8} />
+      <fabricationnotetext
+        text={"${REFERENCE} / {REF}"}
+        pcbY={2.5}
+        fontSize={0.3}
+      />
+    </footprint>
+  )
 
   circuit.add(
     <board width="16mm" height="10mm">
-      <TwoPadWithNotes name="U1" pcbX={-4} />
-      <TwoPadWithNotes name="U2" pcbX={4} />
-      <fabricationnotetext text="REV A" pcbX={0} pcbY={3.5} fontSize={0.8} />
+      <chip name="U1" pcbX={-4} footprint={footprint} />
+      <chip name="U123" pcbX={4} footprint={footprint} />
+      <fabricationnotetext text="REV A" pcbY={3.5} fontSize={0.8} />
     </board>,
   )
-
   circuit.render()
 
   expect(
-    circuit.db.pcb_fabrication_note_text.list().map((item) => item.text),
-  ).toEqual(["U1", "${REFERENCE} / U1", "U2", "${REFERENCE} / U2", "REV A"])
-
-  expect(circuit.db.pcb_copper_text.list().map((item) => item.text)).toEqual([
+    circuit.db.pcb_fabrication_note_text.list().map((note) => note.text),
+  ).toEqual(["U1", "${REFERENCE} / U1", "U123", "${REFERENCE} / U123", "REV A"])
+  expect(circuit.db.pcb_copper_text.list().map((label) => label.text)).toEqual([
     "U1",
-    "U2",
+    "U123",
+  ])
+  expect(circuit.db.pcb_note_text.list().map((note) => note.text)).toEqual([
+    "U1",
+    "U123",
   ])
 
-  expect(circuit.db.pcb_note_text.list().map((item) => item.text)).toEqual([
-    "U1",
-    "U2",
-  ])
-
-  expect(circuit).toMatchPcbSnapshot(import.meta.path)
+  for (const selector of ["fabricationnotetext", "coppertext", "pcbnotetext"]) {
+    const short = circuit.selectOne(`.U1 ${selector}`)!
+    const long = circuit.selectOne(`.U123 ${selector}`)!
+    expect(long.getPcbSize().width).toBeGreaterThan(short.getPcbSize().width)
+  }
+  await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 })
