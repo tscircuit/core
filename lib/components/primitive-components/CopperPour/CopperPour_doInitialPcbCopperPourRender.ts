@@ -79,9 +79,11 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
         trace_margin: props.traceMargin ?? clearance,
         pour_margin: clearance,
         board_edge_margin: props.boardEdgeMargin ?? clearance,
-        board_edge_outline: copperPour._isImplicitCopperPour
-          ? resolvedPcbBoardOutline
-          : undefined,
+        board_edge_outline:
+          props.boardEdgeMargin !== undefined ||
+          copperPour._isImplicitCopperPour
+            ? resolvedPcbBoardOutline
+            : undefined,
         cutout_margin: props.cutoutMargin ?? clearance,
         ...(props.useThermalReliefs
           ? {
@@ -112,7 +114,12 @@ const renderAllCopperPoursForSubcircuit = async (subcircuit: ISubcircuit) => {
     { copperPour, sourceNetId },
   ] of resolvedCopperPours.entries()) {
     const { _parsedProps: props } = copperPour
-    const coveredWithSolderMask = props.coveredWithSolderMask ?? false
+    // Soldermask only exists on the top and bottom layers, so an inner-layer
+    // pour is never covered with soldermask.
+    const isOuterLayer = props.layer === "top" || props.layer === "bottom"
+    const coveredWithSolderMask = isOuterLayer
+      ? (props.coveredWithSolderMask ?? false)
+      : false
 
     for (const brepShape of brep_shapes_by_region[regionIndex] ?? []) {
       const insertedPour = db.pcb_copper_pour.insert({

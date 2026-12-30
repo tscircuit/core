@@ -16,6 +16,11 @@ import {
   supplier_footprint_mismatch_warning,
 } from "circuit-json"
 import { fetchPartCircuitJsonWithoutDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
+import { fetchDatasheetReferenceFootprint } from "lib/utils/footprints/fetch-datasheet-reference-footprint"
+import {
+  type CourtyardComparison,
+  compareReferenceCourtyard,
+} from "lib/utils/footprints/compare-reference-courtyard"
 import type { NormalComponent } from "./NormalComponent"
 
 const SUPPLIER_FOOTPRINT_IOU_WARNING_THRESHOLD = 0.8
@@ -118,40 +123,156 @@ const getSupplierPartCandidates = (
   return candidates
 }
 
+const insertFootprintMismatchWarning = (
+  {
+    supplierPartCandidate,
+    footprintCopperIou,
+    courtyardComparison,
+    referenceLabel,
+  }: {
+    supplierPartCandidate?: SupplierPartCandidate
+    footprintCopperIou: number
+    courtyardComparison?: CourtyardComparison
+    referenceLabel: string
+  },
+  component: NormalComponent,
+) => {
+  const footprint = component.props.footprint ?? component.resolveFootprint()
+  const footprintLabel =
+    typeof footprint === "string" ? `"${footprint}"` : "the provided footprint"
+  const roundedIou = Number(footprintCopperIou.toFixed(4))
+  let message = `${component.getDisplayName()} footprint ${footprintLabel} does not match supplier footprint ${referenceLabel} (copper IoU ${roundedIou}).`
+  if (courtyardComparison) {
+    const { uncoveredArea, hasRigidPinAlignment } = courtyardComparison
+    if (hasRigidPinAlignment) {
+      message = `${component.getDisplayName()}: ${uncoveredArea.toFixed(2)} mm² of the ${referenceLabel} reference courtyard lies outside this footprint's courtyard. Check the selected package and courtyard boundary.`
+    } else if (uncoveredArea > 1e-6) {
+      message = `${component.getDisplayName()}: the courtyard has ${uncoveredArea.toFixed(2)} mm² less area than the ${referenceLabel} reference courtyard. Numbered pad positions do not match the reference footprint. Check the selected package and pin layout.`
+    } else {
+      message = `${component.getDisplayName()}: the courtyard could not be checked because numbered pad positions do not match the ${referenceLabel} reference footprint. Check the selected package and pin layout.`
+    }
+  }
+  component.root!.db.supplier_footprint_mismatch_warning.insert(
+    supplier_footprint_mismatch_warning.parse({
+      type: "supplier_footprint_mismatch_warning",
+      message,
+      source_component_id: component.source_component_id!,
+      pcb_component_id: component.pcb_component_id,
+      pcb_group_id: component.getGroup()?.pcb_group_id ?? undefined,
+      subcircuit_id: component.getSubcircuit()?.subcircuit_id ?? undefined,
+      supplier_name: supplierPartCandidate?.supplierName,
+      supplier_part_number: supplierPartCandidate?.supplierPartNumber,
+      footprint_copper_intersection_over_union: roundedIou,
+    }),
+  )
+}
+
+/** Return whether the independent reference produced a comparison or warning. */
+const checkDatasheetCourtyard = async (
+  {
+    manufacturerPartNumber,
+    localFootprint,
+    localBounds,
+    supplierPartCandidate,
+    supplierBounds,
+  }: {
+    manufacturerPartNumber: string
+    localFootprint: AnyCircuitElement[]
+    localBounds: Bounds
+    supplierPartCandidate?: SupplierPartCandidate
+    supplierBounds?: Bounds | null
+  },
+  component: NormalComponent,
+) => {
+  const partsEngine = component.getInheritedProperty("partsEngine") as
+    | PartsEngine
+    | undefined
+  if (!partsEngine) return false
+  try {
+    const datasheetFootprint = await fetchDatasheetReferenceFootprint({
+      manufacturerPartNumber,
+      partsEngine,
+      platform: component.root?.platform,
+    })
+    if (!datasheetFootprint) return false
+    const courtyardComparison = compareReferenceCourtyard(
+      localFootprint,
+      datasheetFootprint,
+    )
+    if (!courtyardComparison) return false
+    // Use measured reference copper when supplier geometry is unavailable;
+    // never invent an IoU to populate the existing diagnostic.
+    const diagnosticBounds =
+      supplierBounds ?? getCopperBounds(datasheetFootprint)
+    if (!diagnosticBounds) return false
+    if (
+      courtyardComparison.uncoveredArea > 1e-6 ||
+      !courtyardComparison.hasRigidPinAlignment
+    ) {
+      insertFootprintMismatchWarning(
+        {
+          supplierPartCandidate,
+          footprintCopperIou: getBestBoundsIou(localBounds, diagnosticBounds),
+          courtyardComparison,
+          referenceLabel: manufacturerPartNumber,
+        },
+        component,
+      )
+    }
+    return true
+  } catch {
+    // Optional lookup or malformed reference geometry remains unvalidated.
+    return false
+  }
+}
+
 export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
   component: NormalComponent<any, any>,
 ) {
   if (component.root?.pcbDisabled) return
   if (component.props.doNotPlace) return
-  if (component.props.footprint === undefined) return
+  if (!component.resolveFootprint()) return
   if (component.getInheritedProperty("bomDisabled")) return
   if (component.getInheritedProperty("partsEngineDisabled")) return
 
   const partsEngine = component.getInheritedProperty("partsEngine") as
     | PartsEngine
     | undefined
-  if (!partsEngine?.fetchPartCircuitJson) return
-
+  if (!partsEngine) return
+  const fetchPartCircuitJson = partsEngine.fetchPartCircuitJson
   const { db } = component.root!
   const sourceComponent = db.source_component.get(
     component.source_component_id!,
   )
-  if (!sourceComponent?.supplier_part_numbers) return
-  if (!component.pcb_component_id) return
+  if (!sourceComponent || !component.pcb_component_id) return
   if (component._hasStartedSupplierFootprintMismatchWarningCheck) return
 
+  const authoredManufacturerPartNumber =
+    sourceComponent.manufacturer_part_number?.trim() || undefined
   const supplierPartCandidates = getSupplierPartCandidates(
     sourceComponent.supplier_part_numbers,
   )
-  if (supplierPartCandidates.length === 0) return
+  if (!authoredManufacturerPartNumber && !supplierPartCandidates.length) return
 
+  const pcbComponentFilter = { pcb_component_id: component.pcb_component_id }
   const localCopperElements = [
-    ...db.pcb_smtpad.list({ pcb_component_id: component.pcb_component_id }),
-    ...db.pcb_plated_hole.list({
-      pcb_component_id: component.pcb_component_id,
-    }),
-  ] as AnyCircuitElement[]
+    ...db.pcb_smtpad.list(pcbComponentFilter),
+    ...db.pcb_plated_hole.list(pcbComponentFilter),
+  ]
   const pcbComponent = db.pcb_component.get(component.pcb_component_id)!
+  const localCourtyards = [
+    ...db.pcb_courtyard_rect.list(pcbComponentFilter),
+    ...db.pcb_courtyard_circle.list(pcbComponentFilter),
+    ...db.pcb_courtyard_outline.list(pcbComponentFilter),
+    ...db.pcb_courtyard_polygon.list(pcbComponentFilter),
+    ...db.pcb_courtyard_pill.list(pcbComponentFilter),
+  ]
+  if (!supplierPartCandidates.length && !localCourtyards.length) return
+  const localFootprint = [
+    pcbComponent,
+    ...localCopperElements,
+    ...localCourtyards,
+  ]
   const localBounds = getCopperBounds(
     localCopperElements,
     pcbComponent.rotation,
@@ -159,63 +280,112 @@ export function NormalComponent_doInitialSupplierFootprintMismatchWarning(
   if (!localBounds) return
 
   component._hasStartedSupplierFootprintMismatchWarningCheck = true
-
   component._queueAsyncEffect("check-supplier-footprint-mismatch", async () => {
-    const { db } = component.root!
-    const fetchPartCircuitJson = partsEngine.fetchPartCircuitJson!
-
+    if (!supplierPartCandidates.length && authoredManufacturerPartNumber) {
+      await checkDatasheetCourtyard(
+        {
+          manufacturerPartNumber: authoredManufacturerPartNumber,
+          localFootprint,
+          localBounds,
+        },
+        component,
+      )
+      return
+    }
     for (const supplierPartCandidate of supplierPartCandidates) {
+      if (!fetchPartCircuitJson) break
       const { supplierName, supplierPartNumber } = supplierPartCandidate
+      let supplierCircuitJson: AnyCircuitElement[] | null | undefined
       try {
-        const supplierCircuitJson =
-          (await Promise.resolve(
-            fetchPartCircuitJsonWithoutDatasheet(fetchPartCircuitJson, {
-              supplierPartNumber,
-            }),
-          )) ?? null
-        if (!supplierCircuitJson?.length) continue
-
-        const supplierBounds = getCopperBounds(supplierCircuitJson)
-        if (!supplierBounds) continue
-
+        supplierCircuitJson = await fetchPartCircuitJsonWithoutDatasheet(
+          fetchPartCircuitJson,
+          {
+            supplierPartNumber,
+            platformFetch: component.root?.platform?.platformFetch,
+          },
+        )
+      } catch {
+        db.source_part_not_found_warning.insert(
+          source_part_not_found_warning.parse({
+            type: "source_part_not_found_warning",
+            message: `Could not fetch supplier footprint for ${component.getDisplayName()} (${supplierName}:${supplierPartNumber}).`,
+            source_component_id: component.source_component_id!,
+            subcircuit_id:
+              component.getSubcircuit()?.subcircuit_id ?? undefined,
+            supplier_name: supplierName,
+            supplier_part_number: supplierPartNumber,
+          }),
+        )
+        continue
+      }
+      if (!supplierCircuitJson?.length) continue
+      const importedManufacturerPartNumber =
+        supplierCircuitJson
+          .find((elm) => elm.type === "source_component")
+          ?.manufacturer_part_number?.trim() || undefined
+      const manufacturerPartNumber =
+        importedManufacturerPartNumber ?? authoredManufacturerPartNumber
+      const supplierBounds = getCopperBounds(supplierCircuitJson)
+      if (supplierBounds) {
         const footprintCopperIou = getBestBoundsIou(localBounds, supplierBounds)
-        if (footprintCopperIou >= SUPPLIER_FOOTPRINT_IOU_WARNING_THRESHOLD) {
+        if (footprintCopperIou < SUPPLIER_FOOTPRINT_IOU_WARNING_THRESHOLD) {
+          insertFootprintMismatchWarning(
+            {
+              supplierPartCandidate,
+              footprintCopperIou,
+              referenceLabel: `${supplierName}:${supplierPartNumber}`,
+            },
+            component,
+          )
           return
         }
-
-        const footprintLabel =
-          typeof component.props.footprint === "string"
-            ? `"${component.props.footprint}"`
-            : "the provided footprint"
-        const roundedIou = Number(footprintCopperIou.toFixed(4))
-        const warning = supplier_footprint_mismatch_warning.parse({
-          type: "supplier_footprint_mismatch_warning",
-          message: `${component.getString()} footprint ${footprintLabel} does not match supplier footprint ${supplierName}:${supplierPartNumber} (copper IoU ${roundedIou}).`,
-          source_component_id: component.source_component_id!,
-          pcb_component_id: component.pcb_component_id,
-          pcb_group_id: component.getGroup()?.pcb_group_id ?? undefined,
-          subcircuit_id: component.getSubcircuit()?.subcircuit_id ?? undefined,
-          supplier_name: supplierName,
-          supplier_part_number: supplierPartNumber,
-          footprint_copper_intersection_over_union: roundedIou,
-        })
-
-        db.supplier_footprint_mismatch_warning.insert(warning)
-        return
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error)
-        const warning = source_part_not_found_warning.parse({
-          type: "source_part_not_found_warning",
-          message: `Failed to fetch supplier footprint for ${component.getString()} (${supplierName}:${supplierPartNumber}): ${errorMessage}`,
-          source_component_id: component.source_component_id ?? undefined,
-          subcircuit_id: component.getSubcircuit()?.subcircuit_id ?? undefined,
-          supplier_name: supplierName,
-          supplier_part_number: supplierPartNumber,
-        })
-        db.source_part_not_found_warning.insert(warning)
-        return
       }
+      if (
+        localCourtyards.length > 0 &&
+        manufacturerPartNumber &&
+        (await checkDatasheetCourtyard(
+          {
+            manufacturerPartNumber,
+            localFootprint,
+            localBounds,
+            supplierPartCandidate,
+            supplierBounds,
+          },
+          component,
+        ))
+      )
+        return
+      if (!supplierBounds) continue
+      const courtyardComparison = compareReferenceCourtyard(
+        localFootprint,
+        supplierCircuitJson,
+      )
+      if (
+        courtyardComparison &&
+        (courtyardComparison.uncoveredArea > 1e-6 ||
+          !courtyardComparison.hasRigidPinAlignment)
+      ) {
+        insertFootprintMismatchWarning(
+          {
+            supplierPartCandidate,
+            footprintCopperIou: getBestBoundsIou(localBounds, supplierBounds),
+            courtyardComparison,
+            referenceLabel: `${supplierName}:${supplierPartNumber}`,
+          },
+          component,
+        )
+      }
+      return
+    }
+    if (localCourtyards.length && authoredManufacturerPartNumber) {
+      await checkDatasheetCourtyard(
+        {
+          manufacturerPartNumber: authoredManufacturerPartNumber,
+          localFootprint,
+          localBounds,
+        },
+        component,
+      )
     }
   })
 }

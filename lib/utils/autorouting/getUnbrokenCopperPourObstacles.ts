@@ -28,6 +28,31 @@ type CopperPourContainerLike = {
 
 const COPPER_POUR_RECT_HEIGHT = 0.5
 
+// At routing time the pour has not been rendered yet. Compare the same
+// scanlines used for SRJ rather than assuming every pour fills its layer.
+export function coversBoardOutline({
+  outline,
+  pours,
+}: {
+  outline: Point[]
+  pours: Obstacle[]
+}): boolean {
+  const rows = fillPolygonWithRects(outline, {
+    rectHeight: COPPER_POUR_RECT_HEIGHT,
+  })
+  if (!rows.length || rows.length !== pours.length) return false
+  const sorted = pours.toSorted((a, b) => a.center.y - b.center.y)
+  return rows.every((row, i) => {
+    const pour = sorted[i]
+    return (
+      Math.abs(row.center.x - pour.center.x) < 1e-6 &&
+      Math.abs(row.center.y - pour.center.y) < 1e-6 &&
+      Math.abs(row.width - pour.width) < 1e-6 &&
+      Math.abs(row.height - pour.height) < 1e-6
+    )
+  })
+}
+
 const dedupeStrings = (values: Array<string | null | undefined>): string[] =>
   Array.from(new Set(values.filter((value): value is string => Boolean(value))))
 
