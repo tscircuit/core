@@ -28,6 +28,7 @@ test("paired pushbutton pads connect through custom symbol terminals", async () 
   expect(circuit.db.pcb_port.list()).toHaveLength(4)
   const ports = circuit.db.schematic_port.list()
   expect(ports).toHaveLength(4)
+  expect(ports.every((port) => port.is_connected)).toBe(true)
   expect(ports.find((p) => p.pin_number === 3)).toMatchObject({
     center: { y: -1 },
     facing_direction: "down",
