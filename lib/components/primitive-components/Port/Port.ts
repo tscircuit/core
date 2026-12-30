@@ -1,27 +1,27 @@
-import { getRelativeDirection } from "lib/utils/get-relative-direction"
+import { type PinAttributeMap, portProps } from "@tscircuit/props"
+import type { LayerRef, SchematicPort } from "circuit-json"
+import type { INormalComponent } from "lib/components/base-components/NormalComponent/INormalComponent"
+import { TraceConnectionError } from "lib/errors"
 import { SCHEMATIC_COMPONENT_OUTLINE_COLOR } from "lib/utils/constants"
+import { getRelativeDirection } from "lib/utils/get-relative-direction"
 import type {
   SchematicBoxDimensions,
   SchematicBoxPortPositionWithMetadata,
 } from "lib/utils/schematic/getAllDimensionsForSchematicBox"
+import { rotateDirection } from "lib/utils/schematic/getRotatedSymbolName"
+import { getSourcePortNetLabelText } from "lib/utils/schematic/getSourcePortNetLabelText"
 import { type SchSymbol } from "schematic-symbols"
 import { applyToPoint, compose, translate } from "transformation-matrix"
-import { rotateDirection } from "lib/utils/schematic/getRotatedSymbolName"
 import { z } from "zod"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import type { Trace } from "../Trace/Trace"
-import type { LayerRef, SchematicPort } from "circuit-json"
-import { areAllPcbPrimitivesOverlapping } from "./areAllPcbPrimitivesOverlapping"
-import { getCenterOfPcbPrimitives } from "./getCenterOfPcbPrimitives"
-import { type PinAttributeMap, portProps } from "@tscircuit/props"
-import type { INormalComponent } from "lib/components/base-components/NormalComponent/INormalComponent"
-import { TraceConnectionError } from "lib/errors"
-import { resolvePortSourcePinAttributes } from "./resolve-port-source-pin-attributes"
 import { Port_doInitialCreateTracesFromProps } from "./Port_doInitialCreateTracesFromProps"
 import { Port_isConnectedToGround } from "./Port_isConnectedToGround"
 import { Port_isConnectedToPower } from "./Port_isConnectedToPower"
 import { Port_tryRenderGroupPcbPort } from "./Port_tryRenderGroupPcbPort"
-import { getSourcePortNetLabelText } from "lib/utils/schematic/getSourcePortNetLabelText"
+import { areAllPcbPrimitivesOverlapping } from "./areAllPcbPrimitivesOverlapping"
+import { getCenterOfPcbPrimitives } from "./getCenterOfPcbPrimitives"
+import { resolvePortSourcePinAttributes } from "./resolve-port-source-pin-attributes"
 
 const SMALL_SCHEMATIC_PIN_LABEL_FONT_SIZE = 0.12
 
@@ -37,6 +37,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
    */
   readonly shouldCreateSourcePort: boolean
 
+  inheritedSymbolPort?: Port
   schematicSymbolPortDef: SchSymbol["ports"][number] | null = null
   matchedComponents: PrimitiveComponent[]
   _isPrimaryPort = true
@@ -191,7 +192,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
    * internallyConnectedPorts or externallyConnectedPorts to ensure the things
    * are rendered properly.
    */
-  _hasSchematicPort() {
+  _hasSchematicPort(): boolean {
     const parentNormalComponent = this.getParentNormalComponent()
     if (
       parentNormalComponent?._parsedProps?.noSchematicRepresentation === true
@@ -199,6 +200,8 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       return false
     }
 
+    if (this.inheritedSymbolPort)
+      return this.inheritedSymbolPort._hasSchematicPort()
     const { schX, schY } = this._parsedProps
     if (schX !== undefined && schY !== undefined) {
       return true
@@ -231,6 +234,9 @@ export class Port extends PrimitiveComponent<typeof portProps> {
   }
 
   _getGlobalSchematicPositionBeforeLayout(): { x: number; y: number } {
+    if (this.inheritedSymbolPort) {
+      return this.inheritedSymbolPort._getGlobalSchematicPositionBeforeLayout()
+    }
     const { schX, schY } = this._parsedProps
     if (schX !== undefined && schY !== undefined) {
       if (this._getSymbolAncestor()) {
@@ -697,7 +703,8 @@ export class Port extends PrimitiveComponent<typeof portProps> {
     const { db } = this.root!
     const { _parsedProps: props } = this
 
-    const { schX, schY } = props
+    const terminal = this.inheritedSymbolPort ?? this
+    const { schX, schY, direction } = terminal._parsedProps
     const container =
       schX !== undefined && schY !== undefined
         ? this.getParentNormalComponent()
@@ -729,10 +736,12 @@ export class Port extends PrimitiveComponent<typeof portProps> {
     }
 
     const isExplicitCustomSymbolPort =
-      schX !== undefined && schY !== undefined && !!this._getSymbolAncestor()
+      schX !== undefined &&
+      schY !== undefined &&
+      !!terminal._getSymbolAncestor()
 
-    if (isExplicitCustomSymbolPort && props.direction) {
-      this.facingDirection = props.direction
+    if (isExplicitCustomSymbolPort && direction) {
+      this.facingDirection = direction
     } else if (!localPortInfo?.side) {
       this.facingDirection = getRelativeDirection(containerCenter, portCenter)
     } else {
@@ -749,15 +758,9 @@ export class Port extends PrimitiveComponent<typeof portProps> {
 
     // Derive side_of_component from direction prop for custom symbols
     const sideFromDirection =
-      props.direction === "up"
-        ? "top"
-        : props.direction === "down"
-          ? "bottom"
-          : props.direction
+      direction === "up" ? "top" : direction === "down" ? "bottom" : direction
     const explicitCustomSymbolSide =
-      isExplicitCustomSymbolPort && props.direction
-        ? sideFromDirection
-        : undefined
+      isExplicitCustomSymbolPort && direction ? sideFromDirection : undefined
     const sideOfComponent =
       explicitCustomSymbolSide ?? localPortInfo?.side ?? sideFromDirection
     const displayPinLabelFontSize =
@@ -773,7 +776,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       center: portCenter,
       source_port_id: this.source_port_id!,
       facing_direction: this.facingDirection,
-      distance_from_component_edge: props.schStemLength ?? 0.4,
+      distance_from_component_edge: terminal._parsedProps.schStemLength ?? 0.4,
       side_of_component: sideOfComponent,
       pin_number: props.pinNumber,
       true_ccw_index: localPortInfo?.trueIndex,
@@ -827,7 +830,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
     if (this.root?.schematicDisabled) return
     if (!this.schematic_port_id) return
 
-    const symbol = this._getSymbolAncestor()
+    const symbol = (this.inheritedSymbolPort ?? this)._getSymbolAncestor()
     const transform = symbol?.getUserCoordinateToResizedSymbolTransform()
     if (!transform) return
 
