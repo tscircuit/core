@@ -4,12 +4,12 @@ import {
 } from "@tscircuit/props"
 import type { SourceSimplePushButton } from "circuit-json"
 import {
-  type BaseSymbolName,
   FTYPE,
+  type BaseSymbolName,
   type PassivePorts,
 } from "lib/utils/constants"
-import { symbols } from "schematic-symbols"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
+import { symbols } from "schematic-symbols"
 
 export class PushButton extends NormalComponent<
   typeof pushButtonProps,

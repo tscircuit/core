@@ -1,27 +1,27 @@
-import { type PinAttributeMap, portProps } from "@tscircuit/props"
-import type { LayerRef, SchematicPort } from "circuit-json"
-import type { INormalComponent } from "lib/components/base-components/NormalComponent/INormalComponent"
-import { TraceConnectionError } from "lib/errors"
-import { SCHEMATIC_COMPONENT_OUTLINE_COLOR } from "lib/utils/constants"
 import { getRelativeDirection } from "lib/utils/get-relative-direction"
+import { SCHEMATIC_COMPONENT_OUTLINE_COLOR } from "lib/utils/constants"
 import type {
   SchematicBoxDimensions,
   SchematicBoxPortPositionWithMetadata,
 } from "lib/utils/schematic/getAllDimensionsForSchematicBox"
-import { rotateDirection } from "lib/utils/schematic/getRotatedSymbolName"
-import { getSourcePortNetLabelText } from "lib/utils/schematic/getSourcePortNetLabelText"
 import { type SchSymbol } from "schematic-symbols"
 import { applyToPoint, compose, translate } from "transformation-matrix"
+import { rotateDirection } from "lib/utils/schematic/getRotatedSymbolName"
 import { z } from "zod"
 import { PrimitiveComponent } from "../../base-components/PrimitiveComponent"
 import type { Trace } from "../Trace/Trace"
+import type { LayerRef, SchematicPort } from "circuit-json"
+import { areAllPcbPrimitivesOverlapping } from "./areAllPcbPrimitivesOverlapping"
+import { getCenterOfPcbPrimitives } from "./getCenterOfPcbPrimitives"
+import { type PinAttributeMap, portProps } from "@tscircuit/props"
+import type { INormalComponent } from "lib/components/base-components/NormalComponent/INormalComponent"
+import { TraceConnectionError } from "lib/errors"
+import { resolvePortSourcePinAttributes } from "./resolve-port-source-pin-attributes"
 import { Port_doInitialCreateTracesFromProps } from "./Port_doInitialCreateTracesFromProps"
 import { Port_isConnectedToGround } from "./Port_isConnectedToGround"
 import { Port_isConnectedToPower } from "./Port_isConnectedToPower"
 import { Port_tryRenderGroupPcbPort } from "./Port_tryRenderGroupPcbPort"
-import { areAllPcbPrimitivesOverlapping } from "./areAllPcbPrimitivesOverlapping"
-import { getCenterOfPcbPrimitives } from "./getCenterOfPcbPrimitives"
-import { resolvePortSourcePinAttributes } from "./resolve-port-source-pin-attributes"
+import { getSourcePortNetLabelText } from "lib/utils/schematic/getSourcePortNetLabelText"
 
 const SMALL_SCHEMATIC_PIN_LABEL_FONT_SIZE = 0.12
 
