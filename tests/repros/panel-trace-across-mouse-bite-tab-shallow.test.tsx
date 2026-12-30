@@ -33,7 +33,6 @@ test("a shallow-angle panel trace keeps mouse-bite drill clearance", async () =>
   expect(circuit.db.pcb_placement_error.list()).toEqual([])
   expect(circuit.db.pcb_trace_error.list()).toEqual([])
   expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
-  await expect(circuit).toMatchPcbSnapshot(import.meta.path)
   expect(getPanelTraceDrillClearances(circuit)).toMatchInlineSnapshot(`
     [
       {
@@ -42,4 +41,5 @@ test("a shallow-angle panel trace keeps mouse-bite drill clearance", async () =>
       },
     ]
   `)
+  await expect(circuit).toMatchPcbSnapshot(import.meta.path)
 }, 120_000)
