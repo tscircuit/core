@@ -30,6 +30,9 @@ test("a shallow-angle panel trace keeps mouse-bite drill clearance", async () =>
     </panel>,
   )
   await circuit.renderUntilSettled()
+  expect(circuit.db.pcb_placement_error.list()).toEqual([])
+  expect(circuit.db.pcb_trace_error.list()).toEqual([])
+  expect(circuit.db.pcb_autorouting_error.list()).toEqual([])
   await expect(circuit).toMatchPcbSnapshot(import.meta.path)
   expect(getPanelTraceDrillClearances(circuit)).toMatchInlineSnapshot(`
     [
