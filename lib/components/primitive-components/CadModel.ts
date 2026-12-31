@@ -83,8 +83,7 @@ export class CadModel extends PrimitiveComponent<typeof cadmodelProps> {
         ? distance.parse(props.zOffsetFromSurface)
         : 0
 
-    const layer =
-      parent._getPcbComponentLayer() === "bottom" ? "bottom" : "top"
+    const layer = parent._getPcbComponentLayer() === "bottom" ? "bottom" : "top"
 
     const ext = props.modelUrl ? getFileExtension(props.modelUrl) : undefined
     const modelUrlWithoutExtFragment = props.modelUrl?.replace(/#ext=\w+$/, "")

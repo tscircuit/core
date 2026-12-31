@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test"
-import type { AnyCircuitElement, CadComponent, PcbComponent } from "circuit-json"
+import type {
+  AnyCircuitElement,
+  CadComponent,
+  PcbComponent,
+} from "circuit-json"
 import { getTestFixture } from "tests/fixtures/get-test-fixture"
 
 const normalizeAngle = (deg: number) => ((deg % 360) + 360) % 360
@@ -7,9 +11,10 @@ const normalizeAngle = (deg: number) => ((deg % 360) + 360) % 360
 const expectAngleClose = (actual: number, expected: number, label: string) => {
   const diff = Math.abs(normalizeAngle(actual - expected))
   const wrapped = Math.min(diff, 360 - diff)
-  expect(wrapped, `${label}: actual=${actual}, expected=${expected}`).toBeLessThan(
-    0.05,
-  )
+  expect(
+    wrapped,
+    `${label}: actual=${actual}, expected=${expected}`,
+  ).toBeLessThan(0.05)
 }
 
 const getSnapshot = (circuitJson: AnyCircuitElement[]) => {
@@ -175,7 +180,12 @@ const renderCircuit = async (node: React.ReactElement) => {
 test("group layer='bottom' mirrors mixed-side members about the group origin", async () => {
   const actual = await renderCircuit(
     <board width={40} height={30} schematicDisabled routingDisabled>
-      <group name="control" pcbX={3} pcbY={-2} {...({ layer: "bottom" } as any)}>
+      <group
+        name="control"
+        pcbX={3}
+        pcbY={-2}
+        {...({ layer: "bottom" } as any)}
+      >
         <chip name="U1" footprint="soic8" pcbX={0} pcbY={0} />
         <capacitor
           name="C1"
@@ -314,13 +324,7 @@ test("group layer='bottom' with rotated pinrow4, 0402 at 45deg, and sot23 at 30d
           pcbY={3}
           pcbRotation={45}
         />
-        <chip
-          name="U2"
-          footprint="sot23"
-          pcbX={2}
-          pcbY={-4}
-          pcbRotation={30}
-        />
+        <chip name="U2" footprint="sot23" pcbX={2} pcbY={-4} pcbRotation={30} />
       </group>
     </board>,
   )
@@ -380,7 +384,13 @@ test("nested group layer='bottom' inside group layer='bottom' restores top side"
             pcbY={3}
             pcbRotation={45}
           />
-          <chip name="U1" footprint="sot23" layer="bottom" pcbX={-2} pcbY={-1} />
+          <chip
+            name="U1"
+            footprint="sot23"
+            layer="bottom"
+            pcbX={-2}
+            pcbY={-1}
+          />
         </group>
       </group>
     </board>,
@@ -399,7 +409,13 @@ test("nested group layer='bottom' inside group layer='bottom' restores top side"
             pcbY={3}
             pcbRotation={45}
           />
-          <chip name="U1" footprint="sot23" layer="bottom" pcbX={-2} pcbY={-1} />
+          <chip
+            name="U1"
+            footprint="sot23"
+            layer="bottom"
+            pcbX={-2}
+            pcbY={-1}
+          />
         </group>
       </group>
     </board>,
