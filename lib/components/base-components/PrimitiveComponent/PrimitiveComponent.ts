@@ -492,6 +492,22 @@ export abstract class PrimitiveComponent<
     })
   }
 
+  protected _isPcbGroupFlipped(): boolean {
+    return this.componentName === "Group" && this.props.layer === "bottom"
+  }
+
+  _isInsideFlippedGroup(): boolean {
+    let isFlipped = false
+    let current: PrimitiveComponent | null = this.parent
+    while (current) {
+      if (current._isPcbGroupFlipped?.()) {
+        isFlipped = !isFlipped
+      }
+      current = current.parent
+    }
+    return isFlipped
+  }
+
   /**
    * Computes a transformation matrix from the props of this component for PCB
    * components
@@ -503,6 +519,7 @@ export abstract class PrimitiveComponent<
     const matrix = compose(
       translate(pcbX, pcbY),
       rotate((rotation * Math.PI) / 180),
+      ...(this._isPcbGroupFlipped() ? [flipY()] : []),
     )
 
     return matrix
@@ -531,16 +548,18 @@ export abstract class PrimitiveComponent<
         compose(
           translate(manualPlacement.x, manualPlacement.y),
           rotate((rotation * Math.PI) / 180),
+          ...(this._isPcbGroupFlipped() ? [flipY()] : []),
         ),
       )
     }
 
     // If this is a primitive, and the parent primitive container is flipped,
-    // we flip it's position
+    // we flip it's position (unless an ancestor flipped group already applied
+    // the reflection parity to the parent transform)
     if (this.isPcbPrimitive) {
       const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
 
-      if (isFlipped) {
+      if (isFlipped !== this._isInsideFlippedGroup()) {
         return compose(
           this.parent?._computePcbGlobalTransformBeforeLayout() ?? identity(),
           flipY(),

@@ -1293,7 +1293,11 @@ export class NormalComponent<
 
   protected getGlobalTransformRotation(): number {
     const globalTransform = this._computePcbGlobalTransformBeforeLayout()
-    const decomposedTransform = decomposeTSR(globalTransform)
+    const decomposedTransform = decomposeTSR(
+      globalTransform,
+      false,
+      this._isInsideFlippedGroup(),
+    )
     return (decomposedTransform.rotation.angle * 180) / Math.PI
   }
 
@@ -1382,10 +1386,19 @@ export class NormalComponent<
   }
 
   protected _getPcbComponentLayer(): LayerRef {
-    return (
+    const rawLayer =
       this._parsedProps.layer ??
+      (this.componentName === "Group" ? this.props.layer : undefined)
+    const localLayer =
+      rawLayer ??
       (this._getFootprintOriginalLayer() === "bottom" ? "bottom" : "top")
-    )
+    if (
+      (localLayer === "top" || localLayer === "bottom") &&
+      this._isInsideFlippedGroup()
+    ) {
+      return localLayer === "top" ? "bottom" : "top"
+    }
+    return localLayer
   }
 
   _getFootprintOriginalLayer(): LayerRef | undefined {
@@ -2143,11 +2156,16 @@ export class NormalComponent<
           : 0
         : 0
 
-    const computedLayer = this.props.layer === "bottom" ? "bottom" : "top"
+    const componentLayer = this._getPcbComponentLayer()
+    const computedLayer = componentLayer === "bottom" ? "bottom" : "top"
 
     const pcbComponent = db.pcb_component.get(this.pcb_component_id)
     const globalTransform = this._computePcbGlobalTransformBeforeLayout()
-    const decomposedTransform = decomposeTSR(globalTransform)
+    const decomposedTransform = decomposeTSR(
+      globalTransform,
+      false,
+      this._isInsideFlippedGroup(),
+    )
     const preLayoutRotation =
       (decomposedTransform.rotation.angle * 180) / Math.PI
     const totalRotation =

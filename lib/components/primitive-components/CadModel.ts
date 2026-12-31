@@ -50,7 +50,11 @@ export class CadModel extends PrimitiveComponent<typeof cadmodelProps> {
 
     // Get the accumulated rotation from the parent's global transform
     const parentTransform = parent._computePcbGlobalTransformBeforeLayout()
-    const decomposedTransform = decomposeTSR(parentTransform)
+    const decomposedTransform = decomposeTSR(
+      parentTransform,
+      false,
+      parent._isInsideFlippedGroup(),
+    )
     const accumulatedRotation =
       (decomposedTransform.rotation.angle * 180) / Math.PI
 
@@ -79,7 +83,8 @@ export class CadModel extends PrimitiveComponent<typeof cadmodelProps> {
         ? distance.parse(props.zOffsetFromSurface)
         : 0
 
-    const layer = parent.props.layer === "bottom" ? "bottom" : "top"
+    const layer =
+      parent._getPcbComponentLayer() === "bottom" ? "bottom" : "top"
 
     const ext = props.modelUrl ? getFileExtension(props.modelUrl) : undefined
     const modelUrlWithoutExtFragment = props.modelUrl?.replace(/#ext=\w+$/, "")
