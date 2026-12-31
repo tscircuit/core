@@ -90,6 +90,20 @@ test("repro6084: crystal rejects stacked SI prefixes, leftover unit text, wrong 
         loadCapacitance: 0,
       }),
   ).not.toThrow()
+
+  // Lowercase "f" is consistently femto (1e-15) across suffix and RKM forms,
+  // while uppercase "F" is the RKM base unit (1 F).
+  const parseLoadCap = (loadCapacitance: string) =>
+    new Crystal({
+      name: "X_CAP",
+      frequency: "16MHz",
+      loadCapacitance,
+    })._parsedProps.loadCapacitance
+  expect(parseLoadCap("5f")).toBeCloseTo(5e-15, 21)
+  expect(parseLoadCap("10f")).toBeCloseTo(1e-14, 20)
+  expect(parseLoadCap("f5")).toBeCloseTo(0.5e-15, 21)
+  expect(parseLoadCap("F5")).toBeCloseTo(0.5, 6)
+  expect(parseLoadCap("18pf")).toBeCloseTo(18e-12, 18)
 })
 
 test("repro6084: board emits source_failed_to_create_component_error for invalid values without breaking valid siblings", async () => {

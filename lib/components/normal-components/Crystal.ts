@@ -37,7 +37,8 @@ const validatedCrystalProps = crystalProps.extend({
     // Existing circuits/tests pass loadCapacitance={0} to omit it from display.
     allowZero: true,
     allowBarePrefix: true,
-    rkmBaseUnits: ["F", "f"],
+    // Keep uppercase "F" as the RKM base unit so lowercase "f" stays femto (1e-15).
+    rkmBaseUnits: ["F"],
   }),
 })
 
