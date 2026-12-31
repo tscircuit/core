@@ -78,6 +78,7 @@ export const orderedRenderPhases = [
   "PcbSimulationRender",
   "PcbDesignRuleChecks",
   "SilkscreenOverlapAdjustment",
+  "Pin1SilkscreenMarkWarning",
   "CadModelRender",
   "CadAssemblyBomRender",
   "CadExplosionStageRender",
@@ -220,6 +221,7 @@ const asyncPhaseDependencies: Partial<Record<RenderPhase, RenderPhase[]>> = {
     "PcbFootprintStringRender",
     "FetchPartFootprint",
   ],
+  Pin1SilkscreenMarkWarning: ["PcbFootprintStringRender", "FetchPartFootprint"],
   CadModelRender: ["PcbFootprintStringRender", "FetchPartFootprint"],
   CadAssemblyBomRender: [
     "PcbFootprintStringRender",
