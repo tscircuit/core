@@ -10,6 +10,7 @@ import type {
 } from "circuit-json"
 import { formatSiUnit } from "format-si-unit"
 import { type BaseSymbolName, type Ftype } from "lib/utils/constants"
+import { createValidatedSiValueSchema } from "lib/utils/parseValidatedSiValue"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 
 type CrystalPorts = CrystalPinLabels | "X1" | "X2"
@@ -21,8 +22,27 @@ type SubcircuitConnectivityMapKey = NonNullable<
 const DEFAULT_CRYSTAL_MAX_TRACE_LENGTH_MM = 10
 const DEFAULT_CRYSTAL_MAX_VIA_COUNT = 0
 
+const validatedCrystalProps = crystalProps.extend({
+  frequency: createValidatedSiValueSchema({
+    propName: "frequency",
+    displayUnit: "Hz",
+    baseUnits: ["Hz", "hz"],
+    allowZero: false,
+    allowBarePrefix: false,
+  }),
+  loadCapacitance: createValidatedSiValueSchema({
+    propName: "loadCapacitance",
+    displayUnit: "F",
+    baseUnits: ["F", "f"],
+    // Existing circuits/tests pass loadCapacitance={0} to omit it from display.
+    allowZero: true,
+    allowBarePrefix: true,
+    rkmBaseUnits: ["F", "f"],
+  }),
+})
+
 export class Crystal extends NormalComponent<
-  typeof crystalProps,
+  typeof validatedCrystalProps,
   CrystalPorts
 > {
   get config() {
@@ -35,7 +55,7 @@ export class Crystal extends NormalComponent<
     return {
       schematicSymbolName: symbolName,
       componentName: "Crystal",
-      zodProps: crystalProps,
+      zodProps: validatedCrystalProps,
       sourceFtype: "simple_crystal" as Ftype,
     }
   }

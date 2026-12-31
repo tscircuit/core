@@ -2,13 +2,30 @@ import { resistorProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import type { SourceSimpleResistorInput } from "circuit-json"
 import { formatSiUnit } from "format-si-unit"
 import type { Ftype, PassivePorts } from "lib/utils/constants"
+import { createValidatedSiValueSchema } from "lib/utils/parseValidatedSiValue"
 import { symbols } from "schematic-symbols"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { Port } from "../primitive-components/Port"
 import { Trace } from "../primitive-components/Trace/Trace"
 
+const validatedResistorProps = resistorProps.extend({
+  resistance: createValidatedSiValueSchema({
+    propName: "resistance",
+    displayUnit: "Ω",
+    baseUnits: ["Ω", "ohm", "Ohm", "R", "r"],
+    allowZero: true,
+    allowBarePrefix: true,
+    extraSuffixMultipliers: [
+      ["milliohm", 1e-3],
+      ["megohm", 1e6],
+      ["Megohm", 1e6],
+    ],
+    rkmBaseUnits: ["R", "r"],
+  }),
+})
+
 export class Resistor extends NormalComponent<
-  typeof resistorProps,
+  typeof validatedResistorProps,
   PassivePorts
 > {
   _adjustSilkscreenTextAutomatically = true
@@ -32,7 +49,7 @@ export class Resistor extends NormalComponent<
     return {
       componentName: "Resistor",
       schematicSymbolName,
-      zodProps: resistorProps,
+      zodProps: validatedResistorProps,
       sourceFtype: "simple_resistor" as Ftype,
     }
   }
