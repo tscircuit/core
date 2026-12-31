@@ -1,14 +1,15 @@
-import { NormalComponent } from "lib/components/base-components/NormalComponent"
-import { jumperProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import { normalizeDegrees } from "@tscircuit/math-utils"
-import { Port } from "../primitive-components/Port"
-import type { BaseSymbolName } from "lib/utils/constants"
-import {
-  getAllDimensionsForSchematicBox,
-  type SchematicBoxDimensions,
-} from "lib/utils/schematic/getAllDimensionsForSchematicBox"
-import { underscorifyPortArrangement } from "lib/soup/underscorifyPortArrangement"
+import { jumperProps, resolveManufacturerPartNumber } from "@tscircuit/props"
+import { NormalComponent } from "lib/components/base-components/NormalComponent"
 import { underscorifyPinStyles } from "lib/soup/underscorifyPinStyles"
+import { underscorifyPortArrangement } from "lib/soup/underscorifyPortArrangement"
+import type { BaseSymbolName } from "lib/utils/constants"
+import { shouldFlipPcbGroupMember } from "lib/utils/pcb/pcb-group-member-reflection"
+import {
+  type SchematicBoxDimensions,
+  getAllDimensionsForSchematicBox,
+} from "lib/utils/schematic/getAllDimensionsForSchematicBox"
+import { Port } from "../primitive-components/Port"
 
 export class Jumper<PinLabels extends string = never> extends NormalComponent<
   typeof jumperProps,
@@ -63,22 +64,31 @@ export class Jumper<PinLabels extends string = never> extends NormalComponent<
     this.source_component_id = source_component.source_component_id!
   }
 
+  protected override _getPcbComponentLayer() {
+    return super._getPcbComponentLayer(
+      shouldFlipPcbGroupMember(this) ? "top" : undefined,
+    )
+  }
+
   doInitialPcbComponentRender() {
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
     const { _parsedProps: props } = this
     const { pcbX, pcbY } = this.getResolvedPcbPositionProp()
     const globalTransformRotation = this.getGlobalTransformRotation()
+    const layer = shouldFlipPcbGroupMember(this)
+      ? this._getPcbComponentLayer()
+      : (props.layer ?? "top")
 
     const pcb_component = db.pcb_component.insert({
       footprint_origin: this._getGlobalPcbPositionBeforeLayout(),
       center: { x: pcbX, y: pcbY },
       width: 2, // Default width, adjust as needed
       height: 3, // Default height, adjust as needed
-      layer: props.layer ?? "top",
+      layer,
       rotation: normalizeDegrees(globalTransformRotation),
       insertion_direction: this._getPcbComponentInsertionDirection(
-        props.layer ?? "top",
+        layer,
         globalTransformRotation,
       ),
       source_component_id: this.source_component_id!,
@@ -108,7 +118,7 @@ export class Jumper<PinLabels extends string = never> extends NormalComponent<
       if (typeof sourcePort?.pin_number === "number") {
         pinLabel = sourcePort.pin_number.toString()
       } else if (Array.isArray(sourcePort?.port_hints)) {
-        let matchedHint = sourcePort.port_hints.find((h: string) =>
+        const matchedHint = sourcePort.port_hints.find((h: string) =>
           /^(pin)?\d+$/.test(h),
         )
         if (matchedHint) {

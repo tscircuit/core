@@ -1,16 +1,4 @@
-import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
-import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
-import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
 import type { Trace as BusLanesTrace } from "@tscircuit/bus-lanes-solver"
-import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
-import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
-import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
-import { TestPointAutorouter } from "lib/utils/autorouting/TestPointAutorouter"
-import {
-  materializeRoutedTestPoints,
-  type ConnectedRoutedTestPoint,
-} from "lib/utils/autorouting/materialize-routed-test-points"
-import { getAutoroutingPhasePcbTracePaths } from "./get-autorouting-phase-pcb-trace-paths"
 import {
   type SimpleRouteJson as AutorouterSimpleRouteJson,
   type RerouteRectRegion,
@@ -38,9 +26,21 @@ import {
 } from "circuit-json"
 import Debug from "debug"
 import type { GraphicsObject } from "graphics-debug"
+import { TestPointAutorouter } from "lib/utils/autorouting/TestPointAutorouter"
+import { getCopperLayerDepths } from "lib/utils/autorouting/getCopperLayerDepths"
+import {
+  type ConnectedRoutedTestPoint,
+  materializeRoutedTestPoints,
+} from "lib/utils/autorouting/materialize-routed-test-points"
+import { coordinatePlaneAccess } from "lib/utils/autorouting/shared-plane-routing/shared-plane-strategy"
+import { warnIfAutorouterTraceClearanceIsSet } from "lib/utils/autorouting/warn-if-autorouter-trace-clearance-is-set"
 import { withFixedTraces } from "lib/utils/autorouting/with-fixed-traces"
 import { withRoutedPathTerminals } from "lib/utils/autorouting/with-routed-path-terminals"
+import { formatPcbDisplayOffset } from "lib/utils/format-pcb-display-offset"
+import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import { assignSchematicNetLabelSuperscripts } from "lib/utils/schematic/assign-schematic-net-label-superscripts"
+import { getTraceLength } from "../Trace/trace-utils/compute-trace-length"
+import { getAutoroutingPhasePcbTracePaths } from "./get-autorouting-phase-pcb-trace-paths"
 
 import type { PrimitiveComponent } from "lib/components/base-components/PrimitiveComponent"
 import { isAssemblyDeviceContainer } from "lib/components/base-components/is-assembly-device-container"
@@ -68,6 +68,7 @@ import {
   getPresetAutoroutingConfig,
 } from "lib/utils/autorouting/getPresetAutoroutingConfig"
 import { getLocalAutoroutingStages } from "lib/utils/autorouting/local-autorouter-strategies"
+import { RoutingPhasePreparationError } from "lib/utils/autorouting/routing-phase-preparation-error"
 import { shouldSkipAutoroutingBecauseOfPlacementErrors } from "lib/utils/autorouting/should-skip-autorouting-because-of-placement-errors"
 import { shouldSkipAutoroutingBecauseOfTraceLengthViolations } from "lib/utils/autorouting/should-skip-autorouting-because-of-trace-length-violations"
 import { storePcbDifferentialPairPhaseSkew } from "lib/utils/circuit-json/store-pcb-differential-pair-phase-skew"
@@ -78,17 +79,18 @@ import {
   POWER_NET_REGEX,
 } from "lib/utils/gnd-power-net-regex"
 import { getRoutePointPosition } from "lib/utils/pcb-trace-route-point-utils"
+import { findPcbGroupMemberWithUnsupportedPlacement } from "lib/utils/pcb/pcb-group-member-reflection"
 import { getViaDiameterDefaults } from "lib/utils/pcbStyle/getViaDiameterDefaults"
 import { getSimpleRouteJsonFromCircuitJson } from "lib/utils/public-exports"
 import {
-  reversePcbTraceRoute,
   getReversedPcbTraceRouteIndices,
+  reversePcbTraceRoute,
 } from "lib/utils/reverse-pcb-trace-route"
 import { getPinsFromPortArrangement } from "lib/utils/schematic/getSizeOfSidesFromPortArrangement"
 import { z } from "zod"
 import { NormalComponent } from "../../base-components/NormalComponent/NormalComponent"
-import { Port } from "../Port/Port"
 import { Net } from "../Net"
+import { Port } from "../Port/Port"
 import { Trace } from "../Trace/Trace"
 import { TraceHint } from "../TraceHint"
 import type { RoutingPhasePlan } from "./GroupRoutingPhasePlan"
@@ -105,11 +107,6 @@ import {
 import { Group_doInitialSchematicLayoutFlex } from "./Group_doInitialSchematicLayoutFlex"
 import { Group_doInitialSchematicLayoutGrid } from "./Group_doInitialSchematicLayoutGrid"
 import { Group_doInitialSchematicLayoutMatchAdapt } from "./Group_doInitialSchematicLayoutMatchAdapt"
-import { getSchematicLayoutChildren } from "./getSchematicLayoutChildren"
-import {
-  layoutSchematicGroupBySheet,
-  hasSchematicSections,
-} from "./layoutSchematicGroupBySheet"
 import {
   Group_doInitialSchematicSheetRender,
   Group_updateSchematicSheetRender,
@@ -120,7 +117,6 @@ import { Group_doInitialSourceAddConnectivityMapKey } from "./Group_doInitialSou
 import { Group_doInitialStandaloneSubcircuitPcbDesignRuleChecks } from "./Group_doInitialStandaloneSubcircuitPcbDesignRuleChecks"
 import { Group_getFanoutPourNetMap } from "./Group_getFanoutPourNetMap"
 import { Group_getRoutingPhasePlans } from "./Group_getRoutingPhasePlans"
-import { RoutingPhasePreparationError } from "lib/utils/autorouting/routing-phase-preparation-error"
 import {
   cacheLocalAutoroutingPhaseResult,
   getCachedLocalAutoroutingPhaseResult,
@@ -142,10 +138,15 @@ import { claimSrjAssignablePcbViasTraversedByRoute } from "./claim-srj-assignabl
 import { findFanoutPhaseSeparationConflict } from "./find-fanout-phase-separation-conflict"
 import { getAccumulatedPcbTracesWithStageOutputReplacements } from "./get-accumulated-pcb-traces-with-stage-output-replacements"
 import { getSourceTraceIdForRoutedTrace } from "./get-source-trace-id-for-routed-trace"
+import { getSchematicLayoutChildren } from "./getSchematicLayoutChildren"
 import {
   insertAutoplacedJumpers,
   validateAutoplacedJumpers,
 } from "./insert-autoplaced-jumpers"
+import {
+  hasSchematicSections,
+  layoutSchematicGroupBySheet,
+} from "./layoutSchematicGroupBySheet"
 import {
   deleteExistingPcbTracesReplacedBy,
   getExistingPcbTracesForReroute,
@@ -551,10 +552,28 @@ export class Group<Props extends z.ZodType<any, any, any> = typeof groupProps>
     })
   }
 
+  protected override _getPcbComponentLayer(): LayerRef {
+    if (findPcbGroupMemberWithUnsupportedPlacement(this)) {
+      return this._getFootprintOriginalLayer() === "bottom" ? "bottom" : "top"
+    }
+    return super._getPcbComponentLayer()
+  }
+
   doInitialPcbComponentRender() {
     if (this.root?.pcbDisabled) return
     const { db } = this.root!
     const { _parsedProps: props } = this
+    const unsupportedMember = findPcbGroupMemberWithUnsupportedPlacement(this)
+    if (unsupportedMember) {
+      db.source_property_ignored_warning.insert({
+        source_component_id:
+          unsupportedMember.source_component_id ?? this.source_group_id ?? "",
+        property_name: "layer",
+        message: `Group ${this.name ?? "(unnamed group)"} keeps its authored side because ${unsupportedMember.name ?? `an unnamed ${unsupportedMember.lowercaseComponentName}`} uses non-numeric PCB placement. Bottom-side groups require numeric member coordinates.`,
+        error_type: "source_property_ignored_warning",
+        subcircuit_id: this.getSubcircuit().subcircuit_id ?? undefined,
+      })
+    }
 
     const groupProps = props as SubcircuitGroupProps
     const hasOutline = groupProps.outline && groupProps.outline.length > 0
