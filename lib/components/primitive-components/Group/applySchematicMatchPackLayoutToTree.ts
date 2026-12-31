@@ -344,6 +344,82 @@ const getSchematicComponentForSourceComponent = ({
     ...(schematicSheetId ? { schematic_sheet_id: schematicSheetId } : {}),
   })
 
+/**
+ * Collect every schematic group and schematic component belonging to a nested
+ * group subtree on the current schematic sheet. Using the sheet-scoped
+ * `CircuitJsonTreeNode` ensures multi-level nested groups (e.g. a schematic
+ * group inside a PCB positioning group) are measured, connected, and shifted
+ * together without touching components on other sheets.
+ */
+function collectGroupSubtreeSchematicElements({
+  groupNode,
+  db,
+  schematicSheetId,
+}: {
+  groupNode: CircuitJsonTreeNode
+  db: CircuitJsonUtilObjects
+  schematicSheetId?: SchematicSheetId
+}): {
+  schematicGroups: SchematicGroup[]
+  schematicComponents: SchematicComponent[]
+} {
+  const schematicGroups: SchematicGroup[] = []
+  const schematicComponents: SchematicComponent[] = []
+  const seenGroupIds = new Set<string>()
+  const seenComponentIds = new Set<string>()
+
+  const visit = (node: CircuitJsonTreeNode) => {
+    if (node.nodeType === "group" && node.sourceGroup) {
+      const schematicGroup = db.schematic_group?.getWhere?.({
+        source_group_id: node.sourceGroup.source_group_id,
+      })
+      if (
+        schematicGroup &&
+        !seenGroupIds.has(schematicGroup.schematic_group_id)
+      ) {
+        seenGroupIds.add(schematicGroup.schematic_group_id)
+        schematicGroups.push(schematicGroup)
+
+        const directComponents = db.schematic_component.list({
+          schematic_group_id: schematicGroup.schematic_group_id,
+          ...(schematicSheetId ? { schematic_sheet_id: schematicSheetId } : {}),
+        })
+        for (const comp of directComponents) {
+          if (!seenComponentIds.has(comp.schematic_component_id)) {
+            seenComponentIds.add(comp.schematic_component_id)
+            schematicComponents.push(comp)
+          }
+        }
+
+        if (schematicGroup.show_as_schematic_box) {
+          return
+        }
+      }
+
+      for (const childNode of node.childNodes) {
+        visit(childNode)
+      }
+    } else if (node.nodeType === "component" && node.sourceComponent) {
+      const schematicComponent = getSchematicComponentForSourceComponent({
+        db,
+        sourceComponentId: node.sourceComponent.source_component_id,
+        schematicSheetId,
+      })
+      if (
+        schematicComponent &&
+        !seenComponentIds.has(schematicComponent.schematic_component_id)
+      ) {
+        seenComponentIds.add(schematicComponent.schematic_component_id)
+        schematicComponents.push(schematicComponent)
+      }
+    }
+  }
+
+  visit(groupNode)
+
+  return { schematicGroups, schematicComponents }
+}
+
 function convertTreeToMatchPackInputProblem(
   tree: CircuitJsonTreeNode,
   db: CircuitJsonUtilObjects,
@@ -492,9 +568,12 @@ function convertTreeToMatchPackInputProblem(
       if (schematicGroup) {
         debug(`[${group.name}] Treating group ${groupId} as composite chip`)
 
-        const groupComponents = db.schematic_component.list({
-          schematic_group_id: schematicGroup.schematic_group_id,
-        })
+        const { schematicComponents: groupComponents } =
+          collectGroupSubtreeSchematicElements({
+            groupNode: child,
+            db,
+            schematicSheetId: opts.schematicSheetId,
+          })
 
         debug(
           `[${group.name}] Group ${groupId} has ${groupComponents.length} components:`,
@@ -582,9 +661,12 @@ function convertTreeToMatchPackInputProblem(
         })
 
         if (schematicGroup) {
-          const groupComponents = db.schematic_component.list({
-            schematic_group_id: schematicGroup.schematic_group_id,
-          })
+          const { schematicComponents: groupComponents } =
+            collectGroupSubtreeSchematicElements({
+              groupNode: treeNode,
+              db,
+              schematicSheetId: opts.schematicSheetId,
+            })
 
           for (const comp of groupComponents) {
             const sourcePorts = db.source_port.list({
@@ -1034,8 +1116,13 @@ export function applySchematicMatchPackLayoutToTree<
           `Moving group ${chipId} to (${newCenter.x}, ${newCenter.y}) from (${schematicGroup.center?.x}, ${schematicGroup.center?.y})`,
         )
 
-        const groupComponents = db.schematic_component.list({
-          schematic_group_id: schematicGroup.schematic_group_id,
+        const {
+          schematicGroups: subtreeGroups,
+          schematicComponents: groupComponents,
+        } = collectGroupSubtreeSchematicElements({
+          groupNode: treeNode,
+          db,
+          schematicSheetId: opts.schematicSheetId,
         })
 
         debug(
@@ -1091,6 +1178,21 @@ export function applySchematicMatchPackLayoutToTree<
               deltaX: positionDelta.x,
               deltaY: positionDelta.y,
             })
+          }
+        }
+
+        for (const descendantGroup of subtreeGroups) {
+          if (
+            descendantGroup.schematic_group_id ===
+            schematicGroup.schematic_group_id
+          ) {
+            continue
+          }
+          if (descendantGroup.center) {
+            descendantGroup.center = {
+              x: descendantGroup.center.x + positionDelta.x,
+              y: descendantGroup.center.y + positionDelta.y,
+            }
           }
         }
 
