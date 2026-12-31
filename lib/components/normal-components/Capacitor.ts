@@ -101,7 +101,9 @@ const validatedCapacitanceProp = z
   .transform((rawCapacitance, ctx) => {
     const farads = parseCapacitanceValue(rawCapacitance)
     if (farads !== null) {
-      return farads
+      // Match circuit-json's capacitance schema normalization to eliminate
+      // IEEE-754 artifacts from SI prefix multiplication (e.g. 100 * 1e-6).
+      return Number.parseFloat(farads.toPrecision(12))
     }
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
