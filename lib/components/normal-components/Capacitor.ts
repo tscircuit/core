@@ -1,7 +1,7 @@
 import { resolvePassiveFootprintDefinition } from "@tscircuit/footprinter"
 import { capacitorProps, resolveManufacturerPartNumber } from "@tscircuit/props"
 import type { SourceSimpleCapacitorInput } from "circuit-json"
-import { formatSiUnit } from "format-si-unit"
+import { formatSiUnit, parseAndConvertSiUnit } from "format-si-unit"
 import {
   type BaseSymbolName,
   FTYPE,
@@ -12,7 +12,109 @@ import { NormalComponent } from "../base-components/NormalComponent/NormalCompon
 import { parseFootprinterDefinition } from "lib/utils/footprints/parse-footprinter-definition"
 import { resolveTwoTerminalPinMapping } from "lib/utils/footprints/resolve-two-terminal-pin-mapping"
 import { Trace } from "../primitive-components/Trace/Trace"
+import { z } from "zod"
 import { Capacitor_getAutomaticMaxDecouplingTraceLength } from "./Capacitor_getAutomaticMaxDecouplingTraceLength"
+
+const NUMERIC_LITERAL_PATTERN =
+  /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
+const RKM_UNITY_FARAD_PATTERN = /^([+-]?\d*)[fF](\d+)$/
+const RKM_SI_PREFIX_FARAD_PATTERN =
+  /^([+-]?\d*)([fpnuµμmkKMGT])(\d+)\s*([fF])?$/
+const SPICE_MEG_FARAD_PATTERN =
+  /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*meg([fF])?$/i
+const LOWERCASE_FARAD_SUFFIX_PATTERN =
+  /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:\s+|\s*[fpnuµμmkKMGT]))f$/
+const VALID_CAPACITANCE_UNIT_PATTERN = /^(?:[fpnuµμmkKMGT]?F|[fpnuµμmkKMGT])$/
+
+const normalizeRkmIntPart = (rawInt: string) =>
+  rawInt === "" || rawInt === "+" ? "0" : rawInt === "-" ? "-0" : rawInt
+
+const parseCapacitanceValue = (rawCapacitance: unknown): number | null => {
+  if (typeof rawCapacitance === "number") {
+    return Number.isFinite(rawCapacitance) && rawCapacitance > 0
+      ? rawCapacitance
+      : null
+  }
+  if (typeof rawCapacitance !== "string") return null
+
+  const trimmed = rawCapacitance.trim()
+  if (trimmed === "") return null
+
+  let normalized = trimmed
+  const spiceMatch = trimmed.match(SPICE_MEG_FARAD_PATTERN)
+  const unityFaradMatch = spiceMatch
+    ? null
+    : trimmed.match(RKM_UNITY_FARAD_PATTERN)
+  const rkmPrefixMatch =
+    spiceMatch || unityFaradMatch
+      ? null
+      : trimmed.match(RKM_SI_PREFIX_FARAD_PATTERN)
+  const lowercaseFaradMatch =
+    spiceMatch || unityFaradMatch || rkmPrefixMatch
+      ? null
+      : trimmed.match(LOWERCASE_FARAD_SUFFIX_PATTERN)
+
+  if (spiceMatch) {
+    normalized = `${spiceMatch[1]}M${spiceMatch[2] ? "F" : ""}`
+  } else if (unityFaradMatch) {
+    normalized = `${normalizeRkmIntPart(unityFaradMatch[1]!)}.${unityFaradMatch[2]}F`
+  } else if (rkmPrefixMatch) {
+    const trailingUnit = rkmPrefixMatch[4] ? "F" : ""
+    normalized = `${normalizeRkmIntPart(rkmPrefixMatch[1]!)}.${rkmPrefixMatch[3]}${rkmPrefixMatch[2]}${trailingUnit}`
+  } else if (lowercaseFaradMatch) {
+    normalized = `${lowercaseFaradMatch[1]}F`
+  }
+
+  if (NUMERIC_LITERAL_PATTERN.test(normalized)) {
+    const numericFarads = Number(normalized)
+    return Number.isFinite(numericFarads) && numericFarads > 0
+      ? numericFarads
+      : null
+  }
+
+  const unitSuffix = normalized.match(/[^\d\s]+$/)?.[0]
+  if (!unitSuffix || !VALID_CAPACITANCE_UNIT_PATTERN.test(unitSuffix)) {
+    return null
+  }
+  const numberPart = normalized.slice(0, -unitSuffix.length).trim()
+  if (!NUMERIC_LITERAL_PATTERN.test(numberPart)) return null
+
+  try {
+    const parsed = parseAndConvertSiUnit(normalized, "F")
+    if (
+      (parsed.unitOfValue === "F" || parsed.unitOfValue === null) &&
+      typeof parsed.value === "number" &&
+      Number.isFinite(parsed.value) &&
+      parsed.value > 0
+    ) {
+      return parsed.value
+    }
+  } catch {
+    return null
+  }
+
+  return null
+}
+
+const validatedCapacitanceProp = z
+  .union([z.string(), z.number()])
+  .transform((rawCapacitance, ctx) => {
+    const farads = parseCapacitanceValue(rawCapacitance)
+    if (farads !== null) {
+      // Match circuit-json's capacitance schema normalization to eliminate
+      // IEEE-754 artifacts from SI prefix multiplication (e.g. 100 * 1e-6).
+      return Number.parseFloat(farads.toPrecision(12))
+    }
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Invalid capacitance "${rawCapacitance}". Expected a positive number or Farad value (e.g. "10uF", "100nF")`,
+    })
+    return z.NEVER
+  })
+
+const validatedCapacitorProps = capacitorProps.extend({
+  capacitance: validatedCapacitanceProp,
+})
 
 export class Capacitor extends NormalComponent<
   typeof capacitorProps,
@@ -90,7 +192,7 @@ export class Capacitor extends NormalComponent<
       schematicSymbolName: this.props.polarized
         ? "capacitor_polarized"
         : schematicSymbolName,
-      zodProps: capacitorProps,
+      zodProps: validatedCapacitorProps,
       sourceFtype: FTYPE.simple_capacitor,
     }
   }
@@ -128,20 +230,16 @@ export class Capacitor extends NormalComponent<
   }
 
   _getSchematicSymbolDisplayValue(): string | undefined {
-    const inputCapacitance = this.props.capacitance
-    let capacitanceDisplay: string | undefined
-
-    if (
-      this._parsedProps.capacitance !== undefined &&
-      !isNaN(this._parsedProps.capacitance)
-    ) {
-      capacitanceDisplay =
-        typeof inputCapacitance === "string"
-          ? inputCapacitance
-          : `${formatSiUnit(this._parsedProps.capacitance)}F`
-    } else {
-      capacitanceDisplay = `${formatSiUnit(this._parsedProps.capacitance)}F`
+    const capacitance = this._parsedProps.capacitance
+    if (typeof capacitance !== "number" || !Number.isFinite(capacitance)) {
+      return undefined
     }
+
+    const inputCapacitance = this.props.capacitance
+    const capacitanceDisplay =
+      typeof inputCapacitance === "string"
+        ? inputCapacitance
+        : `${formatSiUnit(capacitance)}F`
 
     if (
       this._parsedProps.schShowRatings &&
