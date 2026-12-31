@@ -40,6 +40,7 @@ test("solder paste under rounded rect pads keeps rounded corners", () => {
   expect(circuit.db.pcb_solder_paste.list()).toMatchInlineSnapshot(`
     [
       {
+        "corner_radius": 0.27999999999999997,
         "height": 1.0499999999999998,
         "layer": "top",
         "pcb_component_id": null,
@@ -55,6 +56,7 @@ test("solder paste under rounded rect pads keeps rounded corners", () => {
       },
       {
         "ccw_rotation": 30,
+        "corner_radius": 0.27999999999999997,
         "height": 1.0499999999999998,
         "layer": "top",
         "pcb_component_id": null,
