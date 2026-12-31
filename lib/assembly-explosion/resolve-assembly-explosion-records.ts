@@ -1,5 +1,6 @@
 import type {
   AnyCircuitElement,
+  CadComponent,
   CadExplosionMove,
   CadExplosionStage,
   CadExplosionTarget,
@@ -19,6 +20,131 @@ import {
 
 type StageId = CadExplosionStage["cad_explosion_stage_id"]
 
+const MOVABLE_PART_COMPONENT_NAMES = [
+  "AssemblyBolt",
+  "AssemblyPart",
+  "AssemblyPrintedPart",
+  "AssemblySubassembly",
+  "AssemblyScreen",
+  "AssemblyMotor",
+]
+
+function resolveScopedPartCadId(
+  owner: PrimitiveComponent,
+  selector: string,
+  assembled: AnyCircuitElement[],
+): CadComponent["cad_component_id"] | undefined {
+  let target = owner
+  for (const segment of selector.split(".")) {
+    const matches = target.children.filter(
+      (part) =>
+        !part.shouldBeRemoved &&
+        part.name === segment &&
+        MOVABLE_PART_COMPONENT_NAMES.includes(part.componentName),
+    )
+    if (matches.length !== 1) return undefined
+    target = matches[0]!
+  }
+  const descendants = [target, ...target.getDescendants()]
+  const sources = new Set(
+    descendants.map((part) => part.source_component_id).filter(Boolean),
+  )
+  const cadRecords = assembled.filter(
+    (record): record is CadComponent =>
+      record.type === "cad_component" &&
+      sources.has(record.source_component_id),
+  )
+  return cadRecords.length === 1 ? cadRecords[0]!.cad_component_id : undefined
+}
+
+function enrichScopedTransitions(
+  rawTransitions: unknown,
+  owner: PrimitiveComponent,
+  assembled: AnyCircuitElement[],
+): unknown[] | undefined {
+  if (!Array.isArray(rawTransitions)) return undefined
+  return rawTransitions.map((entry) => {
+    if (!entry || typeof entry !== "object") return entry
+    const item = entry as Record<string, unknown>
+    if (
+      item.cad_component_id === undefined &&
+      typeof item.targetRef === "string" &&
+      item.targetRef.trim()
+    ) {
+      const resolvedCadId = resolveScopedPartCadId(
+        owner,
+        item.targetRef.trim(),
+        assembled,
+      )
+      if (resolvedCadId) {
+        return { ...item, cad_component_id: resolvedCadId }
+      }
+    }
+    return item
+  })
+}
+
+function enrichScopedGeometryState(
+  rawGeometryState: unknown,
+  owner: PrimitiveComponent,
+  assembled: AnyCircuitElement[],
+): string | Record<string, unknown> | undefined {
+  if (typeof rawGeometryState === "string") return rawGeometryState
+  if (
+    rawGeometryState &&
+    typeof rawGeometryState === "object" &&
+    !Array.isArray(rawGeometryState)
+  ) {
+    const mapped: Record<string, unknown> = {}
+    for (const [selector, stateVal] of Object.entries(
+      rawGeometryState as Record<string, unknown>,
+    )) {
+      const resolvedCadId = resolveScopedPartCadId(owner, selector, assembled)
+      mapped[resolvedCadId ?? selector] = stateVal
+    }
+    return mapped
+  }
+  return undefined
+}
+
+function enrichScopedContactAnnotations(
+  rawAnnotations: unknown,
+  owner: PrimitiveComponent,
+  assembled: AnyCircuitElement[],
+): unknown[] | undefined {
+  if (!Array.isArray(rawAnnotations)) return undefined
+  return rawAnnotations.map((entry) => {
+    if (!entry || typeof entry !== "object") return entry
+    const item = { ...(entry as Record<string, unknown>) }
+    if (
+      item.moving_cad_component_id === undefined &&
+      typeof item.movingTargetRef === "string" &&
+      item.movingTargetRef.trim()
+    ) {
+      const movingCadId = resolveScopedPartCadId(
+        owner,
+        item.movingTargetRef.trim(),
+        assembled,
+      )
+      if (movingCadId) item.moving_cad_component_id = movingCadId
+    }
+    if (
+      item.obstacle_cad_component_id === undefined &&
+      item.obstacle_pcb_board_id === undefined &&
+      typeof item.obstacleTargetRef === "string" &&
+      item.obstacleTargetRef.trim()
+    ) {
+      const obstacleCadId = resolveScopedPartCadId(
+        owner,
+        item.obstacleTargetRef.trim(),
+        assembled,
+      )
+      if (obstacleCadId) item.obstacle_cad_component_id = obstacleCadId
+    }
+    return item
+  })
+}
+
 /** Export resolved instructions after CAD placement. Displacements are vectors
  * in right-handed circuit-world XYZ, mm, +X right, +Y top, +Z above. */
 export function resolveAssemblyExplosionRecords(
@@ -27,14 +153,53 @@ export function resolveAssemblyExplosionRecords(
   getStageId: (stage: AssemblyExplosionStage) => StageId,
 ) {
   const ordered = resolveAssemblyExplosionStages(roots)
-  const stages: CadExplosionStage[] = ordered.map((stage, order) => ({
-    type: "cad_explosion_stage",
-    cad_explosion_stage_id: getStageId(stage),
-    name: `${assemblyPath(stage.parent!)}.${stage.name}`,
-    order,
-    cad_component_ids: [],
-    cad_reference_surface_ids: [],
-  }))
+  const stages: CadExplosionStage[] = ordered.map((stage, order) => {
+    const owner = stage.parent!
+    const rawStageProps = (stage.props ?? {}) as Record<string, unknown>
+    const displayName =
+      typeof (rawStageProps.displayName ?? rawStageProps.display_name) ===
+      "string"
+        ? String(
+            rawStageProps.displayName ?? rawStageProps.display_name,
+          ).trim() || undefined
+        : undefined
+    const instructions =
+      typeof rawStageProps.instructions === "string"
+        ? rawStageProps.instructions.trim() || undefined
+        : undefined
+    const geometryState = enrichScopedGeometryState(
+      rawStageProps.geometryState ?? rawStageProps.geometry_state,
+      owner,
+      assembled,
+    )
+    const stateTransitions = enrichScopedTransitions(
+      rawStageProps.stateTransitions ?? rawStageProps.state_transitions,
+      owner,
+      assembled,
+    )
+    const contactAnnotations = enrichScopedContactAnnotations(
+      rawStageProps.contactAnnotations ?? rawStageProps.contact_annotations,
+      owner,
+      assembled,
+    )
+    return {
+      type: "cad_explosion_stage",
+      cad_explosion_stage_id: getStageId(stage),
+      name: `${assemblyPath(owner)}.${stage.name}`,
+      order,
+      cad_component_ids: [],
+      cad_reference_surface_ids: [],
+      ...(displayName !== undefined ? { display_name: displayName } : {}),
+      ...(instructions !== undefined ? { instructions } : {}),
+      ...(geometryState !== undefined ? { geometry_state: geometryState } : {}),
+      ...(stateTransitions !== undefined
+        ? { state_transitions: stateTransitions }
+        : {}),
+      ...(contactAnnotations !== undefined
+        ? { contact_annotations: contactAnnotations }
+        : {}),
+    }
+  })
   const moves: Omit<CadExplosionMove, "cad_explosion_move_id">[] = []
   const moveComponents: AssemblyExplosionMove[] = []
   for (const [stageIndex, stage] of ordered.entries()) {
@@ -71,14 +236,7 @@ export function resolveAssemblyExplosionRecords(
             (part) =>
               !part.shouldBeRemoved &&
               part.name === segment &&
-              [
-                "AssemblyBolt",
-                "AssemblyPart",
-                "AssemblyPrintedPart",
-                "AssemblySubassembly",
-                "AssemblyScreen",
-                "AssemblyMotor",
-              ].includes(part.componentName),
+              MOVABLE_PART_COMPONENT_NAMES.includes(part.componentName),
           )
           matchCount = matches.length
           if (matches.length !== 1) {
@@ -149,6 +307,22 @@ export function resolveAssemblyExplosionRecords(
         ],
         mat3.fromMat4(mat3.create(), frame),
       )
+      const rawMoveProps = (move.props ?? {}) as Record<string, unknown>
+      const moveGeometryState = enrichScopedGeometryState(
+        rawMoveProps.geometryState ?? rawMoveProps.geometry_state,
+        owner,
+        assembled,
+      )
+      const moveStateTransitions = enrichScopedTransitions(
+        rawMoveProps.stateTransitions ?? rawMoveProps.state_transitions,
+        owner,
+        assembled,
+      )
+      const moveContactAnnotations = enrichScopedContactAnnotations(
+        rawMoveProps.contactAnnotations ?? rawMoveProps.contact_annotations,
+        owner,
+        assembled,
+      )
       moveComponents.push(move)
       moves.push({
         type: "cad_explosion_move",
@@ -160,6 +334,15 @@ export function resolveAssemblyExplosionRecords(
           y: displacement[1],
           z: displacement[2],
         },
+        ...(moveGeometryState !== undefined
+          ? { geometry_state: moveGeometryState }
+          : {}),
+        ...(moveStateTransitions !== undefined
+          ? { state_transitions: moveStateTransitions }
+          : {}),
+        ...(moveContactAnnotations !== undefined
+          ? { contact_annotations: moveContactAnnotations }
+          : {}),
       })
     }
   }
