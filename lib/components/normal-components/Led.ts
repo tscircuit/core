@@ -1,4 +1,8 @@
-import { ledProps, resolveManufacturerPartNumber } from "@tscircuit/props"
+import {
+  ledProps,
+  type PartsEngine,
+  resolveManufacturerPartNumber,
+} from "@tscircuit/props"
 import type {
   BaseSymbolName,
   Ftype,
@@ -9,6 +13,7 @@ import { NormalComponent } from "../base-components/NormalComponent/NormalCompon
 import { isFootprinterString } from "../base-components/NormalComponent/utils/isFootprinterString"
 import { getDiodePortOptions } from "lib/utils/footprints/get-diode-port-options"
 import { resolveDiodeFootprint } from "lib/utils/footprints/resolve-diode-footprint"
+import { resolveSelectedLedPin1Polarity } from "../base-components/NormalComponent/NormalComponent_doInitialPartOrientationAnalysis"
 import type { Port } from "../primitive-components/Port"
 
 export class Led extends NormalComponent<
@@ -53,7 +58,85 @@ export class Led extends NormalComponent<
     }
   }
 
+  private readonly defaultChildCount = this.children.length
+  private resolvingPolarity = false
+
+  doInitialFetchPartFootprint() {
+    const { footprint, pinLabels, supplierPartNumbers, symbol, doNotPlace } =
+      this.props
+    if (
+      typeof footprint !== "string" ||
+      !/^(0402|0603|0805|1206)$/.test(footprint) ||
+      pinLabels ||
+      supplierPartNumbers ||
+      symbol ||
+      this.props.laser ||
+      this.props.symbolName ||
+      this.props.cadModel ||
+      resolveManufacturerPartNumber(this.props) ||
+      this.children.length !== this.defaultChildCount ||
+      this._impliedFootprintPinLabels ||
+      this.root?.platform?.enablePartOrientationAnalysis === false ||
+      this.root?.pcbDisabled ||
+      doNotPlace ||
+      this.getInheritedProperty("bomDisabled") ||
+      this.getInheritedProperty("partsEngineDisabled")
+    )
+      return
+    const partsEngine = this.getInheritedProperty("partsEngine") as
+      | PartsEngine
+      | undefined
+    if (!partsEngine?.fetchPartCircuitJson) return
+
+    // The constructor provisionally created the default pads and ports.
+    // Hold them back from SourceRender while we resolve the selected part.
+    this.resolvingPolarity = true
+    for (const child of this.children) this.remove(child)
+    this._queueAsyncEffect("resolve-led-polarity", async () => {
+      try {
+        // SourceRender produces the exact object the parts engine normally sees.
+        await Promise.resolve()
+        const { db } = this.root!
+        const sourceComponent = db.source_component.get(
+          this.source_component_id!,
+        )
+        if (!sourceComponent) return
+        this._footprintSupplierLookup = this._getSupplierPartNumbers(
+          partsEngine,
+          sourceComponent,
+          footprint,
+        )
+        const pin1Polarity = await resolveSelectedLedPin1Polarity({
+          component: this,
+          partsEngine,
+          supplierPartNumbers: await this._footprintSupplierLookup,
+        })
+        if (pin1Polarity === "cathode") {
+          this._impliedFootprintPinLabels = {
+            pin1: ["cathode", "neg"],
+            pin2: ["anode", "pos"],
+          }
+        }
+      } catch {
+        // PartsEngineRender still receives the original rejected lookup and
+        // reports its warning. Missing orientation leaves the default intact.
+      }
+    })
+  }
+
+  doInitialResolveFootprintPinLabels() {
+    // This phase waits for all footprint lookups. Create the children in board
+    // order, independent of which supplier request finished first.
+    if (this.resolvingPolarity) {
+      this.resolvingPolarity = false
+      this._addChildrenFromStringFootprint()
+      this.initPorts()
+    }
+    super.doInitialResolveFootprintPinLabels()
+  }
+
   initPorts() {
+    if (this.resolvingPolarity) return
     super.initPorts(getDiodePortOptions(this))
   }
 

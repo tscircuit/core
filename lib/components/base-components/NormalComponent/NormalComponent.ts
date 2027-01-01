@@ -176,6 +176,7 @@ export class NormalComponent<
     _isnormalcomponent: "_isNormalComponent",
   }
 
+  protected _footprintSupplierLookup?: Promise<SupplierPartNumbers>
   _asyncSupplierPartNumbers?: SupplierPartNumbers
   _asyncFootprintCadModel?: CadModelProp
   /** Electrical attributes from imported ports; user props remain authoritative. */
@@ -2407,11 +2408,13 @@ export class NormalComponent<
     const footprint = this.props.footprint ?? this._getImpliedFootprintString()
     const footprinterString =
       typeof footprint === "string" ? footprint : undefined
-    const supplierPartNumbersMaybePromise = this._getSupplierPartNumbers(
-      partsEngine,
-      source_component,
-      footprinterString,
-    )
+    const supplierPartNumbersMaybePromise =
+      this._footprintSupplierLookup ??
+      this._getSupplierPartNumbers(
+        partsEngine,
+        source_component,
+        footprinterString,
+      )
 
     if (!(supplierPartNumbersMaybePromise instanceof Promise)) {
       db.source_component.update(this.source_component_id!, {

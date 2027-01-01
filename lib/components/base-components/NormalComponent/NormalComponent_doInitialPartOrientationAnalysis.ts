@@ -24,6 +24,8 @@ import {
   source_component_misconfigured_error,
 } from "circuit-json"
 import { fetchPartCircuitJsonWithoutDatasheet } from "lib/utils/fetch-part-circuit-json-with-datasheet"
+import type { Led } from "lib/components/normal-components/Led"
+import type { IsolatedCircuit } from "lib/IsolatedCircuit"
 import type { NormalComponent } from "./NormalComponent"
 
 type SupplierPartCandidate = {
@@ -47,22 +49,30 @@ type CachedSupplierPartOrientationAnalysis = {
   pin1_polarity: Pin1Polarity | null
 }
 
-const pendingSupplierPartOrientationAnalyses = new WeakMap<
+type SupplierOrientationsByEngine = WeakMap<
   PartsEngine,
   Map<SupplierPartOrientationCacheKey, Promise<SupplierPartOrientationAnalysis>>
+>
+
+const pendingSupplierPartOrientationAnalyses: SupplierOrientationsByEngine =
+  new WeakMap()
+const selectedLedParts = new WeakMap<
+  IsolatedCircuit,
+  SupplierOrientationsByEngine
 >()
 
 const getPendingSupplierPartOrientationAnalyses = (
   partsEngine: PartsEngine,
+  byEngine = pendingSupplierPartOrientationAnalyses,
 ) => {
-  const existing = pendingSupplierPartOrientationAnalyses.get(partsEngine)
+  const existing = byEngine.get(partsEngine)
   if (existing) return existing
 
   const pendingAnalyses = new Map<
     SupplierPartOrientationCacheKey,
     Promise<SupplierPartOrientationAnalysis>
   >()
-  pendingSupplierPartOrientationAnalyses.set(partsEngine, pendingAnalyses)
+  byEngine.set(partsEngine, pendingAnalyses)
   return pendingAnalyses
 }
 
@@ -250,6 +260,11 @@ const analyzeSupplierPartOrientation = async ({
   supplierPartCandidate: SupplierPartCandidate
 }): Promise<SupplierPartOrientationAnalysis> => {
   const cacheKey = getSupplierPartOrientationCacheKey(supplierPartCandidate)
+  // Only a live parts engine can have selected a part during footprint lookup.
+  const selected =
+    partsEngine &&
+    selectedLedParts.get(component.root!)?.get(partsEngine)?.get(cacheKey)
+  if (selected) return selected
   const cached = await readCachedSupplierPartOrientationAnalysis({
     cacheKey,
     component,
@@ -289,6 +304,39 @@ const analyzeSupplierPartOrientation = async ({
 
   pendingAnalyses.set(cacheKey, analysis)
   return analysis
+}
+
+// Automatic LEDs need polarity before routing. Reuse that exact lookup for
+// duplicate LEDs and the ordinary validation pass, scoped to this circuit.
+export const resolveSelectedLedPin1Polarity = async ({
+  component,
+  partsEngine,
+  supplierPartNumbers,
+}: {
+  component: Led
+  partsEngine: PartsEngine
+  supplierPartNumbers: SupplierPartNumbers
+}) => {
+  const candidates = getSupplierPartCandidates(supplierPartNumbers)
+  if (candidates.length !== 1 || !component.root) return
+  const supplierPartCandidate = candidates[0]!
+  const analyses: SupplierOrientationsByEngine =
+    selectedLedParts.get(component.root) ?? new WeakMap()
+  selectedLedParts.set(component.root, analyses)
+  const byPart = getPendingSupplierPartOrientationAnalyses(
+    partsEngine,
+    analyses,
+  )
+  const key = getSupplierPartOrientationCacheKey(supplierPartCandidate)
+  const analysis =
+    byPart.get(key) ??
+    analyzeSupplierPartOrientation({
+      component,
+      partsEngine,
+      supplierPartCandidate,
+    })
+  byPart.set(key, analysis)
+  return (await analysis).pin1Polarity
 }
 
 export const NormalComponent_doInitialPartOrientationAnalysis = (
