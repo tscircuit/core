@@ -1,11 +1,11 @@
 import {
-  switchProps,
   type SwitchProps,
   resolveManufacturerPartNumber,
+  switchProps,
 } from "@tscircuit/props"
+import { type SimulationSwitch, frequency, ms } from "circuit-json"
 import type { BaseSymbolName } from "lib/utils/constants"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
-import { frequency, ms, type SimulationSwitch } from "circuit-json"
 
 function hasSimProps(props: SwitchProps) {
   return (
@@ -28,8 +28,23 @@ export class Switch extends NormalComponent<typeof switchProps> {
     if (props.spst) return "spst"
     if (props.spdt) return "spdt"
     if (props.dpst) return "dpst"
+    if (props.type) return props.type as SwitchType
 
-    return (props.type as SwitchType | undefined) ?? "spst"
+    // No explicit type: infer it from the footprint pad count so poles
+    // and throws aren't silently dropped from the schematic. Each count
+    // maps to exactly one switch type (spdt=3, dpst=4, dpdt=6); anything
+    // else keeps the spst default.
+    if (props.footprint) {
+      const typeFromPadCount: Record<number, SwitchType> = {
+        3: "spdt",
+        4: "dpst",
+        6: "dpdt",
+      }
+      const inferredType = typeFromPadCount[this.getPortsFromFootprint().length]
+      if (inferredType) return inferredType
+    }
+
+    return "spst"
   }
 
   get config() {
