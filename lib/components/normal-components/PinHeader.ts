@@ -87,7 +87,8 @@ export class PinHeader extends NormalComponent<typeof pinHeaderProps> {
     for (let i = 1; i <= pinCount; i++) {
       const rawLabel = Array.isArray(this._parsedProps.pinLabels)
         ? this._parsedProps.pinLabels[i - 1]
-        : this._parsedProps.pinLabels?.[`pin${i}`]
+        : (this._parsedProps.pinLabels?.[`pin${i}`] ??
+          this._parsedProps.pinLabels?.[i])
       if (rawLabel) {
         const primaryLabel = Array.isArray(rawLabel) ? rawLabel[0] : rawLabel
         const otherLabels = Array.isArray(rawLabel) ? rawLabel.slice(1) : []
