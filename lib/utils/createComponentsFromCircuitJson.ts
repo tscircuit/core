@@ -506,6 +506,8 @@ export const createComponentsFromCircuitJson = (
             holeDiameter: elm.hole_diameter,
             outerDiameter: elm.outer_diameter,
             portHints: resolvedPortHints,
+            coveredWithSolderMask: elm.is_covered_with_solder_mask,
+            solderMaskMargin: elm.soldermask_margin,
           }),
         )
       } else if (elm.shape === "circular_hole_with_rect_pad") {
@@ -521,6 +523,8 @@ export const createComponentsFromCircuitJson = (
             rectBorderRadius: elm.rect_border_radius,
             holeOffsetX: elm.hole_offset_x,
             holeOffsetY: elm.hole_offset_y,
+            coveredWithSolderMask: elm.is_covered_with_solder_mask,
+            solderMaskMargin: elm.soldermask_margin,
           }),
         )
       } else if (elm.shape === "pill" || elm.shape === "oval") {
@@ -534,6 +538,8 @@ export const createComponentsFromCircuitJson = (
             outerWidth: elm.outer_width,
             outerHeight: elm.outer_height,
             portHints: resolvedPortHints,
+            coveredWithSolderMask: elm.is_covered_with_solder_mask,
+            solderMaskMargin: elm.soldermask_margin,
           }),
         )
       } else if (elm.shape === "pill_hole_with_rect_pad") {
@@ -552,6 +558,8 @@ export const createComponentsFromCircuitJson = (
             portHints: resolvedPortHints,
             holeOffsetX: elm.hole_offset_x,
             holeOffsetY: elm.hole_offset_y,
+            coveredWithSolderMask: elm.is_covered_with_solder_mask,
+            solderMaskMargin: elm.soldermask_margin,
           }),
         )
       } else if (elm.shape === "rotated_pill_hole_with_rect_pad") {
@@ -571,6 +579,8 @@ export const createComponentsFromCircuitJson = (
             holeOffsetX: elm.hole_offset_x,
             holeOffsetY: elm.hole_offset_y,
             pcbRotation: elm.hole_ccw_rotation,
+            coveredWithSolderMask: elm.is_covered_with_solder_mask,
+            solderMaskMargin: elm.soldermask_margin,
           }),
         )
       } else if (elm.shape === "hole_with_polygon_pad") {
@@ -588,6 +598,8 @@ export const createComponentsFromCircuitJson = (
             holeOffsetX: elm.hole_offset_x,
             holeOffsetY: elm.hole_offset_y,
             portHints: resolvedPortHints,
+            coveredWithSolderMask: elm.is_covered_with_solder_mask,
+            solderMaskMargin: elm.soldermask_margin,
           }),
         )
       }
