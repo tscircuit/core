@@ -45,6 +45,7 @@ export function applyInlineNetLabelPlacements(args: {
     SchematicPortId,
     Map<NetId, SourceTrace["source_trace_id"]>
   >
+  droppedTraceMspPairIds?: Set<string>
 }) {
   const {
     group,
@@ -52,6 +53,7 @@ export function applyInlineNetLabelPlacements(args: {
     userNetIdToConnKey,
     sourceTraceIdByPinPairKey,
     crossScopeSourceTraceIdBySchematicPortIdAndNetId,
+    droppedTraceMspPairIds,
   } = args
   const { db } = group.root!
 
@@ -64,6 +66,12 @@ export function applyInlineNetLabelPlacements(args: {
   const globalConnMap = solver.mspConnectionPairSolver!.globalConnMap
 
   for (const placement of inlineNetLabelPlacements) {
+    if (
+      placement.mspPairId &&
+      droppedTraceMspPairIds?.has(String(placement.mspPairId))
+    ) {
+      continue
+    }
     const schematicPortIds = placement.pinIds.map(asSchematicPortId)
 
     const placementUserNetId = globalConnMap
