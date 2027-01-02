@@ -9,10 +9,12 @@ import type {
   PcbHoleWithPolygonPad,
   PcbPlatedHoleOval,
 } from "circuit-json"
+import { createNetsFromProps } from "lib/utils/components/createNetsFromProps"
 import { decomposeTSR } from "transformation-matrix"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
-import type { Port } from "./Port"
+import { Port } from "./Port"
 import { selectPortForPcbPrimitive } from "./Port/selectPortForPcbPrimitive"
+import { Trace } from "./Trace/Trace"
 
 export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
   pcb_plated_hole_id: string | null = null
@@ -103,15 +105,73 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
     this.matchedPort?._setPositionFromLayout(newCenter)
   }
 
+  private get connectionTargets(): string[] {
+    const { connectsTo } = this._parsedProps
+    return typeof connectsTo === "string" ? [connectsTo] : (connectsTo ?? [])
+  }
+
+  doInitialInitializePortsFromChildren(): void {
+    const { connectsTo, portHints } = this._parsedProps
+    if (!this.parent?.isGroup || portHints?.length || !connectsTo?.length)
+      return
+
+    const port = new Port({ pinNumber: 1 })
+    this.add(port)
+    port.registerMatch(this)
+    this.matchedPort = port
+  }
+
+  doInitialCreateNetsFromProps(): void {
+    if (!this.matchedPort) return
+    createNetsFromProps(this, this.connectionTargets)
+  }
+
+  doInitialCreateTracesFromProps(): void {
+    const port = this.matchedPort
+    if (!port) return
+
+    // Unnamed components receive their fallback names after this phase.
+    const from = {
+      getPortSelector: () => port.getSubcircuitSelector(),
+    }
+    for (const to of this.connectionTargets) {
+      this.add(new Trace({ from, to }))
+    }
+  }
+
+  doInitialSourceRender(): void {
+    if (!this.matchedPort) return
+    const sourceComponent = this.root!.db.source_component.insert({
+      ftype: "simple_pin_header",
+      name: this.name,
+      pin_count: 1,
+      source_group_id: this.getGroup()?.source_group_id ?? undefined,
+      subcircuit_id: this.getSubcircuit().subcircuit_id ?? undefined,
+    })
+    this.source_component_id = sourceComponent.source_component_id
+  }
+
+  doInitialPcbComponentRender(): void {
+    if (this.root?.pcbDisabled || !this.source_component_id) return
+    const pcbComponent = this.root!.db.pcb_component.insert({
+      ...this.getPcbSize(),
+      center: this._getGlobalPcbPositionBeforeLayout(),
+      layer: "top",
+      rotation: 0,
+      source_component_id: this.source_component_id,
+      subcircuit_id: this.getSubcircuit().subcircuit_id ?? undefined,
+      pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
+      obstructs_within_bounds: false,
+    })
+    this.pcb_component_id = pcbComponent.pcb_component_id
+  }
+
   doInitialPortMatching(): void {
+    if (this.matchedPort || !this._parsedProps.portHints) return
+
     const parentPorts = this.getPrimitiveContainer()?.selectAll(
       "port",
     ) as Port[]
-
-    if (!this._parsedProps.portHints) {
-      return
-    }
-
     const port = selectPortForPcbPrimitive(
       parentPorts,
       this,
@@ -129,6 +189,7 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
     const { _parsedProps: props } = this
     const position = this._getGlobalPcbPositionBeforeLayout()
     const pcb_component_id =
+      this.pcb_component_id ??
       this.parent?.pcb_component_id ??
       this.getPrimitiveContainer()?.pcb_component_id!
     const subcircuit = this.getSubcircuit()
