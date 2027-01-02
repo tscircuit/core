@@ -7,6 +7,7 @@ import type { Port } from "../../Port"
 export const getPortForSchematicSymbolPort = (port: Port): Port => {
   const { schX, schY } = port._parsedProps
   if (schX !== undefined && schY !== undefined) return port
+  if (port.inheritedSymbolPort) return port.inheritedSymbolPort
   if (!port.getParentNormalComponent()?.getSchematicSymbol()) return port
 
   const internallyConnectedPorts = port._getPortsInternallyConnectedToThisPort()

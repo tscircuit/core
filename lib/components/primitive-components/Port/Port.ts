@@ -37,6 +37,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
    */
   readonly shouldCreateSourcePort: boolean
 
+  inheritedSymbolPort?: Port
   schematicSymbolPortDef: SchSymbol["ports"][number] | null = null
   matchedComponents: PrimitiveComponent[]
   _isPrimaryPort = true
@@ -191,7 +192,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
    * internallyConnectedPorts or externallyConnectedPorts to ensure the things
    * are rendered properly.
    */
-  _hasSchematicPort() {
+  _hasSchematicPort(): boolean {
     const parentNormalComponent = this.getParentNormalComponent()
     if (
       parentNormalComponent?._parsedProps?.noSchematicRepresentation === true
@@ -199,6 +200,8 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       return false
     }
 
+    if (this.inheritedSymbolPort)
+      return this.inheritedSymbolPort._hasSchematicPort()
     const { schX, schY } = this._parsedProps
     if (schX !== undefined && schY !== undefined) {
       return true
@@ -231,6 +234,9 @@ export class Port extends PrimitiveComponent<typeof portProps> {
   }
 
   _getGlobalSchematicPositionBeforeLayout(): { x: number; y: number } {
+    if (this.inheritedSymbolPort) {
+      return this.inheritedSymbolPort._getGlobalSchematicPositionBeforeLayout()
+    }
     const { schX, schY } = this._parsedProps
     if (schX !== undefined && schY !== undefined) {
       if (this._getSymbolAncestor()) {
@@ -697,7 +703,8 @@ export class Port extends PrimitiveComponent<typeof portProps> {
     const { db } = this.root!
     const { _parsedProps: props } = this
 
-    const { schX, schY } = props
+    const terminal = this.inheritedSymbolPort ?? this
+    const { schX, schY, direction } = terminal._parsedProps
     const container =
       schX !== undefined && schY !== undefined
         ? this.getParentNormalComponent()
@@ -729,10 +736,12 @@ export class Port extends PrimitiveComponent<typeof portProps> {
     }
 
     const isExplicitCustomSymbolPort =
-      schX !== undefined && schY !== undefined && !!this._getSymbolAncestor()
+      schX !== undefined &&
+      schY !== undefined &&
+      !!terminal._getSymbolAncestor()
 
-    if (isExplicitCustomSymbolPort && props.direction) {
-      this.facingDirection = props.direction
+    if (isExplicitCustomSymbolPort && direction) {
+      this.facingDirection = direction
     } else if (!localPortInfo?.side) {
       this.facingDirection = getRelativeDirection(containerCenter, portCenter)
     } else {
@@ -749,15 +758,9 @@ export class Port extends PrimitiveComponent<typeof portProps> {
 
     // Derive side_of_component from direction prop for custom symbols
     const sideFromDirection =
-      props.direction === "up"
-        ? "top"
-        : props.direction === "down"
-          ? "bottom"
-          : props.direction
+      direction === "up" ? "top" : direction === "down" ? "bottom" : direction
     const explicitCustomSymbolSide =
-      isExplicitCustomSymbolPort && props.direction
-        ? sideFromDirection
-        : undefined
+      isExplicitCustomSymbolPort && direction ? sideFromDirection : undefined
     const sideOfComponent =
       explicitCustomSymbolSide ?? localPortInfo?.side ?? sideFromDirection
     const displayPinLabelFontSize =
@@ -773,7 +776,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
       center: portCenter,
       source_port_id: this.source_port_id!,
       facing_direction: this.facingDirection,
-      distance_from_component_edge: props.schStemLength ?? 0.4,
+      distance_from_component_edge: terminal._parsedProps.schStemLength ?? 0.4,
       side_of_component: sideOfComponent,
       pin_number: props.pinNumber,
       true_ccw_index: localPortInfo?.trueIndex,
@@ -827,7 +830,7 @@ export class Port extends PrimitiveComponent<typeof portProps> {
     if (this.root?.schematicDisabled) return
     if (!this.schematic_port_id) return
 
-    const symbol = this._getSymbolAncestor()
+    const symbol = (this.inheritedSymbolPort ?? this)._getSymbolAncestor()
     const transform = symbol?.getUserCoordinateToResizedSymbolTransform()
     if (!transform) return
 
