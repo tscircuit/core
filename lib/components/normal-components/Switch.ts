@@ -1,11 +1,11 @@
 import {
-  switchProps,
   type SwitchProps,
   resolveManufacturerPartNumber,
+  switchProps,
 } from "@tscircuit/props"
+import { type SimulationSwitch, frequency, ms } from "circuit-json"
 import type { BaseSymbolName } from "lib/utils/constants"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
-import { frequency, ms, type SimulationSwitch } from "circuit-json"
 
 function hasSimProps(props: SwitchProps) {
   return (
@@ -17,7 +17,7 @@ function hasSimProps(props: SwitchProps) {
   )
 }
 
-type SwitchType = "spst" | "spdt" | "dpst" | "dpdt"
+type SwitchType = "spst" | "spdt" | "dpst" | "dpdt" | "rotary"
 
 export class Switch extends NormalComponent<typeof switchProps> {
   private _getSwitchType(): SwitchType {
@@ -28,6 +28,7 @@ export class Switch extends NormalComponent<typeof switchProps> {
     if (props.spst) return "spst"
     if (props.spdt) return "spdt"
     if (props.dpst) return "dpst"
+    if (props.rotary) return "rotary"
 
     return (props.type as SwitchType | undefined) ?? "spst"
   }
@@ -36,19 +37,45 @@ export class Switch extends NormalComponent<typeof switchProps> {
     const switchType = this._getSwitchType()
     const isNormallyClosed = this._parsedProps?.isNormallyClosed ?? false
 
-    const symbolMap: Record<SwitchType, BaseSymbolName> = {
+    const symbolMap: Record<Exclude<SwitchType, "rotary">, BaseSymbolName> = {
       spst: isNormallyClosed ? "spst_normally_closed_switch" : "spst_switch",
       spdt: isNormallyClosed ? "spdt_normally_closed_switch" : "spdt_switch",
       dpst: isNormallyClosed ? "dpst_normally_closed_switch" : "dpst_switch",
       dpdt: isNormallyClosed ? "dpdt_normally_closed_switch" : "dpdt_switch",
     }
 
+    const isRotary = switchType === "rotary"
+
     return {
       componentName: "Switch",
       schematicSymbolName: (this.props.symbolName ??
-        symbolMap[switchType]) as BaseSymbolName,
+        (isRotary
+          ? undefined
+          : symbolMap[switchType as Exclude<SwitchType, "rotary">])) as
+        | BaseSymbolName
+        | undefined,
       zodProps: switchProps,
-      shouldRenderAsSchematicBox: false,
+      shouldRenderAsSchematicBox: isRotary,
+    }
+  }
+
+  /**
+   * Rotary switches have no built-in schematic symbol. Render a generic box
+   * with one common pin per pole on the left and every position pin on the
+   * right. Pin numbers run 1..poles for the commons, then `positions` pins
+   * per pole for the throws.
+   */
+  _getSchematicPortArrangement() {
+    if (this._getSwitchType() !== "rotary") {
+      return super._getSchematicPortArrangement()
+    }
+
+    const poles = this._parsedProps.poles ?? 1
+    const positions = this._parsedProps.positions ?? 2
+
+    return {
+      leftSize: poles,
+      rightSize: poles * positions,
     }
   }
 
