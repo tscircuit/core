@@ -21,16 +21,34 @@ export class Resonator extends NormalComponent<typeof resonatorProps> {
     return {
       componentName: "Resonator",
       schematicSymbolName:
-        this.props.symbolName ?? getResonatorSymbolName(this.props.pinVariant),
+        this.props.symbolName ??
+        getResonatorSymbolName(this._getResolvedPinVariant()),
       zodProps: resonatorProps,
       shouldRenderAsSchematicBox: false,
     }
   }
 
+  /**
+   * The explicit pinVariant prop wins. Without it, a footprint with three
+   * pads resolves to ground_pin and one with four pads to two_ground_pins,
+   * so the ground connection isn't silently dropped from the schematic.
+   * Without a footprint, the default stays no_ground.
+   */
+  _getResolvedPinVariant(): "no_ground" | "ground_pin" | "two_ground_pins" {
+    const props = this._parsedProps ?? this.props
+    if (props.pinVariant) return props.pinVariant
+    if (props.footprint) {
+      const padCount = this.getPortsFromFootprint().length
+      if (padCount === 3) return "ground_pin"
+      if (padCount === 4) return "two_ground_pins"
+    }
+    return "no_ground"
+  }
+
   doInitialSourceRender() {
     const { db } = this.root!
     const { _parsedProps: props } = this
-    const pinVariant = props.pinVariant || "no_ground"
+    const pinVariant = this._getResolvedPinVariant()
     const source_component = db.source_component.insert({
       ftype: "simple_resonator",
       name: this.name,
