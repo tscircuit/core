@@ -66,6 +66,9 @@ export class Bus extends PrimitiveComponent<typeof busProps> {
         property: "targetLength",
       }),
       length_tolerance: this._parsedProps.lengthTolerance,
+      target_impedance: this._parsedProps.targetImpedance,
+      target_impedance_min: this._parsedProps.targetImpedanceMin,
+      target_impedance_max: this._parsedProps.targetImpedanceMax,
       subcircuit_id,
     })
     this.source_bus_id = sourceBus.source_bus_id
