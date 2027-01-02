@@ -19,6 +19,8 @@ import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
 import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
 import { renderPcbPaths } from "./render-pcb-paths"
 import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
+import { getSharedPcbLayer } from "./get-shared-pcb-layer"
+import { insertPcbPathError } from "./insert-pcb-path-error"
 
 const findInflatedPcbViaForPoint = (
   vias: PcbVia[] | undefined,
@@ -371,8 +373,27 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   }
   const otherPort = ports.find((p) => p !== anchorPort) ?? ports[1]
 
-  const layer = anchorPort.getAvailablePcbLayers()[0] || "top"
-  let currentLayer = layer as LayerRef
+  const anchorLayers = anchorPort.getAvailablePcbLayers()
+  let currentLayer: LayerRef = anchorLayers[0] ?? "top"
+  const hasVia = props.pcbPath.some(
+    (point) => typeof point !== "string" && point.via,
+  )
+  // Without a via, every wire stays on one layer shared by both ports.
+  // Explicit via paths retain their saved starting layer and transitions.
+  if (otherPort && !hasVia) {
+    const sharedLayer = getSharedPcbLayer([anchorPort, otherPort])
+    if (!sharedLayer) {
+      insertPcbPathError({
+        trace,
+        error: {
+          type: "no_shared_copper_layer",
+          ports: [anchorPort, otherPort],
+        },
+      })
+      return
+    }
+    currentLayer = sharedLayer
+  }
 
   const anchorPos = anchorPort._getGlobalPcbPositionAfterLayout()
   const otherPos = otherPort?._getGlobalPcbPositionAfterLayout()

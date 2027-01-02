@@ -38,7 +38,7 @@ beforeAll(async () => {
   ).toMatchSvgSnapshot(import.meta.path, undefined, { diffThresholdPercent: 0 })
 })
 
-test.failing("pcbPath selects bottom copper in either direction", () => {
+test("pcbPath selects bottom copper in either direction", () => {
   expect(circuit.db.pcb_trace.list().map(({ route }) => route)).toMatchObject([
     [{ layer: "bottom" }, { layer: "bottom" }, { layer: "bottom" }],
     [{ layer: "bottom" }, { layer: "bottom" }, { layer: "bottom" }],
