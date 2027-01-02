@@ -25,10 +25,25 @@ export class Potentiometer extends NormalComponent<typeof potentiometerProps> {
       componentName: "Potentiometer",
       schematicSymbolName:
         this.props.symbolName ??
-        getPotentiometerSymbolName(this.props.pinVariant),
+        getPotentiometerSymbolName(this._getResolvedPinVariant()),
       zodProps: potentiometerProps,
       shouldRenderAsSchematicBox: false,
     }
+  }
+
+  /**
+   * The explicit pinVariant prop wins. Without it, a footprint with three
+   * pads (e.g. footprint="potentiometer") gets the three-pin symbol so the
+   * wiper connection isn't silently dropped from the schematic. Without a
+   * footprint, the default stays two_pin.
+   */
+  _getResolvedPinVariant(): "two_pin" | "three_pin" {
+    const props = this._parsedProps ?? this.props
+    if (props.pinVariant) return props.pinVariant
+    if (props.footprint && this.getPortsFromFootprint().length === 3) {
+      return "three_pin"
+    }
+    return "two_pin"
   }
   _getSchematicSymbolDisplayValue(): string | undefined {
     return `${formatSiUnit(this._parsedProps.maxResistance)}Ω`
@@ -36,7 +51,7 @@ export class Potentiometer extends NormalComponent<typeof potentiometerProps> {
   doInitialSourceRender() {
     const { db } = this.root!
     const { _parsedProps: props } = this
-    const pinVariant = props.pinVariant || "two_pin"
+    const pinVariant = this._getResolvedPinVariant()
     const source_component = db.source_component.insert({
       ftype: "simple_potentiometer",
       name: this.name,
