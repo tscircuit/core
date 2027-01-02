@@ -618,55 +618,39 @@ export const createComponentsFromCircuitJson = (
           height: elm.height,
         }),
       )
-    } else if (elm.type === "pcb_hole" && elm.hole_shape === "circle") {
-      components.push(
-        new Hole({
-          pcbX: elm.x,
-          pcbY: elm.y,
-          diameter: elm.hole_diameter,
-        }),
-      )
-    } else if (elm.type === "pcb_hole" && elm.hole_shape === "rect") {
-      components.push(
-        new Hole({
-          pcbX: elm.x,
-          pcbY: elm.y,
-          shape: "rect",
-          width: elm.hole_width,
-          height: elm.hole_height,
-        }),
-      )
-    } else if (elm.type === "pcb_hole" && elm.hole_shape === "pill") {
-      components.push(
-        new Hole({
-          pcbX: elm.x,
-          pcbY: elm.y,
-          shape: "pill",
-          width: elm.hole_width,
-          height: elm.hole_height,
-        }),
-      )
-    } else if (elm.type === "pcb_hole" && elm.hole_shape === "oval") {
-      components.push(
-        new Hole({
-          pcbX: elm.x,
-          pcbY: elm.y,
-          shape: "oval",
-          width: elm.hole_width,
-          height: elm.hole_height,
-        }),
-      )
-    } else if (elm.type === "pcb_hole" && elm.hole_shape === "rotated_pill") {
-      components.push(
-        new Hole({
-          pcbX: elm.x,
-          pcbY: elm.y,
-          shape: "pill",
-          width: elm.hole_width,
-          height: elm.hole_height,
-          pcbRotation: elm.ccw_rotation,
-        }),
-      )
+    } else if (elm.type === "pcb_hole") {
+      const holeProps = {
+        pcbX: elm.x,
+        pcbY: elm.y,
+        coveredWithSolderMask: elm.is_covered_with_solder_mask,
+        solderMaskMargin: elm.soldermask_margin,
+      }
+      if (elm.hole_shape === "circle") {
+        components.push(new Hole({ ...holeProps, diameter: elm.hole_diameter }))
+      } else if (
+        elm.hole_shape === "rect" ||
+        elm.hole_shape === "pill" ||
+        elm.hole_shape === "oval"
+      ) {
+        components.push(
+          new Hole({
+            ...holeProps,
+            shape: elm.hole_shape,
+            width: elm.hole_width,
+            height: elm.hole_height,
+          }),
+        )
+      } else if (elm.hole_shape === "rotated_pill") {
+        components.push(
+          new Hole({
+            ...holeProps,
+            shape: "pill",
+            width: elm.hole_width,
+            height: elm.hole_height,
+            pcbRotation: elm.ccw_rotation,
+          }),
+        )
+      }
     } else if (elm.type === "pcb_cutout") {
       if (elm.shape === "rect") {
         components.push(
