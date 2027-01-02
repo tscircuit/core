@@ -28,16 +28,19 @@ const renderViaStitchingForCopperPours = (copperPour: CopperPour) => {
   const pcbStyle = copperPour.getInheritedMergedProperty("pcbStyle")
   const { holeDiameter, padDiameter } = getViaDiameterDefaults(pcbStyle)
   const boardComponent = copperPour._getBoard()
-  const pcbBoard = boardComponent?.pcb_board_id
+  if (!boardComponent) return
+  const pcbBoard = boardComponent.pcb_board_id
     ? db.pcb_board.get(boardComponent.pcb_board_id)
     : undefined
   const solverInput = {
-    circuitJson: db.toArray(),
+    circuitJson: db
+      .subtree({ subcircuit_id: boardComponent.subcircuit_id })
+      .toArray(),
     options: {
       sourceNetIds: [...new Set(sourceNetIds)],
       viaHoleDiameter: pcbBoard?.min_via_hole_diameter ?? holeDiameter,
       viaOuterDiameter: pcbBoard?.min_via_pad_diameter ?? padDiameter,
-      viaStitchPitch: boardComponent?._parsedProps.viaStitchPitch,
+      viaStitchPitch: boardComponent._parsedProps.viaStitchPitch,
     },
   }
   const solver = new ViaStitchSolver(solverInput)
@@ -62,7 +65,7 @@ const renderViaStitchingForCopperPours = (copperPour: CopperPour) => {
       tented_on_top: undefined,
       tented_on_bottom: undefined,
     })
-    boardComponent?._generatedStitchingViaIds?.add(insertedVia.pcb_via_id)
+    boardComponent._generatedStitchingViaIds?.add(insertedVia.pcb_via_id)
   }
 }
 
