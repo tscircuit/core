@@ -739,6 +739,13 @@ export const createComponentsFromCircuitJson = (
           pcbX,
           pcbY: elm.anchor_position.y,
           pcbRotation: ccwRotation ?? 0,
+          layer: elm.layer,
+          font: elm.font,
+          isKnockout: elm.is_knockout,
+          knockoutPaddingLeft: elm.knockout_padding?.left,
+          knockoutPaddingRight: elm.knockout_padding?.right,
+          knockoutPaddingTop: elm.knockout_padding?.top,
+          knockoutPaddingBottom: elm.knockout_padding?.bottom,
         })
         silkscreenText._footprinterFontSize = elm.font_size + 0.2
         components.push(silkscreenText)
@@ -893,6 +900,7 @@ export const createComponentsFromCircuitJson = (
           anchorAlignment: elm.anchor_alignment,
           color: elm.color,
           font: elm.font,
+          layer: elm.layer,
         }),
       )
     } else if (elm.type === "pcb_note_rect") {
@@ -908,6 +916,7 @@ export const createComponentsFromCircuitJson = (
           cornerRadius: elm.corner_radius,
           hasStroke: elm.has_stroke,
           isStrokeDashed: elm.is_stroke_dashed,
+          layer: elm.layer,
         }),
       )
     } else if (elm.type === "pcb_note_path") {
@@ -916,6 +925,7 @@ export const createComponentsFromCircuitJson = (
           route: elm.route,
           strokeWidth: elm.stroke_width,
           color: elm.color,
+          layer: elm.layer,
         }),
       )
     } else if (elm.type === "pcb_note_line") {
@@ -928,6 +938,7 @@ export const createComponentsFromCircuitJson = (
           strokeWidth: elm.stroke_width,
           color: elm.color,
           isDashed: elm.is_dashed,
+          layer: elm.layer,
         }),
       )
     } else if (elm.type === "pcb_courtyard_rect") {
