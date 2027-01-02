@@ -844,12 +844,18 @@ export class NormalComponent<
       )
       .filter((sourcePortIds) => sourcePortIds.length >= 2)
 
+    // Source-only DRC has no PCB or schematic placement records to consult.
+    const hasInternalConnections = internallyConnectedSourcePortIds.length > 0
     if (
       this.source_component_id &&
-      internallyConnectedSourcePortIds.length > 0
+      (hasInternalConnections || this.props.doNotPlace)
     ) {
       db.source_component.update(this.source_component_id, {
-        internally_connected_source_port_ids: internallyConnectedSourcePortIds,
+        ...(this.props.doNotPlace && { do_not_place: true }),
+        ...(hasInternalConnections && {
+          internally_connected_source_port_ids:
+            internallyConnectedSourcePortIds,
+        }),
       })
     }
 

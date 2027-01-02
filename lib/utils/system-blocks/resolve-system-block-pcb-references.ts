@@ -7,6 +7,9 @@ export function resolveSystemBlockPcbReferences(
   page: SystemBlockPage,
   block: SystemBlockComponent | SystemBlockGroup,
 ): Pick<SystemBlockComponentRecord, "pcb_component_ids" | "pcb_group_id"> {
+  // Netlist-only builds still render system diagrams, but have no PCB records
+  // to link. Keep the normal name and uniqueness checks for PCB builds.
+  if (page.root?.pcbDisabled) return {}
   const { pcbComponentName, pcbComponentNames, pcbSubcircuitName } =
     block._parsedProps
   if (!pcbComponentName && !pcbComponentNames && !pcbSubcircuitName) return {}
