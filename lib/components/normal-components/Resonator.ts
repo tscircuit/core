@@ -39,8 +39,7 @@ export class Resonator extends NormalComponent<typeof resonatorProps> {
       load_capacitance: props.loadCapacitance,
       supplier_part_numbers: props.supplierPartNumbers,
       pin_variant: pinVariant,
-      are_pins_interchangeable:
-        pinVariant === "no_ground" || pinVariant === "ground_pin",
+      are_pins_interchangeable: pinVariant === "no_ground",
       display_name: props.displayName,
     } as any)
 
