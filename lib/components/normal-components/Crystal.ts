@@ -28,7 +28,7 @@ export class Crystal extends NormalComponent<
   get config() {
     const symbolName =
       this.props.symbolName ??
-      ((this.props.pinVariant === "four_pin"
+      ((this._getResolvedPinVariant() === "four_pin"
         ? "crystal_4pin"
         : "crystal") as BaseSymbolName)
 
@@ -40,9 +40,24 @@ export class Crystal extends NormalComponent<
     }
   }
 
+  /**
+   * The explicit pinVariant prop wins. Without it, a footprint with four
+   * pads (e.g. the default footprint="crystal", which is 4-pad) gets the
+   * four-pin symbol so the ground pins aren't silently dropped from the
+   * schematic. Without a footprint, the default stays two_pin.
+   */
+  _getResolvedPinVariant(): "two_pin" | "four_pin" {
+    const props = this._parsedProps ?? this.props
+    if (props.pinVariant) return props.pinVariant
+    if (props.footprint && this.getPortsFromFootprint().length === 4) {
+      return "four_pin"
+    }
+    return "two_pin"
+  }
+
   initPorts() {
     const additionalAliases: Record<`pin${number}`, string[]> =
-      this.props.pinVariant === "four_pin"
+      this._getResolvedPinVariant() === "four_pin"
         ? {
             pin1: ["left1", "1", "X1"],
             pin2: ["top1", "2", "gnd1"],
@@ -81,8 +96,8 @@ export class Crystal extends NormalComponent<
       load_capacitance: props.loadCapacitance,
       display_frequency: `${formatSiUnit(props.frequency)}Hz`,
       display_load_capacitance: `${formatSiUnit(props.loadCapacitance)}F`,
-      pin_variant: props.pinVariant || "two_pin",
-      are_pins_interchangeable: (props.pinVariant || "two_pin") === "two_pin",
+      pin_variant: this._getResolvedPinVariant(),
+      are_pins_interchangeable: this._getResolvedPinVariant() === "two_pin",
       display_name: props.displayName,
     } as SourceSimpleCrystalInput)
 
