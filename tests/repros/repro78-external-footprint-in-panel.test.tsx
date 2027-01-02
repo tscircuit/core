@@ -13,7 +13,7 @@ function ResistorComponent({
       <resistor
         name="R1"
         footprint="kicad:Resistor_SMD.pretty/R_0402_1005Metric"
-        resistance={resistance ?? "-1"}
+        resistance={resistance ?? "1k"}
         supplierPartNumbers={{
           lcsc: lcsc ? [lcsc] : ["-1"],
         }}
