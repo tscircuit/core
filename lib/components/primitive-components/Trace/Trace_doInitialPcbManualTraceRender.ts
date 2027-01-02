@@ -138,7 +138,6 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   if (inflatedPcbTraces.length > 0) {
     const { isFlipped, maybeFlipLayer } = trace._getPcbPrimitiveFlippedHelpers()
     const transform = trace._computePcbGlobalTransformBeforeLayout()
-    const insertedRoutes: PcbTraceRoutePoint[][] = []
     const subcircuitConnectivityMapKey =
       trace.subcircuit_connectivity_map_key ??
       db.source_trace.get(trace.source_trace_id!)
@@ -257,11 +256,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
       if (!trace.pcb_trace_id) {
         trace.pcb_trace_id = pcb_trace.pcb_trace_id
       }
-      insertedRoutes.push(pcb_trace.route)
-    }
-
-    for (const route of insertedRoutes) {
-      trace._insertErrorIfTraceIsOutsideBoard(route, ports)
+      trace._insertErrorIfTraceIsOutsideBoard(pcb_trace, ports)
     }
     trace._portsRoutedOnPcb = ports
     return
@@ -340,7 +335,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
     })
     trace._portsRoutedOnPcb = ports
     trace.pcb_trace_id = pcb_trace.pcb_trace_id
-    trace._insertErrorIfTraceIsOutsideBoard(route, ports)
+    trace._insertErrorIfTraceIsOutsideBoard(pcb_trace, ports)
     return
   }
 
@@ -525,5 +520,5 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   trace._portsRoutedOnPcb = ports
   trace.pcb_trace_id = pcb_trace.pcb_trace_id
   insertPcbPathViaContactErrors({ trace, pcbTrace: pcb_trace, ports })
-  trace._insertErrorIfTraceIsOutsideBoard(route, ports)
+  trace._insertErrorIfTraceIsOutsideBoard(pcb_trace, ports)
 }

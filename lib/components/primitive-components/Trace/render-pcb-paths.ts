@@ -93,7 +93,7 @@ export const renderPcbPaths = ({
       })
     }
     insertPcbPathViaContactErrors({ trace, pcbTrace, ports, pathIndex })
-    trace._insertErrorIfTraceIsOutsideBoard(route, ports)
+    trace._insertErrorIfTraceIsOutsideBoard(pcbTrace, ports)
     insertPcbPathViaPolicyErrors({ trace, pcbTrace, path, ports, pathIndex })
   }
   trace._portsRoutedOnPcb = ports
