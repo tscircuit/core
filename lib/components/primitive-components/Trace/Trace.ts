@@ -3,7 +3,6 @@ import { traceProps } from "@tscircuit/props"
 import {
   type LayerRef,
   type PcbTrace,
-  type PcbTraceRoutePoint,
   type PcbVia,
   type RouteHintPoint,
   type SchematicNetLabel,
@@ -336,10 +335,7 @@ export class Trace
       })
     }
   }
-  _insertErrorIfTraceIsOutsideBoard(
-    mergedRoute: PcbTraceRoutePoint[],
-    ports: Port[],
-  ): void {
+  _insertErrorIfTraceIsOutsideBoard(pcbTrace: PcbTrace, ports: Port[]): void {
     const { db } = this.root!
 
     const board = this._getBoard()
@@ -348,7 +344,7 @@ export class Trace
     if (!pcbBoardId) return
 
     const isOutsideBoard = isRouteOutsideBoard({
-      mergedRoute,
+      mergedRoute: pcbTrace.route,
       db,
       pcbBoardId: pcbBoardId,
     })
@@ -358,7 +354,7 @@ export class Trace
         error_type: "pcb_trace_error",
         source_trace_id: this.source_trace_id!,
         message: `Trace ${this.getString()} routed outside the board boundaries.`,
-        pcb_trace_id: this.pcb_trace_id!,
+        pcb_trace_id: pcbTrace.pcb_trace_id,
         pcb_component_ids: [],
         pcb_port_ids: ports.map((p) => p.pcb_port_id!),
       })

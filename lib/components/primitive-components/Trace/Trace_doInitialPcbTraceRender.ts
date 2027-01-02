@@ -565,5 +565,5 @@ export function Trace_doInitialPcbTraceRender(trace: Trace) {
       })
     }
   }
-  trace._insertErrorIfTraceIsOutsideBoard(mergedRoute, ports)
+  trace._insertErrorIfTraceIsOutsideBoard(pcb_trace, ports)
 }
