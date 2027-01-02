@@ -23,6 +23,7 @@ export const NormalComponent_doInitialMissingManufacturerPartNumberWarning = (
     sourceComponent.ftype === "simple_resistor" ||
     sourceComponent.ftype === "simple_capacitor" ||
     sourceComponent.ftype === "simple_inductor" ||
+    sourceComponent.ftype === "simple_test_point" ||
     sourceComponent.manufacturer_part_number?.trim() ||
     hasSupplierPartNumber
   ) {
