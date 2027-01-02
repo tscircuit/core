@@ -572,9 +572,9 @@ export abstract class PrimitiveComponent<
   }
 
   /** Resolve mounting intent from the container owning this primitive. */
-  _getIsSmt(): boolean {
+  _getIsSmt(layer?: LayerRef): boolean {
     const container = this.getPrimitiveContainer()
-    return container && container !== this ? container._getIsSmt() : true
+    return container && container !== this ? container._getIsSmt(layer) : true
   }
 
   /**

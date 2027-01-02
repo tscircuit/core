@@ -9,6 +9,7 @@ test("caching preserves explicit paste even when it coincides with automatic hol
         <subcircuit name="OVERLAP" _subcircuitCachingEnabled={cached}>
           <chip
             name="U1"
+            isSmt
             footprint={
               <footprint>
                 <platedhole

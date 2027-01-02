@@ -162,10 +162,12 @@ export class NormalComponent<
   isPrimitiveContainer = true
   _isNormalComponent = true
 
-  _getIsSmt(): boolean {
+  _getIsSmt(layer?: LayerRef): boolean {
     if (this._parsedProps.isSmt !== undefined) return this._parsedProps.isSmt
     return this.selectAll("smtpad").some(
-      (pad) => pad.getPrimitiveContainer() === this,
+      (pad) =>
+        pad.getPrimitiveContainer() === this &&
+        (layer === undefined || pad.getAvailablePcbLayers().includes(layer)),
     )
   }
 

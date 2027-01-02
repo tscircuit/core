@@ -27,7 +27,7 @@ test("USB-C infers SMT and retains paste on plated pill slots", async () => {
         (entry) =>
           entry.shape !== "polygon" && entry.x === slot.x && entry.y === slot.y,
       )
-    expect(paste.map((entry) => entry.layer).sort()).toEqual(["bottom", "top"])
+    expect(paste.map((entry) => entry.layer)).toEqual(["top"])
   }
   const headerHoles = circuit.db.pcb_plated_hole
     .list()
