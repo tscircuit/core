@@ -62,3 +62,36 @@ test("getAllDimensionsForSchematicBox 3 (4 sided with margins)", () => {
     "schematicbox3",
   )
 })
+
+test("infers pinCount including bottomSize when pinCount is omitted", () => {
+  const dimensionsFromSizes = getAllDimensionsForSchematicBox({
+    schPinSpacing: 0.2,
+    schPortArrangement: {
+      leftSize: 1,
+      rightSize: 1,
+      topSize: 1,
+      bottomSize: 2,
+    },
+  })
+
+  expect(dimensionsFromSizes.pinCount).toBe(5)
+
+  const dimensionsFromExplicitSides = getAllDimensionsForSchematicBox({
+    schPinSpacing: 0.2,
+    schPortArrangement: {
+      leftSide: { pins: [1] },
+      bottomSide: { pins: [2, 3] },
+    },
+  })
+
+  expect(dimensionsFromExplicitSides.pinCount).toBe(3)
+
+  const dimensionsBottomOnly = getAllDimensionsForSchematicBox({
+    schPinSpacing: 0.2,
+    schPortArrangement: {
+      bottomSide: { pins: [1, 2] },
+    },
+  })
+
+  expect(dimensionsBottomOnly.pinCount).toBe(2)
+})
