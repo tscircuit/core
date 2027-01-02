@@ -700,7 +700,13 @@ export class Board
   removePcbComponentRender(): void {
     const { db } = this.root!
     if (!this.pcb_board_id) return
-    db.pcb_board.delete(this.pcb_board_id!)
+    const stackup = db.pcb_stackup.getWhere({
+      pcb_board_id: this.pcb_board_id,
+    })
+    if (stackup) {
+      db.pcb_stackup.delete(stackup.pcb_stackup_id)
+    }
+    db.pcb_board.delete(this.pcb_board_id)
     this.pcb_board_id = null
   }
 
