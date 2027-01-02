@@ -60,6 +60,7 @@ export class PcbNoteDimension extends PrimitiveComponent<
     const to = this._resolvePoint(props.to, transform)
     const subcircuit = this.getSubcircuit()
     const group = this.getGroup()
+    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
 
     const pcb_component_id =
       this.parent?.pcb_component_id ??
@@ -88,7 +89,9 @@ export class PcbNoteDimension extends PrimitiveComponent<
       offset_direction: offsetDirection,
       font: props.font ?? "tscircuit2024",
       font_size: props.fontSize ?? 1,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: maybeFlipLayer(props.layer === "bottom" ? "bottom" : "top") as
+        | "top"
+        | "bottom",
       color: props.color,
       arrow_size: props.arrowSize ?? 1,
     })

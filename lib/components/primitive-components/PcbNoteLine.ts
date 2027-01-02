@@ -20,6 +20,7 @@ export class PcbNoteLine extends PrimitiveComponent<typeof pcbNoteLineProps> {
     const subcircuit = this.getSubcircuit()
     const group = this.getGroup()
     const transform = this._computePcbGlobalTransformBeforeLayout()
+    const { maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
 
     const start = applyToPoint(transform, { x: props.x1, y: props.y1 })
     const end = applyToPoint(transform, { x: props.x2, y: props.y2 })
@@ -37,7 +38,9 @@ export class PcbNoteLine extends PrimitiveComponent<typeof pcbNoteLineProps> {
       y1: start.y,
       x2: end.x,
       y2: end.y,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: maybeFlipLayer(props.layer === "bottom" ? "bottom" : "top") as
+        | "top"
+        | "bottom",
       stroke_width: props.strokeWidth ?? 0.1,
       color: props.color,
       is_dashed: props.isDashed,
