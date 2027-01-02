@@ -21,7 +21,7 @@ test("subcircuit-circuit-json10", async () => {
         pcbX={7}
         connections={{
           pin1: ".S1 .SW1 .pin1",
-          pin2: ".S1 .SW1 .pin2",
+          pin2: ".S1 .SW1 .pin3",
         }}
       />
     </board>,

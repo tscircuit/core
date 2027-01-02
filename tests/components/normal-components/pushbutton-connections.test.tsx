@@ -15,8 +15,8 @@ test("<pushbutton /> with connections prop", async () => {
         connections={{
           // Connect pin1 to resistor's pin1
           pin1: ".R1 .pin1",
-          // Connect pin2 to resistor's pin2
-          pin2: ".R1 .pin2",
+          // Connect pin3 to resistor's pin2
+          pin3: ".R1 .pin2",
         }}
       />
       <resistor name="R1" resistance="1k" pcbX={10} pcbY={0} />
@@ -28,6 +28,6 @@ test("<pushbutton /> with connections prop", async () => {
   // Get all traces and verify connections were created
   const traces = circuit.db.source_trace.list()
 
-  // Should have 2 traces (pin1->R1.pin1 and pin2->R1.pin2)
+  // Should have 2 traces (pin1->R1.pin1 and pin3->R1.pin2)
   expect(traces.length).toBe(2)
 })

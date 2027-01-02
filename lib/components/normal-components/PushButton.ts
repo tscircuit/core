@@ -8,6 +8,7 @@ import {
   type BaseSymbolName,
   type PassivePorts,
 } from "lib/utils/constants"
+import { parseFootprinterDefinition } from "lib/utils/footprints/parse-footprinter-definition"
 import { NormalComponent } from "../base-components/NormalComponent/NormalComponent"
 import { Port } from "../primitive-components/Port"
 import { symbols } from "schematic-symbols"
@@ -27,7 +28,13 @@ export class PushButton extends NormalComponent<
   }
 
   get defaultInternallyConnectedPinNames(): string[][] {
-    return []
+    // Only Footprinter's through-hole pushbutton numbers each side consecutively.
+    const footprint = parseFootprinterDefinition(this.resolveFootprint())
+    if (footprint?.parameters.fn !== "pushbutton") return []
+    return [
+      ["pin1", "pin2"],
+      ["pin3", "pin4"],
+    ]
   }
 
   override initPorts() {
