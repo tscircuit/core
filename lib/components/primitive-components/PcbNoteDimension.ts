@@ -2,6 +2,7 @@ import { pcbNoteDimensionProps } from "@tscircuit/props"
 import type { Point } from "circuit-json"
 import { applyToPoint, type Matrix } from "transformation-matrix"
 import { resolvePcbDimensionOffsetDirection } from "lib/utils/pcb/resolve-pcb-dimension-offset-direction"
+import { resolvePcbNoteLayer } from "lib/utils/pcb/resolve-pcb-note-layer"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
 export class PcbNoteDimension extends PrimitiveComponent<
@@ -88,7 +89,7 @@ export class PcbNoteDimension extends PrimitiveComponent<
       offset_direction: offsetDirection,
       font: props.font ?? "tscircuit2024",
       font_size: props.fontSize ?? 1,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: resolvePcbNoteLayer(this, props.layer),
       color: props.color,
       arrow_size: props.arrowSize ?? 1,
     })

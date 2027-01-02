@@ -1,5 +1,6 @@
 import { pcbNoteLineProps } from "@tscircuit/props"
 import { applyToPoint } from "transformation-matrix"
+import { resolvePcbNoteLayer } from "lib/utils/pcb/resolve-pcb-note-layer"
 import { PrimitiveComponent } from "../base-components/PrimitiveComponent"
 
 export class PcbNoteLine extends PrimitiveComponent<typeof pcbNoteLineProps> {
@@ -37,7 +38,7 @@ export class PcbNoteLine extends PrimitiveComponent<typeof pcbNoteLineProps> {
       y1: start.y,
       x2: end.x,
       y2: end.y,
-      layer: props.layer === "bottom" ? "bottom" : "top",
+      layer: resolvePcbNoteLayer(this, props.layer),
       stroke_width: props.strokeWidth ?? 0.1,
       color: props.color,
       is_dashed: props.isDashed,
