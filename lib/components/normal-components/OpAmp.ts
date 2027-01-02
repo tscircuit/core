@@ -108,9 +108,23 @@ export class OpAmp extends NormalComponent<typeof opampProps, OpAmpPinLabels> {
     } as SimulationOpAmp)
   }
 
-  inverting_input = this.portMap.inverting_input
-  non_inverting_input = this.portMap.non_inverting_input
-  output = this.portMap.output
-  positive_supply = this.portMap.positive_supply
-  negative_supply = this.portMap.negative_supply
+  get inverting_input() {
+    return this.portMap.inverting_input
+  }
+
+  get non_inverting_input() {
+    return this.portMap.non_inverting_input
+  }
+
+  get output() {
+    return this.portMap.output
+  }
+
+  get positive_supply() {
+    return this.portMap.positive_supply
+  }
+
+  get negative_supply() {
+    return this.portMap.negative_supply
+  }
 }

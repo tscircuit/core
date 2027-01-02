@@ -146,6 +146,11 @@ export class CurrentSource extends NormalComponent<
     }
   }
 
-  pos = this.portMap.pos
-  neg = this.portMap.neg
+  get pos() {
+    return this.portMap.pos
+  }
+
+  get neg() {
+    return this.portMap.neg
+  }
 }

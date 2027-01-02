@@ -140,6 +140,11 @@ export class VoltageSource extends NormalComponent<
       simulationVoltageSource.simulation_voltage_source_id
   }
 
-  terminal1 = this.portMap.terminal1
-  terminal2 = this.portMap.terminal2
+  get terminal1() {
+    return this.portMap.terminal1
+  }
+
+  get terminal2() {
+    return this.portMap.terminal2
+  }
 }
