@@ -1,3 +1,4 @@
+import { completePcbPathViaSpans } from "./complete-pcb-path-via-spans"
 import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
 import {
   pcb_via,
@@ -377,8 +378,8 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
   const anchorPos = anchorPort._getGlobalPcbPositionAfterLayout()
   const otherPos = otherPort?._getGlobalPcbPositionAfterLayout()
 
-  const route: PcbTraceRoutePoint[] = []
-  route.push({
+  const pathPoints: PcbTraceRoutePoint[] = []
+  pathPoints.push({
     route_type: "wire",
     x: anchorPos.x,
     y: anchorPos.y,
@@ -448,7 +449,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
       : applyToPoint(transform, coordinates)
 
     if (isViaPoint) {
-      route.push({
+      pathPoints.push({
         route_type: "via",
         x: finalCoordinates.x,
         y: finalCoordinates.y,
@@ -457,7 +458,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
       })
       currentLayer = (viaToLayer ?? currentLayer) as LayerRef
     } else {
-      route.push({
+      pathPoints.push({
         route_type: "wire",
         x: finalCoordinates.x,
         y: finalCoordinates.y,
@@ -467,7 +468,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
     }
   }
   if (otherPort && otherPos) {
-    route.push({
+    pathPoints.push({
       route_type: "wire",
       x: otherPos.x,
       y: otherPos.y,
@@ -477,6 +478,7 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
     })
   }
 
+  const route = completePcbPathViaSpans(pathPoints, width)
   const traceLength = getTraceLength(route)
   const pcb_trace = db.pcb_trace.insert({
     route,

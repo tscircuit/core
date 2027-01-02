@@ -1,3 +1,4 @@
+import { completePcbPathViaSpans } from "./complete-pcb-path-via-spans"
 import type { PcbPath } from "@tscircuit/props"
 import type { LayerRef, PcbTraceRoutePoint } from "circuit-json"
 import { applyToPoint, identity } from "transformation-matrix"
@@ -112,5 +113,5 @@ export const getRouteForPcbPath = ({
     }
   }
 
-  return route
+  return completePcbPathViaSpans(route, width)
 }
