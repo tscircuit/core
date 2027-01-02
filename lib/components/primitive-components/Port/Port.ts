@@ -16,6 +16,7 @@ import { getCenterOfPcbPrimitives } from "./getCenterOfPcbPrimitives"
 import { type PinAttributeMap, portProps } from "@tscircuit/props"
 import type { INormalComponent } from "lib/components/base-components/NormalComponent/INormalComponent"
 import { TraceConnectionError } from "lib/errors"
+import { indexDirectTracesByPort } from "./index-direct-traces-by-port"
 import { resolvePortSourcePinAttributes } from "./resolve-port-source-pin-attributes"
 import { Port_doInitialCreateTracesFromProps } from "./Port_doInitialCreateTracesFromProps"
 import { Port_isConnectedToGround } from "./Port_isConnectedToGround"
@@ -396,9 +397,16 @@ export class Port extends PrimitiveComponent<typeof portProps> {
    * Return traces that are explicitly connected to this port (not via a net)
    */
   _getDirectlyConnectedTraces(): Trace[] {
-    const allSubcircuitTraces = this.getSubcircuit().selectAll(
-      "trace",
-    ) as Trace[]
+    const allSubcircuitTraces = this.getSubcircuit().selectAll<Trace>("trace")
+    const cache = this.root?._sourceRenderTracesByPort
+    if (cache && this.getCurrentRenderPhase() === "SourceRender") {
+      let tracesByPort = cache.get(allSubcircuitTraces)
+      if (!tracesByPort) {
+        tracesByPort = indexDirectTracesByPort(allSubcircuitTraces)
+        cache.set(allSubcircuitTraces, tracesByPort)
+      }
+      return tracesByPort.get(this)?.slice() ?? []
+    }
 
     const connectedTraces: Trace[] = []
     for (const trace of allSubcircuitTraces) {

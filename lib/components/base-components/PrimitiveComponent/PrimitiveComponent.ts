@@ -238,6 +238,8 @@ export abstract class PrimitiveComponent<
     const oldProps = this.props
     this.props = newProps
     this._parsedProps = this.config.zodProps.parse(props) as z.infer<ZodProps>
+    // Selectors and indexes derived from their results depend on props too.
+    this._clearSelectorCachesUpTree()
     this.onPropsChange({
       oldProps,
       newProps,
