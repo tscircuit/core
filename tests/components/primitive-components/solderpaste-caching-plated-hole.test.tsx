@@ -9,6 +9,7 @@ test("caching a mixed footprint preserves exactly three automatic paste aperture
         <subcircuit name="MIXED" _subcircuitCachingEnabled={cached}>
           <chip
             name="U1"
+            isSmt
             footprint={
               <footprint>
                 <platedhole

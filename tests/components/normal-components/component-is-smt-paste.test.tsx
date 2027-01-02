@@ -6,7 +6,7 @@ test("mounting intent overrides footprint inference without changing copper", as
   const cases = [
     { name: "TH", isSmt: undefined, mixed: false, pasteCount: 0 },
     { name: "PIN_IN_PASTE", isSmt: true, mixed: false, pasteCount: 2 },
-    { name: "MIXED", isSmt: undefined, mixed: true, pasteCount: 3 },
+    { name: "MIXED", isSmt: undefined, mixed: true, pasteCount: 2 },
     { name: "NO_PASTE", isSmt: false, mixed: true, pasteCount: 0 },
   ]
   circuit.add(

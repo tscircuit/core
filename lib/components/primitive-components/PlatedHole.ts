@@ -132,10 +132,10 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
       this.parent?.pcb_component_id ??
       this.getPrimitiveContainer()?.pcb_component_id!
     const subcircuit = this.getSubcircuit()
-    const shouldCreateSolderPaste =
-      this._getIsSmt() &&
-      !this._preserveSolderPaste &&
-      !subcircuit._isInflatedFromCircuitJson
+    const solderPasteLayers =
+      this._preserveSolderPaste || subcircuit._isInflatedFromCircuitJson
+        ? []
+        : (["top", "bottom"] as const).filter((layer) => this._getIsSmt(layer))
     const platedHoleLayers = this.getAvailablePcbLayers()
     const soldermaskMargin = props.solderMaskMargin
     const isCoveredWithSolderMask = props.coveredWithSolderMask ?? false
@@ -175,21 +175,10 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
       this.pcb_plated_hole_id = pcb_plated_hole.pcb_plated_hole_id
       // Cached apertures are restored as SolderPaste components. Preserve
       // their geometry or absence when inflating the hole.
-      if (shouldCreateSolderPaste) {
+      for (const layer of solderPasteLayers) {
         db.pcb_solder_paste.insert({
           pcb_component_id: pcb_component_id ?? undefined,
-          layer: "top",
-          shape: "circle",
-          // @ts-ignore: no idea why this is triggering
-          radius: props.outerDiameter / 2,
-          x: position.x,
-          y: position.y,
-          subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-          pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
-        })
-        db.pcb_solder_paste.insert({
-          pcb_component_id: pcb_component_id ?? undefined,
-          layer: "bottom",
+          layer,
           shape: "circle",
           // @ts-ignore: no idea why this is triggering
           radius: props.outerDiameter / 2,
@@ -252,49 +241,17 @@ export class PlatedHole extends PrimitiveComponent<typeof platedHoleProps> {
       } as PcbPlatedHoleOval)
 
       this.pcb_plated_hole_id = pcb_plated_hole.pcb_plated_hole_id
-      if (props.shape === "pill" && shouldCreateSolderPaste) {
+      for (const layer of solderPasteLayers) {
         db.pcb_solder_paste.insert({
           pcb_component_id: pcb_component_id ?? undefined,
-          layer: "top",
-          shape: "rotated_pill",
-          radius: Math.min(props.outerWidth, props.outerHeight) / 2,
-          ccw_rotation: finalRotationDegrees,
-          width: props.outerWidth,
-          height: props.outerHeight,
-          x: position.x,
-          y: position.y,
-          subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-          pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
-        })
-        db.pcb_solder_paste.insert({
-          pcb_component_id: pcb_component_id ?? undefined,
-          layer: "bottom",
-          shape: "rotated_pill",
-          radius: Math.min(props.outerWidth, props.outerHeight) / 2,
-          ccw_rotation: finalRotationDegrees,
-          width: props.outerWidth,
-          height: props.outerHeight,
-          x: position.x,
-          y: position.y,
-          subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-          pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
-        })
-      } else if (props.shape === "oval" && shouldCreateSolderPaste) {
-        db.pcb_solder_paste.insert({
-          pcb_component_id: pcb_component_id ?? undefined,
-          layer: "top",
-          shape: "oval",
-          width: props.outerWidth,
-          height: props.outerHeight,
-          x: position.x,
-          y: position.y,
-          subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
-          pcb_group_id: this.getGroup()?.pcb_group_id ?? undefined,
-        })
-        db.pcb_solder_paste.insert({
-          pcb_component_id: pcb_component_id ?? undefined,
-          layer: "bottom",
-          shape: "oval",
+          layer,
+          ...(props.shape === "pill"
+            ? {
+                shape: "rotated_pill",
+                radius: Math.min(props.outerWidth, props.outerHeight) / 2,
+                ccw_rotation: finalRotationDegrees,
+              }
+            : { shape: "oval" }),
           width: props.outerWidth,
           height: props.outerHeight,
           x: position.x,
