@@ -18,9 +18,11 @@ export function inflateStandalonePcbPrimitives(
     "pcb_silkscreen_path",
     "pcb_silkscreen_text",
     "pcb_fabrication_note_text",
+    "pcb_fabrication_note_dimension",
     "pcb_fabrication_note_path",
     "pcb_fabrication_note_rect",
     "pcb_note_text",
+    "pcb_note_dimension",
     "pcb_note_rect",
     "pcb_note_path",
     "pcb_note_line",
@@ -51,23 +53,15 @@ export function inflateStandalonePcbPrimitives(
 
       return !isHandledByInflatedTrace
     }
-    if (elm.type === "pcb_cutout") {
-      // A cutout is a hole in the board itself: `pcb_cutout` has no
-      // `pcb_component_id` field at all, so it is always standalone. The check
-      // below requires the key to be present and would drop every cutout.
-      return true
-    }
     if (elm.type === "pcb_solder_paste") {
-      return elm.pcb_component_id === undefined && !elm.pcb_smtpad_id
+      return elm.pcb_component_id == null && !elm.pcb_smtpad_id
     }
     if (elm.type === "pcb_soldermask_opening") {
-      return elm.pcb_component_id === undefined
+      return elm.pcb_component_id == null
     }
-    // Check for null or undefined pcb_component_id
-    return (
-      "pcb_component_id" in elm &&
-      (elm.pcb_component_id === null || elm.pcb_component_id === undefined)
-    )
+    // Treat missing, null, or undefined pcb_component_id as standalone so
+    // JSON-serialized circuit JSON (which omits undefined keys) still inflates.
+    return !("pcb_component_id" in elm) || elm.pcb_component_id == null
   })
 
   if (standalonePrimitives.length === 0) return
