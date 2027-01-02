@@ -533,6 +533,7 @@ export const createComponentsFromCircuitJson = (
             holeHeight: elm.hole_height,
             outerWidth: elm.outer_width,
             outerHeight: elm.outer_height,
+            pcbRotation: elm.ccw_rotation,
             portHints: resolvedPortHints,
           }),
         )
