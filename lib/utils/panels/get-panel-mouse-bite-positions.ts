@@ -71,10 +71,13 @@ export function getPanelMouseBitePositions({
   mouseBites,
   routingCutouts,
   minimumDrillPitch,
+  isDrillPositionAllowed = () => true,
 }: {
   mouseBites: PanelTabMouseBite[]
   routingCutouts: (PcbCutoutRect | PcbCutoutPolygon)[]
   minimumDrillPitch: number
+  /** Rejects a counterpart drill, e.g. one that would break a trace's clearance. */
+  isDrillPositionAllowed?: (position: Point) => boolean
 }): Point[] {
   if (mouseBites.length === 0) return []
   const routingPolygons = routingCutouts.map(getPanelRoutingSlotPolygon)
@@ -111,6 +114,8 @@ export function getPanelMouseBitePositions({
     // Reuse those drills instead of adding overlapping or under-spaced holes.
     const positionKey: PanelMouseBitePositionKey = `${Math.round(oppositeEdge.x / POSITION_TOLERANCE_MM)},${Math.round(oppositeEdge.y / POSITION_TOLERANCE_MM)}`
     if (drillPositions.has(positionKey)) continue
+    if (!isDrillPositionAllowed({ x: oppositeEdge.x, y: oppositeEdge.y }))
+      continue
     const alreadyPerforated = [...drillPositions.values()].some(
       (position) =>
         Math.hypot(position.x - oppositeEdge.x, position.y - oppositeEdge.y) <
