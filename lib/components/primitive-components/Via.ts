@@ -268,7 +268,7 @@ export class Via extends PrimitiveComponent<typeof viaProps> {
     const position = this._getGlobalPcbPositionBeforeLayout()
     const subcircuit = this.getSubcircuit()
     const connectedNetOrTrace = this._getConnectedNetOrTrace()
-    const { isFlipped } = this._getPcbPrimitiveFlippedHelpers()
+    const { isFlipped, maybeFlipLayer } = this._getPcbPrimitiveFlippedHelpers()
     const viaTenting = getViaTenting(this._parsedProps.tented)
     const sourceTraceId =
       this.source_trace_id ??
@@ -284,9 +284,9 @@ export class Via extends PrimitiveComponent<typeof viaProps> {
       y: position.y,
       hole_diameter: holeDiameter,
       outer_diameter: padDiameter,
-      layers: this._getLayers(),
-      from_layer: this._parsedProps.fromLayer || "bottom",
-      to_layer: this._parsedProps.toLayer || "top",
+      layers: this._getLayers().map((layer) => maybeFlipLayer(layer)),
+      from_layer: maybeFlipLayer(this._parsedProps.fromLayer || "bottom"),
+      to_layer: maybeFlipLayer(this._parsedProps.toLayer || "top"),
       subcircuit_id: subcircuit?.subcircuit_id ?? undefined,
       subcircuit_connectivity_map_key:
         this.subcircuit_connectivity_map_key ?? undefined,
