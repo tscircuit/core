@@ -179,23 +179,27 @@ export class SolderJumper<
     const arrangement = super._getSchematicPortArrangement()
     if (arrangement && Object.keys(arrangement).length > 0) return arrangement
 
+    const footprintPinCount = this.getPortsFromFootprint().length
     let pinCount =
       this._parsedProps.pinCount ??
       (Array.isArray(this._parsedProps.pinLabels)
         ? this._parsedProps.pinLabels.length
         : this._parsedProps.pinLabels
           ? Object.keys(this._parsedProps.pinLabels).length
-          : this.getPortsFromFootprint().length)
+          : footprintPinCount > 0
+            ? footprintPinCount
+            : undefined)
 
     if (pinCount == null && !this._parsedProps.footprint) {
       pinCount = 2
     }
 
+    const resolvedPinCount = pinCount ?? 0
     const direction = this._parsedProps.schDirection ?? "right"
 
     return {
-      leftSize: direction === "left" ? pinCount : 0,
-      rightSize: direction === "right" ? pinCount : 0,
+      leftSize: direction === "left" ? resolvedPinCount : 0,
+      rightSize: direction === "right" ? resolvedPinCount : 0,
     }
   }
 
