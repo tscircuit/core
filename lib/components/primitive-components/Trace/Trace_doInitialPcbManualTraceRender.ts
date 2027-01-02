@@ -1,24 +1,24 @@
-import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
+import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
 import {
-  pcb_via,
   type LayerRef,
   type PcbTraceRoutePoint,
   type PcbVia,
+  pcb_via,
 } from "circuit-json"
-import { getTraceLength } from "./trace-utils/compute-trace-length"
-import { insertPcbPathViaContactErrors } from "./insert-pcb-path-via-contact-errors"
+import { TraceConnectionError } from "lib/errors"
+import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
+import { getOwningPanel } from "lib/utils/panels/get-owning-panel"
+import type { ManualPcbPathPoint } from "lib/utils/pcbTraceRouteToPcbPath"
+import { applyToPoint, identity } from "transformation-matrix"
+import { getViaDiameterDefaults } from "../../../utils/pcbStyle/getViaDiameterDefaults"
+import { clipTraceEndAtPad } from "../../../utils/trace-clipping/clipTraceEndAtPad"
 import type { Port } from "../Port"
 import type { Trace } from "./Trace"
-import { applyToPoint, identity } from "transformation-matrix"
-import { clipTraceEndAtPad } from "../../../utils/trace-clipping/clipTraceEndAtPad"
-import { getViaDiameterDefaults } from "../../../utils/pcbStyle/getViaDiameterDefaults"
-import type { ManualPcbPathPoint } from "lib/utils/pcbTraceRouteToPcbPath"
-import { TraceConnectionError } from "lib/errors"
 import { getPcbSelectorErrorForTracePort } from "./getPcbSelectorErrorForTracePort"
-import { jlcMinTolerances } from "@tscircuit/jlcpcb-manufacturing-specs"
-import { getViaSpanLayers } from "lib/utils/getViaSpanLayers"
-import { renderPcbPaths } from "./render-pcb-paths"
+import { insertPcbPathViaContactErrors } from "./insert-pcb-path-via-contact-errors"
 import { insertPcbPathViaPolicyErrors } from "./insert-pcb-path-via-policy-errors"
+import { renderPcbPaths } from "./render-pcb-paths"
+import { getTraceLength } from "./trace-utils/compute-trace-length"
 
 const findInflatedPcbViaForPoint = (
   vias: PcbVia[] | undefined,
@@ -130,9 +130,15 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
     return
   }
 
+  const subcircuitMinTraceWidth =
+    trace.getSubcircuit()._parsedProps.minTraceWidth
   const width =
     trace._getExplicitTraceThickness() ??
-    trace.getSubcircuit()._parsedProps.minTraceWidth ??
+    (typeof subcircuitMinTraceWidth === "number" &&
+    Number.isFinite(subcircuitMinTraceWidth) &&
+    subcircuitMinTraceWidth > 0
+      ? subcircuitMinTraceWidth
+      : undefined) ??
     jlcMinTolerances.min_trace_width!
 
   if (inflatedPcbTraces.length > 0) {
@@ -149,9 +155,14 @@ export function Trace_doInitialPcbManualTraceRender(trace: Trace) {
         if (point.route_type === "wire") {
           const { x, y, ...restOfPoint } = point
           const transformedPoint = applyToPoint(transform, { x, y })
+          const resolvedWireWidth =
+            Number.isFinite(point.width) && point.width > 0
+              ? point.width
+              : width
           return {
             ...restOfPoint,
             ...transformedPoint,
+            width: resolvedWireWidth,
             layer: maybeFlipLayer(point.layer),
           } as PcbTraceRoutePoint
         }
